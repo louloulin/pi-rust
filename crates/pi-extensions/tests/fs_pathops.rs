@@ -176,6 +176,41 @@ fn recorded() -> Value {
 /// A list rather than a tolerance: a differential that quietly skips a
 /// path is a differential that cannot fail, and the next round's
 /// divergence lands in the same gap unnoticed.
+#[cfg(target_os = "linux")]
+const PLATFORM_DIVERGENCES: &[(&str, &str)] = &[
+    (
+        "/truncate/hugeLength/ok",
+        "the recording ran on macOS/APFS, where truncating to MAX_SAFE_INTEGER creates a sparse file. Linux filesystems bound file size, so the same ftruncate fails with EIO; the host reports the OS error instead of pretending the file grew",
+    ),
+    (
+        "/truncate/hugeLength/value",
+        "same platform boundary as `/truncate/hugeLength/ok`: macOS returns the sparse size, Linux returns the OS error",
+    ),
+    (
+        "/truncate/hugeLength/name",
+        "same platform boundary as `/truncate/hugeLength/ok`",
+    ),
+    (
+        "/truncate/hugeLength/code",
+        "same platform boundary as `/truncate/hugeLength/ok`: the Linux kernel returns EIO",
+    ),
+    (
+        "/truncate/hugeLength/syscall",
+        "same platform boundary as `/truncate/hugeLength/ok`: the failing call is open/truncate",
+    ),
+    (
+        "/truncate/hugeLength/path",
+        "same platform boundary as `/truncate/hugeLength/ok`: the host reports the path of the failing open",
+    ),
+    (
+        "/truncate/hugeLength/message",
+        "same platform boundary as `/truncate/hugeLength/ok`: the host reports the Linux OS error text",
+    ),
+];
+
+#[cfg(not(target_os = "linux"))]
+const PLATFORM_DIVERGENCES: &[(&str, &str)] = &[];
+
 const DIVERGENCES: &[(&str, &str)] = &[
     (
         "/statics/publishedCount",
@@ -198,7 +233,7 @@ const DIVERGENCES: &[(&str, &str)] = &[
 /// sees only what is supposed to match.
 fn without_divergences(value: &Value) -> Value {
     let mut value = value.clone();
-    for (path, _) in DIVERGENCES {
+    for (path, _) in DIVERGENCES.iter().chain(PLATFORM_DIVERGENCES) {
         let mut cursor = &mut value;
         for segment in path.split('/').skip(1) {
             match cursor

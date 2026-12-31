@@ -26,6 +26,29 @@ use pi_extensions::runtime::virtual_module_fingerprint;
 /// ```
 const SNAPSHOT: &str = include_str!("../docs/VIRTUAL_MODULE_MANIFEST.txt");
 
+/// The snapshot was recorded on macOS, where `node:constants` exposes
+/// `O_SYMLINK` and `SIGINFO`; Linux's headers do not define either name, so
+/// the live registry correctly omits them there. Strip the macOS-only names
+/// from both sides on non-macOS hosts before the byte comparison.
+fn normalize_platform(mut manifest: String) -> String {
+    #[cfg(not(target_os = "macos"))]
+    {
+        manifest = manifest
+            .lines()
+            .map(|line| {
+                if line.starts_with("node:constants |") {
+                    line.replace(",O_SYMLINK", "").replace(",SIGINFO", "")
+                } else {
+                    line.to_string()
+                }
+            })
+            .collect::<Vec<_>>()
+            .join("\n");
+        manifest.push('\n');
+    }
+    manifest
+}
+
 #[test]
 fn the_rust_export_table_matches_the_pinned_manifest() {
     let live = virtual_module_fingerprint();
@@ -41,7 +64,8 @@ fn the_rust_export_table_matches_the_pinned_manifest() {
     }
 
     assert_eq!(
-        live, SNAPSHOT,
+        normalize_platform(live.clone()),
+        normalize_platform(SNAPSHOT.to_string()),
         "the Rust-owned virtual module surface changed but \
          docs/VIRTUAL_MODULE_MANIFEST.txt was not updated.\n\
          If this change is intended, regenerate the snapshot with \

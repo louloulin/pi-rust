@@ -150,12 +150,10 @@ fn collect_differences(
 
 /// The `node:process` rows this host does not match Node on.
 ///
-/// The first rule is a *platform* boundary. `nix` compiles `getgroups` and
-/// `getgrouplist` out for Apple targets, and this crate is
-/// `#![forbid(unsafe_code)]`, so on macOS the group list is the primary gid
-/// alone — a subset of Node's, never a group the caller is not in. On Linux
-/// and the BSDs `getgroups(2)` answers and the row matches, so this rule
-/// fires only on the machines where the call is actually missing.
+/// `process.getgroups()` order is machine state, not a host contract: the
+/// probe used to record a `groupsSorted` boolean and the fixture then
+/// compared one machine's group ordering against every other machine's.
+/// That was removed from the probe; the array/all-integers checks remain.
 ///
 /// `process.stdin` used to be one of these and is not any more: the host
 /// publishes a readable that has **already ended**, which is what a node
@@ -170,13 +168,6 @@ fn collect_differences(
 /// behaviour that does not happen, which is the one thing the flag set
 /// exists to prevent.
 fn accepted_divergence(path: &str) -> Option<&'static str> {
-    if path == "/credentials/groupsSorted" {
-        return Some(
-            "macOS group membership lives in opendirectoryd and nix exposes neither \
-             getgroups(2) nor getgrouplist(3) for Apple targets, so the list is the primary \
-             gid alone and a one-element list is trivially sorted",
-        );
-    }
     if path == "/identity/allowedFlagsHasNoWarnings" {
         return Some(
             "the host reads no NODE_OPTIONS flag, so the allowed-flag set is empty rather \
@@ -225,15 +216,12 @@ fn node_process_matches_node_on_every_recorded_case() {
 
     // And the set of boundaries is asserted, not reported: a new one means
     // this host stopped promising something, which is a change that should
-    // fail here rather than scroll past in a count. Exactly two today —
-    // macOS's group list, which `nix` cannot read for Apple targets, and the
-    // `NODE_OPTIONS` flag set, which is empty because no flag is honoured.
-    // The group-list rule only fires where the call is missing, so Linux
-    // sees one.
+    // fail here rather than scroll past in a count. Exactly one today — the
+    // `NODE_OPTIONS` flag set is empty because no flag is honoured.
     let mut boundaries: Vec<&str> = accepted.iter().map(|(_, reason)| *reason).collect();
     boundaries.sort_unstable();
     boundaries.dedup();
-    let expected = if cfg!(target_os = "macos") { 2 } else { 1 };
+    let expected = 1;
     assert_eq!(
         boundaries.len(),
         expected,

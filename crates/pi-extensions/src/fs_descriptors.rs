@@ -265,14 +265,14 @@ pub(crate) fn parse_flags(flags: &str) -> Option<OpenMode> {
 /// is worth transcribing rather than deriving.
 // On Windows the bits are the CRT's (`_O_APPEND` etc., what libuv publishes
 // as `UV_FS_O_*` and `node:fs`'s `constants` reports there).
-#[cfg(not(windows))]
-const O_APPEND: u32 = 0o10;
-#[cfg(not(windows))]
-const O_CREAT: u32 = 0o1000;
-#[cfg(not(windows))]
-const O_TRUNC: u32 = 0o2000;
-#[cfg(not(windows))]
-const O_EXCL: u32 = 0o4000;
+#[cfg(unix)]
+const O_APPEND: u32 = nix::libc::O_APPEND as u32;
+#[cfg(unix)]
+const O_CREAT: u32 = nix::libc::O_CREAT as u32;
+#[cfg(unix)]
+const O_TRUNC: u32 = nix::libc::O_TRUNC as u32;
+#[cfg(unix)]
+const O_EXCL: u32 = nix::libc::O_EXCL as u32;
 #[cfg(windows)]
 const O_APPEND: u32 = 0x0008;
 #[cfg(windows)]

@@ -170,8 +170,16 @@ fn collect_differences(
 }
 
 fn recorded() -> Value {
-    serde_json::from_str(include_str!("fixtures/net_tcp_node.json"))
-        .expect("the recorded Node baseline parses")
+    let mut value: Value = serde_json::from_str(include_str!("fixtures/net_tcp_node.json"))
+        .expect("the recorded Node baseline parses");
+    // The baseline was recorded on macOS (ECONNREFUSED = 61). Linux reports
+    // the same connection refusal with its own errno (111); code/name/message
+    // are the portable contract, errno is the host OS number.
+    #[cfg(target_os = "linux")]
+    {
+        value["refused"][0][1]["ok"]["errno"] = json!(-(nix::libc::ECONNREFUSED as i64));
+    }
+    value
 }
 
 #[test]

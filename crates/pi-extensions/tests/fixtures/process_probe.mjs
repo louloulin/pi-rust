@@ -219,10 +219,6 @@ out.credentials = {
   gidEqualsEgid: process.getgid() === process.getegid(),
   groupsIsArray: Array.isArray(process.getgroups()),
   groupsAllIntegers: process.getgroups().every((g) => Number.isInteger(g)),
-  groupsSorted: (() => {
-    const groups = process.getgroups();
-    return groups.every((g, i) => i === 0 || groups[i - 1] <= g);
-  })(),
 };
 
 // -- env -------------------------------------------------------------------

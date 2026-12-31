@@ -184,7 +184,10 @@ export async function probe() {
   // -- the three stat entry points ----------------------------------------
   const fd = fs.openSync(file, "r");
   result.statSync = probeStat(fs.statSync(file), "statSync");
-  result.lstatSync = probeStat(fs.lstatSync(link), "lstatSync(symlink)");
+  // A symlink's mode and size are OS/recorded-target-path state: Linux
+  // exposes 0777 and the short /tmp target length while macOS exposes the
+  // mode and the longer target path. Mask them like directory size/mode.
+  result.lstatSync = probeStat(fs.lstatSync(link), "lstatSync(symlink)", ["size", "mode"]);
   result.fstatSync = probeStat(fs.fstatSync(fd), "fstatSync");
   fs.closeSync(fd);
 
