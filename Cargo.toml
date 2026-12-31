@@ -36,7 +36,7 @@ edition = "2021"
 # ratatui-widgets 0.3.2) compile in-tree.
 rust-version = "1.85"
 license = "MIT"
-repository = "https://github.com/louloulin/pi.git"
+repository = "https://github.com/louloulin/pi-rust"
 description = "Rust rewrite of the Pi coding agent harness with WASM plugin compatibility"
 
 [workspace.dependencies]
