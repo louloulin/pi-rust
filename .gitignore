@@ -12,3 +12,7 @@ target/
 
 # Eval harness artifacts
 .eval/
+
+# profiling artifacts
+*.profraw
+*.profdata
