@@ -1,0 +1,996 @@
+{
+  "bad_credential_provider": "minimax",
+  "checks": [
+    {
+      "detail": "rc=0",
+      "expected_divergence": false,
+      "name": "rust exit 0",
+      "ok": true,
+      "scenario": "a1_text_print"
+    },
+    {
+      "detail": "rc=0",
+      "expected_divergence": false,
+      "name": "ts exit 0",
+      "ok": true,
+      "scenario": "a1_text_print"
+    },
+    {
+      "detail": "",
+      "expected_divergence": false,
+      "name": "rust stdout contains OK",
+      "ok": true,
+      "scenario": "a1_text_print"
+    },
+    {
+      "detail": "",
+      "expected_divergence": false,
+      "name": "ts stdout contains OK",
+      "ok": true,
+      "scenario": "a1_text_print"
+    },
+    {
+      "detail": "",
+      "expected_divergence": false,
+      "name": "rust produced no panic",
+      "ok": true,
+      "scenario": "a1_text_print"
+    },
+    {
+      "detail": "",
+      "expected_divergence": false,
+      "name": "ts produced no panic",
+      "ok": true,
+      "scenario": "a1_text_print"
+    },
+    {
+      "detail": "missing=[]",
+      "expected_divergence": false,
+      "name": "rust emits the core sequence",
+      "ok": true,
+      "scenario": "a2_json_events"
+    },
+    {
+      "detail": "head=['user_message'] tail=[]",
+      "expected_divergence": false,
+      "name": "rust brackets the run with agent_start/agent_end",
+      "ok": true,
+      "scenario": "a2_json_events"
+    },
+    {
+      "detail": "missing=[]",
+      "expected_divergence": false,
+      "name": "ts emits the core sequence",
+      "ok": true,
+      "scenario": "a2_json_events"
+    },
+    {
+      "detail": "head=['session'] tail=['agent_settled']",
+      "expected_divergence": false,
+      "name": "ts brackets the run with agent_start/agent_end",
+      "ok": true,
+      "scenario": "a2_json_events"
+    },
+    {
+      "detail": "{\"cache_read\": 11643, \"cache_write\": 0, \"input\": 123, \"output\": 16, \"total\": 11782}",
+      "expected_divergence": false,
+      "name": "rust reports usage",
+      "ok": true,
+      "scenario": "a2_json_events"
+    },
+    {
+      "detail": "{\"input\": 0, \"output\": 16, \"cacheRead\": 12760, \"cacheWrite\": 0, \"totalTokens\": 12776, \"cost\": {\"input\": 0, \"output\": 1.92e-05, \"cacheRead\": 0.0007656, \"cacheWrite\": 0, \"total\": 0.0007848}, \"cacheWrite",
+      "expected_divergence": false,
+      "name": "ts reports usage",
+      "ok": true,
+      "scenario": "a2_json_events"
+    },
+    {
+      "detail": "{\"cache_read\": 11643, \"cache_write\": 0, \"input\": 123, \"output\": 16, \"total\": 11782}",
+      "expected_divergence": false,
+      "name": "rust usage carries prompt/output tokens",
+      "ok": true,
+      "scenario": "a2_json_events"
+    },
+    {
+      "detail": "total=11782 expected=11782",
+      "expected_divergence": false,
+      "name": "rust usage.total equals input+cache_read+output",
+      "ok": true,
+      "scenario": "a2_json_events"
+    },
+    {
+      "detail": "{\"input\": 0, \"output\": 16, \"cacheRead\": 12760, \"cacheWrite\": 0, \"totalTokens\": 12776, \"cost\": {\"input\": 0, \"output\": 1.92e-05, \"cacheRead\": 0.0007656, \"cacheWrite\": 0, \"total\": 0.0007848}, \"cacheWrite1h\": 0, \"reasoning\": 14}",
+      "expected_divergence": false,
+      "name": "ts usage carries prompt/output tokens",
+      "ok": true,
+      "scenario": "a2_json_events"
+    },
+    {
+      "detail": "rc=0",
+      "expected_divergence": false,
+      "name": "rust exit 0",
+      "ok": true,
+      "scenario": "a3_tool_round_trip"
+    },
+    {
+      "detail": "[{\"name\": \"read\", \"id_present\": true, \"args_present\": true}]",
+      "expected_divergence": false,
+      "name": "rust executed the read tool",
+      "ok": true,
+      "scenario": "a3_tool_round_trip"
+    },
+    {
+      "detail": "turn_start x2",
+      "expected_divergence": false,
+      "name": "rust ran a second turn after the tool result",
+      "ok": true,
+      "scenario": "a3_tool_round_trip"
+    },
+    {
+      "detail": "",
+      "expected_divergence": false,
+      "name": "rust no panic",
+      "ok": true,
+      "scenario": "a3_tool_round_trip"
+    },
+    {
+      "detail": "rc=0",
+      "expected_divergence": false,
+      "name": "ts exit 0",
+      "ok": true,
+      "scenario": "a3_tool_round_trip"
+    },
+    {
+      "detail": "[{\"name\": \"read\", \"id_present\": true, \"args_present\": true}]",
+      "expected_divergence": false,
+      "name": "ts executed the read tool",
+      "ok": true,
+      "scenario": "a3_tool_round_trip"
+    },
+    {
+      "detail": "turn_start x2",
+      "expected_divergence": false,
+      "name": "ts ran a second turn after the tool result",
+      "ok": true,
+      "scenario": "a3_tool_round_trip"
+    },
+    {
+      "detail": "",
+      "expected_divergence": false,
+      "name": "ts no panic",
+      "ok": true,
+      "scenario": "a3_tool_round_trip"
+    },
+    {
+      "detail": "rc=0",
+      "expected_divergence": false,
+      "name": "rust exit 0",
+      "ok": true,
+      "scenario": "a4_multi_tool"
+    },
+    {
+      "detail": "[{\"name\": \"bash\", \"id_present\": true, \"args_present\": true}, {\"name\": \"read\", \"id_present\": true, \"args_present\": true}]",
+      "expected_divergence": false,
+      "name": "rust saw tool executions",
+      "ok": true,
+      "scenario": "a4_multi_tool"
+    },
+    {
+      "detail": "rc=0",
+      "expected_divergence": false,
+      "name": "ts exit 0",
+      "ok": true,
+      "scenario": "a4_multi_tool"
+    },
+    {
+      "detail": "[{\"name\": \"bash\", \"id_present\": true, \"args_present\": true}, {\"name\": \"read\", \"id_present\": true, \"args_present\": true}]",
+      "expected_divergence": false,
+      "name": "ts saw tool executions",
+      "ok": true,
+      "scenario": "a4_multi_tool"
+    },
+    {
+      "detail": "rc=0",
+      "expected_divergence": false,
+      "name": "rust exit 0",
+      "ok": true,
+      "scenario": "a5_session"
+    },
+    {
+      "detail": "[\"sessions/session-18ddf27342337d88.sqlite\"]",
+      "expected_divergence": false,
+      "name": "rust persisted a session file",
+      "ok": true,
+      "scenario": "a5_session"
+    },
+    {
+      "detail": "format=.sqlite records=2",
+      "expected_divergence": false,
+      "name": "rust session store holds the transcript",
+      "ok": true,
+      "scenario": "a5_session"
+    },
+    {
+      "detail": "rc=0",
+      "expected_divergence": false,
+      "name": "ts exit 0",
+      "ok": true,
+      "scenario": "a5_session"
+    },
+    {
+      "detail": "[\"sessions/2026-10-13T01-26-45-692Z_01a132de-82bc-772c-bb4f-7870711097e6.jsonl\"]",
+      "expected_divergence": false,
+      "name": "ts persisted a session file",
+      "ok": true,
+      "scenario": "a5_session"
+    },
+    {
+      "detail": "format=.jsonl records=6",
+      "expected_divergence": false,
+      "name": "ts session store holds the transcript",
+      "ok": true,
+      "scenario": "a5_session"
+    },
+    {
+      "detail": "[\"None\", \"assistant\", \"system\", \"user\"]",
+      "expected_divergence": false,
+      "name": "ts jsonl holds a user and an assistant message",
+      "ok": true,
+      "scenario": "a5_session"
+    },
+    {
+      "detail": "{\"rc\": 0, \"timed_out\": false, \"line_count\": 1, \"first_lines\": [{\"error\": {\"code\": -32601, \"message\": \"method not found: initialize\"}, \"id\": 1, \"jsonrpc\": \"2.0\"}], \"stderr_tail\": \" no extensions: not installed; run `pi install <pkg>` to fetch it\\npi: package ../../../../tmp/upupup-e2e contributed no ",
+      "expected_divergence": false,
+      "name": "rust answered with parsable JSON",
+      "ok": true,
+      "scenario": "a6_rpc"
+    },
+    {
+      "detail": "{\"rc\": 0, \"timed_out\": false, \"line_count\": 1, \"first_lines\": [{\"id\": 1, \"type\": \"response\", \"success\": false, \"error\": \"Unknown command: undefined\"}], \"stderr_tail\": \"\"}",
+      "expected_divergence": false,
+      "name": "ts answered with parsable JSON",
+      "ok": true,
+      "scenario": "a6_rpc"
+    },
+    {
+      "detail": "",
+      "expected_divergence": false,
+      "name": "rust did not panic",
+      "ok": true,
+      "scenario": "unknown_model"
+    },
+    {
+      "detail": "",
+      "expected_divergence": false,
+      "name": "ts did not panic",
+      "ok": true,
+      "scenario": "unknown_model"
+    },
+    {
+      "detail": "rust=0 ts=0",
+      "expected_divergence": false,
+      "name": "both sides exit 0",
+      "ok": true,
+      "scenario": "unknown_model"
+    },
+    {
+      "detail": "rust has the warning",
+      "expected_divergence": false,
+      "name": "both sides warn that the id is a custom model",
+      "ok": true,
+      "scenario": "unknown_model"
+    },
+    {
+      "detail": "",
+      "expected_divergence": false,
+      "name": "rust did not panic",
+      "ok": true,
+      "scenario": "unknown_provider"
+    },
+    {
+      "detail": "",
+      "expected_divergence": false,
+      "name": "ts did not panic",
+      "ok": true,
+      "scenario": "unknown_provider"
+    },
+    {
+      "detail": "rust=78 ts=1",
+      "expected_divergence": false,
+      "name": "both sides exit non-zero",
+      "ok": true,
+      "scenario": "unknown_provider"
+    },
+    {
+      "detail": "rust=78 ts=1 (declared: sysexits vs flat 1)",
+      "expected_divergence": true,
+      "name": "exit codes match",
+      "ok": false,
+      "scenario": "unknown_provider"
+    },
+    {
+      "detail": "rust= unknown provider `no-such-provider-xyz`; use --list-models to see the available providers",
+      "expected_divergence": false,
+      "name": "both sides name the provider and point at --list-models",
+      "ok": true,
+      "scenario": "unknown_provider"
+    },
+    {
+      "detail": "",
+      "expected_divergence": false,
+      "name": "rust did not panic",
+      "ok": true,
+      "scenario": "bad_credential"
+    },
+    {
+      "detail": "",
+      "expected_divergence": false,
+      "name": "ts did not panic",
+      "ok": true,
+      "scenario": "bad_credential"
+    },
+    {
+      "detail": "rust=70 ts=1",
+      "expected_divergence": false,
+      "name": "both sides exit non-zero",
+      "ok": true,
+      "scenario": "bad_credential"
+    },
+    {
+      "detail": "rust=70 ts=1 (declared: sysexits vs flat 1)",
+      "expected_divergence": true,
+      "name": "exit codes match",
+      "ok": false,
+      "scenario": "bad_credential"
+    },
+    {
+      "detail": "rust=d api key\"},\"request_id\":\"071cbbeac0607471a8170805af8fd352\"}",
+      "expected_divergence": false,
+      "name": "both sides surface the upstream 401",
+      "ok": true,
+      "scenario": "bad_credential"
+    },
+    {
+      "detail": "rc=0",
+      "expected_divergence": false,
+      "name": "rust exit 0",
+      "ok": true,
+      "scenario": "a8_with_extensions"
+    },
+    {
+      "detail": "rc=0",
+      "expected_divergence": false,
+      "name": "ts exit 0",
+      "ok": true,
+      "scenario": "a8_with_extensions"
+    },
+    {
+      "detail": "",
+      "expected_divergence": false,
+      "name": "rust produced a reply",
+      "ok": true,
+      "scenario": "a8_with_extensions"
+    },
+    {
+      "detail": "rc=0",
+      "expected_divergence": false,
+      "name": "rust turn 1 exited 0",
+      "ok": true,
+      "scenario": "a9_continue"
+    },
+    {
+      "detail": "[\"sessions/session-18ddf27d307865e0.sqlite\"]",
+      "expected_divergence": false,
+      "name": "rust turn 1 persisted a session",
+      "ok": true,
+      "scenario": "a9_continue"
+    },
+    {
+      "detail": "Zx7q",
+      "expected_divergence": false,
+      "name": "rust turn 2 recalls the name from turn 1",
+      "ok": true,
+      "scenario": "a9_continue"
+    },
+    {
+      "detail": "rc=0",
+      "expected_divergence": false,
+      "name": "ts turn 1 exited 0",
+      "ok": true,
+      "scenario": "a9_continue"
+    },
+    {
+      "detail": "[\"sessions/2026-10-13T01-27-31-193Z_01a132df-3478-7630-90bd-6fdb5601df53.jsonl\"]",
+      "expected_divergence": false,
+      "name": "ts turn 1 persisted a session",
+      "ok": true,
+      "scenario": "a9_continue"
+    },
+    {
+      "detail": "Zx7q",
+      "expected_divergence": false,
+      "name": "ts turn 2 recalls the name from turn 1",
+      "ok": true,
+      "scenario": "a9_continue"
+    },
+    {
+      "detail": "rc=0",
+      "expected_divergence": false,
+      "name": "rust exited 0",
+      "ok": true,
+      "scenario": "a10_list_models"
+    },
+    {
+      "detail": "rc=0",
+      "expected_divergence": false,
+      "name": "ts exited 0",
+      "ok": true,
+      "scenario": "a10_list_models"
+    }
+  ],
+  "declared_divergences": [
+    {
+      "detail": "rust=78 ts=1 (declared: sysexits vs flat 1)",
+      "expected_divergence": true,
+      "name": "exit codes match",
+      "ok": false,
+      "scenario": "unknown_provider"
+    },
+    {
+      "detail": "rust=70 ts=1 (declared: sysexits vs flat 1)",
+      "expected_divergence": true,
+      "name": "exit codes match",
+      "ok": false,
+      "scenario": "bad_credential"
+    }
+  ],
+  "failed_checks": [],
+  "model": "MiniMax-M2.7",
+  "provider": "minimax-cn",
+  "rust_binary": "/Users/louloulin/appx/pi/pi-rust/target/debug/pi",
+  "scenarios": {
+    "a10_list_models": {
+      "rust": {
+        "head": [
+          "amazon-bedrock/amazon.nova-2-lite-v1:0  context=1000000  max_output_tokens=65535  Nova 2 Lite  price=$ 0.33/$ 2.75 per 1M in/out",
+          "amazon-bedrock/amazon.nova-lite-v1:0  context=300000  max_output_tokens=10000  Nova Lite  price=$ 0.06/$ 0.24 per 1M in/out",
+          "amazon-bedrock/amazon.nova-micro-v1:0  context=128000  max_output_tokens=10000  Nova Micro  price=$ 0.04/$ 0.14 per 1M in/out"
+        ],
+        "line_count": 1548,
+        "provider_count": 44,
+        "providers": [
+          "amazon-bedrock",
+          "ant-ling",
+          "anthropic",
+          "azure-openai-responses",
+          "baseten",
+          "cerebras",
+          "cloudflare-ai-gateway",
+          "cloudflare-workers-ai",
+          "deepseek",
+          "faux",
+          "fireworks",
+          "github-copilot",
+          "google",
+          "google-vertex",
+          "groq",
+          "huggingface",
+          "kimi-coding",
+          "llm",
+          "lumos",
+          "minimax",
+          "minimax-cn",
+          "mistral",
+          "moonshotai",
+          "moonshotai-cn",
+          "nvidia",
+          "openai",
+          "openai-codex",
+          "openai-responses",
+          "opencode",
+          "opencode-go",
+          "openrouter",
+          "qwen-token-plan",
+          "qwen-token-plan-cn",
+          "qwen-token-plan-individual",
+          "sub",
+          "together",
+          "vercel-ai-gateway",
+          "xai",
+          "xiaomi",
+          "xiaomi-token-plan-ams",
+          "xiaomi-token-plan-cn",
+          "xiaomi-token-plan-sgp",
+          "zai",
+          "zai-coding-cn"
+        ],
+        "rc": 0
+      },
+      "ts": {
+        "head": [
+          "provider     model                         context  max-out  thinking  images",
+          "llm          claude-haiku-4-5              200K     16.4K    yes       no    ",
+          "llm          claude-opus-4-6               1M       16.4K    yes       no    "
+        ],
+        "line_count": 45,
+        "provider_count": 4,
+        "providers": [
+          "llm",
+          "minimax",
+          "minimax-cn",
+          "opencode-go"
+        ],
+        "rc": 0
+      }
+    },
+    "a1_text_print": {
+      "rust": {
+        "rc": 0,
+        "stderr_tail": "o fetch it\npi: package ../../../../tmp/upupup-e2e contributed no extensions: not installed; run `pi install <pkg>` to fetch it\npi: /Users/louloulin/appx/pi is not trusted \u2014 project .pi resources are ignored.\n    Found: .pi/extensions/ (4 files)\n    Use `pi --approve` for this run, or /trust inside an interactive session.\n<ts>  WARN slow provider open provider=minimax-cn open_ms=2630.4 hook_ms=1.9\n",
+        "stdout_tail": "OK\n",
+        "wall_ms": 4277
+      },
+      "ts": {
+        "rc": 0,
+        "stderr_tail": "",
+        "stdout_tail": "OK\n",
+        "wall_ms": 15769
+      }
+    },
+    "a2_json_events": {
+      "rust": {
+        "event_types": [
+          "user_message",
+          "agent_start",
+          "turn_start",
+          "message_start",
+          "message_update",
+          "message_update",
+          "message_update",
+          "message_end",
+          "turn_end",
+          "agent_end"
+        ],
+        "rc": 0,
+        "text": "OK",
+        "usage": {
+          "cache_read": 11643,
+          "cache_write": 0,
+          "input": 123,
+          "output": 16,
+          "total": 11782
+        },
+        "wall_ms": 8676
+      },
+      "ts": {
+        "event_types": [
+          "session",
+          "agent_start",
+          "turn_start",
+          "message_start",
+          "message_end",
+          "message_start",
+          "message_end",
+          "message_start",
+          "message_update",
+          "message_update",
+          "message_update",
+          "message_update",
+          "message_update",
+          "message_update",
+          "message_update",
+          "message_end",
+          "turn_end",
+          "agent_end",
+          "agent_settled"
+        ],
+        "rc": 0,
+        "text": "OK",
+        "usage": {
+          "cacheRead": 12760,
+          "cacheWrite": 0,
+          "cacheWrite1h": 0,
+          "cost": {
+            "cacheRead": 0.0007656,
+            "cacheWrite": 0,
+            "input": 0,
+            "output": 1.92e-05,
+            "total": 0.0007848
+          },
+          "input": 0,
+          "output": 16,
+          "reasoning": 14,
+          "totalTokens": 12776
+        },
+        "wall_ms": 6354
+      }
+    },
+    "a3_tool_round_trip": {
+      "rust": {
+        "event_types": [
+          "user_message",
+          "agent_start",
+          "turn_start",
+          "message_start",
+          "message_update",
+          "message_update",
+          "message_update",
+          "message_update",
+          "message_update",
+          "message_update",
+          "message_update",
+          "message_update",
+          "message_update",
+          "message_update",
+          "message_update",
+          "message_update",
+          "message_update",
+          "message_update",
+          "message_update",
+          "message_update",
+          "message_update",
+          "message_update",
+          "message_update",
+          "message_end",
+          "tool_execution_start",
+          "tool_execution_end",
+          "turn_end",
+          "turn_start",
+          "message_start",
+          "message_update",
+          "message_update",
+          "message_update",
+          "message_update",
+          "message_update",
+          "message_update",
+          "message_update",
+          "message_update",
+          "message_update",
+          "message_update",
+          "message_update",
+          "message_update",
+          "message_update",
+          "message_update",
+          "message_end",
+          "turn_end",
+          "agent_end"
+        ],
+        "rc": 0,
+        "text": "\n\n[workspace]",
+        "tool_call_names": [
+          "read"
+        ],
+        "tool_calls": [
+          {
+            "args_present": true,
+            "id_present": true,
+            "name": "read"
+          }
+        ],
+        "usage": {
+          "cache_read": 9573,
+          "cache_write": 0,
+          "input": 398,
+          "output": 26,
+          "total": 9997
+        },
+        "wall_ms": 5901
+      },
+      "ts": {
+        "event_types": [
+          "session",
+          "agent_start",
+          "turn_start",
+          "message_start",
+          "message_end",
+          "message_start",
+          "message_end",
+          "message_start",
+          "message_update",
+          "message_update",
+          "message_update",
+          "message_update",
+          "message_update",
+          "message_update",
+          "message_update",
+          "message_update",
+          "message_end",
+          "tool_execution_start",
+          "tool_execution_end",
+          "message_start",
+          "message_end",
+          "turn_end",
+          "turn_start",
+          "message_start",
+          "message_update",
+          "message_update",
+          "message_update",
+          "message_update",
+          "message_update",
+          "message_update",
+          "message_update",
+          "message_end",
+          "turn_end",
+          "agent_end",
+          "agent_settled"
+        ],
+        "rc": 0,
+        "text": "[workspace]",
+        "tool_call_names": [],
+        "tool_calls": [
+          {
+            "args_present": true,
+            "id_present": true,
+            "name": "read"
+          }
+        ],
+        "usage": {
+          "cacheRead": 12175,
+          "cacheWrite": 0,
+          "cacheWrite1h": 0,
+          "cost": {
+            "cacheRead": 0.0007304999999999999,
+            "cacheWrite": 0,
+            "input": 0,
+            "output": 2.76e-05,
+            "total": 0.0007580999999999999
+          },
+          "input": 0,
+          "output": 23,
+          "reasoning": 19,
+          "totalTokens": 12198
+        },
+        "wall_ms": 8063
+      }
+    },
+    "a4_multi_tool": {
+      "rust": {
+        "rc": 0,
+        "text": "11",
+        "tool_calls": [
+          {
+            "args_present": true,
+            "id_present": true,
+            "name": "bash"
+          },
+          {
+            "args_present": true,
+            "id_present": true,
+            "name": "read"
+          }
+        ],
+        "turns": 2,
+        "wall_ms": 12154
+      },
+      "ts": {
+        "rc": 0,
+        "text": "11",
+        "tool_calls": [
+          {
+            "args_present": true,
+            "id_present": true,
+            "name": "bash"
+          },
+          {
+            "args_present": true,
+            "id_present": true,
+            "name": "read"
+          }
+        ],
+        "turns": 2,
+        "wall_ms": 8594
+      }
+    },
+    "a5_session": {
+      "rust": {
+        "format": ".sqlite",
+        "rc": 0,
+        "record_count": 2,
+        "session_count": 1,
+        "session_dir_exists": true,
+        "session_files": [
+          "sessions/session-18ddf27342337d88.sqlite"
+        ],
+        "tables": [
+          "branch_entries",
+          "branch_meta",
+          "entries",
+          "list_values",
+          "scalar_values",
+          "sessions",
+          "usage_ledger"
+        ],
+        "wall_ms": 1954
+      },
+      "ts": {
+        "format": ".jsonl",
+        "rc": 0,
+        "record_count": 6,
+        "record_types": [
+          "message",
+          "model_change",
+          "session",
+          "thinking_level_change"
+        ],
+        "roles": [
+          "None",
+          "assistant",
+          "system",
+          "user"
+        ],
+        "session_dir_exists": true,
+        "session_files": [
+          "sessions/2026-10-13T01-26-45-692Z_01a132de-82bc-772c-bb4f-7870711097e6.jsonl"
+        ],
+        "wall_ms": 2876
+      }
+    },
+    "a6_rpc": {
+      "rust": {
+        "first_lines": [
+          {
+            "error": {
+              "code": -32601,
+              "message": "method not found: initialize"
+            },
+            "id": 1,
+            "jsonrpc": "2.0"
+          }
+        ],
+        "line_count": 1,
+        "rc": 0,
+        "stderr_tail": " no extensions: not installed; run `pi install <pkg>` to fetch it\npi: package ../../../../tmp/upupup-e2e contributed no extensions: not installed; run `pi install <pkg>` to fetch it\npi: package ../../test/yangfan/plugin/pi contributed no extensions: not installed; run `pi install <pkg>` to fetch it\n",
+        "timed_out": false
+      },
+      "ts": {
+        "first_lines": [
+          {
+            "error": "Unknown command: undefined",
+            "id": 1,
+            "success": false,
+            "type": "response"
+          }
+        ],
+        "line_count": 1,
+        "rc": 0,
+        "stderr_tail": "",
+        "timed_out": false
+      }
+    },
+    "a7_failures": {
+      "bad_credential": {
+        "args": [
+          "--provider",
+          "minimax",
+          "--model",
+          "MiniMax-M2.7",
+          "--no-session",
+          "--no-extensions",
+          "--print",
+          "hi"
+        ],
+        "rust": {
+          "rc": 70,
+          "stderr_tail": " .pi resources are ignored.\n    Found: .pi/extensions/ (4 files)\n    Use `pi --approve` for this run, or /trust inside an interactive session.\npi: agent error: stream error: provider returned 401: {\"type\":\"error\",\"error\":{\"type\":\"authentication_error\",\"message\":\"invalid api key\"},\"request_id=<id>\"}\n",
+          "stdout_tail": "",
+          "wall_ms": 3484
+        },
+        "ts": {
+          "rc": 1,
+          "stderr_tail": "401 {\"type\":\"error\",\"error\":{\"type\":\"authentication_error\",\"message\":\"invalid api key\"},\"request_id=<id>\"}\n",
+          "stdout_tail": "",
+          "wall_ms": 4202
+        }
+      },
+      "unknown_model": {
+        "args": [
+          "--provider",
+          "minimax-cn",
+          "--model",
+          "definitely-not-a-model-xyz",
+          "--no-session",
+          "--no-extensions",
+          "--print",
+          "hi"
+        ],
+        "rust": {
+          "rc": 0,
+          "stderr_tail": "install <pkg>` to fetch it\npi: /Users/louloulin/appx/pi is not trusted \u2014 project .pi resources are ignored.\n    Found: .pi/extensions/ (4 files)\n    Use `pi --approve` for this run, or /trust inside an interactive session.\n<ts>  WARN slow provider open provider=minimax-cn open_ms=4029.0 hook_ms=0.1\n",
+          "stdout_tail": "hi\n",
+          "wall_ms": 4240
+        },
+        "ts": {
+          "rc": 0,
+          "stderr_tail": "Warning: Model \"definitely-not-a-model-xyz\" not found for provider \"minimax-cn\". Using custom model id.\n",
+          "stdout_tail": "hi. what can I help you with?\n",
+          "wall_ms": 10063
+        }
+      },
+      "unknown_provider": {
+        "args": [
+          "--provider",
+          "no-such-provider-xyz",
+          "--model",
+          "MiniMax-M2.7",
+          "--no-session",
+          "--no-extensions",
+          "--print",
+          "hi"
+        ],
+        "rust": {
+          "rc": 78,
+          "stderr_tail": "RS) and no `api` hint; defaulting to the OpenAI-compatible family\npi: models.json: providers.lumos: unknown provider (not in BUILTIN_PROVIDERS) and no `api` hint; defaulting to the OpenAI-compatible family\npi: unknown provider `no-such-provider-xyz`; use --list-models to see the available providers\n",
+          "stdout_tail": "",
+          "wall_ms": 10
+        },
+        "ts": {
+          "rc": 1,
+          "stderr_tail": "Error: Unknown provider \"no-such-provider-xyz\". Use --list-models to see available providers/models.\n",
+          "stdout_tail": "",
+          "wall_ms": 192
+        }
+      }
+    },
+    "a8_with_extensions": {
+      "rust": {
+        "event_types": [
+          "user_message",
+          "agent_start",
+          "turn_start",
+          "message_start",
+          "message_update",
+          "message_update",
+          "message_update",
+          "message_end",
+          "turn_end",
+          "agent_end"
+        ],
+        "rc": 0,
+        "stderr_tail": "atus, /codegraph-unlock, /rtk, /reflect, /reflect-config, /reflect-history, /reflect-stats, /reflect-backfill, /skill-save, /typesafe, /teamwork-status, /self-status, /comet, /comet-review, /comet-any, /comet-native, /jev-auto\npi: /Users/louloulin/appx/pi is not trusted \u2014 project .pi resources are ignored.\n    Found: .pi/extensions/ (4 files)\n    Use `pi --approve` for this run, or /trust inside an interactive session.\n<ts>  WARN slow provider open provider=minimax-cn open_ms=4513.2 hook_ms=3.7\n",
+        "text": "OK",
+        "wall_ms": 8621
+      },
+      "ts": {
+        "event_types": [
+          "session",
+          "agent_start",
+          "turn_start",
+          "message_start",
+          "message_end",
+          "message_start",
+          "message_end",
+          "message_start",
+          "message_end",
+          "message_start",
+          "message_update",
+          "message_update"
+        ],
+        "rc": 0,
+        "text": "OK",
+        "wall_ms": 6737
+      }
+    },
+    "a9_continue": {
+      "rust": {
+        "recalled": true,
+        "turn1_files": [
+          "sessions/session-18ddf27d307865e0.sqlite"
+        ],
+        "turn1_rc": 0,
+        "turn2_rc": 0,
+        "turn2_stdout": "Zx7q"
+      },
+      "ts": {
+        "recalled": true,
+        "turn1_files": [
+          "sessions/2026-10-13T01-27-31-193Z_01a132df-3478-7630-90bd-6fdb5601df53.jsonl"
+        ],
+        "turn1_rc": 0,
+        "turn2_rc": 0,
+        "turn2_stdout": "Zx7q"
+      }
+    }
+  },
+  "ts_binary": "/opt/homebrew/bin/pi"
+}

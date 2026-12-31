@@ -1,0 +1,371 @@
+{
+  "extra_providers": [
+    "faux"
+  ],
+  "missing_providers": [
+    "radius"
+  ],
+  "providers": [
+    {
+      "extra_models": [],
+      "missing_models": [],
+      "provider": "amazon-bedrock",
+      "rust_api": "bedrock-converse",
+      "rust_models": 193,
+      "ts_api": "bedrock-converse-stream",
+      "ts_models": 193
+    },
+    {
+      "extra_models": [],
+      "missing_models": [],
+      "provider": "ant-ling",
+      "rust_api": "openai-completions",
+      "rust_models": 3,
+      "ts_api": "openai-completions",
+      "ts_models": 3
+    },
+    {
+      "extra_models": [],
+      "missing_models": [],
+      "provider": "anthropic",
+      "rust_api": "anthropic-messages",
+      "rust_models": 17,
+      "ts_api": "anthropic-messages",
+      "ts_models": 17
+    },
+    {
+      "extra_models": [],
+      "missing_models": [],
+      "provider": "azure-openai-responses",
+      "rust_api": "azure-openai-responses",
+      "rust_models": 44,
+      "ts_api": "azure-openai-responses",
+      "ts_models": 44
+    },
+    {
+      "extra_models": [],
+      "missing_models": [],
+      "provider": "baseten",
+      "rust_api": "openai-completions",
+      "rust_models": 22,
+      "ts_api": "openai-completions",
+      "ts_models": 22
+    },
+    {
+      "extra_models": [],
+      "missing_models": [],
+      "provider": "cerebras",
+      "rust_api": "openai-completions",
+      "rust_models": 2,
+      "ts_api": "openai-completions",
+      "ts_models": 2
+    },
+    {
+      "extra_models": [],
+      "missing_models": [],
+      "provider": "cloudflare-ai-gateway",
+      "rust_api": "openai-completions",
+      "rust_models": 56,
+      "ts_api": "anthropic-messages+openai-completions+openai-responses",
+      "ts_models": 56
+    },
+    {
+      "extra_models": [],
+      "missing_models": [],
+      "provider": "cloudflare-workers-ai",
+      "rust_api": "openai-completions",
+      "rust_models": 18,
+      "ts_api": "openai-completions",
+      "ts_models": 18
+    },
+    {
+      "extra_models": [
+        "deepseek-chat",
+        "deepseek-r1",
+        "deepseek-v3.2",
+        "deepseek-v4-flash"
+      ],
+      "missing_models": [],
+      "provider": "deepseek",
+      "rust_api": "openai-completions",
+      "rust_models": 6,
+      "ts_api": "openai-completions",
+      "ts_models": 2
+    },
+    {
+      "extra_models": [],
+      "missing_models": [],
+      "provider": "fireworks",
+      "rust_api": "openai-completions",
+      "rust_models": 22,
+      "ts_api": "anthropic-messages+openai-completions",
+      "ts_models": 22
+    },
+    {
+      "extra_models": [],
+      "missing_models": [],
+      "provider": "github-copilot",
+      "rust_api": "openai-completions",
+      "rust_models": 35,
+      "ts_api": "anthropic-messages+openai-completions+openai-responses",
+      "ts_models": 35
+    },
+    {
+      "extra_models": [],
+      "missing_models": [],
+      "provider": "google",
+      "rust_api": "google-generative-ai",
+      "rust_models": 22,
+      "ts_api": "google-generative-ai",
+      "ts_models": 22
+    },
+    {
+      "extra_models": [],
+      "missing_models": [],
+      "provider": "google-vertex",
+      "rust_api": "google-vertex",
+      "rust_models": 13,
+      "ts_api": "google-vertex",
+      "ts_models": 13
+    },
+    {
+      "extra_models": [],
+      "missing_models": [],
+      "provider": "groq",
+      "rust_api": "openai-completions",
+      "rust_models": 7,
+      "ts_api": "openai-completions",
+      "ts_models": 7
+    },
+    {
+      "extra_models": [],
+      "missing_models": [],
+      "provider": "huggingface",
+      "rust_api": "openai-completions",
+      "rust_models": 78,
+      "ts_api": "openai-completions",
+      "ts_models": 78
+    },
+    {
+      "extra_models": [],
+      "missing_models": [],
+      "provider": "kimi-coding",
+      "rust_api": "anthropic-messages",
+      "rust_models": 4,
+      "ts_api": "anthropic-messages",
+      "ts_models": 4
+    },
+    {
+      "extra_models": [],
+      "missing_models": [],
+      "provider": "minimax",
+      "rust_api": "anthropic-messages",
+      "rust_models": 3,
+      "ts_api": "anthropic-messages",
+      "ts_models": 3
+    },
+    {
+      "extra_models": [],
+      "missing_models": [],
+      "provider": "minimax-cn",
+      "rust_api": "anthropic-messages",
+      "rust_models": 3,
+      "ts_api": "anthropic-messages",
+      "ts_models": 3
+    },
+    {
+      "extra_models": [],
+      "missing_models": [],
+      "provider": "mistral",
+      "rust_api": "mistral-conversations",
+      "rust_models": 40,
+      "ts_api": "mistral-conversations",
+      "ts_models": 40
+    },
+    {
+      "extra_models": [],
+      "missing_models": [],
+      "provider": "moonshotai",
+      "rust_api": "openai-completions",
+      "rust_models": 4,
+      "ts_api": "openai-completions",
+      "ts_models": 4
+    },
+    {
+      "extra_models": [],
+      "missing_models": [],
+      "provider": "moonshotai-cn",
+      "rust_api": "openai-completions",
+      "rust_models": 4,
+      "ts_api": "openai-completions",
+      "ts_models": 4
+    },
+    {
+      "extra_models": [],
+      "missing_models": [],
+      "provider": "nvidia",
+      "rust_api": "openai-completions",
+      "rust_models": 21,
+      "ts_api": "openai-completions",
+      "ts_models": 21
+    },
+    {
+      "extra_models": [],
+      "missing_models": [],
+      "provider": "openai",
+      "rust_api": "openai-responses",
+      "rust_models": 44,
+      "ts_api": "openai-responses",
+      "ts_models": 44
+    },
+    {
+      "extra_models": [],
+      "missing_models": [],
+      "provider": "openai-codex",
+      "rust_api": "openai-codex-responses",
+      "rust_models": 6,
+      "ts_api": "openai-codex-responses",
+      "ts_models": 6
+    },
+    {
+      "extra_models": [],
+      "missing_models": [],
+      "provider": "opencode",
+      "rust_api": "openai-completions",
+      "rust_models": 83,
+      "ts_api": "anthropic-messages+google-generative-ai+openai-completions+openai-responses",
+      "ts_models": 83
+    },
+    {
+      "extra_models": [],
+      "missing_models": [],
+      "provider": "opencode-go",
+      "rust_api": "openai-completions",
+      "rust_models": 31,
+      "ts_api": "anthropic-messages+openai-completions+openai-responses",
+      "ts_models": 31
+    },
+    {
+      "extra_models": [],
+      "missing_models": [],
+      "provider": "openrouter",
+      "rust_api": "openai-completions",
+      "rust_models": 392,
+      "ts_api": "anthropic-messages+openai-completions",
+      "ts_models": 392
+    },
+    {
+      "extra_models": [],
+      "missing_models": [],
+      "provider": "qwen-token-plan",
+      "rust_api": "openai-completions",
+      "rust_models": 20,
+      "ts_api": "openai-completions",
+      "ts_models": 20
+    },
+    {
+      "extra_models": [],
+      "missing_models": [],
+      "provider": "qwen-token-plan-cn",
+      "rust_api": "openai-completions",
+      "rust_models": 20,
+      "ts_api": "openai-completions",
+      "ts_models": 20
+    },
+    {
+      "extra_models": [],
+      "missing_models": [],
+      "provider": "qwen-token-plan-individual",
+      "rust_api": "openai-completions",
+      "rust_models": 9,
+      "ts_api": "openai-completions",
+      "ts_models": 9
+    },
+    {
+      "extra_models": [],
+      "missing_models": [],
+      "provider": "together",
+      "rust_api": "openai-completions",
+      "rust_models": 17,
+      "ts_api": "openai-completions",
+      "ts_models": 17
+    },
+    {
+      "extra_models": [],
+      "missing_models": [],
+      "provider": "vercel-ai-gateway",
+      "rust_api": "anthropic-messages",
+      "rust_models": 245,
+      "ts_api": "anthropic-messages",
+      "ts_models": 245
+    },
+    {
+      "extra_models": [],
+      "missing_models": [],
+      "provider": "xai",
+      "rust_api": "openai-responses",
+      "rust_models": 4,
+      "ts_api": "openai-responses",
+      "ts_models": 4
+    },
+    {
+      "extra_models": [],
+      "missing_models": [],
+      "provider": "xiaomi",
+      "rust_api": "openai-completions",
+      "rust_models": 6,
+      "ts_api": "openai-completions",
+      "ts_models": 6
+    },
+    {
+      "extra_models": [],
+      "missing_models": [],
+      "provider": "xiaomi-token-plan-ams",
+      "rust_api": "openai-completions",
+      "rust_models": 4,
+      "ts_api": "openai-completions",
+      "ts_models": 4
+    },
+    {
+      "extra_models": [],
+      "missing_models": [],
+      "provider": "xiaomi-token-plan-cn",
+      "rust_api": "openai-completions",
+      "rust_models": 4,
+      "ts_api": "openai-completions",
+      "ts_models": 4
+    },
+    {
+      "extra_models": [],
+      "missing_models": [],
+      "provider": "xiaomi-token-plan-sgp",
+      "rust_api": "openai-completions",
+      "rust_models": 4,
+      "ts_api": "openai-completions",
+      "ts_models": 4
+    },
+    {
+      "extra_models": [],
+      "missing_models": [],
+      "provider": "zai",
+      "rust_api": "openai-completions",
+      "rust_models": 7,
+      "ts_api": "openai-completions",
+      "ts_models": 7
+    },
+    {
+      "extra_models": [],
+      "missing_models": [],
+      "provider": "zai-coding-cn",
+      "rust_api": "openai-completions",
+      "rust_models": 4,
+      "ts_api": "openai-completions",
+      "ts_models": 4
+    }
+  ],
+  "rust_model_count": 1518,
+  "rust_provider_count": 40,
+  "ts_model_count": 1513,
+  "ts_provider_count": 40,
+  "unparsed_upstream_sources": []
+}

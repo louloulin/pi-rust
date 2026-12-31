@@ -1,0 +1,409 @@
+{
+  "note": "pi-rust speaks strict JSON-RPC 2.0 over NDJSON; pi 1.x speaks a custom {type: ...} JSONL protocol and has no --rpc flag. The comparison projects both onto the shared agent-event vocabulary.",
+  "reference": "installed 1.x `pi` on PATH",
+  "scenarios": [
+    {
+      "description": "plain streaming turn; asserts the delta sequence and stop reason",
+      "left_sequence": [
+        {
+          "event": "agent_start"
+        },
+        {
+          "event": "turn_start"
+        },
+        {
+          "event": "message_start",
+          "role": "assistant"
+        },
+        {
+          "delta": "OK",
+          "event": "text_delta"
+        },
+        {
+          "event": "message_end",
+          "role": "assistant"
+        },
+        {
+          "event": "turn_end",
+          "stop_reason": "stop"
+        },
+        {
+          "event": "agent_end"
+        }
+      ],
+      "prompt": "Reply with exactly: OK",
+      "results": [
+        {
+          "binary": "pi-rust",
+          "error": "",
+          "exit_code": 0,
+          "raw_events": 9,
+          "seconds": 19.187,
+          "status": "ran",
+          "stderr": "pm/node_modules/@llmgates_api/pi-llmgates-provider/dist/tps.js, /Users/louloulin/.pi/agent/npm/node_modules/pi-subagents/index.js, /Users/louloulin/.pi/agent/npm/node_modules/pi-cache-optimizer/index.ts, /Users/louloulin/.pi/agent/npm/node_modules/pi-mcp-adapter/index.ts, /Users/louloulin/.pi/agent/npm/node_modules/@juicesharp/rpiv-ask-user-question/index.ts, /Users/louloulin/.pi/agent/npm/node_modules/@juicesharp/rpiv-todo/index.ts, /Users/louloulin/.pi/agent/npm/node_modules/pi-background-tasks/dist/extensions/anthropic-attribution.js, /Users/louloulin/.pi/agent/npm/node_modules/pi-background-tasks/dist/extensions/background-tasks.js, /Users/louloulin/.pi/agent/npm/node_modules/pi-lens/dist/index.js, /Users/louloulin/.pi/agent/npm/node_modules/pi-goal-x/extensions/goal.ts, /Users/louloulin/.pi/agent/npm/node_modules/@plannotator/pi-extension/index.ts, /Users/louloulin/.pi/agent/npm/node_modules/@quintinshaw/pi-dynamic-workflows/extensions/workflow.ts, /Users/louloulin/.pi/agent/npm/node_modules/@narumitw/pi-plan-mode/dist/index.ts, /Users/louloulin/.pi/agent/npm/node_modules/pi-memory/index.ts, /Users/louloulin/.pi/agent/npm/node_modules/@izhimu/pi-codegraph/extensions/codegraph.ts, /Users/louloulin/.pi/agent/npm/node_modules/pi-rtk-optimizer/index.ts, /Users/louloulin/.pi/agent/npm/node_modules/@askjo/pi-reflect/extensions/index.ts, /Users/louloulin/.pi/agent/npm/node_modules/@gonrocca/skillautoforge-pi/extensions/skillautoforge.ts, /Users/louloulin/.pi/agent/npm/node_modules/pi-typesafe/extensions/index.js, /Users/louloulin/.pi/agent/npm/node_modules/@amaster.ai/pi-teamwork/dist/index.js, /Users/louloulin/test/yangfan/plugin/pi/extensions/yangfan.ts, /Users/louloulin/.pi/agent/extensions/orca-prefill.ts, /Users/louloulin/.pi/agent/extensions/orca-agent-status.ts, /Users/louloulin/.pi/agent/extensions/self-awareness.ts, /Users/louloulin/.pi/agent/extensions/ghostex-session.ts, /Users/louloulin/.pi/agent/extensions/comet-commands.ts, /Users/louloulin/.pi/agent/extensions/orca-titlebar-spinner.ts, /Users/louloulin/.pi/agent/extensions/pi-typesafe-auto.ts]\npi: extension commands: /input-history, /model-audit, /llmgates, /endpoint, /endpoint-setting, /llmgates-reload, /balance, /calls, /subagents-watchdog, /subagents, /run, /subagent-cost, /subagents-doctor, /subagents-inspect-rpc, /subagents-guide, /subagents-refine, /subagents-fleet, /subagents-detach, /subagents-stop, /subagents-steer, /prompt-workflow, /subagents-models, /subagents-profiles, /subagents-load-profile, /subagents-refresh-provider-models, /subagents-generate-profiles, /subagents-check-profile, /cache-optimizer, /mcp-adapter, /mcp, /mcp-auth, /todos, /fusion, /fusion-models, /bg, /tasks, /bg-tasks, /bg-clear, /bg-update, /jobs, /logs, /kill, /lens-toggle, /lens-context-toggle, /lens-widget-toggle, /lens-tdi, /lens-map, /lens-health, /lens-perf, /lens-tools, /lens-allow-edit, /goal, /sisyphus, /goal-cancel, /goal-direct, /sisyphus-direct, /goal-list, /goal-status, /goal-refresh, /goal-recovery, /goal-focus, /goal-unfocus, /goal-settings, /goal-tweak, /goal-clear, /goal-pause, /goal-resume, /plannotator-plan-mode, /plannotator-review, /plannotator-annotate, /plannotator-last, /workflows, /workflows-models, /deep-research, /adversarial-review, /code-review, /multi-perspective, /codebase-audit, /effort, /ultracode, /plan, /codegraph-init, /codegraph-sync, /codegraph-status, /codegraph-unlock, /rtk, /reflect, /reflect-config, /reflect-history, /reflect-stats, /reflect-backfill, /skill-save, /typesafe, /teamwork-status, /self-status, /comet, /comet-review, /comet-any, /comet-native, /jev-auto\npi: /Users/louloulin/appx/pi is not trusted — project .pi resources are ignored.\n    Found: .pi/extensions/ (4 files)\n    Use `pi --approve` for this run, or /trust inside an interactive session.\n2026-10-12T14:39:18.192262Z  WARN slow provider open provider=llm open_ms=5008.7 hook_ms=0.0\n2026-10-12T14:39:27.794254Z  WARN slow provider open provider=llm open_ms=7582.3 hook_ms=0.0\n"
+        },
+        {
+          "binary": "pi-reference",
+          "error": "",
+          "exit_code": 0,
+          "raw_events": 77,
+          "seconds": 16.49,
+          "status": "ran",
+          "stderr": ""
+        }
+      ],
+      "right_sequence": [
+        {
+          "event": "agent_start"
+        },
+        {
+          "event": "turn_start"
+        },
+        {
+          "event": "message_start",
+          "role": "assistant"
+        },
+        {
+          "delta": "OK",
+          "event": "text_delta"
+        },
+        {
+          "event": "message_end",
+          "role": "assistant"
+        },
+        {
+          "event": "turn_end",
+          "stop_reason": "stop"
+        },
+        {
+          "event": "agent_end"
+        }
+      ],
+      "scenario": "s1-text-stream",
+      "verdict": {
+        "detail": "7 events, identical sequence",
+        "verdict": "match"
+      }
+    },
+    {
+      "description": "one read-tool round trip; asserts tool_use/tool_result events appear",
+      "left_sequence": [
+        {
+          "event": "agent_start"
+        },
+        {
+          "event": "turn_start"
+        },
+        {
+          "event": "message_start",
+          "role": "assistant"
+        },
+        {
+          "event": "toolcall_delta",
+          "name": null
+        },
+        {
+          "event": "toolcall_delta",
+          "name": null
+        },
+        {
+          "event": "message_end",
+          "role": "assistant"
+        },
+        {
+          "event": "tool_execution_start",
+          "name": "read"
+        },
+        {
+          "event": "tool_execution_end",
+          "is_error": false
+        },
+        {
+          "event": "turn_end",
+          "stop_reason": "tool_use"
+        },
+        {
+          "event": "turn_start"
+        },
+        {
+          "event": "message_start",
+          "role": "assistant"
+        },
+        {
+          "delta": "[workspace]",
+          "event": "text_delta"
+        },
+        {
+          "event": "message_end",
+          "role": "assistant"
+        },
+        {
+          "event": "turn_end",
+          "stop_reason": "stop"
+        },
+        {
+          "event": "agent_end"
+        }
+      ],
+      "prompt": "Use the read tool to read the first line of pi-rust/Cargo.toml, then reply with just that line.",
+      "results": [
+        {
+          "binary": "pi-rust",
+          "error": "",
+          "exit_code": 0,
+          "raw_events": 17,
+          "seconds": 10.36,
+          "status": "ran",
+          "stderr": "pm/node_modules/@llmgates_api/pi-llmgates-provider/dist/tps.js, /Users/louloulin/.pi/agent/npm/node_modules/pi-subagents/index.js, /Users/louloulin/.pi/agent/npm/node_modules/pi-cache-optimizer/index.ts, /Users/louloulin/.pi/agent/npm/node_modules/pi-mcp-adapter/index.ts, /Users/louloulin/.pi/agent/npm/node_modules/@juicesharp/rpiv-ask-user-question/index.ts, /Users/louloulin/.pi/agent/npm/node_modules/@juicesharp/rpiv-todo/index.ts, /Users/louloulin/.pi/agent/npm/node_modules/pi-background-tasks/dist/extensions/anthropic-attribution.js, /Users/louloulin/.pi/agent/npm/node_modules/pi-background-tasks/dist/extensions/background-tasks.js, /Users/louloulin/.pi/agent/npm/node_modules/pi-lens/dist/index.js, /Users/louloulin/.pi/agent/npm/node_modules/pi-goal-x/extensions/goal.ts, /Users/louloulin/.pi/agent/npm/node_modules/@plannotator/pi-extension/index.ts, /Users/louloulin/.pi/agent/npm/node_modules/@quintinshaw/pi-dynamic-workflows/extensions/workflow.ts, /Users/louloulin/.pi/agent/npm/node_modules/@narumitw/pi-plan-mode/dist/index.ts, /Users/louloulin/.pi/agent/npm/node_modules/pi-memory/index.ts, /Users/louloulin/.pi/agent/npm/node_modules/@izhimu/pi-codegraph/extensions/codegraph.ts, /Users/louloulin/.pi/agent/npm/node_modules/pi-rtk-optimizer/index.ts, /Users/louloulin/.pi/agent/npm/node_modules/@askjo/pi-reflect/extensions/index.ts, /Users/louloulin/.pi/agent/npm/node_modules/@gonrocca/skillautoforge-pi/extensions/skillautoforge.ts, /Users/louloulin/.pi/agent/npm/node_modules/pi-typesafe/extensions/index.js, /Users/louloulin/.pi/agent/npm/node_modules/@amaster.ai/pi-teamwork/dist/index.js, /Users/louloulin/test/yangfan/plugin/pi/extensions/yangfan.ts, /Users/louloulin/.pi/agent/extensions/orca-prefill.ts, /Users/louloulin/.pi/agent/extensions/orca-agent-status.ts, /Users/louloulin/.pi/agent/extensions/self-awareness.ts, /Users/louloulin/.pi/agent/extensions/ghostex-session.ts, /Users/louloulin/.pi/agent/extensions/comet-commands.ts, /Users/louloulin/.pi/agent/extensions/orca-titlebar-spinner.ts, /Users/louloulin/.pi/agent/extensions/pi-typesafe-auto.ts]\npi: extension commands: /input-history, /model-audit, /llmgates, /endpoint, /endpoint-setting, /llmgates-reload, /balance, /calls, /subagents-watchdog, /subagents, /run, /subagent-cost, /subagents-doctor, /subagents-inspect-rpc, /subagents-guide, /subagents-refine, /subagents-fleet, /subagents-detach, /subagents-stop, /subagents-steer, /prompt-workflow, /subagents-models, /subagents-profiles, /subagents-load-profile, /subagents-refresh-provider-models, /subagents-generate-profiles, /subagents-check-profile, /cache-optimizer, /mcp-adapter, /mcp, /mcp-auth, /todos, /fusion, /fusion-models, /bg, /tasks, /bg-tasks, /bg-clear, /bg-update, /jobs, /logs, /kill, /lens-toggle, /lens-context-toggle, /lens-widget-toggle, /lens-tdi, /lens-map, /lens-health, /lens-perf, /lens-tools, /lens-allow-edit, /goal, /sisyphus, /goal-cancel, /goal-direct, /sisyphus-direct, /goal-list, /goal-status, /goal-refresh, /goal-recovery, /goal-focus, /goal-unfocus, /goal-settings, /goal-tweak, /goal-clear, /goal-pause, /goal-resume, /plannotator-plan-mode, /plannotator-review, /plannotator-annotate, /plannotator-last, /workflows, /workflows-models, /deep-research, /adversarial-review, /code-review, /multi-perspective, /codebase-audit, /effort, /ultracode, /plan, /codegraph-init, /codegraph-sync, /codegraph-status, /codegraph-unlock, /rtk, /reflect, /reflect-config, /reflect-history, /reflect-stats, /reflect-backfill, /skill-save, /typesafe, /teamwork-status, /self-status, /comet, /comet-review, /comet-any, /comet-native, /jev-auto\npi: /Users/louloulin/appx/pi is not trusted — project .pi resources are ignored.\n    Found: .pi/extensions/ (4 files)\n    Use `pi --approve` for this run, or /trust inside an interactive session.\n2026-10-12T14:39:52.916423Z  WARN slow provider open provider=llm open_ms=4209.0 hook_ms=0.0\n2026-10-12T14:39:54.646342Z  WARN slow provider open provider=llm open_ms=1725.9 hook_ms=0.0\n"
+        },
+        {
+          "binary": "pi-reference",
+          "error": "",
+          "exit_code": 0,
+          "raw_events": 106,
+          "seconds": 22.732,
+          "status": "ran",
+          "stderr": ""
+        }
+      ],
+      "right_sequence": [
+        {
+          "event": "agent_start"
+        },
+        {
+          "event": "turn_start"
+        },
+        {
+          "event": "message_start",
+          "role": "assistant"
+        },
+        {
+          "event": "toolcall_delta",
+          "name": "read"
+        },
+        {
+          "event": "toolcall_delta",
+          "name": null
+        },
+        {
+          "event": "toolcall_delta",
+          "name": null
+        },
+        {
+          "event": "toolcall_end"
+        },
+        {
+          "event": "message_end",
+          "role": "assistant"
+        },
+        {
+          "event": "tool_execution_start",
+          "name": null
+        },
+        {
+          "event": "tool_execution_end",
+          "is_error": null
+        },
+        {
+          "event": "message_start",
+          "role": "toolResult"
+        },
+        {
+          "event": "message_end",
+          "role": "toolResult"
+        },
+        {
+          "event": "turn_end",
+          "stop_reason": "toolUse"
+        },
+        {
+          "event": "turn_start"
+        },
+        {
+          "event": "message_start",
+          "role": "assistant"
+        },
+        {
+          "delta": "[workspace]",
+          "event": "text_delta"
+        },
+        {
+          "event": "message_end",
+          "role": "assistant"
+        },
+        {
+          "event": "turn_end",
+          "stop_reason": "stop"
+        },
+        {
+          "event": "agent_end"
+        }
+      ],
+      "scenario": "s2-tool-roundtrip",
+      "verdict": {
+        "detail": "event 3 differs: {'event': 'toolcall_delta', 'name': None} vs {'event': 'toolcall_delta', 'name': 'read'}",
+        "index": 3,
+        "left": [
+          {
+            "event": "agent_start"
+          },
+          {
+            "event": "turn_start"
+          },
+          {
+            "event": "message_start",
+            "role": "assistant"
+          },
+          {
+            "event": "toolcall_delta",
+            "name": null
+          },
+          {
+            "event": "toolcall_delta",
+            "name": null
+          },
+          {
+            "event": "message_end",
+            "role": "assistant"
+          },
+          {
+            "event": "tool_execution_start",
+            "name": "read"
+          }
+        ],
+        "right": [
+          {
+            "event": "agent_start"
+          },
+          {
+            "event": "turn_start"
+          },
+          {
+            "event": "message_start",
+            "role": "assistant"
+          },
+          {
+            "event": "toolcall_delta",
+            "name": "read"
+          },
+          {
+            "event": "toolcall_delta",
+            "name": null
+          },
+          {
+            "event": "toolcall_delta",
+            "name": null
+          },
+          {
+            "event": "toolcall_end"
+          }
+        ],
+        "verdict": "differs"
+      }
+    },
+    {
+      "description": "failure path; asserts the error event and no panic",
+      "left_sequence": [
+        {
+          "event": "agent_start"
+        },
+        {
+          "event": "turn_start"
+        },
+        {
+          "event": "agent_end"
+        },
+        {
+          "event": "error"
+        }
+      ],
+      "prompt": "hi",
+      "results": [
+        {
+          "binary": "pi-rust",
+          "error": "",
+          "exit_code": 0,
+          "raw_events": 6,
+          "seconds": 38.537,
+          "status": "ran",
+          "stderr": "timizer/index.ts, /Users/louloulin/.pi/agent/npm/node_modules/pi-mcp-adapter/index.ts, /Users/louloulin/.pi/agent/npm/node_modules/@juicesharp/rpiv-ask-user-question/index.ts, /Users/louloulin/.pi/agent/npm/node_modules/@juicesharp/rpiv-todo/index.ts, /Users/louloulin/.pi/agent/npm/node_modules/pi-background-tasks/dist/extensions/anthropic-attribution.js, /Users/louloulin/.pi/agent/npm/node_modules/pi-background-tasks/dist/extensions/background-tasks.js, /Users/louloulin/.pi/agent/npm/node_modules/pi-lens/dist/index.js, /Users/louloulin/.pi/agent/npm/node_modules/pi-goal-x/extensions/goal.ts, /Users/louloulin/.pi/agent/npm/node_modules/@plannotator/pi-extension/index.ts, /Users/louloulin/.pi/agent/npm/node_modules/@quintinshaw/pi-dynamic-workflows/extensions/workflow.ts, /Users/louloulin/.pi/agent/npm/node_modules/@narumitw/pi-plan-mode/dist/index.ts, /Users/louloulin/.pi/agent/npm/node_modules/pi-memory/index.ts, /Users/louloulin/.pi/agent/npm/node_modules/@izhimu/pi-codegraph/extensions/codegraph.ts, /Users/louloulin/.pi/agent/npm/node_modules/pi-rtk-optimizer/index.ts, /Users/louloulin/.pi/agent/npm/node_modules/@askjo/pi-reflect/extensions/index.ts, /Users/louloulin/.pi/agent/npm/node_modules/@gonrocca/skillautoforge-pi/extensions/skillautoforge.ts, /Users/louloulin/.pi/agent/npm/node_modules/pi-typesafe/extensions/index.js, /Users/louloulin/.pi/agent/npm/node_modules/@amaster.ai/pi-teamwork/dist/index.js, /Users/louloulin/test/yangfan/plugin/pi/extensions/yangfan.ts, /Users/louloulin/.pi/agent/extensions/orca-prefill.ts, /Users/louloulin/.pi/agent/extensions/orca-agent-status.ts, /Users/louloulin/.pi/agent/extensions/self-awareness.ts, /Users/louloulin/.pi/agent/extensions/ghostex-session.ts, /Users/louloulin/.pi/agent/extensions/comet-commands.ts, /Users/louloulin/.pi/agent/extensions/orca-titlebar-spinner.ts, /Users/louloulin/.pi/agent/extensions/pi-typesafe-auto.ts]\npi: extension commands: /input-history, /model-audit, /llmgates, /endpoint, /endpoint-setting, /llmgates-reload, /balance, /calls, /subagents-watchdog, /subagents, /run, /subagent-cost, /subagents-doctor, /subagents-inspect-rpc, /subagents-guide, /subagents-refine, /subagents-fleet, /subagents-detach, /subagents-stop, /subagents-steer, /prompt-workflow, /subagents-models, /subagents-profiles, /subagents-load-profile, /subagents-refresh-provider-models, /subagents-generate-profiles, /subagents-check-profile, /cache-optimizer, /mcp-adapter, /mcp, /mcp-auth, /todos, /fusion, /fusion-models, /bg, /tasks, /bg-tasks, /bg-clear, /bg-update, /jobs, /logs, /kill, /lens-toggle, /lens-context-toggle, /lens-widget-toggle, /lens-tdi, /lens-map, /lens-health, /lens-perf, /lens-tools, /lens-allow-edit, /goal, /sisyphus, /goal-cancel, /goal-direct, /sisyphus-direct, /goal-list, /goal-status, /goal-refresh, /goal-recovery, /goal-focus, /goal-unfocus, /goal-settings, /goal-tweak, /goal-clear, /goal-pause, /goal-resume, /plannotator-plan-mode, /plannotator-review, /plannotator-annotate, /plannotator-last, /workflows, /workflows-models, /deep-research, /adversarial-review, /code-review, /multi-perspective, /codebase-audit, /effort, /ultracode, /plan, /codegraph-init, /codegraph-sync, /codegraph-status, /codegraph-unlock, /rtk, /reflect, /reflect-config, /reflect-history, /reflect-stats, /reflect-backfill, /skill-save, /typesafe, /teamwork-status, /self-status, /comet, /comet-review, /comet-any, /comet-native, /jev-auto\npi: /Users/louloulin/appx/pi is not trusted — project .pi resources are ignored.\n    Found: .pi/extensions/ (4 files)\n    Use `pi --approve` for this run, or /trust inside an interactive session.\n2026-10-12T14:40:26.865410Z  WARN slow provider open provider=llm open_ms=5007.7 hook_ms=0.0\n2026-10-12T14:40:33.888849Z  WARN slow provider open provider=llm open_ms=5008.0 hook_ms=0.0\n2026-10-12T14:40:42.905949Z  WARN slow provider open provider=llm open_ms=5013.4 hook_ms=0.0\n2026-10-12T14:40:55.923134Z  WARN slow provider open provider=llm open_ms=5012.1 hook_ms=0.0\n"
+        },
+        {
+          "binary": "pi-reference",
+          "error": "",
+          "exit_code": 0,
+          "raw_events": 49,
+          "seconds": 6.405,
+          "status": "ran",
+          "stderr": "Warning: Model \"definitely-not-a-real-model-xyz\" not found for provider \"llm\". Using custom model id.\n"
+        }
+      ],
+      "right_sequence": [
+        {
+          "event": "agent_start"
+        },
+        {
+          "event": "turn_start"
+        },
+        {
+          "event": "message_start",
+          "role": "assistant"
+        },
+        {
+          "event": "message_end",
+          "role": "assistant"
+        },
+        {
+          "event": "turn_end",
+          "stop_reason": "error"
+        },
+        {
+          "event": "agent_end"
+        }
+      ],
+      "scenario": "s3-unknown-model",
+      "verdict": {
+        "detail": "event 2 differs: {'event': 'agent_end'} vs {'event': 'message_start', 'role': 'assistant'}",
+        "index": 2,
+        "left": [
+          {
+            "event": "agent_start"
+          },
+          {
+            "event": "turn_start"
+          },
+          {
+            "event": "agent_end"
+          },
+          {
+            "event": "error"
+          }
+        ],
+        "right": [
+          {
+            "event": "agent_start"
+          },
+          {
+            "event": "turn_start"
+          },
+          {
+            "event": "message_start",
+            "role": "assistant"
+          },
+          {
+            "event": "message_end",
+            "role": "assistant"
+          },
+          {
+            "event": "turn_end",
+            "stop_reason": "error"
+          },
+          {
+            "event": "agent_end"
+          }
+        ],
+        "verdict": "differs"
+      }
+    }
+  ]
+}

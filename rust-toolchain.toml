@@ -1,0 +1,7 @@
+[toolchain]
+# Bumped from 1.85.0 to 1.95.0 for ratatui 0.30.2 / ratatui-textarea 0.9.2 /
+# ratatui-core 0.1.2 / ratatui-widgets 0.3.2 (Phase 18 / P18.2 — version
+# alignment with the Martty sibling crate; their MSRV is 1.86 / 1.88).
+# The `rust-version` field in workspace `Cargo.toml` stays at "1.85" as the
+# MSRV hint for downstream crates; the toolchain bump unblocks local builds.
+channel = "1.95.0"

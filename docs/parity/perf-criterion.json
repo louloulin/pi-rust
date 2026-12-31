@@ -1,0 +1,67 @@
+{
+ "generated_by": "cargo bench --offline -p pi-bench",
+ "machine": "Apple Silicon (aarch64-apple-darwin), rustc release profile",
+ "date": "2026-10-12",
+ "benchmarks": {
+  "pi-agent-core_tools/dispatch_1_call": {
+   "median_ns": 13220.252536263737,
+   "mean_ns": 13258.86368167248,
+   "median_ci_low": 13192.12962962963,
+   "median_ci_high": 13248.055213675212
+  },
+  "pi-agent-core_tools/dispatch_8_calls": {
+   "median_ns": 40131.56511111111,
+   "mean_ns": 40340.792951591975,
+   "median_ci_low": 40047.13465909091,
+   "median_ci_high": 40185.625
+  },
+  "pi-ai_json/parse_streaming_json_partial": {
+   "median_ns": 1959.2767044407783,
+   "mean_ns": 1931.8867473298367,
+   "median_ci_low": 1940.5899052638183,
+   "median_ci_high": 1966.0249530881943
+  },
+  "pi-ai_json/parse_value_with_repair_control_char": {
+   "median_ns": 605.201213570871,
+   "mean_ns": 605.1457806591166,
+   "median_ci_low": 603.0935018326206,
+   "median_ci_high": 606.3218725049298
+  },
+  "pi-ai_retry/backoff_schedule": {
+   "median_ns": 0.28397102010324193,
+   "mean_ns": 0.2877894812383388,
+   "median_ci_low": 0.2819075332304568,
+   "median_ci_high": 0.2864371211150576
+  },
+  "pi-ai_sse/parse_400_deltas": {
+   "median_ns": 153895.2273757988,
+   "mean_ns": 154119.83296941916,
+   "median_ci_low": 153384.00583949097,
+   "median_ci_high": 154370.5357142857
+  },
+  "pi-session_jsonl/migrate_200_turns": {
+   "median_ns": 3658515.5833333335,
+   "mean_ns": 4866792.777500002,
+   "median_ci_low": 3523083.3333333335,
+   "median_ci_high": 3800100.6666666665
+  },
+  "pi-session_jsonl/render_200_turns": {
+   "median_ns": 268041.0657858708,
+   "mean_ns": 267567.1089375719,
+   "median_ci_low": 267550.3716475096,
+   "median_ci_high": 268480.95
+  },
+  "pi-tui_frames/render_200_messages": {
+   "median_ns": 38250.1841563786,
+   "mean_ns": 38375.23876365531,
+   "median_ci_low": 37882.35897435898,
+   "median_ci_high": 38587.84472934473
+  },
+  "pi-tui_frames/render_incremental_diff": {
+   "median_ns": 38547.44398357633,
+   "mean_ns": 39086.67267867546,
+   "median_ci_low": 38334.720298239896,
+   "median_ci_high": 38693.08096012444
+  }
+ }
+}

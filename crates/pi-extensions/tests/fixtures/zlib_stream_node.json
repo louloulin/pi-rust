@@ -1,0 +1,249 @@
+{
+  "shape": {
+    "keys": "BrotliCompress,BrotliDecompress,Deflate,DeflateRaw,Gunzip,Gzip,Inflate,InflateRaw,Unzip,ZstdCompress,ZstdDecompress,brotliCompress,brotliCompressSync,brotliDecompress,brotliDecompressSync,codes,constants,crc32,createBrotliCompress,createBrotliDecompress,createDeflate,createDeflateRaw,createGunzip,createGzip,createInflate,createInflateRaw,createUnzip,createZstdCompress,createZstdDecompress,deflate,deflateRaw,deflateRawSync,deflateSync,gunzip,gunzipSync,gzip,gzipSync,inflate,inflateRaw,inflateRawSync,inflateSync,unzip,unzipSync,zstdCompress,zstdCompressSync,zstdDecompress,zstdDecompressSync",
+    "classes": "Deflate:function,DeflateRaw:function,Gunzip:function,Gzip:function,Inflate:function,InflateRaw:function,Unzip:function",
+    "factories": "createDeflate:function,createDeflateRaw:function,createGunzip:function,createGzip:function,createInflate:function,createInflateRaw:function,createUnzip:function",
+    "factory_is_class": false,
+    "zlib_published": "undefined",
+    "base_name": "Zlib",
+    "factory_arity": 1,
+    "class_arity": 1
+  },
+  "hierarchy": {
+    "gunzip_is_zlib": true,
+    "gunzip_is_transform": true,
+    "gunzip_keys": 21,
+    "gzip_is_not_gunzip": true,
+    "unzip_is_inflate_class": true,
+    "unzip_reads_gzip": "sniff me",
+    "inflate_refuses_gzip": "Z_DATA_ERROR"
+  },
+  "roundtrip": {
+    "gzip": {},
+    "gzip|1": {
+      "equals": true,
+      "length": 2294
+    },
+    "gzip|1|crossed": true,
+    "gzip|7": {
+      "equals": true,
+      "length": 2294
+    },
+    "gzip|7|crossed": true,
+    "gzip|64": {
+      "equals": true,
+      "length": 2294
+    },
+    "gzip|64|crossed": true,
+    "gzip|4096": {
+      "equals": true,
+      "length": 2294
+    },
+    "gzip|2294": {
+      "equals": true,
+      "length": 2294
+    },
+    "gzip|sync_reads_stream": true,
+    "gzip|stream_reads_sync": true,
+    "deflate": {},
+    "deflate|1": {
+      "equals": true,
+      "length": 2294
+    },
+    "deflate|1|crossed": true,
+    "deflate|7": {
+      "equals": true,
+      "length": 2294
+    },
+    "deflate|7|crossed": true,
+    "deflate|64": {
+      "equals": true,
+      "length": 2294
+    },
+    "deflate|64|crossed": true,
+    "deflate|4096": {
+      "equals": true,
+      "length": 2294
+    },
+    "deflate|2294": {
+      "equals": true,
+      "length": 2294
+    },
+    "deflate|sync_reads_stream": true,
+    "deflate|stream_reads_sync": true,
+    "deflateRaw": {},
+    "deflateRaw|1": {
+      "equals": true,
+      "length": 2294
+    },
+    "deflateRaw|1|crossed": true,
+    "deflateRaw|7": {
+      "equals": true,
+      "length": 2294
+    },
+    "deflateRaw|7|crossed": true,
+    "deflateRaw|64": {
+      "equals": true,
+      "length": 2294
+    },
+    "deflateRaw|64|crossed": true,
+    "deflateRaw|4096": {
+      "equals": true,
+      "length": 2294
+    },
+    "deflateRaw|2294": {
+      "equals": true,
+      "length": 2294
+    },
+    "deflateRaw|sync_reads_stream": true,
+    "deflateRaw|stream_reads_sync": true,
+    "unzip": {},
+    "unzip|1": {
+      "equals": true,
+      "length": 2294
+    },
+    "unzip|1|crossed": true,
+    "unzip|7": {
+      "equals": true,
+      "length": 2294
+    },
+    "unzip|7|crossed": true,
+    "unzip|64": {
+      "equals": true,
+      "length": 2294
+    },
+    "unzip|64|crossed": true,
+    "unzip|4096": {
+      "equals": true,
+      "length": 2294
+    },
+    "unzip|2294": {
+      "equals": true,
+      "length": 2294
+    },
+    "unzip|sync_reads_stream": true,
+    "unzip|stream_reads_sync": true
+  },
+  "cross": {
+    "gunzip_stream_reads_sync": true,
+    "gunzipSync_reads_stream": true
+  },
+  "errors": {
+    "truncated_gunzip": "Z_BUF_ERROR",
+    "truncated_inflate": "Z_BUF_ERROR",
+    "corrupt_gunzip_body": "Z_DATA_ERROR",
+    "corrupt_gunzip_trailer": "Z_DATA_ERROR",
+    "not_gzip_at_all": "Z_DATA_ERROR",
+    "gunzip_of_deflate": "Z_DATA_ERROR"
+  },
+  "maxOutputLength": {
+    "1024": "ok:4194304",
+    "65536": "ok:4194304",
+    "4194304": "ok:4194304",
+    "option|1024": {
+      "ok": false,
+      "name": "TypeError",
+      "code": "ERR_INVALID_ARG_TYPE",
+      "message": "The \"options.maxOutputLength\" property must be of type number. Received type string ('1024')"
+    },
+    "option|null": {
+      "ok": false,
+      "name": "TypeError",
+      "code": "ERR_INVALID_ARG_TYPE",
+      "message": "The \"options.maxOutputLength\" property must be of type number. Received null"
+    },
+    "option|0": {
+      "ok": false,
+      "name": "RangeError",
+      "code": "ERR_OUT_OF_RANGE",
+      "message": "The value of \"options.maxOutputLength\" is out of range. It must be >= 1 and <= 9007199254740991. Received 0"
+    },
+    "option|-1": {
+      "ok": false,
+      "name": "RangeError",
+      "code": "ERR_OUT_OF_RANGE",
+      "message": "The value of \"options.maxOutputLength\" is out of range. It must be >= 1 and <= 9007199254740991. Received -1"
+    },
+    "option|1.5": {
+      "ok": true,
+      "value": "accepted"
+    },
+    "option|NaN": {
+      "ok": true,
+      "value": "accepted"
+    },
+    "option|true": {
+      "ok": false,
+      "name": "TypeError",
+      "code": "ERR_INVALID_ARG_TYPE",
+      "message": "The \"options.maxOutputLength\" property must be of type number. Received type boolean (true)"
+    }
+  },
+  "level": {
+    "0": {
+      "ok": true,
+      "value": "accepted"
+    },
+    "1": {
+      "ok": true,
+      "value": "accepted"
+    },
+    "3": {
+      "ok": false,
+      "name": "TypeError",
+      "code": "ERR_INVALID_ARG_TYPE",
+      "message": "The \"options.level\" property must be of type number. Received type string ('3')"
+    },
+    "9": {
+      "ok": true,
+      "value": "accepted"
+    },
+    "10": {
+      "ok": false,
+      "name": "RangeError",
+      "code": "ERR_OUT_OF_RANGE",
+      "message": "The value of \"options.level\" is out of range. It must be >= -1 and <= 9. Received 10"
+    },
+    "-9": {
+      "ok": false,
+      "name": "RangeError",
+      "code": "ERR_OUT_OF_RANGE",
+      "message": "The value of \"options.level\" is out of range. It must be >= -1 and <= 9. Received -9"
+    },
+    "-1": {
+      "ok": true,
+      "value": "accepted"
+    },
+    "1.5": {
+      "ok": true,
+      "value": "accepted"
+    },
+    "null": {
+      "ok": false,
+      "name": "TypeError",
+      "code": "ERR_INVALID_ARG_TYPE",
+      "message": "The \"options.level\" property must be of type number. Received null"
+    },
+    "true": {
+      "ok": false,
+      "name": "TypeError",
+      "code": "ERR_INVALID_ARG_TYPE",
+      "message": "The \"options.level\" property must be of type number. Received type boolean (true)"
+    },
+    "NaN": {
+      "ok": true,
+      "value": "accepted"
+    },
+    "Infinity": {
+      "ok": false,
+      "name": "RangeError",
+      "code": "ERR_OUT_OF_RANGE",
+      "message": "The value of \"options.level\" is out of range. It must be a finite number. Received Infinity"
+    }
+  },
+  "lifecycle": {
+    "destroyed_write": "accepted",
+    "double_end_is_refused": "accepted",
+    "empty_roundtrip": 0
+  }
+}

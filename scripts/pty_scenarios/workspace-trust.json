@@ -1,0 +1,12 @@
+{
+  "cols": 110,
+  "rows": 30,
+  "caption": "阶段 6.2 — an untrusted workspace is reported as untrusted to the extension",
+  "args": ["--model", "faux/faux-model", "--permission", "yolo"],
+  "extensions": ["scripts/pty_scenarios/workspace-trust.js"],
+  "final_send": "<C-d>",
+  "panels": [
+    {"label": "1. boot in a cwd holding .pi/settings.json, without --approve", "send": "", "wait": 5.0},
+    {"label": "2. /ask_trust — the extension reports the workspace trust state", "send": "/ask_trust<Enter>", "wait": 4.0}
+  ]
+}

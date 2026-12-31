@@ -1,0 +1,4169 @@
+{
+ "shape": {
+  "keys": "alloc,allocUnsafe,allocUnsafeSlow,byteLength,compare,concat,copyBytesFrom,from,isBuffer,isEncoding,of,poolSize",
+  "default_is_module": false,
+  "isBufferOnProto": "function",
+  "alloc": "function",
+  "allocUnsafe": "function",
+  "slowBufferIsBuffer": false,
+  "module_keys": "Blob,Buffer,File,INSPECT_MAX_BYTES,SlowBuffer,atob,btoa,constants,isAscii,isUtf8,kMaxLength,kStringMaxLength,resolveObjectURL,transcode",
+  "default_is_buffer": false,
+  "slow_buffer_is_buffer": false,
+  "module_constants": "MAX_LENGTH=9007199254740991,MAX_STRING_LENGTH=536870888",
+  "buffer_constants": "undefined",
+  "statics": "alloc:function,allocUnsafe:function,allocUnsafeSlow:function,byteLength:function,compare:function,concat:function,copyBytesFrom:function,from:function,isBuffer:function,isEncoding:function,of:function,poolSize:number",
+  "prototype": "asciiSlice,asciiWrite,base64Slice,base64Write,base64urlSlice,base64urlWrite,compare,constructor,copy,equals,fill,hexSlice,hexWrite,includes,indexOf,inspect,lastIndexOf,latin1Slice,latin1Write,offset,parent,readBigInt64BE,readBigInt64LE,readBigUInt64BE,readBigUInt64LE,readBigUint64BE,readBigUint64LE,readDoubleBE,readDoubleLE,readFloatBE,readFloatLE,readInt16BE,readInt16LE,readInt32BE,readInt32LE,readInt8,readIntBE,readIntLE,readUInt16BE,readUInt16LE,readUInt32BE,readUInt32LE,readUInt8,readUIntBE,readUIntLE,readUint16BE,readUint16LE,readUint32BE,readUint32LE,readUint8,readUintBE,readUintLE,slice,subarray,swap16,swap32,swap64,toJSON,toLocaleString,toString,ucs2Slice,ucs2Write,utf8Slice,utf8Write,write,writeBigInt64BE,writeBigInt64LE,writeBigUInt64BE,writeBigUInt64LE,writeBigUint64BE,writeBigUint64LE,writeDoubleBE,writeDoubleLE,writeFloatBE,writeFloatLE,writeInt16BE,writeInt16LE,writeInt32BE,writeInt32LE,writeInt8,writeIntBE,writeIntLE,writeUInt16BE,writeUInt16LE,writeUInt32BE,writeUInt32LE,writeUInt8,writeUIntBE,writeUIntLE,writeUint16BE,writeUint16LE,writeUint32BE,writeUint32LE,writeUint8,writeUintBE,writeUintLE",
+  "instance_is_uint8": true,
+  "instance_name": "Buffer",
+  "byte_length": 2,
+  "own_keys": "0,1",
+  "tostring_tag": "[object Uint8Array]",
+  "json": "{\"type\":\"Buffer\",\"data\":[97,98]}",
+  "numeric_surface": "readUInt8:function,readUInt16LE:function,readUInt16BE:function,readUInt32LE:function,readUInt32BE:function,readInt8:function,readInt16LE:function,readInt32BE:function,readFloatLE:function,readDoubleBE:function,writeUInt8:function,writeUInt16LE:function,writeUInt32BE:function,writeInt32LE:function,writeFloatBE:function,readBigUInt64LE:function,writeBigInt64BE:function"
+ },
+ "from": {
+  "string": {
+   "ok": true,
+   "value": "68656c6c6f"
+  },
+  "string|buf": {
+   "ok": true,
+   "value": true
+  },
+  "emptyString": {
+   "ok": true,
+   "value": ""
+  },
+  "emptyString|buf": {
+   "ok": true,
+   "value": true
+  },
+  "array": {
+   "ok": true,
+   "value": "010203"
+  },
+  "array|buf": {
+   "ok": true,
+   "value": true
+  },
+  "emptyArray": {
+   "ok": true,
+   "value": ""
+  },
+  "emptyArray|buf": {
+   "ok": true,
+   "value": true
+  },
+  "arrayLike": {
+   "ok": true,
+   "value": "090807"
+  },
+  "arrayLike|buf": {
+   "ok": true,
+   "value": true
+  },
+  "object": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The first argument must be of type string or an instance of Buffer, ArrayBuffer, or Array or an Array-like Object. Received an instance of Object"
+  },
+  "object|buf": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The first argument must be of type string or an instance of Buffer, ArrayBuffer, or Array or an Array-like Object. Received an instance of Object"
+  },
+  "null": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The first argument must be of type string or an instance of Buffer, ArrayBuffer, or Array or an Array-like Object. Received null"
+  },
+  "null|buf": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The first argument must be of type string or an instance of Buffer, ArrayBuffer, or Array or an Array-like Object. Received null"
+  },
+  "undefined": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The first argument must be of type string or an instance of Buffer, ArrayBuffer, or Array or an Array-like Object. Received undefined"
+  },
+  "undefined|buf": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The first argument must be of type string or an instance of Buffer, ArrayBuffer, or Array or an Array-like Object. Received undefined"
+  },
+  "number": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The first argument must be of type string or an instance of Buffer, ArrayBuffer, or Array or an Array-like Object. Received type number (42)"
+  },
+  "number|buf": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The first argument must be of type string or an instance of Buffer, ArrayBuffer, or Array or an Array-like Object. Received type number (42)"
+  },
+  "bool": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The first argument must be of type string or an instance of Buffer, ArrayBuffer, or Array or an Array-like Object. Received type boolean (true)"
+  },
+  "bool|buf": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The first argument must be of type string or an instance of Buffer, ArrayBuffer, or Array or an Array-like Object. Received type boolean (true)"
+  },
+  "buffer": {
+   "ok": true,
+   "value": "010203"
+  },
+  "buffer|buf": {
+   "ok": true,
+   "value": true
+  },
+  "uint8": {
+   "ok": true,
+   "value": "010203"
+  },
+  "uint8|buf": {
+   "ok": true,
+   "value": true
+  },
+  "int8": {
+   "ok": true,
+   "value": "ff0203"
+  },
+  "int8|buf": {
+   "ok": true,
+   "value": true
+  },
+  "uint16": {
+   "ok": true,
+   "value": "01"
+  },
+  "uint16|buf": {
+   "ok": true,
+   "value": true
+  },
+  "float64": {
+   "ok": true,
+   "value": "01"
+  },
+  "float64|buf": {
+   "ok": true,
+   "value": true
+  },
+  "dataView": {
+   "ok": true,
+   "value": ""
+  },
+  "dataView|buf": {
+   "ok": true,
+   "value": true
+  },
+  "arrayBuffer": {
+   "ok": true,
+   "value": "070809"
+  },
+  "arrayBuffer|buf": {
+   "ok": true,
+   "value": true
+  },
+  "sliced": {
+   "ok": true,
+   "value": "020304"
+  },
+  "sliced|buf": {
+   "ok": true,
+   "value": true
+  }
+ },
+ "encode": {
+  "ascii|utf8": {
+   "ok": true,
+   "value": "68656c6c6f20776f726c64"
+  },
+  "ascii|utf-8": {
+   "ok": true,
+   "value": "68656c6c6f20776f726c64"
+  },
+  "ascii|latin1": {
+   "ok": true,
+   "value": "68656c6c6f20776f726c64"
+  },
+  "ascii|binary": {
+   "ok": true,
+   "value": "68656c6c6f20776f726c64"
+  },
+  "ascii|ascii": {
+   "ok": true,
+   "value": "68656c6c6f20776f726c64"
+  },
+  "ascii|hex": {
+   "ok": true,
+   "value": ""
+  },
+  "ascii|base64": {
+   "ok": true,
+   "value": "85e965a30a2b95"
+  },
+  "ascii|base64url": {
+   "ok": true,
+   "value": "85e965a30a2b95"
+  },
+  "ascii|utf16le": {
+   "ok": true,
+   "value": "680065006c006c006f00200077006f0072006c006400"
+  },
+  "ascii|ucs2": {
+   "ok": true,
+   "value": "680065006c006c006f00200077006f0072006c006400"
+  },
+  "ascii|ucs-2": {
+   "ok": true,
+   "value": "680065006c006c006f00200077006f0072006c006400"
+  },
+  "ascii|UTF8": {
+   "ok": true,
+   "value": "68656c6c6f20776f726c64"
+  },
+  "ascii|Base64": {
+   "ok": true,
+   "value": "85e965a30a2b95"
+  },
+  "ascii|utf8 ": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_UNKNOWN_ENCODING",
+   "message": "Unknown encoding: utf8 "
+  },
+  "ascii|byteLength": {
+   "ok": true,
+   "value": 11
+  },
+  "empty|utf8": {
+   "ok": true,
+   "value": ""
+  },
+  "empty|utf-8": {
+   "ok": true,
+   "value": ""
+  },
+  "empty|latin1": {
+   "ok": true,
+   "value": ""
+  },
+  "empty|binary": {
+   "ok": true,
+   "value": ""
+  },
+  "empty|ascii": {
+   "ok": true,
+   "value": ""
+  },
+  "empty|hex": {
+   "ok": true,
+   "value": ""
+  },
+  "empty|base64": {
+   "ok": true,
+   "value": ""
+  },
+  "empty|base64url": {
+   "ok": true,
+   "value": ""
+  },
+  "empty|utf16le": {
+   "ok": true,
+   "value": ""
+  },
+  "empty|ucs2": {
+   "ok": true,
+   "value": ""
+  },
+  "empty|ucs-2": {
+   "ok": true,
+   "value": ""
+  },
+  "empty|UTF8": {
+   "ok": true,
+   "value": ""
+  },
+  "empty|Base64": {
+   "ok": true,
+   "value": ""
+  },
+  "empty|utf8 ": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_UNKNOWN_ENCODING",
+   "message": "Unknown encoding: utf8 "
+  },
+  "empty|byteLength": {
+   "ok": true,
+   "value": 0
+  },
+  "accents|utf8": {
+   "ok": true,
+   "value": "68c3a96c6c6f2077c3b6726c64"
+  },
+  "accents|utf-8": {
+   "ok": true,
+   "value": "68c3a96c6c6f2077c3b6726c64"
+  },
+  "accents|latin1": {
+   "ok": true,
+   "value": "68e96c6c6f2077f6726c64"
+  },
+  "accents|binary": {
+   "ok": true,
+   "value": "68e96c6c6f2077f6726c64"
+  },
+  "accents|ascii": {
+   "ok": true,
+   "value": "68e96c6c6f2077f6726c64"
+  },
+  "accents|hex": {
+   "ok": true,
+   "value": ""
+  },
+  "accents|base64": {
+   "ok": true,
+   "value": "865968c2b95d"
+  },
+  "accents|base64url": {
+   "ok": true,
+   "value": "865968c2b95d"
+  },
+  "accents|utf16le": {
+   "ok": true,
+   "value": "6800e9006c006c006f0020007700f60072006c006400"
+  },
+  "accents|ucs2": {
+   "ok": true,
+   "value": "6800e9006c006c006f0020007700f60072006c006400"
+  },
+  "accents|ucs-2": {
+   "ok": true,
+   "value": "6800e9006c006c006f0020007700f60072006c006400"
+  },
+  "accents|UTF8": {
+   "ok": true,
+   "value": "68c3a96c6c6f2077c3b6726c64"
+  },
+  "accents|Base64": {
+   "ok": true,
+   "value": "865968c2b95d"
+  },
+  "accents|utf8 ": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_UNKNOWN_ENCODING",
+   "message": "Unknown encoding: utf8 "
+  },
+  "accents|byteLength": {
+   "ok": true,
+   "value": 13
+  },
+  "cjk|utf8": {
+   "ok": true,
+   "value": "e697a5e69cace8aa9ee38386e382ade382b9e38388"
+  },
+  "cjk|utf-8": {
+   "ok": true,
+   "value": "e697a5e69cace8aa9ee38386e382ade382b9e38388"
+  },
+  "cjk|latin1": {
+   "ok": true,
+   "value": "e52c9ec6adb9c8"
+  },
+  "cjk|binary": {
+   "ok": true,
+   "value": "e52c9ec6adb9c8"
+  },
+  "cjk|ascii": {
+   "ok": true,
+   "value": "e52c9ec6adb9c8"
+  },
+  "cjk|hex": {
+   "ok": true,
+   "value": ""
+  },
+  "cjk|base64": {
+   "ok": true,
+   "value": ""
+  },
+  "cjk|base64url": {
+   "ok": true,
+   "value": ""
+  },
+  "cjk|utf16le": {
+   "ok": true,
+   "value": "e5652c679e8ac630ad30b930c830"
+  },
+  "cjk|ucs2": {
+   "ok": true,
+   "value": "e5652c679e8ac630ad30b930c830"
+  },
+  "cjk|ucs-2": {
+   "ok": true,
+   "value": "e5652c679e8ac630ad30b930c830"
+  },
+  "cjk|UTF8": {
+   "ok": true,
+   "value": "e697a5e69cace8aa9ee38386e382ade382b9e38388"
+  },
+  "cjk|Base64": {
+   "ok": true,
+   "value": ""
+  },
+  "cjk|utf8 ": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_UNKNOWN_ENCODING",
+   "message": "Unknown encoding: utf8 "
+  },
+  "cjk|byteLength": {
+   "ok": true,
+   "value": 21
+  },
+  "emoji|utf8": {
+   "ok": true,
+   "value": "f09f918bf09f8c8df09f8e89"
+  },
+  "emoji|utf-8": {
+   "ok": true,
+   "value": "f09f918bf09f8c8df09f8e89"
+  },
+  "emoji|latin1": {
+   "ok": true,
+   "value": "3d4b3c0d3c89"
+  },
+  "emoji|binary": {
+   "ok": true,
+   "value": "3d4b3c0d3c89"
+  },
+  "emoji|ascii": {
+   "ok": true,
+   "value": "3d4b3c0d3c89"
+  },
+  "emoji|hex": {
+   "ok": true,
+   "value": ""
+  },
+  "emoji|base64": {
+   "ok": true,
+   "value": ""
+  },
+  "emoji|base64url": {
+   "ok": true,
+   "value": ""
+  },
+  "emoji|utf16le": {
+   "ok": true,
+   "value": "3dd84bdc3cd80ddf3cd889df"
+  },
+  "emoji|ucs2": {
+   "ok": true,
+   "value": "3dd84bdc3cd80ddf3cd889df"
+  },
+  "emoji|ucs-2": {
+   "ok": true,
+   "value": "3dd84bdc3cd80ddf3cd889df"
+  },
+  "emoji|UTF8": {
+   "ok": true,
+   "value": "f09f918bf09f8c8df09f8e89"
+  },
+  "emoji|Base64": {
+   "ok": true,
+   "value": ""
+  },
+  "emoji|utf8 ": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_UNKNOWN_ENCODING",
+   "message": "Unknown encoding: utf8 "
+  },
+  "emoji|byteLength": {
+   "ok": true,
+   "value": 12
+  },
+  "mixed|utf8": {
+   "ok": true,
+   "value": "6120c3a920e697a520f09f918b207a"
+  },
+  "mixed|utf-8": {
+   "ok": true,
+   "value": "6120c3a920e697a520f09f918b207a"
+  },
+  "mixed|latin1": {
+   "ok": true,
+   "value": "6120e920e5203d4b207a"
+  },
+  "mixed|binary": {
+   "ok": true,
+   "value": "6120e920e5203d4b207a"
+  },
+  "mixed|ascii": {
+   "ok": true,
+   "value": "6120e920e5203d4b207a"
+  },
+  "mixed|hex": {
+   "ok": true,
+   "value": ""
+  },
+  "mixed|base64": {
+   "ok": true,
+   "value": ""
+  },
+  "mixed|base64url": {
+   "ok": true,
+   "value": ""
+  },
+  "mixed|utf16le": {
+   "ok": true,
+   "value": "61002000e9002000e56520003dd84bdc20007a00"
+  },
+  "mixed|ucs2": {
+   "ok": true,
+   "value": "61002000e9002000e56520003dd84bdc20007a00"
+  },
+  "mixed|ucs-2": {
+   "ok": true,
+   "value": "61002000e9002000e56520003dd84bdc20007a00"
+  },
+  "mixed|UTF8": {
+   "ok": true,
+   "value": "6120c3a920e697a520f09f918b207a"
+  },
+  "mixed|Base64": {
+   "ok": true,
+   "value": ""
+  },
+  "mixed|utf8 ": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_UNKNOWN_ENCODING",
+   "message": "Unknown encoding: utf8 "
+  },
+  "mixed|byteLength": {
+   "ok": true,
+   "value": 15
+  },
+  "nul|utf8": {
+   "ok": true,
+   "value": "610062"
+  },
+  "nul|utf-8": {
+   "ok": true,
+   "value": "610062"
+  },
+  "nul|latin1": {
+   "ok": true,
+   "value": "610062"
+  },
+  "nul|binary": {
+   "ok": true,
+   "value": "610062"
+  },
+  "nul|ascii": {
+   "ok": true,
+   "value": "610062"
+  },
+  "nul|hex": {
+   "ok": true,
+   "value": ""
+  },
+  "nul|base64": {
+   "ok": true,
+   "value": "69"
+  },
+  "nul|base64url": {
+   "ok": true,
+   "value": "69"
+  },
+  "nul|utf16le": {
+   "ok": true,
+   "value": "610000006200"
+  },
+  "nul|ucs2": {
+   "ok": true,
+   "value": "610000006200"
+  },
+  "nul|ucs-2": {
+   "ok": true,
+   "value": "610000006200"
+  },
+  "nul|UTF8": {
+   "ok": true,
+   "value": "610062"
+  },
+  "nul|Base64": {
+   "ok": true,
+   "value": "69"
+  },
+  "nul|utf8 ": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_UNKNOWN_ENCODING",
+   "message": "Unknown encoding: utf8 "
+  },
+  "nul|byteLength": {
+   "ok": true,
+   "value": 3
+  },
+  "newline|utf8": {
+   "ok": true,
+   "value": "6c696e65310a6c696e65320d09746162"
+  },
+  "newline|utf-8": {
+   "ok": true,
+   "value": "6c696e65310a6c696e65320d09746162"
+  },
+  "newline|latin1": {
+   "ok": true,
+   "value": "6c696e65310a6c696e65320d09746162"
+  },
+  "newline|binary": {
+   "ok": true,
+   "value": "6c696e65310a6c696e65320d09746162"
+  },
+  "newline|ascii": {
+   "ok": true,
+   "value": "6c696e65310a6c696e65320d09746162"
+  },
+  "newline|hex": {
+   "ok": true,
+   "value": ""
+  },
+  "newline|base64": {
+   "ok": true,
+   "value": "9629ded658a77b6b5a"
+  },
+  "newline|base64url": {
+   "ok": true,
+   "value": "9629ded658a77b6b5a"
+  },
+  "newline|utf16le": {
+   "ok": true,
+   "value": "6c0069006e00650031000a006c0069006e00650032000d000900740061006200"
+  },
+  "newline|ucs2": {
+   "ok": true,
+   "value": "6c0069006e00650031000a006c0069006e00650032000d000900740061006200"
+  },
+  "newline|ucs-2": {
+   "ok": true,
+   "value": "6c0069006e00650031000a006c0069006e00650032000d000900740061006200"
+  },
+  "newline|UTF8": {
+   "ok": true,
+   "value": "6c696e65310a6c696e65320d09746162"
+  },
+  "newline|Base64": {
+   "ok": true,
+   "value": "9629ded658a77b6b5a"
+  },
+  "newline|utf8 ": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_UNKNOWN_ENCODING",
+   "message": "Unknown encoding: utf8 "
+  },
+  "newline|byteLength": {
+   "ok": true,
+   "value": 16
+  },
+  "loneHigh|utf8": {
+   "ok": true,
+   "value": "efbfbd"
+  },
+  "loneHigh|utf-8": {
+   "ok": true,
+   "value": "efbfbd"
+  },
+  "loneHigh|latin1": {
+   "ok": true,
+   "value": "00"
+  },
+  "loneHigh|binary": {
+   "ok": true,
+   "value": "00"
+  },
+  "loneHigh|ascii": {
+   "ok": true,
+   "value": "00"
+  },
+  "loneHigh|hex": {
+   "ok": true,
+   "value": ""
+  },
+  "loneHigh|base64": {
+   "ok": true,
+   "value": ""
+  },
+  "loneHigh|base64url": {
+   "ok": true,
+   "value": ""
+  },
+  "loneHigh|utf16le": {
+   "ok": true,
+   "value": "00d8"
+  },
+  "loneHigh|ucs2": {
+   "ok": true,
+   "value": "00d8"
+  },
+  "loneHigh|ucs-2": {
+   "ok": true,
+   "value": "00d8"
+  },
+  "loneHigh|UTF8": {
+   "ok": true,
+   "value": "efbfbd"
+  },
+  "loneHigh|Base64": {
+   "ok": true,
+   "value": ""
+  },
+  "loneHigh|utf8 ": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_UNKNOWN_ENCODING",
+   "message": "Unknown encoding: utf8 "
+  },
+  "loneHigh|byteLength": {
+   "ok": true,
+   "value": 3
+  },
+  "loneLow|utf8": {
+   "ok": true,
+   "value": "efbfbd"
+  },
+  "loneLow|utf-8": {
+   "ok": true,
+   "value": "efbfbd"
+  },
+  "loneLow|latin1": {
+   "ok": true,
+   "value": "00"
+  },
+  "loneLow|binary": {
+   "ok": true,
+   "value": "00"
+  },
+  "loneLow|ascii": {
+   "ok": true,
+   "value": "00"
+  },
+  "loneLow|hex": {
+   "ok": true,
+   "value": ""
+  },
+  "loneLow|base64": {
+   "ok": true,
+   "value": ""
+  },
+  "loneLow|base64url": {
+   "ok": true,
+   "value": ""
+  },
+  "loneLow|utf16le": {
+   "ok": true,
+   "value": "00dc"
+  },
+  "loneLow|ucs2": {
+   "ok": true,
+   "value": "00dc"
+  },
+  "loneLow|ucs-2": {
+   "ok": true,
+   "value": "00dc"
+  },
+  "loneLow|UTF8": {
+   "ok": true,
+   "value": "efbfbd"
+  },
+  "loneLow|Base64": {
+   "ok": true,
+   "value": ""
+  },
+  "loneLow|utf8 ": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_UNKNOWN_ENCODING",
+   "message": "Unknown encoding: utf8 "
+  },
+  "loneLow|byteLength": {
+   "ok": true,
+   "value": 3
+  },
+  "pair|utf8": {
+   "ok": true,
+   "value": "f09f9880"
+  },
+  "pair|utf-8": {
+   "ok": true,
+   "value": "f09f9880"
+  },
+  "pair|latin1": {
+   "ok": true,
+   "value": "3d00"
+  },
+  "pair|binary": {
+   "ok": true,
+   "value": "3d00"
+  },
+  "pair|ascii": {
+   "ok": true,
+   "value": "3d00"
+  },
+  "pair|hex": {
+   "ok": true,
+   "value": ""
+  },
+  "pair|base64": {
+   "ok": true,
+   "value": ""
+  },
+  "pair|base64url": {
+   "ok": true,
+   "value": ""
+  },
+  "pair|utf16le": {
+   "ok": true,
+   "value": "3dd800de"
+  },
+  "pair|ucs2": {
+   "ok": true,
+   "value": "3dd800de"
+  },
+  "pair|ucs-2": {
+   "ok": true,
+   "value": "3dd800de"
+  },
+  "pair|UTF8": {
+   "ok": true,
+   "value": "f09f9880"
+  },
+  "pair|Base64": {
+   "ok": true,
+   "value": ""
+  },
+  "pair|utf8 ": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_UNKNOWN_ENCODING",
+   "message": "Unknown encoding: utf8 "
+  },
+  "pair|byteLength": {
+   "ok": true,
+   "value": 4
+  },
+  "maxBmp|utf8": {
+   "ok": true,
+   "value": "efbfbf"
+  },
+  "maxBmp|utf-8": {
+   "ok": true,
+   "value": "efbfbf"
+  },
+  "maxBmp|latin1": {
+   "ok": true,
+   "value": "ff"
+  },
+  "maxBmp|binary": {
+   "ok": true,
+   "value": "ff"
+  },
+  "maxBmp|ascii": {
+   "ok": true,
+   "value": "ff"
+  },
+  "maxBmp|hex": {
+   "ok": true,
+   "value": ""
+  },
+  "maxBmp|base64": {
+   "ok": true,
+   "value": ""
+  },
+  "maxBmp|base64url": {
+   "ok": true,
+   "value": ""
+  },
+  "maxBmp|utf16le": {
+   "ok": true,
+   "value": "ffff"
+  },
+  "maxBmp|ucs2": {
+   "ok": true,
+   "value": "ffff"
+  },
+  "maxBmp|ucs-2": {
+   "ok": true,
+   "value": "ffff"
+  },
+  "maxBmp|UTF8": {
+   "ok": true,
+   "value": "efbfbf"
+  },
+  "maxBmp|Base64": {
+   "ok": true,
+   "value": ""
+  },
+  "maxBmp|utf8 ": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_UNKNOWN_ENCODING",
+   "message": "Unknown encoding: utf8 "
+  },
+  "maxBmp|byteLength": {
+   "ok": true,
+   "value": 3
+  },
+  "bad-encoding": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_UNKNOWN_ENCODING",
+   "message": "Unknown encoding: not-an-encoding"
+  },
+  "bad-encoding-number": {
+   "ok": true,
+   "value": "78"
+  },
+  "no-encoding": {
+   "ok": true,
+   "value": "78"
+  }
+ },
+ "decode": {
+  "ascii|utf8": {
+   "ok": true,
+   "value": "hi"
+  },
+  "ascii|latin1": {
+   "ok": true,
+   "value": "hi"
+  },
+  "ascii|hex": {
+   "ok": true,
+   "value": "6869"
+  },
+  "ascii|base64": {
+   "ok": true,
+   "value": "aGk="
+  },
+  "ascii|base64url": {
+   "ok": true,
+   "value": "aGk"
+  },
+  "ascii|utf16le": {
+   "ok": true,
+   "value": "楨"
+  },
+  "ascii|json": {
+   "ok": true,
+   "value": "{\"type\":\"Buffer\",\"data\":[104,105]}"
+  },
+  "ascii|length": 2,
+  "empty|utf8": {
+   "ok": true,
+   "value": ""
+  },
+  "empty|latin1": {
+   "ok": true,
+   "value": ""
+  },
+  "empty|hex": {
+   "ok": true,
+   "value": ""
+  },
+  "empty|base64": {
+   "ok": true,
+   "value": ""
+  },
+  "empty|base64url": {
+   "ok": true,
+   "value": ""
+  },
+  "empty|utf16le": {
+   "ok": true,
+   "value": ""
+  },
+  "empty|json": {
+   "ok": true,
+   "value": "{\"type\":\"Buffer\",\"data\":[]}"
+  },
+  "empty|length": 0,
+  "highBytes|utf8": {
+   "ok": true,
+   "value": "���"
+  },
+  "highBytes|latin1": {
+   "ok": true,
+   "value": "éÿ"
+  },
+  "highBytes|hex": {
+   "ok": true,
+   "value": "e9ff80"
+  },
+  "highBytes|base64": {
+   "ok": true,
+   "value": "6f+A"
+  },
+  "highBytes|base64url": {
+   "ok": true,
+   "value": "6f-A"
+  },
+  "highBytes|utf16le": {
+   "ok": true,
+   "value": "￩"
+  },
+  "highBytes|json": {
+   "ok": true,
+   "value": "{\"type\":\"Buffer\",\"data\":[233,255,128]}"
+  },
+  "highBytes|length": 3,
+  "nul|utf8": {
+   "ok": true,
+   "value": "\u0000A\u0000"
+  },
+  "nul|latin1": {
+   "ok": true,
+   "value": "\u0000A\u0000"
+  },
+  "nul|hex": {
+   "ok": true,
+   "value": "004100"
+  },
+  "nul|base64": {
+   "ok": true,
+   "value": "AEEA"
+  },
+  "nul|base64url": {
+   "ok": true,
+   "value": "AEEA"
+  },
+  "nul|utf16le": {
+   "ok": true,
+   "value": "䄀"
+  },
+  "nul|json": {
+   "ok": true,
+   "value": "{\"type\":\"Buffer\",\"data\":[0,65,0]}"
+  },
+  "nul|length": 3,
+  "utf8Two|utf8": {
+   "ok": true,
+   "value": "é"
+  },
+  "utf8Two|latin1": {
+   "ok": true,
+   "value": "Ã©"
+  },
+  "utf8Two|hex": {
+   "ok": true,
+   "value": "c3a9"
+  },
+  "utf8Two|base64": {
+   "ok": true,
+   "value": "w6k="
+  },
+  "utf8Two|base64url": {
+   "ok": true,
+   "value": "w6k"
+  },
+  "utf8Two|utf16le": {
+   "ok": true,
+   "value": "꧃"
+  },
+  "utf8Two|json": {
+   "ok": true,
+   "value": "{\"type\":\"Buffer\",\"data\":[195,169]}"
+  },
+  "utf8Two|length": 2,
+  "utf8Three|utf8": {
+   "ok": true,
+   "value": "日"
+  },
+  "utf8Three|latin1": {
+   "ok": true,
+   "value": "æ¥"
+  },
+  "utf8Three|hex": {
+   "ok": true,
+   "value": "e697a5"
+  },
+  "utf8Three|base64": {
+   "ok": true,
+   "value": "5pel"
+  },
+  "utf8Three|base64url": {
+   "ok": true,
+   "value": "5pel"
+  },
+  "utf8Three|utf16le": {
+   "ok": true,
+   "value": "韦"
+  },
+  "utf8Three|json": {
+   "ok": true,
+   "value": "{\"type\":\"Buffer\",\"data\":[230,151,165]}"
+  },
+  "utf8Three|length": 3,
+  "utf8Four|utf8": {
+   "ok": true,
+   "value": "🙋"
+  },
+  "utf8Four|latin1": {
+   "ok": true,
+   "value": "ð"
+  },
+  "utf8Four|hex": {
+   "ok": true,
+   "value": "f09f998b"
+  },
+  "utf8Four|base64": {
+   "ok": true,
+   "value": "8J+Ziw=="
+  },
+  "utf8Four|base64url": {
+   "ok": true,
+   "value": "8J-Ziw"
+  },
+  "utf8Four|utf16le": {
+   "ok": true,
+   "value": "鿰讙"
+  },
+  "utf8Four|json": {
+   "ok": true,
+   "value": "{\"type\":\"Buffer\",\"data\":[240,159,153,139]}"
+  },
+  "utf8Four|length": 4,
+  "allBytes|utf8": {
+   "ok": true,
+   "value": "\u0000\u0001\u0002\u0003\u0004\u0005\u0006\u0007\b\t\n\u000b\f\r\u000e\u000f\u0010\u0011\u0012\u0013\u0014\u0015\u0016\u0017\u0018\u0019\u001a\u001b\u001c\u001d\u001e\u001f !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~��������������������������������������������������������������������������������������������������������������������������������"
+  },
+  "allBytes|latin1": {
+   "ok": true,
+   "value": "\u0000\u0001\u0002\u0003\u0004\u0005\u0006\u0007\b\t\n\u000b\f\r\u000e\u000f\u0010\u0011\u0012\u0013\u0014\u0015\u0016\u0017\u0018\u0019\u001a\u001b\u001c\u001d\u001e\u001f !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ ¡¢£¤¥¦§¨©ª«¬­®¯°±²³´µ¶·¸¹º»¼½¾¿ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõö÷øùúûüýþÿ"
+  },
+  "allBytes|hex": {
+   "ok": true,
+   "value": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff"
+  },
+  "allBytes|base64": {
+   "ok": true,
+   "value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+P0BBQkNERUZHSElKS0xNTk9QUVJTVFVWV1hZWltcXV5fYGFiY2RlZmdoaWprbG1ub3BxcnN0dXZ3eHl6e3x9fn+AgYKDhIWGh4iJiouMjY6PkJGSk5SVlpeYmZqbnJ2en6ChoqOkpaanqKmqq6ytrq+wsbKztLW2t7i5uru8vb6/wMHCw8TFxsfIycrLzM3Oz9DR0tPU1dbX2Nna29zd3t/g4eLj5OXm5+jp6uvs7e7v8PHy8/T19vf4+fr7/P3+/w=="
+  },
+  "allBytes|base64url": {
+   "ok": true,
+   "value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0-P0BBQkNERUZHSElKS0xNTk9QUVJTVFVWV1hZWltcXV5fYGFiY2RlZmdoaWprbG1ub3BxcnN0dXZ3eHl6e3x9fn-AgYKDhIWGh4iJiouMjY6PkJGSk5SVlpeYmZqbnJ2en6ChoqOkpaanqKmqq6ytrq-wsbKztLW2t7i5uru8vb6_wMHCw8TFxsfIycrLzM3Oz9DR0tPU1dbX2Nna29zd3t_g4eLj5OXm5-jp6uvs7e7v8PHy8_T19vf4-fr7_P3-_w"
+  },
+  "allBytes|utf16le": {
+   "ok": true,
+   "value": "Ā̂Ԅ܆ईଊഌ༎ᄐጒᔔ᜖ᤘᬚᴜ἞℠⌢┤✦⤨⬪⴬⼮㄰㌲㔴㜶㤸㬺㴼㼾䅀䍂䕄䝆䥈䭊䵌低児卒啔坖奘孚嵜彞慠换敤杦楨歪浬潮煰獲畴睶祸筺絼罾膀莂薄螆覈變趌辎醐鎒閔鞖馘鮚鶜龞ꆠꎢꖤꞦꦨꮪ궬꾮놰뎲떴랶릸뮺붼뾾쇀쏂엄쟆질쯊췌쿎퇐폒헔ퟖ�􆧜�笠ﯺ﷼￾"
+  },
+  "allBytes|json": {
+   "ok": true,
+   "value": "{\"type\":\"Buffer\",\"data\":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,144,145,146,147,148,149,150,151,152,153,154,155,156,157,158,159,160,161,162,163,164,165,166,167,168,169,170,171,172,173,174,175,176,177,178,179,180,181,182,183,184,185,186,187,188,189,190,191,192,193,194,195,196,197,198,199,200,201,202,203,204,205,206,207,208,209,210,211,212,213,214,215,216,217,218,219,220,221,222,223,224,225,226,227,228,229,230,231,232,233,234,235,236,237,238,239,240,241,242,243,244,245,246,247,248,249,250,251,252,253,254,255]}"
+  },
+  "allBytes|length": 256,
+  "strayContinuation|utf8": {
+   "ok": true,
+   "value": "�"
+  },
+  "strayContinuation|latin1": {
+   "ok": true,
+   "value": ""
+  },
+  "strayContinuation|hex": {
+   "ok": true,
+   "value": "80"
+  },
+  "strayContinuation|base64": {
+   "ok": true,
+   "value": "gA=="
+  },
+  "strayContinuation|base64url": {
+   "ok": true,
+   "value": "gA"
+  },
+  "strayContinuation|utf16le": {
+   "ok": true,
+   "value": ""
+  },
+  "strayContinuation|json": {
+   "ok": true,
+   "value": "{\"type\":\"Buffer\",\"data\":[128]}"
+  },
+  "strayContinuation|length": 1,
+  "loneC0|utf8": {
+   "ok": true,
+   "value": "�A"
+  },
+  "loneC0|latin1": {
+   "ok": true,
+   "value": "ÀA"
+  },
+  "loneC0|hex": {
+   "ok": true,
+   "value": "c041"
+  },
+  "loneC0|base64": {
+   "ok": true,
+   "value": "wEE="
+  },
+  "loneC0|base64url": {
+   "ok": true,
+   "value": "wEE"
+  },
+  "loneC0|utf16le": {
+   "ok": true,
+   "value": "䇀"
+  },
+  "loneC0|json": {
+   "ok": true,
+   "value": "{\"type\":\"Buffer\",\"data\":[192,65]}"
+  },
+  "loneC0|length": 2,
+  "loneC1|utf8": {
+   "ok": true,
+   "value": "��"
+  },
+  "loneC1|latin1": {
+   "ok": true,
+   "value": "Á¿"
+  },
+  "loneC1|hex": {
+   "ok": true,
+   "value": "c1bf"
+  },
+  "loneC1|base64": {
+   "ok": true,
+   "value": "wb8="
+  },
+  "loneC1|base64url": {
+   "ok": true,
+   "value": "wb8"
+  },
+  "loneC1|utf16le": {
+   "ok": true,
+   "value": "뿁"
+  },
+  "loneC1|json": {
+   "ok": true,
+   "value": "{\"type\":\"Buffer\",\"data\":[193,191]}"
+  },
+  "loneC1|length": 2,
+  "overlongE0|utf8": {
+   "ok": true,
+   "value": "��A"
+  },
+  "overlongE0|latin1": {
+   "ok": true,
+   "value": "àA"
+  },
+  "overlongE0|hex": {
+   "ok": true,
+   "value": "e08041"
+  },
+  "overlongE0|base64": {
+   "ok": true,
+   "value": "4IBB"
+  },
+  "overlongE0|base64url": {
+   "ok": true,
+   "value": "4IBB"
+  },
+  "overlongE0|utf16le": {
+   "ok": true,
+   "value": "胠"
+  },
+  "overlongE0|json": {
+   "ok": true,
+   "value": "{\"type\":\"Buffer\",\"data\":[224,128,65]}"
+  },
+  "overlongE0|length": 3,
+  "overlongE0b|utf8": {
+   "ok": true,
+   "value": "���"
+  },
+  "overlongE0b|latin1": {
+   "ok": true,
+   "value": "à¿"
+  },
+  "overlongE0b|hex": {
+   "ok": true,
+   "value": "e09fbf"
+  },
+  "overlongE0b|base64": {
+   "ok": true,
+   "value": "4J+/"
+  },
+  "overlongE0b|base64url": {
+   "ok": true,
+   "value": "4J-_"
+  },
+  "overlongE0b|utf16le": {
+   "ok": true,
+   "value": "鿠"
+  },
+  "overlongE0b|json": {
+   "ok": true,
+   "value": "{\"type\":\"Buffer\",\"data\":[224,159,191]}"
+  },
+  "overlongE0b|length": 3,
+  "overlongF0|utf8": {
+   "ok": true,
+   "value": "���A"
+  },
+  "overlongF0|latin1": {
+   "ok": true,
+   "value": "ðA"
+  },
+  "overlongF0|hex": {
+   "ok": true,
+   "value": "f0808041"
+  },
+  "overlongF0|base64": {
+   "ok": true,
+   "value": "8ICAQQ=="
+  },
+  "overlongF0|base64url": {
+   "ok": true,
+   "value": "8ICAQQ"
+  },
+  "overlongF0|utf16le": {
+   "ok": true,
+   "value": "胰䆀"
+  },
+  "overlongF0|json": {
+   "ok": true,
+   "value": "{\"type\":\"Buffer\",\"data\":[240,128,128,65]}"
+  },
+  "overlongF0|length": 4,
+  "surrogateEd|utf8": {
+   "ok": true,
+   "value": "���"
+  },
+  "surrogateEd|latin1": {
+   "ok": true,
+   "value": "í "
+  },
+  "surrogateEd|hex": {
+   "ok": true,
+   "value": "eda080"
+  },
+  "surrogateEd|base64": {
+   "ok": true,
+   "value": "7aCA"
+  },
+  "surrogateEd|base64url": {
+   "ok": true,
+   "value": "7aCA"
+  },
+  "surrogateEd|utf16le": {
+   "ok": true,
+   "value": "ꃭ"
+  },
+  "surrogateEd|json": {
+   "ok": true,
+   "value": "{\"type\":\"Buffer\",\"data\":[237,160,128]}"
+  },
+  "surrogateEd|length": 3,
+  "tooBigF4|utf8": {
+   "ok": true,
+   "value": "����"
+  },
+  "tooBigF4|latin1": {
+   "ok": true,
+   "value": "ô"
+  },
+  "tooBigF4|hex": {
+   "ok": true,
+   "value": "f4908080"
+  },
+  "tooBigF4|base64": {
+   "ok": true,
+   "value": "9JCAgA=="
+  },
+  "tooBigF4|base64url": {
+   "ok": true,
+   "value": "9JCAgA"
+  },
+  "tooBigF4|utf16le": {
+   "ok": true,
+   "value": "郴肀"
+  },
+  "tooBigF4|json": {
+   "ok": true,
+   "value": "{\"type\":\"Buffer\",\"data\":[244,144,128,128]}"
+  },
+  "tooBigF4|length": 4,
+  "f5|utf8": {
+   "ok": true,
+   "value": "����"
+  },
+  "f5|latin1": {
+   "ok": true,
+   "value": "õ"
+  },
+  "f5|hex": {
+   "ok": true,
+   "value": "f5808080"
+  },
+  "f5|base64": {
+   "ok": true,
+   "value": "9YCAgA=="
+  },
+  "f5|base64url": {
+   "ok": true,
+   "value": "9YCAgA"
+  },
+  "f5|utf16le": {
+   "ok": true,
+   "value": "胵肀"
+  },
+  "f5|json": {
+   "ok": true,
+   "value": "{\"type\":\"Buffer\",\"data\":[245,128,128,128]}"
+  },
+  "f5|length": 4,
+  "fe|utf8": {
+   "ok": true,
+   "value": "�"
+  },
+  "fe|latin1": {
+   "ok": true,
+   "value": "þ"
+  },
+  "fe|hex": {
+   "ok": true,
+   "value": "fe"
+  },
+  "fe|base64": {
+   "ok": true,
+   "value": "/g=="
+  },
+  "fe|base64url": {
+   "ok": true,
+   "value": "_g"
+  },
+  "fe|utf16le": {
+   "ok": true,
+   "value": ""
+  },
+  "fe|json": {
+   "ok": true,
+   "value": "{\"type\":\"Buffer\",\"data\":[254]}"
+  },
+  "fe|length": 1,
+  "ff|utf8": {
+   "ok": true,
+   "value": "�"
+  },
+  "ff|latin1": {
+   "ok": true,
+   "value": "ÿ"
+  },
+  "ff|hex": {
+   "ok": true,
+   "value": "ff"
+  },
+  "ff|base64": {
+   "ok": true,
+   "value": "/w=="
+  },
+  "ff|base64url": {
+   "ok": true,
+   "value": "_w"
+  },
+  "ff|utf16le": {
+   "ok": true,
+   "value": ""
+  },
+  "ff|json": {
+   "ok": true,
+   "value": "{\"type\":\"Buffer\",\"data\":[255]}"
+  },
+  "ff|length": 1,
+  "truncated2|utf8": {
+   "ok": true,
+   "value": "�"
+  },
+  "truncated2|latin1": {
+   "ok": true,
+   "value": "Ã"
+  },
+  "truncated2|hex": {
+   "ok": true,
+   "value": "c3"
+  },
+  "truncated2|base64": {
+   "ok": true,
+   "value": "ww=="
+  },
+  "truncated2|base64url": {
+   "ok": true,
+   "value": "ww"
+  },
+  "truncated2|utf16le": {
+   "ok": true,
+   "value": ""
+  },
+  "truncated2|json": {
+   "ok": true,
+   "value": "{\"type\":\"Buffer\",\"data\":[195]}"
+  },
+  "truncated2|length": 1,
+  "truncated3|utf8": {
+   "ok": true,
+   "value": "�"
+  },
+  "truncated3|latin1": {
+   "ok": true,
+   "value": "æ"
+  },
+  "truncated3|hex": {
+   "ok": true,
+   "value": "e697"
+  },
+  "truncated3|base64": {
+   "ok": true,
+   "value": "5pc="
+  },
+  "truncated3|base64url": {
+   "ok": true,
+   "value": "5pc"
+  },
+  "truncated3|utf16le": {
+   "ok": true,
+   "value": "韦"
+  },
+  "truncated3|json": {
+   "ok": true,
+   "value": "{\"type\":\"Buffer\",\"data\":[230,151]}"
+  },
+  "truncated3|length": 2,
+  "truncated3b|utf8": {
+   "ok": true,
+   "value": "�AA"
+  },
+  "truncated3b|latin1": {
+   "ok": true,
+   "value": "æAA"
+  },
+  "truncated3b|hex": {
+   "ok": true,
+   "value": "e64141"
+  },
+  "truncated3b|base64": {
+   "ok": true,
+   "value": "5kFB"
+  },
+  "truncated3b|base64url": {
+   "ok": true,
+   "value": "5kFB"
+  },
+  "truncated3b|utf16le": {
+   "ok": true,
+   "value": "䇦"
+  },
+  "truncated3b|json": {
+   "ok": true,
+   "value": "{\"type\":\"Buffer\",\"data\":[230,65,65]}"
+  },
+  "truncated3b|length": 3,
+  "truncated4|utf8": {
+   "ok": true,
+   "value": "�"
+  },
+  "truncated4|latin1": {
+   "ok": true,
+   "value": "ð"
+  },
+  "truncated4|hex": {
+   "ok": true,
+   "value": "f09f99"
+  },
+  "truncated4|base64": {
+   "ok": true,
+   "value": "8J+Z"
+  },
+  "truncated4|base64url": {
+   "ok": true,
+   "value": "8J-Z"
+  },
+  "truncated4|utf16le": {
+   "ok": true,
+   "value": "鿰"
+  },
+  "truncated4|json": {
+   "ok": true,
+   "value": "{\"type\":\"Buffer\",\"data\":[240,159,153]}"
+  },
+  "truncated4|length": 3,
+  "e2_82_41|utf8": {
+   "ok": true,
+   "value": "�A"
+  },
+  "e2_82_41|latin1": {
+   "ok": true,
+   "value": "âA"
+  },
+  "e2_82_41|hex": {
+   "ok": true,
+   "value": "e28241"
+  },
+  "e2_82_41|base64": {
+   "ok": true,
+   "value": "4oJB"
+  },
+  "e2_82_41|base64url": {
+   "ok": true,
+   "value": "4oJB"
+  },
+  "e2_82_41|utf16le": {
+   "ok": true,
+   "value": "苢"
+  },
+  "e2_82_41|json": {
+   "ok": true,
+   "value": "{\"type\":\"Buffer\",\"data\":[226,130,65]}"
+  },
+  "e2_82_41|length": 3,
+  "e2_82_ac|utf8": {
+   "ok": true,
+   "value": "€"
+  },
+  "e2_82_ac|latin1": {
+   "ok": true,
+   "value": "â¬"
+  },
+  "e2_82_ac|hex": {
+   "ok": true,
+   "value": "e282ac"
+  },
+  "e2_82_ac|base64": {
+   "ok": true,
+   "value": "4oKs"
+  },
+  "e2_82_ac|base64url": {
+   "ok": true,
+   "value": "4oKs"
+  },
+  "e2_82_ac|utf16le": {
+   "ok": true,
+   "value": "苢"
+  },
+  "e2_82_ac|json": {
+   "ok": true,
+   "value": "{\"type\":\"Buffer\",\"data\":[226,130,172]}"
+  },
+  "e2_82_ac|length": 3,
+  "mixedBad|utf8": {
+   "ok": true,
+   "value": "A�(B"
+  },
+  "mixedBad|latin1": {
+   "ok": true,
+   "value": "AÃ(B"
+  },
+  "mixedBad|hex": {
+   "ok": true,
+   "value": "41c32842"
+  },
+  "mixedBad|base64": {
+   "ok": true,
+   "value": "QcMoQg=="
+  },
+  "mixedBad|base64url": {
+   "ok": true,
+   "value": "QcMoQg"
+  },
+  "mixedBad|utf16le": {
+   "ok": true,
+   "value": "썁䈨"
+  },
+  "mixedBad|json": {
+   "ok": true,
+   "value": "{\"type\":\"Buffer\",\"data\":[65,195,40,66]}"
+  },
+  "mixedBad|length": 4,
+  "mixedBad2|utf8": {
+   "ok": true,
+   "value": "�(�B"
+  },
+  "mixedBad2|latin1": {
+   "ok": true,
+   "value": "â(¡B"
+  },
+  "mixedBad2|hex": {
+   "ok": true,
+   "value": "e228a142"
+  },
+  "mixedBad2|base64": {
+   "ok": true,
+   "value": "4iihQg=="
+  },
+  "mixedBad2|base64url": {
+   "ok": true,
+   "value": "4iihQg"
+  },
+  "mixedBad2|utf16le": {
+   "ok": true,
+   "value": "⣢䊡"
+  },
+  "mixedBad2|json": {
+   "ok": true,
+   "value": "{\"type\":\"Buffer\",\"data\":[226,40,161,66]}"
+  },
+  "mixedBad2|length": 4,
+  "c2_80|utf8": {
+   "ok": true,
+   "value": ""
+  },
+  "c2_80|latin1": {
+   "ok": true,
+   "value": "Â"
+  },
+  "c2_80|hex": {
+   "ok": true,
+   "value": "c280"
+  },
+  "c2_80|base64": {
+   "ok": true,
+   "value": "woA="
+  },
+  "c2_80|base64url": {
+   "ok": true,
+   "value": "woA"
+  },
+  "c2_80|utf16le": {
+   "ok": true,
+   "value": "胂"
+  },
+  "c2_80|json": {
+   "ok": true,
+   "value": "{\"type\":\"Buffer\",\"data\":[194,128]}"
+  },
+  "c2_80|length": 2,
+  "f4_8f_bf_bf|utf8": {
+   "ok": true,
+   "value": "􏿿"
+  },
+  "f4_8f_bf_bf|latin1": {
+   "ok": true,
+   "value": "ô¿¿"
+  },
+  "f4_8f_bf_bf|hex": {
+   "ok": true,
+   "value": "f48fbfbf"
+  },
+  "f4_8f_bf_bf|base64": {
+   "ok": true,
+   "value": "9I+/vw=="
+  },
+  "f4_8f_bf_bf|base64url": {
+   "ok": true,
+   "value": "9I-_vw"
+  },
+  "f4_8f_bf_bf|utf16le": {
+   "ok": true,
+   "value": "迴뾿"
+  },
+  "f4_8f_bf_bf|json": {
+   "ok": true,
+   "value": "{\"type\":\"Buffer\",\"data\":[244,143,191,191]}"
+  },
+  "f4_8f_bf_bf|length": 4,
+  "f0_90_80_80|utf8": {
+   "ok": true,
+   "value": "𐀀"
+  },
+  "f0_90_80_80|latin1": {
+   "ok": true,
+   "value": "ð"
+  },
+  "f0_90_80_80|hex": {
+   "ok": true,
+   "value": "f0908080"
+  },
+  "f0_90_80_80|base64": {
+   "ok": true,
+   "value": "8JCAgA=="
+  },
+  "f0_90_80_80|base64url": {
+   "ok": true,
+   "value": "8JCAgA"
+  },
+  "f0_90_80_80|utf16le": {
+   "ok": true,
+   "value": "郰肀"
+  },
+  "f0_90_80_80|json": {
+   "ok": true,
+   "value": "{\"type\":\"Buffer\",\"data\":[240,144,128,128]}"
+  },
+  "f0_90_80_80|length": 4,
+  "ed_9f_bf|utf8": {
+   "ok": true,
+   "value": "퟿"
+  },
+  "ed_9f_bf|latin1": {
+   "ok": true,
+   "value": "í¿"
+  },
+  "ed_9f_bf|hex": {
+   "ok": true,
+   "value": "ed9fbf"
+  },
+  "ed_9f_bf|base64": {
+   "ok": true,
+   "value": "7Z+/"
+  },
+  "ed_9f_bf|base64url": {
+   "ok": true,
+   "value": "7Z-_"
+  },
+  "ed_9f_bf|utf16le": {
+   "ok": true,
+   "value": "鿭"
+  },
+  "ed_9f_bf|json": {
+   "ok": true,
+   "value": "{\"type\":\"Buffer\",\"data\":[237,159,191]}"
+  },
+  "ed_9f_bf|length": 3,
+  "ed_a0_bd|utf8": {
+   "ok": true,
+   "value": "���"
+  },
+  "ed_a0_bd|latin1": {
+   "ok": true,
+   "value": "í ½"
+  },
+  "ed_a0_bd|hex": {
+   "ok": true,
+   "value": "eda0bd"
+  },
+  "ed_a0_bd|base64": {
+   "ok": true,
+   "value": "7aC9"
+  },
+  "ed_a0_bd|base64url": {
+   "ok": true,
+   "value": "7aC9"
+  },
+  "ed_a0_bd|utf16le": {
+   "ok": true,
+   "value": "ꃭ"
+  },
+  "ed_a0_bd|json": {
+   "ok": true,
+   "value": "{\"type\":\"Buffer\",\"data\":[237,160,189]}"
+  },
+  "ed_a0_bd|length": 3
+ },
+ "window": {
+  "all": {
+   "ok": true,
+   "value": "0123456789abcdef"
+  },
+  "all|hex": {
+   "ok": true,
+   "value": "30313233343536373839616263646566"
+  },
+  "all|len": {
+   "ok": true,
+   "value": 16
+  },
+  "0-4": {
+   "ok": true,
+   "value": "0123"
+  },
+  "0-4|hex": {
+   "ok": true,
+   "value": "30313233"
+  },
+  "0-4|len": {
+   "ok": true,
+   "value": 4
+  },
+  "4-": {
+   "ok": true,
+   "value": "456789abcdef"
+  },
+  "4-|hex": {
+   "ok": true,
+   "value": "343536373839616263646566"
+  },
+  "4-|len": {
+   "ok": true,
+   "value": 12
+  },
+  "-4": {
+   "ok": true,
+   "value": "0123"
+  },
+  "-4|hex": {
+   "ok": true,
+   "value": "30313233"
+  },
+  "-4|len": {
+   "ok": true,
+   "value": 4
+  },
+  "2-6": {
+   "ok": true,
+   "value": "2345"
+  },
+  "2-6|hex": {
+   "ok": true,
+   "value": "32333435"
+  },
+  "2-6|len": {
+   "ok": true,
+   "value": 4
+  },
+  "neg": {
+   "ok": true,
+   "value": "0123456789abcdef"
+  },
+  "neg|hex": {
+   "ok": true,
+   "value": "30313233343536373839616263646566"
+  },
+  "neg|len": {
+   "ok": true,
+   "value": 16
+  },
+  "neg2": {
+   "ok": true,
+   "value": ""
+  },
+  "neg2|hex": {
+   "ok": true,
+   "value": ""
+  },
+  "neg2|len": {
+   "ok": true,
+   "value": 0
+  },
+  "over": {
+   "ok": true,
+   "value": "456789abcdef"
+  },
+  "over|hex": {
+   "ok": true,
+   "value": "343536373839616263646566"
+  },
+  "over|len": {
+   "ok": true,
+   "value": 12
+  },
+  "over2": {
+   "ok": true,
+   "value": ""
+  },
+  "over2|hex": {
+   "ok": true,
+   "value": ""
+  },
+  "over2|len": {
+   "ok": true,
+   "value": 0
+  },
+  "rev": {
+   "ok": true,
+   "value": ""
+  },
+  "rev|hex": {
+   "ok": true,
+   "value": ""
+  },
+  "rev|len": {
+   "ok": true,
+   "value": 0
+  },
+  "float": {
+   "ok": true,
+   "value": "1234"
+  },
+  "float|hex": {
+   "ok": true,
+   "value": "31323334"
+  },
+  "float|len": {
+   "ok": true,
+   "value": 4
+  },
+  "nan": {
+   "ok": true,
+   "value": "012"
+  },
+  "nan|hex": {
+   "ok": true,
+   "value": "303132"
+  },
+  "nan|len": {
+   "ok": true,
+   "value": 3
+  },
+  "empty": {
+   "ok": true,
+   "value": ""
+  },
+  "empty|hex": {
+   "ok": true,
+   "value": ""
+  },
+  "empty|len": {
+   "ok": true,
+   "value": 0
+  }
+ },
+ "invalid": {
+  "hex-odd": {
+   "ok": true,
+   "value": "ab"
+  },
+  "hex-bad": {
+   "ok": true,
+   "value": ""
+  },
+  "hex-space": {
+   "ok": true,
+   "value": ""
+  },
+  "hex-space2": {
+   "ok": true,
+   "value": ""
+  },
+  "hex-empty": {
+   "ok": true,
+   "value": ""
+  },
+  "hex-upper": {
+   "ok": true,
+   "value": "6a6b"
+  },
+  "hex-nonhex": {
+   "ok": true,
+   "value": ""
+  },
+  "b64-bad": {
+   "ok": true,
+   "value": ""
+  },
+  "b64-space": {
+   "ok": true,
+   "value": "68656c6c6f"
+  },
+  "b64-pad": {
+   "ok": true,
+   "value": "68656c6c6f"
+  },
+  "b64-nopad": {
+   "ok": true,
+   "value": "68656c6c6f"
+  },
+  "b64-empty": {
+   "ok": true,
+   "value": ""
+  },
+  "b64url-bad": {
+   "ok": true,
+   "value": "6be6ff"
+  },
+  "b64url-ok": {
+   "ok": true,
+   "value": "fbff"
+  },
+  "b64-single": {
+   "ok": true,
+   "value": ""
+  },
+  "b64-two": {
+   "ok": true,
+   "value": "68"
+  },
+  "b64-num": {
+   "ok": true,
+   "value": "d76df8e7aefcfb"
+  }
+ },
+ "build": {
+  "alloc0": {
+   "ok": true,
+   "value": ""
+  },
+  "alloc3": {
+   "ok": true,
+   "value": "000000"
+  },
+  "alloc3fill7": {
+   "ok": true,
+   "value": "070707"
+  },
+  "alloc3fillHex": {
+   "ok": true,
+   "value": "ffffff"
+  },
+  "alloc3fillStr": {
+   "ok": true,
+   "value": "7a7a7a"
+  },
+  "alloc3fillStrLatin1": {
+   "ok": true,
+   "value": "c3a9c3"
+  },
+  "alloc3fillStrUtf8": {
+   "ok": true,
+   "value": "c3a9c3"
+  },
+  "alloc3fillNeg": {
+   "ok": true,
+   "value": "ffffff"
+  },
+  "alloc3fill256": {
+   "ok": true,
+   "value": "000000"
+  },
+  "allocUnsafe3": {
+   "ok": true,
+   "value": "d13f69"
+  },
+  "concat|empty": {
+   "ok": true,
+   "value": ""
+  },
+  "concat|one": {
+   "ok": true,
+   "value": "61"
+  },
+  "concat|two": {
+   "ok": true,
+   "value": "6162"
+  },
+  "concat|trunc3": {
+   "ok": true,
+   "value": "616263"
+  },
+  "concat|grow3": {
+   "ok": true,
+   "value": "610000"
+  },
+  "concat|withString": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"list[0]\" argument must be an instance of Buffer or Uint8Array. Received type string ('ab')"
+  },
+  "concat|withArray": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"list[0]\" argument must be an instance of Buffer or Uint8Array. Received an instance of Array"
+  },
+  "concat|withUint8": {
+   "ok": true,
+   "value": "0908"
+  },
+  "concat|zeroTotal": {
+   "ok": true,
+   "value": ""
+  },
+  "concat|negTotal": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"length\" is out of range. It must be >= 0 && <= 9007199254740991. Received -1"
+  },
+  "compare|eq": {
+   "ok": true,
+   "value": 0
+  },
+  "compare|lt": {
+   "ok": true,
+   "value": -1
+  },
+  "compare|prefix": {
+   "ok": true,
+   "value": -1
+  },
+  "compare|empty": {
+   "ok": true,
+   "value": 0
+  },
+  "equals": {
+   "ok": true,
+   "value": true
+  },
+  "notEquals": {
+   "ok": true,
+   "value": false
+  },
+  "equalsString": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"otherBuffer\" argument must be an instance of Buffer or Uint8Array. Received type string ('a')"
+  },
+  "slice": {
+   "ok": true,
+   "value": "323334"
+  },
+  "sliceNeg": {
+   "ok": true,
+   "value": "373839"
+  },
+  "subarray": {
+   "ok": true,
+   "value": "323334"
+  },
+  "subarrayIsBuffer": {
+   "ok": true,
+   "value": true
+  },
+  "sliceIsBuffer": {
+   "ok": true,
+   "value": true
+  },
+  "index": {
+   "ok": true,
+   "value": 98
+  },
+  "indexNeg": {
+   "ok": true
+  },
+  "iterable": {
+   "ok": true,
+   "value": "1,2,3"
+  },
+  "byteLengthArray": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"string\" argument must be of type string or an instance of Buffer or ArrayBuffer. Received an instance of Array"
+  },
+  "byteLengthBuf": {
+   "ok": true,
+   "value": 6
+  },
+  "byteLengthStrHex": {
+   "ok": true,
+   "value": 3
+  },
+  "byteLengthBadEnc": {
+   "ok": true,
+   "value": 3
+  }
+ },
+ "numeric": {
+  "readUInt8@0": {
+   "ok": true,
+   "value": "1"
+  },
+  "readUInt8@1": {
+   "ok": true,
+   "value": "35"
+  },
+  "readUInt8@4": {
+   "ok": true,
+   "value": "137"
+  },
+  "readUInt8@8": {
+   "ok": true,
+   "value": "254"
+  },
+  "readUInt8@oob": {
+   "ok": true,
+   "value": "171"
+  },
+  "readUInt8@neg": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 8. Received -1"
+  },
+  "readUInt16LE@0": {
+   "ok": true,
+   "value": "8961"
+  },
+  "readUInt16LE@1": {
+   "ok": true,
+   "value": "17699"
+  },
+  "readUInt16LE@4": {
+   "ok": true,
+   "value": "43913"
+  },
+  "readUInt16LE@8": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 7. Received 8"
+  },
+  "readUInt16LE@oob": {
+   "ok": true,
+   "value": "52651"
+  },
+  "readUInt16LE@neg": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 7. Received -1"
+  },
+  "readUInt16BE@0": {
+   "ok": true,
+   "value": "291"
+  },
+  "readUInt16BE@1": {
+   "ok": true,
+   "value": "9029"
+  },
+  "readUInt16BE@4": {
+   "ok": true,
+   "value": "35243"
+  },
+  "readUInt16BE@8": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 7. Received 8"
+  },
+  "readUInt16BE@oob": {
+   "ok": true,
+   "value": "43981"
+  },
+  "readUInt16BE@neg": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 7. Received -1"
+  },
+  "readUInt32LE@0": {
+   "ok": true,
+   "value": "1732584193"
+  },
+  "readUInt32LE@1": {
+   "ok": true,
+   "value": "2305246499"
+  },
+  "readUInt32LE@4": {
+   "ok": true,
+   "value": "4023233417"
+  },
+  "readUInt32LE@8": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 5. Received 8"
+  },
+  "readUInt32LE@oob": {
+   "ok": true,
+   "value": "4277128619"
+  },
+  "readUInt32LE@neg": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 5. Received -1"
+  },
+  "readUInt32BE@0": {
+   "ok": true,
+   "value": "19088743"
+  },
+  "readUInt32BE@1": {
+   "ok": true,
+   "value": "591751049"
+  },
+  "readUInt32BE@4": {
+   "ok": true,
+   "value": "2309737967"
+  },
+  "readUInt32BE@8": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 5. Received 8"
+  },
+  "readUInt32BE@oob": {
+   "ok": true,
+   "value": "2882400254"
+  },
+  "readUInt32BE@neg": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 5. Received -1"
+  },
+  "readInt8@0": {
+   "ok": true,
+   "value": "1"
+  },
+  "readInt8@1": {
+   "ok": true,
+   "value": "35"
+  },
+  "readInt8@4": {
+   "ok": true,
+   "value": "-119"
+  },
+  "readInt8@8": {
+   "ok": true,
+   "value": "-2"
+  },
+  "readInt8@oob": {
+   "ok": true,
+   "value": "-85"
+  },
+  "readInt8@neg": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 8. Received -1"
+  },
+  "readInt16LE@0": {
+   "ok": true,
+   "value": "8961"
+  },
+  "readInt16LE@1": {
+   "ok": true,
+   "value": "17699"
+  },
+  "readInt16LE@4": {
+   "ok": true,
+   "value": "-21623"
+  },
+  "readInt16LE@8": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 7. Received 8"
+  },
+  "readInt16LE@oob": {
+   "ok": true,
+   "value": "-12885"
+  },
+  "readInt16LE@neg": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 7. Received -1"
+  },
+  "readInt16BE@0": {
+   "ok": true,
+   "value": "291"
+  },
+  "readInt16BE@1": {
+   "ok": true,
+   "value": "9029"
+  },
+  "readInt16BE@4": {
+   "ok": true,
+   "value": "-30293"
+  },
+  "readInt16BE@8": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 7. Received 8"
+  },
+  "readInt16BE@oob": {
+   "ok": true,
+   "value": "-21555"
+  },
+  "readInt16BE@neg": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 7. Received -1"
+  },
+  "readInt32LE@0": {
+   "ok": true,
+   "value": "1732584193"
+  },
+  "readInt32LE@1": {
+   "ok": true,
+   "value": "-1989720797"
+  },
+  "readInt32LE@4": {
+   "ok": true,
+   "value": "-271733879"
+  },
+  "readInt32LE@8": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 5. Received 8"
+  },
+  "readInt32LE@oob": {
+   "ok": true,
+   "value": "-17838677"
+  },
+  "readInt32LE@neg": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 5. Received -1"
+  },
+  "readInt32BE@0": {
+   "ok": true,
+   "value": "19088743"
+  },
+  "readInt32BE@1": {
+   "ok": true,
+   "value": "591751049"
+  },
+  "readInt32BE@4": {
+   "ok": true,
+   "value": "-1985229329"
+  },
+  "readInt32BE@8": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 5. Received 8"
+  },
+  "readInt32BE@oob": {
+   "ok": true,
+   "value": "-1412567042"
+  },
+  "readInt32BE@neg": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 5. Received -1"
+  },
+  "readFloatLE@0": {
+   "ok": true,
+   "value": "9.30951905225494e+23"
+  },
+  "readFloatLE@1": {
+   "ok": true,
+   "value": "-2.7838121501020723e-33"
+  },
+  "readFloatLE@4": {
+   "ok": true,
+   "value": "-1.2730360058547599e+29"
+  },
+  "readFloatLE@8": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 5. Received 8"
+  },
+  "readFloatLE@oob": {
+   "ok": true,
+   "value": "-1.5937669007031838e+38"
+  },
+  "readFloatLE@neg": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 5. Received -1"
+  },
+  "readFloatBE@0": {
+   "ok": true,
+   "value": "2.9988165487136453e-38"
+  },
+  "readFloatBE@1": {
+   "ok": true,
+   "value": "1.0701315821117937e-17"
+  },
+  "readFloatBE@4": {
+   "ok": true,
+   "value": "-4.136041158215529e-33"
+  },
+  "readFloatBE@8": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 5. Received 8"
+  },
+  "readFloatBE@oob": {
+   "ok": true,
+   "value": "-1.4632737296155218e-12"
+  },
+  "readFloatBE@neg": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 5. Received -1"
+  },
+  "readDoubleLE@0": {
+   "ok": true,
+   "value": "-3.598696349244748e+230"
+  },
+  "readDoubleLE@1": {
+   "ok": true,
+   "value": "-2.726209234969831e+303"
+  },
+  "readDoubleLE@4": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 1. Received 4"
+  },
+  "readDoubleLE@8": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 1. Received 8"
+  },
+  "readDoubleLE@oob": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 1. Received 5"
+  },
+  "readDoubleLE@neg": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 1. Received -1"
+  },
+  "readDoubleBE@0": {
+   "ok": true,
+   "value": "3.512700564088504e-303"
+  },
+  "readDoubleBE@1": {
+   "ok": true,
+   "value": "8.987025370567497e-139"
+  },
+  "readDoubleBE@4": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 1. Received 4"
+  },
+  "readDoubleBE@8": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 1. Received 8"
+  },
+  "readDoubleBE@oob": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 1. Received 5"
+  },
+  "readDoubleBE@neg": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 1. Received -1"
+  },
+  "readBigUInt64LE@0": {
+   "ok": true,
+   "value": "17279655951921914625"
+  },
+  "readBigUInt64LE@1": {
+   "ok": true,
+   "value": "18370127541695890723"
+  },
+  "readBigUInt64LE@4": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 1. Received 4"
+  },
+  "readBigUInt64LE@8": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 1. Received 8"
+  },
+  "readBigUInt64LE@oob": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 1. Received 5"
+  },
+  "readBigUInt64LE@neg": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 1. Received -1"
+  },
+  "readBigUInt64BE@0": {
+   "ok": true,
+   "value": "81985529216486895"
+  },
+  "readBigUInt64BE@1": {
+   "ok": true,
+   "value": "2541551405711093758"
+  },
+  "readBigUInt64BE@4": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 1. Received 4"
+  },
+  "readBigUInt64BE@8": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 1. Received 8"
+  },
+  "readBigUInt64BE@oob": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 1. Received 5"
+  },
+  "readBigUInt64BE@neg": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 1. Received -1"
+  },
+  "readBigInt64LE@0": {
+   "ok": true,
+   "value": "-1167088121787636991"
+  },
+  "readBigInt64LE@1": {
+   "ok": true,
+   "value": "-76616532013660893"
+  },
+  "readBigInt64LE@4": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 1. Received 4"
+  },
+  "readBigInt64LE@8": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 1. Received 8"
+  },
+  "readBigInt64LE@oob": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 1. Received 5"
+  },
+  "readBigInt64LE@neg": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 1. Received -1"
+  },
+  "readBigInt64BE@0": {
+   "ok": true,
+   "value": "81985529216486895"
+  },
+  "readBigInt64BE@1": {
+   "ok": true,
+   "value": "2541551405711093758"
+  },
+  "readBigInt64BE@4": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 1. Received 4"
+  },
+  "readBigInt64BE@8": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 1. Received 8"
+  },
+  "readBigInt64BE@oob": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 1. Received 5"
+  },
+  "readBigInt64BE@neg": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 1. Received -1"
+  },
+  "writeUInt8|0": {
+   "ok": true,
+   "value": "3:00000000000000000000000000000000"
+  },
+  "writeUInt8|1": {
+   "ok": true,
+   "value": "3:00000100000000000000000000000000"
+  },
+  "writeUInt8|max": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"value\" is out of range. It must be >= 0 and <= 255. Received 4294967295"
+  },
+  "writeUInt8|neg": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"value\" is out of range. It must be >= 0 and <= 255. Received -1"
+  },
+  "writeUInt8|big": {
+   "ok": false,
+   "name": "TypeError",
+   "message": "Cannot convert a BigInt value to a number"
+  },
+  "writeUInt8|oob": {
+   "ok": true,
+   "value": 3
+  },
+  "writeUInt16LE|0": {
+   "ok": true,
+   "value": "4:00000000000000000000000000000000"
+  },
+  "writeUInt16LE|1": {
+   "ok": true,
+   "value": "4:00000100000000000000000000000000"
+  },
+  "writeUInt16LE|max": {
+   "ok": true,
+   "value": "4:0000ffff000000000000000000000000"
+  },
+  "writeUInt16LE|neg": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"value\" is out of range. It must be >= 0 and <= 65535. Received -1"
+  },
+  "writeUInt16LE|big": {
+   "ok": false,
+   "name": "TypeError",
+   "message": "Cannot convert a BigInt value to a number"
+  },
+  "writeUInt16LE|oob": {
+   "ok": true,
+   "value": 4
+  },
+  "writeUInt16BE|0": {
+   "ok": true,
+   "value": "4:00000000000000000000000000000000"
+  },
+  "writeUInt16BE|1": {
+   "ok": true,
+   "value": "4:00000001000000000000000000000000"
+  },
+  "writeUInt16BE|max": {
+   "ok": true,
+   "value": "4:0000ffff000000000000000000000000"
+  },
+  "writeUInt16BE|neg": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"value\" is out of range. It must be >= 0 and <= 65535. Received -1"
+  },
+  "writeUInt16BE|big": {
+   "ok": false,
+   "name": "TypeError",
+   "message": "Cannot convert a BigInt value to a number"
+  },
+  "writeUInt16BE|oob": {
+   "ok": true,
+   "value": 4
+  },
+  "writeUInt32LE|0": {
+   "ok": true,
+   "value": "6:00000000000000000000000000000000"
+  },
+  "writeUInt32LE|1": {
+   "ok": true,
+   "value": "6:00000100000000000000000000000000"
+  },
+  "writeUInt32LE|max": {
+   "ok": true,
+   "value": "6:0000ffffffff00000000000000000000"
+  },
+  "writeUInt32LE|neg": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"value\" is out of range. It must be >= 0 and <= 4294967295. Received -1"
+  },
+  "writeUInt32LE|big": {
+   "ok": false,
+   "name": "TypeError",
+   "message": "Cannot convert a BigInt value to a number"
+  },
+  "writeUInt32LE|oob": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 0. Received 2"
+  },
+  "writeUInt32BE|0": {
+   "ok": true,
+   "value": "6:00000000000000000000000000000000"
+  },
+  "writeUInt32BE|1": {
+   "ok": true,
+   "value": "6:00000000000100000000000000000000"
+  },
+  "writeUInt32BE|max": {
+   "ok": true,
+   "value": "6:0000ffffffff00000000000000000000"
+  },
+  "writeUInt32BE|neg": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"value\" is out of range. It must be >= 0 and <= 4294967295. Received -1"
+  },
+  "writeUInt32BE|big": {
+   "ok": false,
+   "name": "TypeError",
+   "message": "Cannot convert a BigInt value to a number"
+  },
+  "writeUInt32BE|oob": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 0. Received 2"
+  },
+  "writeInt8|0": {
+   "ok": true,
+   "value": "3:00000000000000000000000000000000"
+  },
+  "writeInt8|1": {
+   "ok": true,
+   "value": "3:00000100000000000000000000000000"
+  },
+  "writeInt8|max": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"value\" is out of range. It must be >= -128 and <= 127. Received 4294967295"
+  },
+  "writeInt8|neg": {
+   "ok": true,
+   "value": "3:0000ff00000000000000000000000000"
+  },
+  "writeInt8|big": {
+   "ok": false,
+   "name": "TypeError",
+   "message": "Cannot convert a BigInt value to a number"
+  },
+  "writeInt8|oob": {
+   "ok": true,
+   "value": 3
+  },
+  "writeInt16LE|0": {
+   "ok": true,
+   "value": "4:00000000000000000000000000000000"
+  },
+  "writeInt16LE|1": {
+   "ok": true,
+   "value": "4:00000100000000000000000000000000"
+  },
+  "writeInt16LE|max": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"value\" is out of range. It must be >= -32768 and <= 32767. Received 65535"
+  },
+  "writeInt16LE|neg": {
+   "ok": true,
+   "value": "4:0000ffff000000000000000000000000"
+  },
+  "writeInt16LE|big": {
+   "ok": false,
+   "name": "TypeError",
+   "message": "Cannot convert a BigInt value to a number"
+  },
+  "writeInt16LE|oob": {
+   "ok": true,
+   "value": 4
+  },
+  "writeInt16BE|0": {
+   "ok": true,
+   "value": "4:00000000000000000000000000000000"
+  },
+  "writeInt16BE|1": {
+   "ok": true,
+   "value": "4:00000001000000000000000000000000"
+  },
+  "writeInt16BE|max": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"value\" is out of range. It must be >= -32768 and <= 32767. Received 65535"
+  },
+  "writeInt16BE|neg": {
+   "ok": true,
+   "value": "4:0000ffff000000000000000000000000"
+  },
+  "writeInt16BE|big": {
+   "ok": false,
+   "name": "TypeError",
+   "message": "Cannot convert a BigInt value to a number"
+  },
+  "writeInt16BE|oob": {
+   "ok": true,
+   "value": 4
+  },
+  "writeInt32LE|0": {
+   "ok": true,
+   "value": "6:00000000000000000000000000000000"
+  },
+  "writeInt32LE|1": {
+   "ok": true,
+   "value": "6:00000100000000000000000000000000"
+  },
+  "writeInt32LE|max": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"value\" is out of range. It must be >= -2147483648 and <= 2147483647. Received 4294967295"
+  },
+  "writeInt32LE|neg": {
+   "ok": true,
+   "value": "6:0000ffffffff00000000000000000000"
+  },
+  "writeInt32LE|big": {
+   "ok": false,
+   "name": "TypeError",
+   "message": "Cannot convert a BigInt value to a number"
+  },
+  "writeInt32LE|oob": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 0. Received 2"
+  },
+  "writeInt32BE|0": {
+   "ok": true,
+   "value": "6:00000000000000000000000000000000"
+  },
+  "writeInt32BE|1": {
+   "ok": true,
+   "value": "6:00000000000100000000000000000000"
+  },
+  "writeInt32BE|max": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"value\" is out of range. It must be >= -2147483648 and <= 2147483647. Received 4294967295"
+  },
+  "writeInt32BE|neg": {
+   "ok": true,
+   "value": "6:0000ffffffff00000000000000000000"
+  },
+  "writeInt32BE|big": {
+   "ok": false,
+   "name": "TypeError",
+   "message": "Cannot convert a BigInt value to a number"
+  },
+  "writeInt32BE|oob": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 0. Received 2"
+  },
+  "writeFloatLE|0": {
+   "ok": true,
+   "value": "6:00000000000000000000000000000000"
+  },
+  "writeFloatLE|1": {
+   "ok": true,
+   "value": "6:00000000803f00000000000000000000"
+  },
+  "writeFloatLE|max": {
+   "ok": true,
+   "value": "6:00000000804f00000000000000000000"
+  },
+  "writeFloatLE|neg": {
+   "ok": true,
+   "value": "6:0000000080bf00000000000000000000"
+  },
+  "writeFloatLE|big": {
+   "ok": false,
+   "name": "TypeError",
+   "message": "Cannot convert a BigInt value to a number"
+  },
+  "writeFloatLE|oob": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 0. Received 2"
+  },
+  "writeFloatBE|0": {
+   "ok": true,
+   "value": "6:00000000000000000000000000000000"
+  },
+  "writeFloatBE|1": {
+   "ok": true,
+   "value": "6:00003f80000000000000000000000000"
+  },
+  "writeFloatBE|max": {
+   "ok": true,
+   "value": "6:00004f80000000000000000000000000"
+  },
+  "writeFloatBE|neg": {
+   "ok": true,
+   "value": "6:0000bf80000000000000000000000000"
+  },
+  "writeFloatBE|big": {
+   "ok": false,
+   "name": "TypeError",
+   "message": "Cannot convert a BigInt value to a number"
+  },
+  "writeFloatBE|oob": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 0. Received 2"
+  },
+  "writeDoubleLE|0": {
+   "ok": true,
+   "value": "10:00000000000000000000000000000000"
+  },
+  "writeDoubleLE|1": {
+   "ok": true,
+   "value": "10:0000000000000000f03f000000000000"
+  },
+  "writeDoubleLE|max": {
+   "ok": true,
+   "value": "10:00000000e0ffffffef41000000000000"
+  },
+  "writeDoubleLE|neg": {
+   "ok": true,
+   "value": "10:0000000000000000f0bf000000000000"
+  },
+  "writeDoubleLE|big": {
+   "ok": false,
+   "name": "TypeError",
+   "message": "Cannot convert a BigInt value to a number"
+  },
+  "writeDoubleLE|oob": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_BUFFER_OUT_OF_BOUNDS",
+   "message": "Attempt to access memory outside buffer bounds"
+  },
+  "writeDoubleBE|0": {
+   "ok": true,
+   "value": "10:00000000000000000000000000000000"
+  },
+  "writeDoubleBE|1": {
+   "ok": true,
+   "value": "10:00003ff0000000000000000000000000"
+  },
+  "writeDoubleBE|max": {
+   "ok": true,
+   "value": "10:000041efffffffe00000000000000000"
+  },
+  "writeDoubleBE|neg": {
+   "ok": true,
+   "value": "10:0000bff0000000000000000000000000"
+  },
+  "writeDoubleBE|big": {
+   "ok": false,
+   "name": "TypeError",
+   "message": "Cannot convert a BigInt value to a number"
+  },
+  "writeDoubleBE|oob": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_BUFFER_OUT_OF_BOUNDS",
+   "message": "Attempt to access memory outside buffer bounds"
+  },
+  "writeBigUInt64LE|0": {
+   "ok": false,
+   "name": "TypeError",
+   "message": "Cannot mix BigInt and other types, use explicit conversions"
+  },
+  "writeBigUInt64LE|1": {
+   "ok": false,
+   "name": "TypeError",
+   "message": "Cannot mix BigInt and other types, use explicit conversions"
+  },
+  "writeBigUInt64LE|max": {
+   "ok": false,
+   "name": "TypeError",
+   "message": "Cannot mix BigInt and other types, use explicit conversions"
+  },
+  "writeBigUInt64LE|neg": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"value\" is out of range. It must be >= 0n and < 2n ** 64n. Received -1"
+  },
+  "writeBigUInt64LE|big": {
+   "ok": true,
+   "value": "10:0000efcdab9078563412000000000000"
+  },
+  "writeBigUInt64LE|oob": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_BUFFER_OUT_OF_BOUNDS",
+   "message": "Attempt to access memory outside buffer bounds"
+  },
+  "writeBigInt64LE|0": {
+   "ok": false,
+   "name": "TypeError",
+   "message": "Cannot mix BigInt and other types, use explicit conversions"
+  },
+  "writeBigInt64LE|1": {
+   "ok": false,
+   "name": "TypeError",
+   "message": "Cannot mix BigInt and other types, use explicit conversions"
+  },
+  "writeBigInt64LE|max": {
+   "ok": false,
+   "name": "TypeError",
+   "message": "Cannot mix BigInt and other types, use explicit conversions"
+  },
+  "writeBigInt64LE|neg": {
+   "ok": false,
+   "name": "TypeError",
+   "message": "Cannot mix BigInt and other types, use explicit conversions"
+  },
+  "writeBigInt64LE|big": {
+   "ok": true,
+   "value": "10:0000efcdab9078563412000000000000"
+  },
+  "writeBigInt64LE|oob": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_BUFFER_OUT_OF_BOUNDS",
+   "message": "Attempt to access memory outside buffer bounds"
+  }
+ },
+ "bytes": {
+  "fill7": {
+   "ok": true,
+   "value": "0707070707"
+  },
+  "fillOffset": {
+   "ok": true,
+   "value": "0007070000"
+  },
+  "fillNegEnd": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"end\" is out of range. It must be >= 0 && <= 5. Received -1"
+  },
+  "fillString": {
+   "ok": true,
+   "value": "7a7a7a7a7a"
+  },
+  "fillStringUtf8": {
+   "ok": true,
+   "value": "e697a5e6"
+  },
+  "fillRange": {
+   "ok": true,
+   "value": "ffff000000"
+  },
+  "copy": {
+   "ok": true,
+   "value": "3:000001020300"
+  },
+  "copyTrunc": {
+   "ok": true,
+   "value": "3:000102030000"
+  },
+  "writeString": {
+   "ok": true,
+   "value": "2:6869000000000000"
+  },
+  "writeStringOffset": {
+   "ok": true,
+   "value": "2:0000686900000000"
+  },
+  "writeLatin1": {
+   "ok": true,
+   "value": "1:e900000000000000"
+  },
+  "indexOf": {
+   "ok": true,
+   "value": 2
+  },
+  "indexOfFrom": {
+   "ok": true,
+   "value": 3
+  },
+  "indexOfByte": {
+   "ok": true,
+   "value": 2
+  },
+  "indexOfMissing": {
+   "ok": true,
+   "value": -1
+  },
+  "lastIndexOf": {
+   "ok": true,
+   "value": 3
+  },
+  "includes": {
+   "ok": true,
+   "value": true
+  },
+  "includesMissing": {
+   "ok": true,
+   "value": false
+  },
+  "includesFrom": {
+   "ok": true,
+   "value": true
+  },
+  "swap16": {
+   "ok": true,
+   "value": "02010403"
+  },
+  "swap32": {
+   "ok": true,
+   "value": "0403020108070605"
+  },
+  "isEncoding": {
+   "ok": true,
+   "value": "true,true,false"
+  },
+  "of": {
+   "ok": true,
+   "value": "01022cff"
+  },
+  "transcode": {
+   "ok": true,
+   "value": "363836393a6869"
+  },
+  "isAscii": {
+   "ok": false,
+   "name": "TypeError",
+   "message": "Buffer.isAscii is not a function"
+  },
+  "isUtf8": {
+   "ok": false,
+   "name": "TypeError",
+   "message": "Buffer.isUtf8 is not a function"
+  },
+  "isUtf8Bad": {
+   "ok": false,
+   "name": "TypeError",
+   "message": "Buffer.isUtf8 is not a function"
+  }
+ },
+ "cross": {
+  "zlib-gzip": {
+   "ok": true,
+   "value": "the quick brown fox — 日本語 👋"
+  },
+  "zlib-deflate": {
+   "ok": true,
+   "value": "the quick brown fox — 日本語 👋"
+  },
+  "zlib-base64": {
+   "ok": true,
+   "value": "dGhlIHF1aWNrIGJyb3duIGZveCDigJQg5pel5pys6KqeIPCfkYs="
+  },
+  "byteLength-agrees": true
+ },
+ "gate": {
+  "enc-number": {
+   "ok": true,
+   "value": "78"
+  },
+  "enc-bool": {
+   "ok": true,
+   "value": "78"
+  },
+  "enc-null": {
+   "ok": true,
+   "value": "78"
+  },
+  "enc-empty": {
+   "ok": true,
+   "value": "78"
+  },
+  "enc-object": {
+   "ok": true,
+   "value": "36383639"
+  },
+  "enc-string-object": {
+   "ok": true,
+   "value": "36383639"
+  },
+  "enc-symbol": {
+   "ok": true,
+   "value": "78"
+  },
+  "enc-array": {
+   "ok": true,
+   "value": "78"
+  },
+  "isEncoding-null": {
+   "ok": true,
+   "value": "false"
+  },
+  "isEncoding-undef": {
+   "ok": true,
+   "value": "false"
+  },
+  "isEncoding-num": {
+   "ok": true,
+   "value": "false"
+  },
+  "isEncoding-obj": {
+   "ok": true,
+   "value": "false"
+  },
+  "isEncoding-empty": {
+   "ok": true,
+   "value": "false"
+  },
+  "byteLength-enc-null": {
+   "ok": true,
+   "value": 6
+  },
+  "byteLength-enc-num": {
+   "ok": true,
+   "value": 3
+  },
+  "byteLength-latin1": {
+   "ok": true,
+   "value": 5
+  },
+  "byteLength-ascii": {
+   "ok": true,
+   "value": 5
+  },
+  "byteLength-hex": {
+   "ok": true,
+   "value": 3
+  },
+  "byteLength-b64": {
+   "ok": true,
+   "value": 5
+  },
+  "byteLength-utf16": {
+   "ok": true,
+   "value": 10
+  },
+  "byteLength-empty": {
+   "ok": true,
+   "value": 0
+  },
+  "byteLength-buf-latin1": {
+   "ok": true,
+   "value": 6
+  },
+  "ascii-write-high": {
+   "ok": true,
+   "value": "68e9"
+  },
+  "latin1-write-high": {
+   "ok": true,
+   "value": "68e9"
+  },
+  "ascii-read-high": {
+   "ok": true,
+   "value": "hi"
+  },
+  "latin1-read-high": {
+   "ok": true,
+   "value": "hé"
+  },
+  "ascii-write-ff": {
+   "ok": true,
+   "value": "ff"
+  },
+  "ascii-read-ff": {
+   "ok": true,
+   "value": ""
+  },
+  "utf16le-write-lone": {
+   "ok": true,
+   "value": "00d8"
+  },
+  "utf16le-write-pair": {
+   "ok": true,
+   "value": "3dd800de"
+  },
+  "write-trunc-utf8": {
+   "ok": true,
+   "value": "0:0000000000000000"
+  },
+  "write-trunc-utf8-1": {
+   "ok": true,
+   "value": "0:0000000000000000"
+  },
+  "write-trunc-utf8-4": {
+   "ok": true,
+   "value": "3:e697a50000000000"
+  },
+  "write-trunc-latin1": {
+   "ok": true,
+   "value": "2:68e9000000000000"
+  },
+  "write-oob": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 && <= 2. Received 5"
+  },
+  "write-neg-offset": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 && <= 4. Received -1"
+  },
+  "write-nolen": {
+   "ok": true,
+   "value": "2:6865"
+  },
+  "write-len-undefined-mid": {
+   "ok": true,
+   "value": "2:0068690000000000"
+  },
+  "write-empty": {
+   "ok": true,
+   "value": 0
+  },
+  "write-bad-enc": {
+   "ok": true,
+   "value": 2
+  },
+  "b64-embedded-space": {
+   "ok": true,
+   "value": "68656c6c6f"
+  },
+  "b64-tab-nl": {
+   "ok": true,
+   "value": "68656c6c6f"
+  },
+  "b64-pad-then-more": {
+   "ok": true,
+   "value": "68656c6c6f"
+  },
+  "b64-inner-pad": {
+   "ok": true,
+   "value": "68"
+  },
+  "b64-single-pad": {
+   "ok": true,
+   "value": "68656c6c6f"
+  },
+  "b64-3chars": {
+   "ok": true,
+   "value": "68656c"
+  },
+  "b64-2chars": {
+   "ok": true,
+   "value": "686f"
+  },
+  "b64-1char": {
+   "ok": true,
+   "value": ""
+  },
+  "b64-5chars": {
+   "ok": true,
+   "value": "68656c"
+  },
+  "b64url-pad": {
+   "ok": true,
+   "value": "68656c6c6f"
+  },
+  "b64url-dash": {
+   "ok": true,
+   "value": "fbff"
+  },
+  "b64url-mixed": {
+   "ok": true,
+   "value": "6be6ff"
+  },
+  "b64-nonascii": {
+   "ok": true,
+   "value": ""
+  },
+  "hex-upper-odd": {
+   "ok": true,
+   "value": "6a"
+  },
+  "hex-2digit-prefix": {
+   "ok": true,
+   "value": "6a"
+  },
+  "hex-all-bad": {
+   "ok": true,
+   "value": ""
+  },
+  "b64-encode-1": {
+   "ok": true,
+   "value": "AQ=="
+  },
+  "b64-encode-2": {
+   "ok": true,
+   "value": "AQI="
+  },
+  "b64-encode-3": {
+   "ok": true,
+   "value": "AQID"
+  },
+  "b64-encode-0": {
+   "ok": true,
+   "value": ""
+  },
+  "b64url-encode-2": {
+   "ok": true,
+   "value": "-_8"
+  },
+  "b64-encode-nopad-flag": {
+   "ok": true,
+   "value": "AQI="
+  },
+  "toString-no-arg": {
+   "ok": true,
+   "value": "hi"
+  },
+  "toString-undef-enc": {
+   "ok": true,
+   "value": "hi"
+  },
+  "toString-null-enc": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_UNKNOWN_ENCODING",
+   "message": "Unknown encoding: null"
+  },
+  "toString-buffer-enc": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_UNKNOWN_ENCODING",
+   "message": "Unknown encoding: buffer"
+  },
+  "toJSON-sub": {
+   "ok": true,
+   "value": "{\"type\":\"Buffer\",\"data\":[2,3]}"
+  }
+ },
+ "arg": {
+  "read-default-offset": {
+   "ok": true,
+   "value": "291"
+  },
+  "read-float-offset": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be an integer. Received 1.7"
+  },
+  "read-neg-float": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be an integer. Received -1.7"
+  },
+  "read-string-offset": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"offset\" argument must be of type number. Received type string ('1')"
+  },
+  "read-nan-offset": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be an integer. Received NaN"
+  },
+  "read-undef-offset": {
+   "ok": true,
+   "value": "291"
+  },
+  "read-null-offset": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"offset\" argument must be of type number. Received null"
+  },
+  "read-noassert": {
+   "ok": true,
+   "value": "291"
+  },
+  "read-bigint-on-uint": {
+   "ok": false,
+   "name": "TypeError",
+   "message": "Cannot mix BigInt and other types, use explicit conversions"
+  },
+  "read-uint-on-bigint": {
+   "ok": false,
+   "name": "TypeError",
+   "message": "Cannot mix BigInt and other types, use explicit conversions"
+  },
+  "read-bool-as-u8": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"offset\" argument must be of type number. Received type boolean (true)"
+  },
+  "write-float-offset": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be an integer. Received 1.7"
+  },
+  "write-neg-float": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be an integer. Received -1.7"
+  },
+  "write-string-offset": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"offset\" argument must be of type number. Received type string ('1')"
+  },
+  "write-noassert": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 6. Received 8"
+  },
+  "write-uint8-oob-noassert": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 1. Received 8"
+  },
+  "write-float-value": {
+   "ok": true,
+   "value": 1
+  },
+  "write-neg-frac": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"value\" is out of range. It must be >= 0 and <= 255. Received -1.9"
+  },
+  "write-nan-value": {
+   "ok": true,
+   "value": 1
+  },
+  "write-string-value": {
+   "ok": true,
+   "value": 1
+  },
+  "write-bigint-on-uint8": {
+   "ok": false,
+   "name": "TypeError",
+   "message": "Cannot convert a BigInt value to a number"
+  },
+  "write-uint-on-bigint": {
+   "ok": false,
+   "name": "TypeError",
+   "message": "Cannot mix BigInt and other types, use explicit conversions"
+  },
+  "write-bigint-neg": {
+   "ok": true,
+   "value": 8
+  },
+  "write-bigint-oob": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"value\" is out of range. It must be >= 0n and < 2n ** 64n. Received 18_446_744_073_709_551_616n"
+  },
+  "write-float-nan": {
+   "ok": true,
+   "value": "8:7ff8000000000000"
+  },
+  "write-float-inf": {
+   "ok": true,
+   "value": "4:0000807f00000000"
+  },
+  "write-length": {
+   "ok": true,
+   "value": "2:0001000000000000"
+  },
+  "read-int8-255": {
+   "ok": true,
+   "value": "1"
+  },
+  "read-uint8-255": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 and <= 8. Received 255"
+  },
+  "dep-asciiSlice": {
+   "ok": true,
+   "value": "function"
+  },
+  "dep-asciiWrite": {
+   "ok": true,
+   "value": "function"
+  },
+  "dep-asciiSlice-call": {
+   "ok": true,
+   "value": "\u0001#"
+  },
+  "dep-hexWrite": {
+   "ok": true,
+   "value": "2:68690000"
+  },
+  "dep-base64Slice": {
+   "ok": true,
+   "value": "ASNF"
+  },
+  "dep-ucs2Slice": {
+   "ok": true,
+   "value": "⌁杅"
+  },
+  "dep-utf8Write": {
+   "ok": true,
+   "value": "2:68690000"
+  },
+  "dep-latin1Write": {
+   "ok": true,
+   "value": "2:68e90000"
+  },
+  "fill-buffer": {
+   "ok": true,
+   "value": "010201020102"
+  },
+  "fill-buffer-odd": {
+   "ok": true,
+   "value": "0102010201"
+  },
+  "fill-pattern": {
+   "ok": true,
+   "value": "61626361626361"
+  },
+  "fill-enc": {
+   "ok": true,
+   "value": "61616161"
+  },
+  "fill-enc-bad": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_UNKNOWN_ENCODING",
+   "message": "Unknown encoding: nope"
+  },
+  "fill-nan": {
+   "ok": true,
+   "value": "0000"
+  },
+  "fill-neg-value": {
+   "ok": true,
+   "value": "d4d4"
+  },
+  "fill-start-neg": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"offset\" is out of range. It must be >= 0 && <= 9007199254740991. Received -2"
+  },
+  "fill-past-end": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"end\" is out of range. It must be >= 0 && <= 4. Received 99"
+  },
+  "copy-neg-target": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"targetStart\" is out of range. It must be >= 0. Received -2"
+  },
+  "copy-buffer-source": {
+   "ok": true,
+   "value": "2:010200000000"
+  },
+  "copy-no-args": {
+   "ok": true,
+   "value": "3:010203000000"
+  },
+  "indexOf-buffer": {
+   "ok": true,
+   "value": 2
+  },
+  "indexOf-neg-from": {
+   "ok": true,
+   "value": 3
+  },
+  "indexOf-past-end": {
+   "ok": true,
+   "value": -1
+  },
+  "indexOf-enc": {
+   "ok": true,
+   "value": -1
+  },
+  "indexOf-empty": {
+   "ok": true,
+   "value": 0
+  },
+  "indexOf-nan": {
+   "ok": true,
+   "value": 2
+  },
+  "lastIndexOf-neg": {
+   "ok": true,
+   "value": 3
+  },
+  "includes-buffer": {
+   "ok": true,
+   "value": true
+  },
+  "includes-enc": {
+   "ok": true,
+   "value": false
+  },
+  "indexOf-byte-string": {
+   "ok": true,
+   "value": -1
+  },
+  "alloc-string-size": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"size\" argument must be of type number. Received type string ('3')"
+  },
+  "alloc-neg-size": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"size\" is out of range. It must be >= 0 && <= 9007199254740991. Received -1"
+  },
+  "alloc-nan-size": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"size\" is out of range. It must be >= 0 && <= 9007199254740991. Received NaN"
+  },
+  "alloc-float-size": {
+   "ok": true,
+   "value": "0000"
+  },
+  "alloc-big-size": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"size\" argument must be of type number. Received type bigint (2n)"
+  },
+  "alloc-bool-size": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"size\" argument must be of type number. Received type boolean (true)"
+  },
+  "alloc-max-plus-one": {
+   "ok": true,
+   "value": 4294967296
+  },
+  "of-neg": {
+   "ok": true,
+   "value": "ff"
+  },
+  "of-256": {
+   "ok": true,
+   "value": "00"
+  },
+  "of-nan": {
+   "ok": true,
+   "value": "00"
+  },
+  "of-string": {
+   "ok": true,
+   "value": "03"
+  },
+  "of-empty": {
+   "ok": true,
+   "value": ""
+  },
+  "allocUnsafe-string": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"size\" argument must be of type number. Received type string ('3')"
+  },
+  "concat-non-array": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"list\" argument must be an instance of Array. Received an instance of Buffer"
+  },
+  "concat-empty-total": {
+   "ok": true,
+   "value": ""
+  },
+  "concat-too-small": {
+   "ok": true,
+   "value": "6162"
+  },
+  "concat-float-total": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"length\" is out of range. It must be an integer. Received 2.7"
+  },
+  "compare-string": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"buf2\" argument must be an instance of Buffer or Uint8Array. Received type string ('a')"
+  },
+  "compare-uint8": {
+   "ok": true,
+   "value": 0
+  },
+  "equals-uint8": {
+   "ok": true,
+   "value": true
+  },
+  "equals-null": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"otherBuffer\" argument must be an instance of Buffer or Uint8Array. Received null"
+  },
+  "swap16-odd": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_INVALID_BUFFER_SIZE",
+   "message": "Buffer size must be a multiple of 16-bits"
+  },
+  "swap64": {
+   "ok": true,
+   "value": "0807060504030201"
+  },
+  "swap32-odd": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_INVALID_BUFFER_SIZE",
+   "message": "Buffer size must be a multiple of 32-bits"
+  },
+  "isBuffer-uint8": {
+   "ok": true,
+   "value": "false"
+  },
+  "isBuffer-array": {
+   "ok": true,
+   "value": "false"
+  },
+  "isBuffer-null": {
+   "ok": true,
+   "value": "false"
+  },
+  "slice-over": {
+   "ok": true,
+   "value": "6263"
+  },
+  "slice-rev": {
+   "ok": true,
+   "value": ""
+  },
+  "slice-float": {
+   "ok": true,
+   "value": "626364"
+  },
+  "subarray-shares": {
+   "ok": true,
+   "value": "090203"
+  },
+  "toString-float-window": {
+   "ok": true,
+   "value": "bcd"
+  },
+  "toString-neg-start": {
+   "ok": true,
+   "value": "abcdef"
+  },
+  "toString-string-args": {
+   "ok": true,
+   "value": "bc"
+  },
+  "toString-nan-window": {
+   "ok": true,
+   "value": "abc"
+  },
+  "transcode": {
+   "ok": true,
+   "value": "function"
+  },
+  "kMaxLength": {
+   "ok": true,
+   "value": "9007199254740991"
+  },
+  "kStringMaxLength": {
+   "ok": true,
+   "value": "536870888"
+  },
+  "INSPECT_MAX_BYTES": {
+   "ok": true,
+   "value": "50"
+  },
+  "resolveObjectURL": {
+   "ok": true,
+   "value": "function"
+  },
+  "blob-is": {
+   "ok": true,
+   "value": "function"
+  },
+  "file-is": {
+   "ok": true,
+   "value": "function"
+  },
+  "atob": {
+   "ok": true,
+   "value": "hi"
+  },
+  "btoa": {
+   "ok": true,
+   "value": "aGk="
+  },
+  "buffer-constants": {
+   "ok": true,
+   "value": "undefined"
+  },
+  "slowbuffer-new": {
+   "ok": true,
+   "value": "000000"
+  },
+  "slowbuffer-from": {
+   "ok": true,
+   "value": "0000"
+  },
+  "slowbuffer-proto": {
+   "ok": true,
+   "value": "constructor"
+  },
+  "own-props-buffer": {
+   "ok": true,
+   "value": "alloc,allocUnsafe,allocUnsafeSlow,byteLength,compare,concat,copyBytesFrom,from,isBuffer,isEncoding,length,name,of,poolSize,prototype"
+  },
+  "proto-length": {
+   "ok": false,
+   "name": "TypeError",
+   "message": "Method get TypedArray.prototype.length called on incompatible receiver [object Object]"
+  },
+  "proto-name": {
+   "ok": true,
+   "value": "Buffer"
+  },
+  "alloc-returns-buffer": {
+   "ok": true,
+   "value": "true"
+  }
+ }
+}

@@ -1,0 +1,35 @@
+[package]
+name = "pi-server"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Routed Session server: handshake, protocol negotiation, request dispatch and byte transports (Rust port of packages/server)."
+# Not published to crates.io: every crate here is wired to its siblings by
+# `path` dependency, and a path dependency has to be downloadable before it
+# can be vendored. `cargo publish` would therefore fail on the first
+# workspace crate, so the intent is recorded instead of left implicit.
+# Distribution is `cargo install --path crates/pi-coding-agent --bin pi`.
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+pi-protocol = { path = "../pi-protocol" }
+pi-chord = { path = "../pi-chord" }
+
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["full"] }
+futures.workspace = true
+async-trait.workspace = true
+parking_lot.workspace = true
+uuid = { workspace = true, features = ["v4"] }
+tracing.workspace = true
+
+[dev-dependencies]
+# The offline conformance tests build an in-memory loopback transport and a
+# scripted [`ServerHost`](testing::TestServerHost); no extra dependency is
+# needed beyond the workspace set above.

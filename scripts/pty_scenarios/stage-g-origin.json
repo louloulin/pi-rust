@@ -1,0 +1,43 @@
+{
+  "cols": 110,
+  "rows": 40,
+  "caption": "Stage G — a real extension's mutating hostcalls are attributed in the host's SessionActionOrigin ledger, and the two session actions actually reach the session",
+  "args": [
+    "--model",
+    "faux/faux-model"
+  ],
+  "fixtures": [
+    "crates/pi-coding-agent/src/main.rs",
+    "README.md"
+  ],
+  "extensions": [
+    "scripts/pty_scenarios/stage-g-origin.js"
+  ],
+  "final_send": "<C-d>",
+  "panels": [
+    {
+      "label": "1. boot: session_start handler already called appendEntry",
+      "send": "",
+      "wait": 4.0
+    },
+    {
+      "label": "2. type the full command name",
+      "send": "/stage-g",
+      "wait": 1.2
+    },
+    {
+      "label": "3. run it: all four mutating hostcalls fire",
+      "send": "<Enter>",
+      "wait_for": "four mutations issued",
+      "wait_timeout": 12.0,
+      "wait": 1.5
+    },
+    {
+      "label": "4. sendUserMessage reached the model (it used to only print a line)",
+      "send": "",
+      "wait_for": "hello",
+      "wait_timeout": 15.0,
+      "wait": 1.5
+    }
+  ]
+}

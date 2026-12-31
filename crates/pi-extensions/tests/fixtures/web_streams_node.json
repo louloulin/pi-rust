@@ -1,0 +1,392 @@
+{
+ "shape": {
+  "ctorLengths": {
+   "rs": 0,
+   "ws": 0,
+   "ts": 0,
+   "cqs": 1,
+   "blqs": 1
+  },
+  "keys": {
+   "rs": [
+    "cancel",
+    "constructor",
+    "getReader",
+    "locked",
+    "pipeThrough",
+    "pipeTo",
+    "tee",
+    "values"
+   ],
+   "rd": [
+    "cancel",
+    "closed",
+    "constructor",
+    "read",
+    "releaseLock"
+   ],
+   "rdc": [
+    "close",
+    "constructor",
+    "desiredSize",
+    "enqueue",
+    "error"
+   ],
+   "ws": [
+    "abort",
+    "close",
+    "constructor",
+    "getWriter",
+    "locked"
+   ],
+   "wr": [
+    "abort",
+    "close",
+    "closed",
+    "constructor",
+    "desiredSize",
+    "ready",
+    "releaseLock",
+    "write"
+   ],
+   "wdc": [
+    "constructor",
+    "error",
+    "signal"
+   ],
+   "ts": [
+    "constructor",
+    "readable",
+    "writable"
+   ],
+   "tsdc": [
+    "constructor",
+    "desiredSize",
+    "enqueue",
+    "error",
+    "terminate"
+   ],
+   "cqs": [
+    "constructor",
+    "highWaterMark",
+    "size"
+   ],
+   "blqs": [
+    "constructor",
+    "highWaterMark",
+    "size"
+   ]
+  },
+  "tags": {
+   "rs": "ReadableStream",
+   "rd": "ReadableStreamDefaultReader",
+   "rdc": "ReadableStreamDefaultController",
+   "ws": "WritableStream",
+   "wr": "WritableStreamDefaultWriter",
+   "wdc": "WritableStreamDefaultController",
+   "ts": "TransformStream",
+   "tsdc": "TransformStreamDefaultController",
+   "cqs": "CountQueuingStrategy",
+   "blqs": "ByteLengthQueuingStrategy"
+  },
+  "arity": {
+   "getReader": 0,
+   "cancel": 0,
+   "pipeTo": 1,
+   "pipeThrough": 1,
+   "tee": 0,
+   "values": 0,
+   "read": 0,
+   "getWriter": 0,
+   "write": 0,
+   "enqueue": 0
+  },
+  "valuesIsAsyncIterator": true,
+  "writableHasAsyncIterator": "undefined",
+  "present": {
+   "rs": "function",
+   "rdc": "function",
+   "ts": "function",
+   "cqs": "function",
+   "blqs": "function"
+  }
+ },
+ "strategies": {
+  "__throw": "TypeError | TypeError | init.highWaterMark is required"
+ },
+ "highWaterMark": {
+  "default": 1,
+  "fraction": 2.7,
+  "infinity": null,
+  "string": 3,
+  "nullMark": 0,
+  "nan": {
+   "__throw": "RangeError | RangeError | The property 'strategy.highWaterMark' is invalid. Received NaN"
+  },
+  "negative": {
+   "__throw": "RangeError | RangeError | The property 'strategy.highWaterMark' is invalid. Received -1"
+  },
+  "negInfinity": {
+   "__throw": "RangeError | RangeError | The property 'strategy.highWaterMark' is invalid. Received -Infinity"
+  }
+ },
+ "desiredSize": {
+  "sequence": [
+   4,
+   3,
+   2,
+   2
+  ]
+ },
+ "desiredClosedNonEmpty": 2,
+ "desiredAfterError": "null",
+ "desiredNegative": -4,
+ "sizeRefusals": {
+  "nan": {
+   "__throw": "RangeError | RangeError | The argument 'size' is invalid. Received NaN"
+  },
+  "infinite": {
+   "__throw": "RangeError | RangeError | The argument 'size' is invalid. Received Infinity"
+  },
+  "negative": {
+   "__throw": "RangeError | RangeError | The argument 'size' is invalid. Received -3"
+  }
+ },
+ "sizeCoerced": 1,
+ "sizeThrows": {
+  "__throw": "Error | Error | boom"
+ },
+ "enqueueAfterClose": {
+  "__throw": "TypeError | TypeError | Invalid state: Controller is already closed"
+ },
+ "closeTwice": {
+  "__throw": "TypeError | TypeError | Invalid state: Controller is already closed"
+ },
+ "errorAfterClose": "ok",
+ "controllerCtor": {
+  "__throw": "TypeError | TypeError | Illegal constructor"
+ },
+ "readerOnNonStream": {
+  "__throw": "TypeError | TypeError | The \"stream\" argument must be an instance of ReadableStream. Received an instance of Object"
+ },
+ "writerOnNonStream": {
+  "__throw": "TypeError | TypeError | The \"stream\" argument must be an instance of WritableStream. Received an instance of Object"
+ },
+ "brandGetReader": {
+  "__throw": "TypeError | TypeError | Value of \"this\" must be of type ReadableStream"
+ },
+ "brandEnqueue": {
+  "__throw": "TypeError | TypeError | Cannot destructure property 'stream' of 'controller[kState]' as it is undefined."
+ },
+ "brandRead": {
+  "__throw": "TypeError | TypeError | Value of \"this\" must be of type ReadableStreamDefaultReader"
+ },
+ "brandCancel": {
+  "__throw": "TypeError | TypeError | Value of \"this\" must be of type ReadableStreamDefaultReader"
+ },
+ "brandValues": {
+  "__throw": "TypeError | TypeError | Value of \"this\" must be of type ReadableStream"
+ },
+ "brandPipeTo": {
+  "__throw": "TypeError | TypeError | Value of \"this\" must be of type ReadableStream"
+ },
+ "brandWrite": {
+  "__throw": "TypeError | TypeError | Value of \"this\" must be of type WritableStreamDefaultWriter"
+ },
+ "brandClose": {
+  "__throw": "TypeError | TypeError | Value of \"this\" must be of type WritableStreamDefaultWriter"
+ },
+ "brandAbort": {
+  "__throw": "TypeError | TypeError | Value of \"this\" must be of type WritableStreamDefaultWriter"
+ },
+ "brandStreamCancel": {
+  "__throw": "TypeError | TypeError | Value of \"this\" must be of type ReadableStream"
+ },
+ "brandStreamClose": {
+  "__throw": "TypeError | TypeError | Value of \"this\" must be of type WritableStream"
+ },
+ "nullSource": {
+  "__throw": "TypeError | TypeError | The \"source\" argument must be of type object. Received null"
+ },
+ "nullSink": {
+  "__throw": "TypeError | TypeError | The \"sink\" argument must be of type object. Received null"
+ },
+ "locked": {
+  "rsWhileLocked": true,
+  "wsWhileLocked": true,
+  "rsSecond": "TypeError | TypeError | Invalid state: ReadableStream is locked",
+  "wsSecond": "TypeError | TypeError | Invalid state: WritableStream is locked",
+  "rsAfterRelease": false,
+  "wsAfterRelease": false
+ },
+ "closeKeepsQueue": [
+  {
+   "value": "a",
+   "done": false
+  },
+  {
+   "value": "b",
+   "done": false
+  },
+  {
+   "done": true
+  }
+ ],
+ "identityAndCycles": {
+  "same": true,
+  "cyclic": true
+ },
+ "symbolChunk": "symbol",
+ "readAfterCancel": {
+  "first": {
+   "value": "a",
+   "done": false
+  },
+  "after": {
+   "done": true
+  }
+ },
+ "errorIdentity": {
+  "same": true,
+  "name": "RangeError",
+  "message": "bad"
+ },
+ "readAfterReleaseLock": {
+  "value": "a",
+  "done": false
+ },
+ "readAfterStartThrows": {
+  "__throw": "Error | Error | st"
+ },
+ "pullAtConstruction": [
+  "start",
+  "pull"
+ ],
+ "pullWithoutRoom": [
+  "start"
+ ],
+ "pullNotReentered": {
+  "calls": [
+   "start",
+   "pull"
+  ],
+  "settled": "pending"
+ },
+ "sinkStartArg": "object",
+ "sinkWriteArg": "x/object",
+ "writerDesired": 1,
+ "writeAfterClose": {
+  "__throw": "TypeError | TypeError | Invalid state: WritableStream is closed"
+ },
+ "desiredAfterClose": 0,
+ "closeLocked": {
+  "__throw": "TypeError | TypeError | Invalid state: WritableStream is locked"
+ },
+ "closeRunsSink": [
+  "close"
+ ],
+ "lockReleasedAfterStreamClose": false,
+ "sinkWriteThrows": {
+  "__throw": "Error | Error | sw"
+ },
+ "closedAfterSinkWriteThrows": {
+  "__throw": "Error | Error | sw"
+ },
+ "abortRunsSink": "why",
+ "readyWaits": {
+  "desiredAfterWrite": 0,
+  "beforeRelease": "pending",
+  "afterRelease": "resolved",
+  "desiredAtEnd": 1
+ },
+ "writesAreSerialised": [
+  "enter a",
+  "leave a",
+  "enter b",
+  "leave b"
+ ],
+ "pipeTo": {
+  "got": [
+   "a",
+   "b"
+  ],
+  "ret": "undefined"
+ },
+ "pipeThrough": [
+  {
+   "value": 2,
+   "done": false
+  },
+  {
+   "done": true
+  }
+ ],
+ "pipeToSinkThrows": {
+  "__throw": "Error | Error | dw"
+ },
+ "pipeThroughBadArg": "TypeError | TypeError | The \"transform.readable\" property must be an instance of ReadableStream. Received undefined",
+ "tee": [
+  {
+   "value": "a",
+   "done": false
+  },
+  {
+   "value": "a",
+   "done": false
+  },
+  {
+   "value": "b",
+   "done": false
+  },
+  {
+   "value": "b",
+   "done": false
+  },
+  {
+   "done": true
+  },
+  {
+   "done": true
+  }
+ ],
+ "asyncIteration": [
+  1,
+  2
+ ],
+ "valuesPreventCancel": {
+  "got": [
+   1
+  ],
+  "cancelled": "unset"
+ },
+ "transformDefaults": {
+  "writableDesired": 1
+ },
+ "transformWritableStrategy": 4,
+ "transformReadableStrategy": 1,
+ "transformStartArg": "object",
+ "transformBackpressure": {
+  "desiredAfterWrite": 0,
+  "desiredWithReader": 0,
+  "first": {
+   "value": "a",
+   "done": false
+  },
+  "desiredAfterRead": 1
+ },
+ "transformPassthrough": [
+  {
+   "value": "a",
+   "done": false
+  },
+  {
+   "done": true
+  }
+ ],
+ "blobStream": {
+  "isStream": true,
+  "chunkType": "Uint8Array",
+  "chunkLength": 2,
+  "done": true
+ }
+}

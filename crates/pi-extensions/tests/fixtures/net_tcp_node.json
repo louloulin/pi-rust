@@ -1,0 +1,747 @@
+{
+  "shape": {
+    "module_keys": [
+      "BlockList",
+      "Server",
+      "Socket",
+      "SocketAddress",
+      "Stream",
+      "_createServerHandle",
+      "_normalizeArgs",
+      "connect",
+      "createConnection",
+      "createServer",
+      "getDefaultAutoSelectFamily",
+      "getDefaultAutoSelectFamilyAttemptTimeout",
+      "isIP",
+      "isIPv4",
+      "isIPv6",
+      "setDefaultAutoSelectFamily",
+      "setDefaultAutoSelectFamilyAttemptTimeout"
+    ],
+    "module_count": 17,
+    "stream_is_socket": true,
+    "socket_proto": [
+      "address",
+      "bufferSize",
+      "bytesRead",
+      "bytesWritten",
+      "connect",
+      "constructor",
+      "destroySoon",
+      "end",
+      "getTypeOfService",
+      "localAddress",
+      "localFamily",
+      "localPort",
+      "pause",
+      "pending",
+      "read",
+      "readyState",
+      "ref",
+      "remoteAddress",
+      "remoteFamily",
+      "remotePort",
+      "resetAndDestroy",
+      "resume",
+      "setKeepAlive",
+      "setNoDelay",
+      "setTimeout",
+      "setTypeOfService",
+      "unref"
+    ],
+    "server_proto": [
+      "address",
+      "close",
+      "constructor",
+      "getConnections",
+      "listen",
+      "listening",
+      "ref",
+      "unref"
+    ],
+    "socket_address_proto": [
+      "address",
+      "constructor",
+      "family",
+      "flowlabel",
+      "port",
+      "toJSON"
+    ],
+    "chain": [
+      "Socket",
+      "Duplex",
+      "Readable",
+      "Stream",
+      "EventEmitter",
+      "Object"
+    ],
+    "server_chain": [
+      "Server",
+      "EventEmitter",
+      "Object"
+    ],
+    "lengths": {
+      "Socket": 1,
+      "Server": 2,
+      "SocketAddress": 0,
+      "createServer": 2,
+      "connect": 0,
+      "createConnection": 0
+    },
+    "instance_of": {
+      "socket": true,
+      "duplex": true,
+      "readable": true,
+      "writable": true
+    },
+    "fresh": {
+      "connecting": false,
+      "readyState": "open",
+      "destroyed": false,
+      "readable": true,
+      "writable": true,
+      "pending": true,
+      "readableFlowing": null,
+      "localAddress": null,
+      "remoteAddress": null,
+      "bytesRead": 0,
+      "bytesWritten": 0,
+      "allowHalfOpen": false,
+      "address_is_object": true,
+      "address_port": null
+    }
+  },
+  "connect_args": [
+    [
+      "no-args",
+      {
+        "err": {
+          "name": "TypeError",
+          "code": "ERR_MISSING_ARGS",
+          "errno": null,
+          "syscall": null,
+          "message": "The \"options\" or \"port\" or \"path\" argument must be specified"
+        }
+      }
+    ],
+    [
+      "port-only",
+      {
+        "ok": "object"
+      }
+    ],
+    [
+      "port-host",
+      {
+        "ok": "object"
+      }
+    ],
+    [
+      "port-host-listener",
+      {
+        "ok": "object"
+      }
+    ],
+    [
+      "options-object",
+      {
+        "ok": "object"
+      }
+    ],
+    [
+      "port-string",
+      {
+        "ok": "object"
+      }
+    ],
+    [
+      "port-too-large",
+      {
+        "err": {
+          "name": "RangeError",
+          "code": "ERR_SOCKET_BAD_PORT",
+          "errno": null,
+          "syscall": null,
+          "message": "Port should be >= 0 and < 65536. Received type number (70000)."
+        }
+      }
+    ],
+    [
+      "port-negative",
+      {
+        "err": {
+          "name": "RangeError",
+          "code": "ERR_SOCKET_BAD_PORT",
+          "errno": null,
+          "syscall": null,
+          "message": "Port should be >= 0 and < 65536. Received type number (-1)."
+        }
+      }
+    ],
+    [
+      "port-null-scalar",
+      {
+        "err": {
+          "name": "TypeError",
+          "code": "ERR_INVALID_ARG_TYPE",
+          "errno": null,
+          "syscall": null,
+          "message": "The \"options.port\" property must be one of type number or string. Received null"
+        }
+      }
+    ],
+    [
+      "port-null-option",
+      {
+        "err": {
+          "name": "TypeError",
+          "code": "ERR_INVALID_ARG_TYPE",
+          "errno": null,
+          "syscall": null,
+          "message": "The \"options.port\" property must be one of type number or string. Received null"
+        }
+      }
+    ],
+    [
+      "port-boolean",
+      {
+        "err": {
+          "name": "TypeError",
+          "code": "ERR_INVALID_ARG_TYPE",
+          "errno": null,
+          "syscall": null,
+          "message": "The \"options.port\" property must be one of type number or string. Received type boolean (true)"
+        }
+      }
+    ],
+    [
+      "options-null",
+      {
+        "err": {
+          "name": "TypeError",
+          "code": "ERR_INVALID_ARG_TYPE",
+          "errno": null,
+          "syscall": null,
+          "message": "The \"options.port\" property must be one of type number or string. Received null"
+        }
+      }
+    ],
+    [
+      "options-path",
+      {
+        "ok": "object"
+      }
+    ],
+    [
+      "options-path-and-port",
+      {
+        "ok": "object"
+      }
+    ],
+    [
+      "listener-not-a-function",
+      {
+        "ok": "object"
+      }
+    ],
+    [
+      "connect-returns-this",
+      {
+        "ok": true
+      }
+    ]
+  ],
+  "server_args": [
+    [
+      "no-args",
+      {
+        "ok": {
+          "listening": false,
+          "address_is_null": true
+        }
+      }
+    ],
+    [
+      "options-number",
+      {
+        "err": {
+          "name": "TypeError",
+          "code": "ERR_INVALID_ARG_TYPE",
+          "errno": null,
+          "syscall": null,
+          "message": "The \"options\" argument must be of type object. Received type number (5)"
+        }
+      }
+    ],
+    [
+      "options-string",
+      {
+        "err": {
+          "name": "TypeError",
+          "code": "ERR_INVALID_ARG_TYPE",
+          "errno": null,
+          "syscall": null,
+          "message": "The \"options\" argument must be of type object. Received type string ('x')"
+        }
+      }
+    ],
+    [
+      "listener-not-a-function",
+      {
+        "ok": {
+          "is_server": true,
+          "constructor_name": "Server",
+          "has_listen": true,
+          "has_close": true
+        }
+      }
+    ],
+    [
+      "listen-no-args",
+      {
+        "ok": {
+          "is_server": true,
+          "constructor_name": "Server",
+          "has_listen": true,
+          "has_close": true
+        }
+      }
+    ],
+    [
+      "listen-port-negative",
+      {
+        "err": {
+          "name": "RangeError",
+          "code": "ERR_SOCKET_BAD_PORT",
+          "errno": null,
+          "syscall": null,
+          "message": "options.port should be >= 0 and < 65536. Received type number (-1)."
+        }
+      }
+    ],
+    [
+      "listen-port-too-large",
+      {
+        "err": {
+          "name": "RangeError",
+          "code": "ERR_SOCKET_BAD_PORT",
+          "errno": null,
+          "syscall": null,
+          "message": "options.port should be >= 0 and < 65536. Received type number (70000)."
+        }
+      }
+    ],
+    [
+      "getConnections-no-callback",
+      {
+        "err": {
+          "name": "TypeError",
+          "code": "ERR_INVALID_ARG_TYPE",
+          "errno": null,
+          "syscall": null,
+          "message": "The \"callback\" argument must be of type function. Received undefined"
+        }
+      }
+    ],
+    [
+      "close-without-listen",
+      {
+        "ok": {
+          "is_server": true,
+          "constructor_name": "Server",
+          "has_listen": true,
+          "has_close": true
+        }
+      }
+    ],
+    [
+      "address-without-listen",
+      {
+        "ok": {
+          "is_null": true
+        }
+      }
+    ],
+    [
+      "maxConnections-round-trip",
+      {
+        "ok": {
+          "read": 7,
+          "is_number": "number"
+        }
+      }
+    ]
+  ],
+  "socket_address": [
+    [
+      "ipv4",
+      {
+        "ok": {
+          "address": "1.2.3.4",
+          "port": 80,
+          "family": "ipv4",
+          "flowlabel": 0
+        }
+      }
+    ],
+    [
+      "ipv6",
+      {
+        "ok": {
+          "address": "::1",
+          "port": 80,
+          "family": "ipv6",
+          "flowlabel": 3
+        }
+      }
+    ],
+    [
+      "mapped-v4-as-v6",
+      {
+        "ok": {
+          "address": "::ffff:1.2.3.4",
+          "port": 80,
+          "family": "ipv6",
+          "flowlabel": 0
+        }
+      }
+    ],
+    [
+      "no-options",
+      {
+        "ok": {
+          "address": "127.0.0.1",
+          "port": 0,
+          "family": "ipv4",
+          "flowlabel": 0
+        }
+      }
+    ],
+    [
+      "empty-options",
+      {
+        "ok": {
+          "address": "127.0.0.1",
+          "port": 0,
+          "family": "ipv4",
+          "flowlabel": 0
+        }
+      }
+    ],
+    [
+      "string-options",
+      {
+        "err": {
+          "name": "TypeError",
+          "code": "ERR_INVALID_ARG_TYPE",
+          "errno": null,
+          "syscall": null,
+          "message": "The \"options\" argument must be of type object. Received type string ('1.2.3.4')"
+        }
+      }
+    ],
+    [
+      "bad-family",
+      {
+        "err": {
+          "name": "TypeError",
+          "code": "ERR_INVALID_ARG_VALUE",
+          "errno": null,
+          "syscall": null,
+          "message": "The property 'options.family' is invalid. Received 'ipv9'"
+        }
+      }
+    ],
+    [
+      "bad-address",
+      {
+        "err": {
+          "name": "Error",
+          "code": "ERR_INVALID_ADDRESS",
+          "errno": null,
+          "syscall": null,
+          "message": "Invalid socket address"
+        }
+      }
+    ],
+    [
+      "v4-in-v6-family",
+      {
+        "err": {
+          "name": "Error",
+          "code": "ERR_INVALID_ADDRESS",
+          "errno": null,
+          "syscall": null,
+          "message": "Invalid socket address"
+        }
+      }
+    ],
+    [
+      "v6-no-flowlabel",
+      {
+        "ok": {
+          "address": "2001:db8::1",
+          "port": 0,
+          "family": "ipv6",
+          "flowlabel": 0
+        }
+      }
+    ],
+    [
+      "own-keys",
+      {
+        "ok": []
+      }
+    ],
+    [
+      "own-names",
+      {
+        "ok": []
+      }
+    ]
+  ],
+  "auto_select_family": [
+    [
+      "get-default",
+      {
+        "ok": true
+      }
+    ],
+    [
+      "get-timeout",
+      {
+        "ok": 250
+      }
+    ],
+    [
+      "set-family-false",
+      {
+        "ok": {
+          "before": true,
+          "after": false
+        }
+      }
+    ],
+    [
+      "set-timeout",
+      {
+        "ok": {
+          "before": 250,
+          "after": 1234
+        }
+      }
+    ],
+    [
+      "set-timeout-zero",
+      {
+        "err": {
+          "name": "RangeError",
+          "code": "ERR_OUT_OF_RANGE",
+          "errno": null,
+          "syscall": null,
+          "message": "The value of \"value\" is out of range. It must be >= 1 && <= 2147483647. Received 0"
+        }
+      }
+    ],
+    [
+      "set-timeout-negative",
+      {
+        "err": {
+          "name": "RangeError",
+          "code": "ERR_OUT_OF_RANGE",
+          "errno": null,
+          "syscall": null,
+          "message": "The value of \"value\" is out of range. It must be >= 1 && <= 2147483647. Received -1"
+        }
+      }
+    ]
+  ],
+  "lifecycle": [
+    [
+      "at-connect",
+      {
+        "ok": {
+          "readyState": "opening",
+          "connecting": true,
+          "pending": true,
+          "destroyed": false,
+          "local": null,
+          "remote": null,
+          "address_is_object": true
+        }
+      }
+    ],
+    [
+      "after-connect",
+      {
+        "ok": {
+          "readyState": "open",
+          "connecting": false,
+          "pending": false,
+          "destroyed": false,
+          "readable": true,
+          "writable": true,
+          "remote": {
+            "is_loopback": true,
+            "family": "IPv4",
+            "port_is_number": true
+          },
+          "local": {
+            "is_loopback": true,
+            "family": "IPv4",
+            "port_is_number": true
+          },
+          "is_loopback": true
+        }
+      }
+    ],
+    [
+      "setters-return-this",
+      {
+        "ok": {
+          "no_delay": true,
+          "keep_alive": true,
+          "timeout": true,
+          "type_of_service": true,
+          "ref": true,
+          "unref": true
+        }
+      }
+    ],
+    [
+      "getters-after-setters",
+      {
+        "ok": {
+          "timeout": 0,
+          "type_of_service": 8
+        }
+      }
+    ],
+    [
+      "echo",
+      {
+        "ok": {
+          "text": "pong:ping",
+          "is_buffer": true,
+          "bytes_read": 9,
+          "bytes_written": 4
+        }
+      }
+    ],
+    [
+      "after-close",
+      {
+        "ok": {
+          "readyState": "closed",
+          "destroyed": true,
+          "readable": false,
+          "writable": false,
+          "close_argument": false,
+          "events": [
+            "connect",
+            "ready",
+            "data",
+            "end",
+            "close"
+          ]
+        }
+      }
+    ],
+    [
+      "getConnections",
+      {
+        "ok": {
+          "message": null,
+          "count": 0
+        }
+      }
+    ],
+    [
+      "server-address",
+      {
+        "ok": {
+          "is_loopback": true,
+          "family": "IPv4",
+          "port_is_number": true
+        }
+      }
+    ],
+    [
+      "server-after-close",
+      {
+        "ok": {
+          "listening": false,
+          "address_is_null": true
+        }
+      }
+    ]
+  ],
+  "pause": [
+    [
+      "isPaused",
+      {
+        "ok": {
+          "paused": true,
+          "after_resume": false
+        }
+      }
+    ]
+  ],
+  "refused": [
+    [
+      "refused",
+      {
+        "ok": {
+          "name": "Error",
+          "code": "ECONNREFUSED",
+          "errno": -61,
+          "syscall": "connect",
+          "message": "connect ECONNREFUSED 127.0.0.1:1"
+        }
+      }
+    ]
+  ],
+  "listen_errors": [
+    [
+      "listen-pipe-path",
+      {
+        "threw": null,
+        "error": {
+          "ok": {
+            "name": "Error",
+            "code": "EADDRINUSE",
+            "syscall": "listen",
+            "message_names_the_path": true
+          }
+        }
+      }
+    ],
+    [
+      "listen-port-negative",
+      {
+        "err": {
+          "name": "RangeError",
+          "code": "ERR_SOCKET_BAD_PORT",
+          "errno": null,
+          "syscall": null,
+          "message": "options.port should be >= 0 and < 65536. Received type number (-1)."
+        }
+      }
+    ],
+    [
+      "listen-twice",
+      {
+        "ok": {
+          "err": {
+            "name": "Error",
+            "code": "ERR_SERVER_ALREADY_LISTEN",
+            "errno": null,
+            "syscall": null,
+            "message": "Listen method has been called more than once without closing."
+          }
+        }
+      }
+    ]
+  ]
+}

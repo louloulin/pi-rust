@@ -1,0 +1,32 @@
+[package]
+name = "pi-chord"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Application composition runtime: replicated state deltas, facet lifecycle and host context (Rust port of packages/chord core)."
+# Not published to crates.io: every crate here is wired to its siblings by
+# `path` dependency, and a path dependency has to be downloadable before it
+# can be vendored. `cargo publish` would therefore fail on the first
+# workspace crate, so the intent is recorded instead of left implicit.
+# Distribution is `cargo install --path crates/pi-coding-agent --bin pi`.
+publish = false
+
+[lints]
+workspace = true
+
+# The crate is runtime-agnostic: no filesystem, clock, thread or socket access,
+# so the core layer compiles on native and `wasm32-unknown-unknown` alike.
+# Remote service transports (Stage 18) will be a feature of the crates that
+# depend on it, not of this one.
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+parking_lot.workspace = true
+jsonschema.workspace = true
+regex.workspace = true
+flate2.workspace = true
+base64.workspace = true
+futures.workspace = true

@@ -1,0 +1,23 @@
+[package]
+name = "pi-extensions-ffi"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "The one unsafe island of the pi extension host: reads the bytes behind a QuickJS typed array without copying them."
+# Not published to crates.io: every crate here is wired to its siblings by
+# `path` dependency, and a path dependency has to be downloadable before it
+# can be vendored. `cargo publish` would therefore fail on the first
+# workspace crate, so the intent is recorded instead of left implicit.
+# Distribution is `cargo install --path crates/pi-coding-agent --bin pi`.
+publish = false
+
+[lints]
+workspace = true
+
+# rquickjs-core is pinned to the workspace's engine version and nothing else
+# is added: the crate exists to hold three `unsafe` lines, not to own a
+# dependency graph. `default-features = false` because none of the engine's
+# optional features are reachable from what this crate does.
+[dependencies]
+rquickjs-core = { version = "0.14.0", default-features = false }

@@ -1,0 +1,222 @@
+{
+  "api": {
+    "type": "function",
+    "length": 3,
+    "name": "watch",
+    "ownKeys": [
+      "length",
+      "name",
+      "prototype"
+    ],
+    "fswatcherExported": "undefined"
+  },
+  "instance": {
+    "toStringTag": "[object Object]",
+    "constructorName": "FSWatcher",
+    "constructorOwnKeys": [
+      "length",
+      "name",
+      "prototype"
+    ],
+    "constructorLength": 0,
+    "isEventEmitter": true,
+    "grandPrototypeIsEventEmitter": true,
+    "prototypeKeys": [
+      "constructor",
+      "start",
+      "close",
+      "ref",
+      "unref"
+    ],
+    "prototypeDescriptors": {
+      "constructor": {
+        "writable": true,
+        "enumerable": false,
+        "configurable": true,
+        "get": null,
+        "set": null,
+        "valueType": "function",
+        "valueLength": 0,
+        "valueName": "FSWatcher"
+      },
+      "start": {
+        "writable": true,
+        "enumerable": true,
+        "configurable": true,
+        "get": null,
+        "set": null,
+        "valueType": "function",
+        "valueLength": 0,
+        "valueName": ""
+      },
+      "close": {
+        "writable": true,
+        "enumerable": true,
+        "configurable": true,
+        "get": null,
+        "set": null,
+        "valueType": "function",
+        "valueLength": 0,
+        "valueName": ""
+      },
+      "ref": {
+        "writable": true,
+        "enumerable": true,
+        "configurable": true,
+        "get": null,
+        "set": null,
+        "valueType": "function",
+        "valueLength": 0,
+        "valueName": ""
+      },
+      "unref": {
+        "writable": true,
+        "enumerable": true,
+        "configurable": true,
+        "get": null,
+        "set": null,
+        "valueType": "function",
+        "valueLength": 0,
+        "valueName": ""
+      }
+    },
+    "prototypeSymbols": [
+      "Symbol(kFSWatchStart)"
+    ],
+    "prototypeSymbolDescriptors": {
+      "Symbol(kFSWatchStart)": {
+        "writable": true,
+        "enumerable": true,
+        "configurable": true,
+        "get": null,
+        "set": null,
+        "valueType": "function",
+        "valueLength": 5,
+        "valueName": ""
+      }
+    },
+    "instanceOwnKeys": [
+      "_events",
+      "_eventsCount",
+      "_maxListeners",
+      "_handle",
+      "_ignoreMatcher"
+    ],
+    "instanceSymbols": [
+      "Symbol(shapeMode)",
+      "Symbol(kCapture)"
+    ],
+    "hasClosedProperty": false,
+    "closedValue": "undefined",
+    "closeType": "function",
+    "closeLength": 0,
+    "refType": "function",
+    "refLength": 0,
+    "unrefType": "function",
+    "unrefLength": 0,
+    "hasRefType": "undefined",
+    "refReturnsSelf": true,
+    "unrefReturnsSelf": true
+  },
+  "closeLifecycle": {
+    "returnsUndefined": true,
+    "eventArgs": 0,
+    "eventsAfterFirstClose": 1,
+    "eventsAfterSecondClose": 1
+  },
+  "errors": {
+    "noArgs": {
+      "ok": false,
+      "name": "TypeError",
+      "code": "ERR_INVALID_ARG_TYPE",
+      "message": "The \"path\" argument must be of type string or an instance of Buffer or URL. Received undefined"
+    },
+    "numberPath": {
+      "ok": false,
+      "name": "TypeError",
+      "code": "ERR_INVALID_ARG_TYPE",
+      "message": "The \"path\" argument must be of type string or an instance of Buffer or URL. Received type number (123)"
+    },
+    "optionsNumber": {
+      "ok": false,
+      "name": "TypeError",
+      "code": "ERR_INVALID_ARG_TYPE",
+      "message": "The \"options\" argument must be one of type string or object. Received type number (5)"
+    },
+    "badEncoding": {
+      "ok": false,
+      "name": "TypeError",
+      "code": "ERR_INVALID_ARG_VALUE",
+      "message": "The argument 'encoding' is invalid encoding. Received 'bogus'"
+    },
+    "encodingNumber": {
+      "ok": false,
+      "name": "TypeError",
+      "code": "ERR_INVALID_ARG_VALUE",
+      "message": "The argument 'encoding' is invalid encoding. Received 5"
+    },
+    "signalPlain": {
+      "ok": false,
+      "name": "TypeError",
+      "code": "ERR_INVALID_ARG_TYPE",
+      "message": "The \"options.signal\" property must be an instance of AbortSignal. Received an instance of Object"
+    },
+    "listenerNotFunction": {
+      "ok": false,
+      "name": "TypeError",
+      "code": "ERR_INVALID_ARG_TYPE",
+      "message": "The \"listener\" argument must be of type function. Received type number (5)"
+    },
+    "missingPath": {
+      "ok": false,
+      "name": "Error",
+      "code": "ENOENT",
+      "message": "ENOENT: no such file or directory, watch '<DIR>/missing'"
+    },
+    "encodingBeforePath": {
+      "ok": false,
+      "name": "TypeError",
+      "code": "ERR_INVALID_ARG_VALUE",
+      "message": "The argument 'encoding' is invalid encoding. Received 'bogus'"
+    },
+    "signalBeforePath": {
+      "ok": false,
+      "name": "TypeError",
+      "code": "ERR_INVALID_ARG_TYPE",
+      "message": "The \"options.signal\" property must be an instance of AbortSignal. Received an instance of Object"
+    },
+    "pathBeforeListener": {
+      "ok": false,
+      "name": "TypeError",
+      "code": "ERR_INVALID_ARG_TYPE",
+      "message": "The \"path\" argument must be of type string or an instance of Buffer or URL. Received type number (123)"
+    }
+  },
+  "acceptedOptions": {
+    "stringOptions": {
+      "ok": true
+    },
+    "nullOptions": {
+      "ok": true
+    },
+    "bufferEncoding": {
+      "ok": true
+    },
+    "bufferPath": {
+      "ok": true
+    },
+    "urlPath": {
+      "ok": true
+    },
+    "recursiveTruthy": {
+      "ok": true
+    },
+    "abortedSignal": {
+      "ok": true
+    }
+  },
+  "shorthand": {
+    "listenerCount": 1,
+    "onReturnsSelf": true
+  }
+}

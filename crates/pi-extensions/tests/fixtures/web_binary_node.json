@@ -1,0 +1,174 @@
+{
+  "types": {
+    "Blob": "function",
+    "File": "function"
+  },
+  "shape": {
+    "blobTag": "[object Blob]",
+    "fileTag": "[object File]",
+    "fileExtendsBlob": true,
+    "fileInstanceIsBlob": true,
+    "blobOwnKeys": [
+      "length",
+      "name",
+      "prototype"
+    ],
+    "blobPrototypeKeys": [
+      "constructor",
+      "type",
+      "size",
+      "slice",
+      "arrayBuffer",
+      "text",
+      "bytes",
+      "stream"
+    ],
+    "filePrototypeKeys": [
+      "constructor",
+      "name",
+      "lastModified"
+    ],
+    "globalBlobIsBlob": true,
+    "globalFileIsFile": true,
+    "sizeIsAccessor": true,
+    "sizeHasSetter": false,
+    "sizeIsConfigurable": true,
+    "blobArity": 0,
+    "fileArity": 2,
+    "sliceArity": 0,
+    "textArity": 0,
+    "arrayBufferArity": 0,
+    "bytesArity": 0
+  },
+  "mime": {
+    "lowercased": "text/plain",
+    "spacesSurvive": " a b ",
+    "nonStringIsStringified": "5",
+    "voidByTab": "",
+    "voidByHighCodePoint": "",
+    "emptyWhenAbsent": "",
+    "nullBecomesTheString": "null",
+    "booleanBecomesItsText": "true",
+    "objectBecomesItsToString": "[object object]",
+    "symbolRefused": {
+      "name": "TypeError",
+      "isTypeError": true,
+      "message": "Cannot convert a Symbol value to a string"
+    },
+    "nonDictionaryOptions": {
+      "name": "TypeError",
+      "isTypeError": true,
+      "message": "The \"options\" argument must be a dictionary. Received type number (5)"
+    },
+    "nullOptions": ""
+  },
+  "parts": {
+    "empty": 0,
+    "utf8IsTwoBytesForOneAccent": 2,
+    "numberIsStringified": 1,
+    "booleanIsStringified": 4,
+    "nullIsStringified": 4,
+    "undefinedIsStringified": 9,
+    "objectIsStringified": 15,
+    "arrayIsStringified": 3,
+    "arrayBuffer": 3,
+    "typedArrayView": 2,
+    "nestedBlob": 2,
+    "nestedTypeNotInherited": "",
+    "symbolRefused": {
+      "name": "TypeError",
+      "isTypeError": true,
+      "message": "The argument 'value' is invalid. Received Symbol()"
+    },
+    "nonIterableRefused": {
+      "name": "TypeError",
+      "isTypeError": true,
+      "message": "Value can not be converted to sequence."
+    },
+    "nullRefused": {
+      "name": "TypeError",
+      "isTypeError": true,
+      "message": "Value can not be converted to sequence."
+    }
+  },
+  "reads": {
+    "text": "héllo",
+    "arrayBufferBytes": [
+      104,
+      195,
+      169,
+      108,
+      108,
+      111
+    ],
+    "bytesBytes": [
+      104,
+      195,
+      169,
+      108,
+      108,
+      111
+    ],
+    "bytesIsUint8Array": true,
+    "arrayBufferIsArrayBuffer": true,
+    "textIsNotBytes": false,
+    "sizeOfBinary": 3
+  },
+  "slice": {
+    "defaultBounds": 6,
+    "explicit": 2,
+    "nanIsZero": 0,
+    "floatsTruncate": 2,
+    "stringsCoerce": 2,
+    "negativesCountBack": 2,
+    "clampBelow": 6,
+    "startPastEndIsEmpty": 0,
+    "reversedIsOrdered": 0,
+    "typeIsKept": "text/x",
+    "typeDefaultsToEmpty": "",
+    "isNewObject": true,
+    "originalUnchanged": 6,
+    "isBlob": true
+  },
+  "file": {
+    "name": "a.TXT",
+    "nameIsNotLowercased": "a.TXT",
+    "numericName": "5",
+    "type": "text/plain",
+    "size": 2,
+    "lastModifiedIsNumber": true,
+    "lastModifiedFromOptions": 5,
+    "sliceIsNotAFile": false,
+    "missingArguments": {
+      "name": "TypeError",
+      "isTypeError": true,
+      "message": "The \"fileBits\" and \"fileName\" arguments must be specified"
+    },
+    "badOptions": {
+      "name": "TypeError",
+      "isTypeError": true,
+      "message": "The \"options\" argument must be a dictionary. Received type number (5)"
+    },
+    "nullOptions": "a",
+    "optionsNameIsIgnored": "a"
+  },
+  "brand": {
+    "sizeOnPlainObject": null,
+    "nameOnPlainObject": null,
+    "sliceOnPlainObject": {
+      "name": "TypeError",
+      "isTypeError": true,
+      "message": "Value of \"this\" must be of type Blob"
+    },
+    "sizeOnNull": {
+      "name": "TypeError",
+      "isTypeError": true,
+      "message": "Value of \"this\" must be of type Blob"
+    }
+  },
+  "uncovered": {
+    "streamUndefined": false,
+    "formDataUndefined": false,
+    "structuredCloneUndefined": false
+  }
+}

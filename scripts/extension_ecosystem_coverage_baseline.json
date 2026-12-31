@@ -1,0 +1,43 @@
+{
+  "_note": "Recorded by scripts/extension_ecosystem_coverage.py --write-baseline. Not comparable to the hand-counts in PLUGIN_ECOSYSTEM_LIB_MAP.md \u00a7E: different definition, written down for the first time here.",
+  "scanned_files": 13524,
+  "axes": {
+    "node_specifier": {
+      "total": 3271,
+      "covered": 3271,
+      "pct": 100.0
+    },
+    "node_bare_alias": {
+      "total": 24410,
+      "covered": 24410,
+      "pct": 100.0
+    },
+    "node_member": {
+      "total": 13476,
+      "covered": 13472,
+      "pct": 100.0
+    },
+    "web_globals": {
+      "total": 18704,
+      "covered": 18425,
+      "pct": 98.5
+    },
+    "plan_list": {
+      "total": 23057,
+      "covered": 22778,
+      "pct": 98.8
+    },
+    "combined": {
+      "total": 35451,
+      "covered": 35168,
+      "pct": 99.2
+    }
+  },
+  "web_globals_absent_from_host": [
+    "PerformanceResourceTiming",
+    "ReadableByteStreamController",
+    "ReadableStreamBYOBReader",
+    "ReadableStreamBYOBRequest",
+    "URLPattern"
+  ]
+}

@@ -1,0 +1,2429 @@
+{
+ "is_ip": [
+  [
+   "",
+   0,
+   false,
+   false
+  ],
+  [
+   " ",
+   0,
+   false,
+   false
+  ],
+  [
+   "0.0.0.0",
+   4,
+   true,
+   false
+  ],
+  [
+   "1.2.3.4",
+   4,
+   true,
+   false
+  ],
+  [
+   "255.255.255.255",
+   4,
+   true,
+   false
+  ],
+  [
+   "256.1.1.1",
+   0,
+   false,
+   false
+  ],
+  [
+   "1.2.3",
+   0,
+   false,
+   false
+  ],
+  [
+   "1.2.3.4.5",
+   0,
+   false,
+   false
+  ],
+  [
+   "01.2.3.4",
+   0,
+   false,
+   false
+  ],
+  [
+   "1.2.3.04",
+   0,
+   false,
+   false
+  ],
+  [
+   "1.2.3.4.",
+   0,
+   false,
+   false
+  ],
+  [
+   ".1.2.3.4",
+   0,
+   false,
+   false
+  ],
+  [
+   "1..2.3",
+   0,
+   false,
+   false
+  ],
+  [
+   "1.2.3.-4",
+   0,
+   false,
+   false
+  ],
+  [
+   "1.2.3.4a",
+   0,
+   false,
+   false
+  ],
+  [
+   "1.2.3.4 ",
+   0,
+   false,
+   false
+  ],
+  [
+   " 1.2.3.4",
+   0,
+   false,
+   false
+  ],
+  [
+   "+1.2.3.4",
+   0,
+   false,
+   false
+  ],
+  [
+   "0x1.2.3.4",
+   0,
+   false,
+   false
+  ],
+  [
+   "1.2.3.4/24",
+   0,
+   false,
+   false
+  ],
+  [
+   "::",
+   6,
+   false,
+   true
+  ],
+  [
+   "::1",
+   6,
+   false,
+   true
+  ],
+  [
+   "::ffff:1.2.3.4",
+   6,
+   false,
+   true
+  ],
+  [
+   "::ffff:0:1.2.3.4",
+   6,
+   false,
+   true
+  ],
+  [
+   "2001:db8::1",
+   6,
+   false,
+   true
+  ],
+  [
+   "2001:0db8:0000:0000:0000:0000:0000:0001",
+   6,
+   false,
+   true
+  ],
+  [
+   "2001:db8:0:0:0:0:0:1",
+   6,
+   false,
+   true
+  ],
+  [
+   "1:2:3:4:5:6:7:8",
+   6,
+   false,
+   true
+  ],
+  [
+   "1:2:3:4:5:6:7:8:9",
+   0,
+   false,
+   false
+  ],
+  [
+   "1:2:3:4:5:6:1.2.3.4",
+   6,
+   false,
+   true
+  ],
+  [
+   "1:2:3:4:5:6:7:1.2.3.4",
+   0,
+   false,
+   false
+  ],
+  [
+   "1:2:3:4:5:6:7::",
+   6,
+   false,
+   true
+  ],
+  [
+   "1::8",
+   6,
+   false,
+   true
+  ],
+  [
+   "fe80::1%eth0",
+   6,
+   false,
+   true
+  ],
+  [
+   "fe80::1%",
+   0,
+   false,
+   false
+  ],
+  [
+   "%eth0",
+   0,
+   false,
+   false
+  ],
+  [
+   "fe80::1%25eth0",
+   6,
+   false,
+   true
+  ],
+  [
+   "fe80:0000:0000:0000:0202:b3ff:fe1e:8329",
+   6,
+   false,
+   true
+  ],
+  [
+   "2001:db8:::1",
+   0,
+   false,
+   false
+  ],
+  [
+   "1:::2",
+   0,
+   false,
+   false
+  ],
+  [
+   ":::",
+   0,
+   false,
+   false
+  ],
+  [
+   "12345::1",
+   0,
+   false,
+   false
+  ],
+  [
+   "1:2:3:4:5:6:7",
+   0,
+   false,
+   false
+  ],
+  [
+   "1:2:3:4:5:6:7:",
+   0,
+   false,
+   false
+  ],
+  [
+   ":1:2:3:4:5:6:7:8",
+   0,
+   false,
+   false
+  ],
+  [
+   "1:2:3:4:5:6:7:8:",
+   0,
+   false,
+   false
+  ],
+  [
+   "1:2:3:4:5:6:7:zzzz",
+   0,
+   false,
+   false
+  ],
+  [
+   "abcd::EF01",
+   6,
+   false,
+   true
+  ],
+  [
+   "ABCD::EF01",
+   6,
+   false,
+   true
+  ],
+  [
+   "1:2:3:4:5:6:1.2.3.04",
+   0,
+   false,
+   false
+  ],
+  [
+   "1:2:3:4:5:6:1.2.3",
+   0,
+   false,
+   false
+  ],
+  [
+   "1.2.3.4::",
+   0,
+   false,
+   false
+  ],
+  [
+   "::1.2.3.4",
+   6,
+   false,
+   true
+  ],
+  [
+   "::%",
+   0,
+   false,
+   false
+  ],
+  [
+   "1%2::1",
+   0,
+   false,
+   false
+  ],
+  [
+   "1.2.3.4%5",
+   0,
+   false,
+   false
+  ],
+  [
+   "localhost",
+   0,
+   false,
+   false
+  ],
+  [
+   "1.2.3.4:80",
+   0,
+   false,
+   false
+  ],
+  [
+   "[::1]",
+   0,
+   false,
+   false
+  ],
+  [
+   "1",
+   0,
+   false,
+   false
+  ],
+  [
+   "1.2",
+   0,
+   false,
+   false
+  ],
+  [
+   "1.2.3",
+   0,
+   false,
+   false
+  ],
+  [
+   "0",
+   0,
+   false,
+   false
+  ],
+  [
+   "00",
+   0,
+   false,
+   false
+  ]
+ ],
+ "coercion": [
+  [
+   "0",
+   0
+  ],
+  [
+   "1",
+   0
+  ],
+  [
+   "-1",
+   0
+  ],
+  [
+   "NaN",
+   0
+  ],
+  [
+   "Infinity",
+   0
+  ],
+  [
+   "true",
+   0
+  ],
+  [
+   "false",
+   0
+  ],
+  [
+   "null",
+   0
+  ],
+  [
+   "undefined",
+   0
+  ],
+  [
+   "object",
+   0
+  ],
+  [
+   "object",
+   0
+  ],
+  [
+   "object",
+   0
+  ],
+  [
+   "object",
+   0
+  ],
+  [
+   "object",
+   4
+  ],
+  [
+   "16909060",
+   0
+  ]
+ ],
+ "add": [
+  [
+   "address/ok",
+   {
+    "ok": true
+   }
+  ],
+  [
+   "address/ok/ipv6",
+   {
+    "ok": true
+   }
+  ],
+  [
+   "address/ok/zone",
+   {
+    "ok": true
+   }
+  ],
+  [
+   "address/family-bad",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_VALUE",
+    "message": "The property 'options.family' is invalid. Received 'ipv5'"
+   }
+  ],
+  [
+   "address/family-number",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"family\" argument must be of type string. Received type number (4)"
+   }
+  ],
+  [
+   "address/family-omitted-undefined",
+   {
+    "ok": true
+   }
+  ],
+  [
+   "address/not-string",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"address\" argument must be of type string. Received type number (1234)"
+   }
+  ],
+  [
+   "address/not-string-null",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"address\" argument must be of type string. Received null"
+   }
+  ],
+  [
+   "address/not-string-object",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"address\" argument must be of type string. Received an instance of Object"
+   }
+  ],
+  [
+   "address/not-string-array",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"address\" argument must be of type string. Received an instance of Array"
+   }
+  ],
+  [
+   "address/not-string-fn",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"address\" argument must be of type string. Received function "
+   }
+  ],
+  [
+   "address/not-string-boxed",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"address\" argument must be of type string. Received an instance of String"
+   }
+  ],
+  [
+   "address/malformed",
+   {
+    "ok": false,
+    "name": "Error",
+    "code": "ERR_INVALID_ADDRESS",
+    "message": "Invalid socket address"
+   }
+  ],
+  [
+   "address/malformed-ipv6",
+   {
+    "ok": false,
+    "name": "Error",
+    "code": "ERR_INVALID_ADDRESS",
+    "message": "Invalid socket address"
+   }
+  ],
+  [
+   "address/wrong-family",
+   {
+    "ok": false,
+    "name": "Error",
+    "code": "ERR_INVALID_ADDRESS",
+    "message": "Invalid socket address"
+   }
+  ],
+  [
+   "range/ok",
+   {
+    "ok": true
+   }
+  ],
+  [
+   "range/ok-equal",
+   {
+    "ok": true
+   }
+  ],
+  [
+   "range/ok/ipv6",
+   {
+    "ok": true
+   }
+  ],
+  [
+   "range/reversed",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_VALUE",
+    "message": "The argument 'start' must come before end. Received SocketAddress { address: '1.2.3.9', port: 0, family: 'ipv4', flowlabel: 0 }"
+   }
+  ],
+  [
+   "range/reversed/ipv6",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_VALUE",
+    "message": "The argument 'start' must come before end. Received SocketAddress { address: '2001:db8::ff', port: 0, family: 'ipv6', flowlabel: 0 }"
+   }
+  ],
+  [
+   "range/family-bad",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_VALUE",
+    "message": "The property 'options.family' is invalid. Received 'ipv7'"
+   }
+  ],
+  [
+   "range/start-not-string",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"start\" argument must be of type string. Received type number (1)"
+   }
+  ],
+  [
+   "range/end-not-string",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"end\" argument must be of type string. Received type number (1)"
+   }
+  ],
+  [
+   "range/start-malformed",
+   {
+    "ok": false,
+    "name": "Error",
+    "code": "ERR_INVALID_ADDRESS",
+    "message": "Invalid socket address"
+   }
+  ],
+  [
+   "range/end-malformed",
+   {
+    "ok": false,
+    "name": "Error",
+    "code": "ERR_INVALID_ADDRESS",
+    "message": "Invalid socket address"
+   }
+  ],
+  [
+   "range/start-undefined",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"start\" argument must be of type string. Received undefined"
+   }
+  ],
+  [
+   "subnet/ok",
+   {
+    "ok": true
+   }
+  ],
+  [
+   "subnet/ok-0",
+   {
+    "ok": true
+   }
+  ],
+  [
+   "subnet/ok-32",
+   {
+    "ok": true
+   }
+  ],
+  [
+   "subnet/ok/ipv6",
+   {
+    "ok": true
+   }
+  ],
+  [
+   "subnet/ok-128",
+   {
+    "ok": true
+   }
+  ],
+  [
+   "subnet/prefix-33",
+   {
+    "ok": false,
+    "name": "RangeError",
+    "code": "ERR_OUT_OF_RANGE",
+    "message": "The value of \"prefix\" is out of range. It must be >= 0 && <= 32. Received 33"
+   }
+  ],
+  [
+   "subnet/prefix-negative",
+   {
+    "ok": false,
+    "name": "RangeError",
+    "code": "ERR_OUT_OF_RANGE",
+    "message": "The value of \"prefix\" is out of range. It must be >= 0 && <= 32. Received -1"
+   }
+  ],
+  [
+   "subnet/prefix-nan",
+   {
+    "ok": false,
+    "name": "RangeError",
+    "code": "ERR_OUT_OF_RANGE",
+    "message": "The value of \"prefix\" is out of range. It must be an integer. Received NaN"
+   }
+  ],
+  [
+   "subnet/prefix-fraction",
+   {
+    "ok": false,
+    "name": "RangeError",
+    "code": "ERR_OUT_OF_RANGE",
+    "message": "The value of \"prefix\" is out of range. It must be an integer. Received 24.5"
+   }
+  ],
+  [
+   "subnet/prefix-infinity",
+   {
+    "ok": false,
+    "name": "RangeError",
+    "code": "ERR_OUT_OF_RANGE",
+    "message": "The value of \"prefix\" is out of range. It must be an integer. Received Infinity"
+   }
+  ],
+  [
+   "subnet/prefix-string",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"prefix\" argument must be of type number. Received type string ('24')"
+   }
+  ],
+  [
+   "subnet/prefix-undefined",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"prefix\" argument must be of type number. Received undefined"
+   }
+  ],
+  [
+   "subnet/prefix-129-ipv6",
+   {
+    "ok": false,
+    "name": "RangeError",
+    "code": "ERR_OUT_OF_RANGE",
+    "message": "The value of \"prefix\" is out of range. It must be >= 0 && <= 128. Received 129"
+   }
+  ],
+  [
+   "subnet/family-bad",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_VALUE",
+    "message": "The property 'options.family' is invalid. Received 'ipv7'"
+   }
+  ],
+  [
+   "subnet/network-not-string",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"network\" argument must be of type string. Received type number (1234)"
+   }
+  ],
+  [
+   "subnet/network-malformed",
+   {
+    "ok": false,
+    "name": "Error",
+    "code": "ERR_INVALID_ADDRESS",
+    "message": "Invalid socket address"
+   }
+  ],
+  [
+   "subnet/network-null",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"network\" argument must be of type string. Received null"
+   }
+  ]
+ ],
+ "check": [
+  [
+   "10.0.0.1",
+   "ipv4",
+   true
+  ],
+  [
+   "10.0.0.1",
+   "ipv6",
+   false
+  ],
+  [
+   "10.0.0.1",
+   "ipv5",
+   false
+  ],
+  [
+   "10.0.0.1",
+   "",
+   false
+  ],
+  [
+   "10.0.0.1",
+   "undefined",
+   true
+  ],
+  [
+   "10.0.0.1",
+   "4",
+   null
+  ],
+  [
+   "10.0.0.2",
+   "ipv4",
+   false
+  ],
+  [
+   "10.0.0.2",
+   "ipv6",
+   false
+  ],
+  [
+   "10.0.0.2",
+   "ipv5",
+   false
+  ],
+  [
+   "10.0.0.2",
+   "",
+   false
+  ],
+  [
+   "10.0.0.2",
+   "undefined",
+   false
+  ],
+  [
+   "10.0.0.2",
+   "4",
+   null
+  ],
+  [
+   "10.0.0.1 ",
+   "ipv4",
+   false
+  ],
+  [
+   "10.0.0.1 ",
+   "ipv6",
+   false
+  ],
+  [
+   "10.0.0.1 ",
+   "ipv5",
+   false
+  ],
+  [
+   "10.0.0.1 ",
+   "",
+   false
+  ],
+  [
+   "10.0.0.1 ",
+   "undefined",
+   false
+  ],
+  [
+   "10.0.0.1 ",
+   "4",
+   null
+  ],
+  [
+   "192.168.1.9",
+   "ipv4",
+   false
+  ],
+  [
+   "192.168.1.9",
+   "ipv6",
+   false
+  ],
+  [
+   "192.168.1.9",
+   "ipv5",
+   false
+  ],
+  [
+   "192.168.1.9",
+   "",
+   false
+  ],
+  [
+   "192.168.1.9",
+   "undefined",
+   false
+  ],
+  [
+   "192.168.1.9",
+   "4",
+   null
+  ],
+  [
+   "192.168.1.10",
+   "ipv4",
+   true
+  ],
+  [
+   "192.168.1.10",
+   "ipv6",
+   false
+  ],
+  [
+   "192.168.1.10",
+   "ipv5",
+   false
+  ],
+  [
+   "192.168.1.10",
+   "",
+   false
+  ],
+  [
+   "192.168.1.10",
+   "undefined",
+   true
+  ],
+  [
+   "192.168.1.10",
+   "4",
+   null
+  ],
+  [
+   "192.168.1.15",
+   "ipv4",
+   true
+  ],
+  [
+   "192.168.1.15",
+   "ipv6",
+   false
+  ],
+  [
+   "192.168.1.15",
+   "ipv5",
+   false
+  ],
+  [
+   "192.168.1.15",
+   "",
+   false
+  ],
+  [
+   "192.168.1.15",
+   "undefined",
+   true
+  ],
+  [
+   "192.168.1.15",
+   "4",
+   null
+  ],
+  [
+   "192.168.1.20",
+   "ipv4",
+   true
+  ],
+  [
+   "192.168.1.20",
+   "ipv6",
+   false
+  ],
+  [
+   "192.168.1.20",
+   "ipv5",
+   false
+  ],
+  [
+   "192.168.1.20",
+   "",
+   false
+  ],
+  [
+   "192.168.1.20",
+   "undefined",
+   true
+  ],
+  [
+   "192.168.1.20",
+   "4",
+   null
+  ],
+  [
+   "192.168.1.21",
+   "ipv4",
+   false
+  ],
+  [
+   "192.168.1.21",
+   "ipv6",
+   false
+  ],
+  [
+   "192.168.1.21",
+   "ipv5",
+   false
+  ],
+  [
+   "192.168.1.21",
+   "",
+   false
+  ],
+  [
+   "192.168.1.21",
+   "undefined",
+   false
+  ],
+  [
+   "192.168.1.21",
+   "4",
+   null
+  ],
+  [
+   "172.16.5.5",
+   "ipv4",
+   true
+  ],
+  [
+   "172.16.5.5",
+   "ipv6",
+   false
+  ],
+  [
+   "172.16.5.5",
+   "ipv5",
+   false
+  ],
+  [
+   "172.16.5.5",
+   "",
+   false
+  ],
+  [
+   "172.16.5.5",
+   "undefined",
+   true
+  ],
+  [
+   "172.16.5.5",
+   "4",
+   null
+  ],
+  [
+   "172.32.0.1",
+   "ipv4",
+   false
+  ],
+  [
+   "172.32.0.1",
+   "ipv6",
+   false
+  ],
+  [
+   "172.32.0.1",
+   "ipv5",
+   false
+  ],
+  [
+   "172.32.0.1",
+   "",
+   false
+  ],
+  [
+   "172.32.0.1",
+   "undefined",
+   false
+  ],
+  [
+   "172.32.0.1",
+   "4",
+   null
+  ],
+  [
+   "2001:db8::1",
+   "ipv4",
+   false
+  ],
+  [
+   "2001:db8::1",
+   "ipv6",
+   true
+  ],
+  [
+   "2001:db8::1",
+   "ipv5",
+   false
+  ],
+  [
+   "2001:db8::1",
+   "",
+   false
+  ],
+  [
+   "2001:db8::1",
+   "undefined",
+   false
+  ],
+  [
+   "2001:db8::1",
+   "4",
+   null
+  ],
+  [
+   "2001:db9::1",
+   "ipv4",
+   false
+  ],
+  [
+   "2001:db9::1",
+   "ipv6",
+   false
+  ],
+  [
+   "2001:db9::1",
+   "ipv5",
+   false
+  ],
+  [
+   "2001:db9::1",
+   "",
+   false
+  ],
+  [
+   "2001:db9::1",
+   "undefined",
+   false
+  ],
+  [
+   "2001:db9::1",
+   "4",
+   null
+  ],
+  [
+   "::ffff:10.0.0.1",
+   "ipv4",
+   false
+  ],
+  [
+   "::ffff:10.0.0.1",
+   "ipv6",
+   true
+  ],
+  [
+   "::ffff:10.0.0.1",
+   "ipv5",
+   false
+  ],
+  [
+   "::ffff:10.0.0.1",
+   "",
+   false
+  ],
+  [
+   "::ffff:10.0.0.1",
+   "undefined",
+   false
+  ],
+  [
+   "::ffff:10.0.0.1",
+   "4",
+   null
+  ],
+  [
+   "::ffff:10.0.0.2",
+   "ipv4",
+   false
+  ],
+  [
+   "::ffff:10.0.0.2",
+   "ipv6",
+   false
+  ],
+  [
+   "::ffff:10.0.0.2",
+   "ipv5",
+   false
+  ],
+  [
+   "::ffff:10.0.0.2",
+   "",
+   false
+  ],
+  [
+   "::ffff:10.0.0.2",
+   "undefined",
+   false
+  ],
+  [
+   "::ffff:10.0.0.2",
+   "4",
+   null
+  ],
+  [
+   "::1",
+   "ipv4",
+   false
+  ],
+  [
+   "::1",
+   "ipv6",
+   false
+  ],
+  [
+   "::1",
+   "ipv5",
+   false
+  ],
+  [
+   "::1",
+   "",
+   false
+  ],
+  [
+   "::1",
+   "undefined",
+   false
+  ],
+  [
+   "::1",
+   "4",
+   null
+  ],
+  [
+   "0.0.0.0",
+   "ipv4",
+   false
+  ],
+  [
+   "0.0.0.0",
+   "ipv6",
+   false
+  ],
+  [
+   "0.0.0.0",
+   "ipv5",
+   false
+  ],
+  [
+   "0.0.0.0",
+   "",
+   false
+  ],
+  [
+   "0.0.0.0",
+   "undefined",
+   false
+  ],
+  [
+   "0.0.0.0",
+   "4",
+   null
+  ],
+  [
+   "garbage",
+   "ipv4",
+   false
+  ],
+  [
+   "garbage",
+   "ipv6",
+   false
+  ],
+  [
+   "garbage",
+   "ipv5",
+   false
+  ],
+  [
+   "garbage",
+   "",
+   false
+  ],
+  [
+   "garbage",
+   "undefined",
+   false
+  ],
+  [
+   "garbage",
+   "4",
+   null
+  ],
+  [
+   "empty/1.2.3.4",
+   "",
+   false
+  ],
+  [
+   "empty/garbage",
+   "",
+   false
+  ],
+  [
+   "empty/::1",
+   "",
+   false
+  ],
+  [
+   "empty/not-string",
+   "",
+   null
+  ],
+  [
+   "empty/object",
+   "",
+   null
+  ]
+ ],
+ "order": [
+  [
+   "A addrType+familyType",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"address\" argument must be of type string. Received type number (1234)"
+   }
+  ],
+  [
+   "A addrParse+familyType",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"family\" argument must be of type string. Received type number (4)"
+   }
+  ],
+  [
+   "A addrType+familyValue",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"address\" argument must be of type string. Received type number (1234)"
+   }
+  ],
+  [
+   "A addrParse+familyValue",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_VALUE",
+    "message": "The property 'options.family' is invalid. Received 'ipv5'"
+   }
+  ],
+  [
+   "A addrType",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"address\" argument must be of type string. Received type number (1234)"
+   }
+  ],
+  [
+   "A familyType",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"family\" argument must be of type string. Received type number (4)"
+   }
+  ],
+  [
+   "A familyType/null",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"family\" argument must be of type string. Received null"
+   }
+  ],
+  [
+   "A familyType/object",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"family\" argument must be of type string. Received an instance of Object"
+   }
+  ],
+  [
+   "A familyType/array",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"family\" argument must be of type string. Received an instance of Array"
+   }
+  ],
+  [
+   "A familyType/fn",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"family\" argument must be of type string. Received function "
+   }
+  ],
+  [
+   "A familyType/boxed",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"family\" argument must be of type string. Received an instance of String"
+   }
+  ],
+  [
+   "A addrType/symbol",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"address\" argument must be of type string. Received type symbol (Symbol(s))"
+   }
+  ],
+  [
+   "A familyType/empty",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_VALUE",
+    "message": "The property 'options.family' is invalid. Received ''"
+   }
+  ],
+  [
+   "R startType+familyType",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"start\" argument must be of type string. Received type number (1)"
+   }
+  ],
+  [
+   "R startType+familyValue",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"start\" argument must be of type string. Received type number (1)"
+   }
+  ],
+  [
+   "R startParse+familyValue",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_VALUE",
+    "message": "The property 'options.family' is invalid. Received 'ipv5'"
+   }
+  ],
+  [
+   "R startType+endType",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"start\" argument must be of type string. Received type number (1)"
+   }
+  ],
+  [
+   "R startParse+endType",
+   {
+    "ok": false,
+    "name": "Error",
+    "code": "ERR_INVALID_ADDRESS",
+    "message": "Invalid socket address"
+   }
+  ],
+  [
+   "R endParse",
+   {
+    "ok": false,
+    "name": "Error",
+    "code": "ERR_INVALID_ADDRESS",
+    "message": "Invalid socket address"
+   }
+  ],
+  [
+   "R order+familyValue",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_VALUE",
+    "message": "The property 'options.family' is invalid. Received 'ipv5'"
+   }
+  ],
+  [
+   "R order",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_VALUE",
+    "message": "The argument 'start' must come before end. Received SocketAddress { address: '1.2.3.9', port: 0, family: 'ipv4', flowlabel: 0 }"
+   }
+  ],
+  [
+   "R order+endParse",
+   {
+    "ok": false,
+    "name": "Error",
+    "code": "ERR_INVALID_ADDRESS",
+    "message": "Invalid socket address"
+   }
+  ],
+  [
+   "R order/ipv6",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_VALUE",
+    "message": "The argument 'start' must come before end. Received SocketAddress { address: '2001:db8::ff', port: 0, family: 'ipv6', flowlabel: 0 }"
+   }
+  ],
+  [
+   "R mapped order",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_VALUE",
+    "message": "The argument 'start' must come before end. Received SocketAddress { address: '::ffff:10.0.0.1', port: 0, family: 'ipv6', flowlabel: 0 }"
+   }
+  ],
+  [
+   "S netType+familyType",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"network\" argument must be of type string. Received type number (1234)"
+   }
+  ],
+  [
+   "S netType+familyValue",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"network\" argument must be of type string. Received type number (1234)"
+   }
+  ],
+  [
+   "S netParse+familyValue",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_VALUE",
+    "message": "The property 'options.family' is invalid. Received 'ipv5'"
+   }
+  ],
+  [
+   "S netType+prefixType",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"network\" argument must be of type string. Received type number (1234)"
+   }
+  ],
+  [
+   "S netParse+prefixType",
+   {
+    "ok": false,
+    "name": "Error",
+    "code": "ERR_INVALID_ADDRESS",
+    "message": "Invalid socket address"
+   }
+  ],
+  [
+   "S netParse+prefixRange",
+   {
+    "ok": false,
+    "name": "Error",
+    "code": "ERR_INVALID_ADDRESS",
+    "message": "Invalid socket address"
+   }
+  ],
+  [
+   "S netType+prefixRange",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"network\" argument must be of type string. Received type number (1234)"
+   }
+  ],
+  [
+   "S netParse+prefixInt",
+   {
+    "ok": false,
+    "name": "Error",
+    "code": "ERR_INVALID_ADDRESS",
+    "message": "Invalid socket address"
+   }
+  ],
+  [
+   "S prefixRange",
+   {
+    "ok": false,
+    "name": "RangeError",
+    "code": "ERR_OUT_OF_RANGE",
+    "message": "The value of \"prefix\" is out of range. It must be >= 0 && <= 32. Received 99"
+   }
+  ],
+  [
+   "S netParse",
+   {
+    "ok": false,
+    "name": "Error",
+    "code": "ERR_INVALID_ADDRESS",
+    "message": "Invalid socket address"
+   }
+  ],
+  [
+   "S prefixString/quote",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"prefix\" argument must be of type number. Received type string (\"a'b\")"
+   }
+  ],
+  [
+   "S prefixString/dquote",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"prefix\" argument must be of type number. Received type string ('a\"b')"
+   }
+  ],
+  [
+   "S prefixFrac",
+   {
+    "ok": false,
+    "name": "RangeError",
+    "code": "ERR_OUT_OF_RANGE",
+    "message": "The value of \"prefix\" is out of range. It must be an integer. Received 24.0000001"
+   }
+  ],
+  [
+   "S prefix-1",
+   {
+    "ok": false,
+    "name": "RangeError",
+    "code": "ERR_OUT_OF_RANGE",
+    "message": "The value of \"prefix\" is out of range. It must be >= 0 && <= 32. Received -1"
+   }
+  ],
+  [
+   "S prefix-128-ipv6",
+   {
+    "ok": false,
+    "name": "RangeError",
+    "code": "ERR_OUT_OF_RANGE",
+    "message": "The value of \"prefix\" is out of range. It must be >= 0 && <= 128. Received -1"
+   }
+  ],
+  [
+   "S prefix-129-ipv6",
+   {
+    "ok": false,
+    "name": "RangeError",
+    "code": "ERR_OUT_OF_RANGE",
+    "message": "The value of \"prefix\" is out of range. It must be >= 0 && <= 128. Received 129"
+   }
+  ],
+  [
+   "C addrType+familyType",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"address\" argument must be of type string. Received type number (1)"
+   }
+  ],
+  [
+   "C addrParse+familyType",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"family\" argument must be of type string. Received type number (4)"
+   }
+  ],
+  [
+   "C addrType+familyValue",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"address\" argument must be of type string. Received type number (1)"
+   }
+  ],
+  [
+   "C addrParse+familyValue",
+   {
+    "ok": true,
+    "value": false
+   }
+  ],
+  [
+   "C familyValue",
+   {
+    "ok": true,
+    "value": false
+   }
+  ],
+  [
+   "C addrParse",
+   {
+    "ok": true,
+    "value": false
+   }
+  ],
+  [
+   "C no args",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"address\" argument must be of type string. Received undefined"
+   }
+  ],
+  [
+   "C symbol",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"address\" argument must be of type string. Received type symbol (Symbol(s))"
+   }
+  ],
+  [
+   "C familyType/object",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"family\" argument must be of type string. Received an instance of Object"
+   }
+  ],
+  [
+   "C familyType/null",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"family\" argument must be of type string. Received null"
+   }
+  ]
+ ],
+ "mapped": [
+  [
+   "::ffff:10.0.0.1",
+   "ipv6",
+   true
+  ],
+  [
+   "::ffff:10.0.0.2",
+   "ipv6",
+   false
+  ],
+  [
+   "::ffff:10.9.9.9",
+   "ipv6",
+   true
+  ],
+  [
+   "::ffff:11.0.0.1",
+   "ipv6",
+   false
+  ],
+  [
+   "::ffff:10.0.0.1",
+   "ipv6",
+   true
+  ],
+  [
+   "10.0.0.1",
+   "ipv4",
+   true
+  ],
+  [
+   "10.0.0.2",
+   "ipv4",
+   false
+  ],
+  [
+   "::0:10.0.0.1",
+   "ipv6",
+   false
+  ],
+  [
+   "10.0.0.5",
+   "ipv4",
+   true
+  ],
+  [
+   "10.0.1.5",
+   "ipv4",
+   false
+  ],
+  [
+   "::ffff:10.0.0.5",
+   "ipv6",
+   true
+  ],
+  [
+   "10.0.0.9",
+   "ipv4",
+   true
+  ],
+  [
+   "10.1.0.9",
+   "ipv4",
+   false
+  ],
+  [
+   "::ffff:10.0.0.5",
+   "ipv6",
+   true
+  ],
+  [
+   "0.0.0.0",
+   "ipv4",
+   true
+  ],
+  [
+   "203.0.113.7",
+   "ipv4",
+   true
+  ],
+  [
+   "0.0.0.0",
+   "ipv4",
+   true
+  ],
+  [
+   "0.0.0.1",
+   "ipv4",
+   true
+  ],
+  [
+   "0.0.0.0",
+   "ipv4",
+   true
+  ],
+  [
+   "0.0.0.1",
+   "ipv4",
+   false
+  ],
+  [
+   "10.0.0.1",
+   "ipv4",
+   false
+  ],
+  [
+   "10.0.0.5",
+   "ipv4",
+   false
+  ],
+  [
+   "::10.0.0.5",
+   "ipv6",
+   true
+  ]
+ ],
+ "text": [
+  [
+   "exact4/rules",
+   {
+    "ok": true,
+    "value": [
+     "Address: IPv4 10.0.0.1"
+    ]
+   }
+  ],
+  [
+   "exact6/rules",
+   {
+    "ok": true,
+    "value": [
+     "Address: IPv6 2001:db8::1"
+    ]
+   }
+  ],
+  [
+   "exact6/zone/rules",
+   {
+    "ok": true,
+    "value": [
+     "Address: IPv6 fe80::1"
+    ]
+   }
+  ],
+  [
+   "range4/rules",
+   {
+    "ok": true,
+    "value": [
+     "Range: IPv4 10.0.0.1-10.0.0.9"
+    ]
+   }
+  ],
+  [
+   "range6/rules",
+   {
+    "ok": true,
+    "value": [
+     "Range: IPv6 2001:db8::1-2001:db8::9"
+    ]
+   }
+  ],
+  [
+   "subnet/0/rules",
+   {
+    "ok": true,
+    "value": [
+     "Subnet: IPv4 10.0.0.0/0"
+    ]
+   }
+  ],
+  [
+   "subnet/host-bits/rules",
+   {
+    "ok": true,
+    "value": [
+     "Subnet: IPv4 172.16.5.5/12"
+    ]
+   }
+  ],
+  [
+   "subnet/32/rules",
+   {
+    "ok": true,
+    "value": [
+     "Subnet: IPv4 1.2.3.4/32"
+    ]
+   }
+  ],
+  [
+   "subnet6/rules",
+   {
+    "ok": true,
+    "value": [
+     "Subnet: IPv6 2001:db8:1:2:3:4:5:6/64"
+    ]
+   }
+  ],
+  [
+   "subnet6/upper/rules",
+   {
+    "ok": true,
+    "value": [
+     "Subnet: IPv6 2001:db8::1/64"
+    ]
+   }
+  ],
+  [
+   "subnet6/expanded/rules",
+   {
+    "ok": true,
+    "value": [
+     "Subnet: IPv6 ::1/128"
+    ]
+   }
+  ],
+  [
+   "mapped/address/rules",
+   {
+    "ok": true,
+    "value": [
+     "Address: IPv6 ::ffff:10.0.0.1"
+    ]
+   }
+  ],
+  [
+   "mapped/range/rules",
+   {
+    "ok": true,
+    "value": [
+     "Range: IPv6 ::ffff:10.0.0.1-::ffff:10.0.0.9"
+    ]
+   }
+  ],
+  [
+   "mapped/subnet/rules",
+   {
+    "ok": true,
+    "value": [
+     "Subnet: IPv6 ::ffff:10.0.0.0/120"
+    ]
+   }
+  ],
+  [
+   "order/rules",
+   {
+    "ok": true,
+    "value": [
+     "Subnet: IPv4 10.1.0.0/16",
+     "Range: IPv4 10.0.0.2-10.0.0.3",
+     "Address: IPv4 10.0.0.1"
+    ]
+   }
+  ],
+  [
+   "duplicates/rules",
+   {
+    "ok": true,
+    "value": [
+     "Address: IPv4 10.0.0.1",
+     "Address: IPv4 10.0.0.1"
+    ]
+   }
+  ],
+  [
+   "render ::",
+   [
+    "Address: IPv6 ::"
+   ]
+  ],
+  [
+   "render ::1",
+   [
+    "Address: IPv6 ::1"
+   ]
+  ],
+  [
+   "render ::2",
+   [
+    "Address: IPv6 ::2"
+   ]
+  ],
+  [
+   "render 1::",
+   [
+    "Address: IPv6 1::"
+   ]
+  ],
+  [
+   "render 0:0:0:0:0:0:0:0",
+   [
+    "Address: IPv6 ::"
+   ]
+  ],
+  [
+   "render 0:0:0:0:0:0:0:1",
+   [
+    "Address: IPv6 ::1"
+   ]
+  ],
+  [
+   "render 1:0:0:0:0:0:0:0",
+   [
+    "Address: IPv6 1::"
+   ]
+  ],
+  [
+   "render 1:0:0:1:0:0:0:1",
+   [
+    "Address: IPv6 1:0:0:1::1"
+   ]
+  ],
+  [
+   "render 0:1:0:1:0:1:0:1",
+   [
+    "Address: IPv6 0:1:0:1:0:1:0:1"
+   ]
+  ],
+  [
+   "render 2001:db8:0:0:1:0:0:1",
+   [
+    "Address: IPv6 2001:db8::1:0:0:1"
+   ]
+  ],
+  [
+   "render 2001:db8:0:1:1:1:1:1",
+   [
+    "Address: IPv6 2001:db8:0:1:1:1:1:1"
+   ]
+  ],
+  [
+   "render 2001:0:0:1:0:0:0:1",
+   [
+    "Address: IPv6 2001:0:0:1::1"
+   ]
+  ],
+  [
+   "render ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff",
+   [
+    "Address: IPv6 ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff"
+   ]
+  ],
+  [
+   "render 0:0:0:0:0:ffff:1.2.3.4",
+   [
+    "Address: IPv6 ::ffff:1.2.3.4"
+   ]
+  ],
+  [
+   "render 0:0:0:0:0:0:1.2.3.4",
+   [
+    "Address: IPv6 ::1.2.3.4"
+   ]
+  ],
+  [
+   "render 64:ff9b::1.2.3.4",
+   [
+    "Address: IPv6 64:ff9b::102:304"
+   ]
+  ],
+  [
+   "render ::ffff:0:1.2.3.4",
+   [
+    "Address: IPv6 ::ffff:0:102:304"
+   ]
+  ],
+  [
+   "render 1:0:0:0:0:0:1.2.3.4",
+   [
+    "Address: IPv6 1::102:304"
+   ]
+  ],
+  [
+   "render ::0.0.0.1",
+   [
+    "Address: IPv6 ::1"
+   ]
+  ],
+  [
+   "render ::0.0.0.0",
+   [
+    "Address: IPv6 ::"
+   ]
+  ],
+  [
+   "render ::ffff:0.0.0.0",
+   [
+    "Address: IPv6 ::ffff:0.0.0.0"
+   ]
+  ],
+  [
+   "render ::ffff:0.0.0.1",
+   [
+    "Address: IPv6 ::ffff:0.0.0.1"
+   ]
+  ],
+  [
+   "render ::0.0.0.255",
+   [
+    "Address: IPv6 ::ff"
+   ]
+  ],
+  [
+   "render ::0.1.0.2",
+   [
+    "Address: IPv6 ::0.1.0.2"
+   ]
+  ],
+  [
+   "from/address4",
+   {
+    "ok": true,
+    "value": [
+     "Address: IPv4 10.0.0.1"
+    ]
+   }
+  ],
+  [
+   "from/subnet4",
+   {
+    "ok": true,
+    "value": [
+     "Subnet: IPv4 172.16.0.0/12"
+    ]
+   }
+  ],
+  [
+   "from/range4",
+   {
+    "ok": true,
+    "value": [
+     "Range: IPv4 10.0.0.1-10.0.0.9"
+    ]
+   }
+  ],
+  [
+   "from/address6",
+   {
+    "ok": true,
+    "value": [
+     "Address: IPv6 2001:db8::1"
+    ]
+   }
+  ],
+  [
+   "from/subnet6",
+   {
+    "ok": true,
+    "value": [
+     "Subnet: IPv6 2001:db8::/32"
+    ]
+   }
+  ],
+  [
+   "from/range6",
+   {
+    "ok": true,
+    "value": [
+     "Range: IPv6 2001:db8::1-2001:db8::9"
+    ]
+   }
+  ],
+  [
+   "from/zone",
+   {
+    "ok": true,
+    "value": [
+     "Address: IPv6 fe80::1"
+    ]
+   }
+  ],
+  [
+   "from/garbage",
+   {
+    "ok": true,
+    "value": []
+   }
+  ],
+  [
+   "from/garbage+good",
+   {
+    "ok": true,
+    "value": [
+     "Address: IPv4 2.2.2.2"
+    ]
+   }
+  ],
+  [
+   "from/empty",
+   {
+    "ok": true,
+    "value": []
+   }
+  ],
+  [
+   "from/dupes",
+   {
+    "ok": true,
+    "value": [
+     "Address: IPv4 10.0.0.1",
+     "Address: IPv4 10.0.0.1"
+    ]
+   }
+  ],
+  [
+   "from/bad-prefix",
+   {
+    "ok": false,
+    "name": "RangeError",
+    "code": "ERR_OUT_OF_RANGE",
+    "message": "The value of \"prefix\" is out of range. It must be >= 0 && <= 32. Received 99"
+   }
+  ],
+  [
+   "from/bad-address",
+   {
+    "ok": true,
+    "value": []
+   }
+  ],
+  [
+   "from/bad-end",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_VALUE",
+    "message": "The argument 'start' must come before end. Received SocketAddress { address: '10.0.0.9', port: 0, family: 'ipv4', flowlabel: 0 }"
+   }
+  ],
+  [
+   "from/json-string",
+   {
+    "ok": true,
+    "value": [
+     "Address: IPv4 10.0.0.1"
+    ]
+   }
+  ],
+  [
+   "from/json-object",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"data\" argument must be of type string or string[]. Received an instance of Object"
+   }
+  ],
+  [
+   "from/json-number",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"data\" argument must be of type string or string[]. Received type number (5)"
+   }
+  ],
+  [
+   "from/json-garbage",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"data\" argument must be of type string or string[]. Received type string ('nope')"
+   }
+  ],
+  [
+   "from/number",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"data\" argument must be of type string or string[]. Received type number (5)"
+   }
+  ],
+  [
+   "from/null",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"data\" argument must be of type string or string[]. Received null"
+   }
+  ],
+  [
+   "from/undefined",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"data\" argument must be of type string or string[]. Received undefined"
+   }
+  ],
+  [
+   "from/array-of-objects",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"data\" argument must be of type string or string[]. Received an instance of Array"
+   }
+  ],
+  [
+   "from/non-string-entry",
+   {
+    "ok": false,
+    "name": "TypeError",
+    "code": "ERR_INVALID_ARG_TYPE",
+    "message": "The \"data\" argument must be of type string or string[]. Received an instance of Array"
+   }
+  ],
+  [
+   "from/round-trip",
+   {
+    "ok": true,
+    "value": [
+     true,
+     1
+    ]
+   }
+  ],
+  [
+   "toJSON/is-copy",
+   {
+    "ok": true,
+    "value": [
+     1,
+     false
+    ]
+   }
+  ]
+ ],
+ "shape": {
+  "rules": "object",
+  "toJSON": "function",
+  "fromJSON": "function",
+  "own_keys": "",
+  "prototype": "constructor,addAddress,addRange,addSubnet,check,toJSON,fromJSON,rules",
+  "module": "_createServerHandle,_normalizeArgs,BlockList,SocketAddress,connect,createConnection,createServer,isIP,isIPv4,isIPv6,Server,Socket,Stream,getDefaultAutoSelectFamily,setDefaultAutoSelectFamily,getDefaultAutoSelectFamilyAttemptTimeout,setDefaultAutoSelectFamilyAttemptTimeout",
+  "default_is_module": false,
+  "createConnection": "function",
+  "connect": "function"
+ }
+}

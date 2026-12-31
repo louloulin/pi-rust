@@ -1,0 +1,418 @@
+[workspace]
+resolver = "2"
+# `vendor/cpufeatures` is a path dependency (see `[patch.crates-io]` below),
+# so Cargo would otherwise pick it up as a workspace member and run
+# `fmt`/`clippy`/tests over the third-party sources. Keep it out of the
+# workspace; it is still built as a normal dependency of `pi-extensions`.
+exclude = ["vendor/cpufeatures"]
+members = [
+    "crates/pi-ai",
+    "crates/pi-agent-core",
+    "crates/pi-coding-agent",
+    "crates/pi-tui",
+    "crates/pi-protocol",
+    "crates/pi-extensions",
+    "crates/pi-extensions-ffi",
+    "crates/pi-session",
+    "crates/pi-mono",
+    "crates/pi-evals",
+    "crates/pi-telemetry",
+    "crates/pi-chord",
+    "crates/pi-codemode",
+    "crates/pi-durable",
+    "crates/pi-env",
+    "crates/pi-server",
+    "crates/pi-native-loader",
+    "crates/pi-client",
+    "crates/pi-bench",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+# MSRV kept at 1.85 for downstream consumers; the local toolchain is
+# bumped to 1.95 in `rust-toolchain.toml` so the Phase 18 deps
+# (ratatui 0.30.2 / ratatui-textarea 0.9.2 / ratatui-core 0.1.2 /
+# ratatui-widgets 0.3.2) compile in-tree.
+rust-version = "1.85"
+license = "MIT"
+repository = "https://github.com/louloulin/pi.git"
+description = "Rust rewrite of the Pi coding agent harness with WASM plugin compatibility"
+
+[workspace.dependencies]
+# Async runtime — native builds pull the full feature set; `wasm` consumers
+# request a stripped-down feature list (no `net`, `process`, `rt-multi-thread`,
+# `signal`, etc.) so the resulting crate can compile on `wasm32-unknown-unknown`.
+tokio = { version = "1.38", features = ["full"] }
+tokio-util = { version = "0.7", features = ["rt"] }
+futures = "0.3"
+bytes = "1.7"
+async-trait = "0.1"
+
+# Serialization
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+serde_yaml = "0.9"
+
+# Errors / logging
+thiserror = "1.0"
+anyhow = "1.0"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+# CLI / args
+clap = { version = "4.5", features = ["derive", "env"] }
+
+# HTTP (multi-provider LLM calls)
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream"] }
+
+# Schema / validation (mirrors TypeBox/JSON Schema usage in pi)
+jsonschema = "0.18"
+
+# WASM plugin host
+wasmtime = { version = "22.0", features = ["component-model"] }
+wasi = "0.13"
+
+# TUI rendering (cross-platform terminal control)
+# Versioned to match the Martty sibling crate (see `Martty/Cargo.toml:16-19`)
+# so we share the same widget APIs the plan's `P18.3` adapter layer targets:
+#   - ratatui 0.30.2 with `unstable-widget-ref` for `StatefulWidget::render_ref`
+#     (used by autocomplete popovers — Martty `src/ui.rs:3486-3487`).
+#   - ratatui-textarea 0.9.2 multi-line input with `Action` dispatch.
+#   - ratatui-explorer 0.3 filesystem picker for `@`-completion.
+#   - crossterm 0.29 — adds `REPORT_EVENT_TYPES` / `REPORT_ALTERNATE_KEYS`
+#     to `KeyboardEnhancementFlags`. `pi-tui` pushes all three (flags 7, the
+#     same set as upstream `packages/tui/src/terminal.ts:12`) and negotiates
+#     the terminal's answer itself — see `terminal/keyboard_protocol.rs`.
+crossterm = "0.29"
+# Memory-safe `poll` / `read` on a raw file descriptor, for the
+# keyboard-protocol handshake: `pi-tui` is `#![forbid(unsafe_code)]` and
+# `std` has no non-blocking stdin read, so the raw calls have to be wrapped
+# by someone else. Pinned; already in the tree transitively.
+rustix = { version = "=1.1.5", default-features = false, features = ["std", "event", "pipe", "termios", "time"] }
+ratatui = { version = "0.30.2", features = ["unstable-widget-ref"] }
+ratatui-textarea = { version = "0.9.2", features = ["search"] }
+ratatui-explorer = "0.3"
+
+# TypeScript / JavaScript transpilation (used by `pi-extensions` to
+# load upstream `.ts`/`.tsx` extensions unchanged). Versions pinned
+# to the snapshot already vendored by `pi_agent_rust`, so `--offline`
+# builds keep working without a registry round trip.
+swc_common = "26.0.0"
+swc_ecma_ast = "29.0.0"
+swc_ecma_codegen = "32.0.0"
+swc_ecma_parser = "45.0.0"
+swc_ecma_transforms_base = "49.0.0"
+swc_ecma_transforms_typescript = "55.0.0"
+swc_ecma_visit = "29.0.0"
+# The strip-only half of `swc_ecma_transforms_typescript`: a position
+# preserving, edit-plan based TS eraser (the same one SWC ships as
+# `swc_ts_fast_strip` / `@swc/wasm-typescript`). It rewrites the source
+# text in place instead of parse → strip → codegen, so a transpiled
+# extension keeps the author's byte offsets and every line number in a
+# stack trace still names the line they wrote. All of its SWC deps are
+# the same pins above; see `docs/PLUGIN_ECOSYSTEM_LIB_MAP.md` §2.18.
+swc_ts_fast_strip = "=58.0.0"
+
+# Text codecs for `pi-extensions`' `node:*` virtual modules. The extension
+# host reimplements Node's `node:string_decoder` / `node:buffer`, and both
+# have to agree with Node byte for byte, which means agreeing with the WHATWG
+# Encoding Standard rather than with `String::from_utf8_lossy`:
+#   - `encoding_rs` is the reference implementation of that standard (it is
+#     what Firefox and Servo decode with), and it emits exactly one U+FFFD per
+#     maximal subpart. It reaches this workspace through `wasmtime`, so using
+#     it adds no crate to `Cargo.lock`.
+#   - `hex` (alongside the `base64` below) is one of Node's own two
+#     renderings of a byte string.
+# Pinned exactly: these are compatibility-critical, and a silent minor bump
+# that changed a decode result would be a compatibility bug, not an upgrade.
+encoding_rs = "=0.8.35"
+hex = "=0.4.3"
+
+# CIDR containment for `pi-extensions`' `node:net`. `std::net` parses,
+# compares and renders addresses, but it has no prefix type, and a
+# `BlockList.addSubnet` rule *is* a prefix — so the half of the job that
+# is genuinely not `std`'s is the only half taken from a crate.
+# `ipnet` is already in this workspace's dependency graph (pulled in by
+# `reqwest`'s `hyper-util`), so using it adds no package to
+# `Cargo.lock`, and its `contains` is exactly Node's rule: the first
+# `prefix_len` bits agree. Pinned like the codecs above, because a
+# containment change would be a compatibility bug, not an upgrade.
+ipnet = "=2.12.2"
+
+# SQLite (session storage) — locked to a specific version so the bundled
+# sqlite is byte-compatible across machines (the Stage 5 pi-session crate
+# reads files produced by the TS port and vice-versa).
+rusqlite = { version = "=0.31", features = ["bundled"] }
+# zstd compression — used to compress the messages payload column.
+zstd = "=0.13"
+
+# WASM bindings — used by the `wasm` feature on `pi-ai` and `pi-agent-core`.
+# These crates are pure rust + small generated shims, so they build on both
+# native and wasm32-unknown-unknown targets.
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+js-sys = "0.3"
+serde-wasm-bindgen = "0.6"
+getrandom = { version = "0.2", features = ["js"] }
+
+# Misc
+# Unicode word boundaries — used by `pi-tui` word navigation
+# (`packages/tui/src/word-navigation.ts` ports to UAX #29 boundaries).
+# This crate is already in the dependency graph (pulled in by `ratatui`
+# via `unicode-truncate`), so pinning it directly adds no new package to
+# the lockfile and keeps `--offline` builds working.
+unicode-segmentation = "=1.13.3"
+# Terminal column widths — `pi-tui`'s single width rule (`crate::width`).
+# Upstream measures with `visibleWidth` (`packages/tui/src/utils.ts`), which is
+# `get-east-asian-width` + the `string-width` rules; `unicode-width` implements
+# the same UAX #11 / UTS #51 tables. This crate is already in the dependency
+# graph (pulled in by `ratatui` as an older major), so the direct dependency is
+# the only way to get the 0.2 API that resolves emoji presentation; `--offline`
+# builds work because the crate is in the local registry cache.
+unicode-width = "=0.2.2"
+# NFKC normalization — the `edit` tool's fuzzy matcher (`normalizeForFuzzyMatch`)
+# applies `String.prototype.normalize("NFKC")` before its smart-quote / dash /
+# space folding. Already in the graph transitively via `idna_adapter`, so
+# pinning it directly adds no new package to the lockfile.
+unicode-normalization = "=0.1.25"
+# SHA-256 hashing — used by `pi-extensions::module_cache` to key the
+# persistent transpiled-source cache. `sha2` is already in the
+# dependency graph (pulled in by `pi-chord` for content-addressed
+# keys), so adding the direct dep is essentially free.
+sha2 = "0.10"
+# SHA-1 and HMAC for `pi-extensions`' `node:crypto` bridge. Node's
+# `createHash("sha1")` / `createHmac(...)` have to produce the same bytes
+# the RustCrypto crates produce, and both are already in `Cargo.lock`
+# (`sha1` comes in through `wasmtime`'s dependency graph, `hmac` was
+# `sha2`'s optional companion until this pin made it direct). `sha1` is
+# pinned exactly because a digest is a contract, not a version range.
+sha1 = "=0.10.7"
+hmac = "=0.12.1"
+# SHA-3 (FIPS 202) for `node:crypto`'s `createHash("sha3-256")`, which Node
+# publishes in `getHashes()`. `sha3` sits on `digest` **0.11**, a different
+# trait generation from the `sha2` / `sha1` / `md-5` above, so it is added
+# alongside them rather than replacing them: migrating six algorithms to a
+# new trait family to reach four more is a larger change than the four
+# algorithms are worth, and the two coexist because the dispatch is one
+# `match` arm each.
+#
+# `hmac13` is the same idea for the MAC: `createHmac("sha3-256", key)` needs
+# an HMAC over a `digest`-0.11 `CoreProxy`, which is what `hmac` 0.13 is and
+# `hmac` 0.12 is not. Two versions of one crate under two keys, because Cargo
+# has no other way to say that. `keccak` is `sha3`'s own permutation and
+# comes with it.
+#
+# `pbkdf213` and `hkdf13` follow Node one step further: v24 accepts
+# `sha3-256` as a PRF for `pbkdf2` and as the digest for `hkdf`, so refusing
+# it there while answering it for `createHash` would be a gap three call sites
+# wide for two packages that were already on disk.
+sha3 = "=0.11.0"
+hmac13 = { package = "hmac", version = "=0.13.0" }
+pbkdf213 = { package = "pbkdf2", version = "=0.13.0" }
+hkdf13 = { package = "hkdf", version = "=0.13.0" }
+# MD5 for `node:crypto`'s `createHash("md5")` / `createHmac("md5", k)`.
+# `md-5` is a `digest`-0.10 trait user, and every crate it needs
+# (`digest`, `crypto-common`, `block-buffer`, `generic-array`, `typenum`)
+# is already in `Cargo.lock` through `sha1` / `sha2` — so this adds one
+# package, not a subtree, and `--offline` resolves it from the local
+# registry cache. MD5 is broken as a collision-resistant hash and Node
+# still ships it; extensions pass the name, so the host has to answer it
+# or answer the wrong thing. Pinned exactly: a digest is a contract.
+md-5 = "=0.10.6"
+# The key-derivation functions for `node:crypto` (`pbkdf2`, `hkdf`,
+# `scrypt`). All three are RustCrypto crates on the same `digest`-0.10
+# trait family as `sha2` / `sha1` / `md-5` above, so they add three
+# packages rather than a subtree, and `--offline` resolves them from the
+# local registry. They are here rather than hand-rolled because each one
+# *is* its specification: PBKDF2 is RFC 8018, HKDF is RFC 5869 and scrypt
+# is RFC 7914, and the host's `kdf` module is a name mapping over the
+# reference implementations for the same reason `constants.rs` reads
+# `libc` — a KDF written by hand is a KDF that is subtly wrong in a way
+# no caller can detect. Pinned exactly, like every other digest here.
+pbkdf2 = "=0.12.2"
+hkdf = "=0.12.4"
+scrypt = "=0.12.0"
+# Arbitrary-precision integers for `node:crypto`'s `checkPrime`. Node takes
+# a bigint and answers `true` for `2^521 - 1`; a `u128` cannot hold that,
+# and returning `false` for it is not a refusal but a wrong answer — a
+# Miller-Rabin run on the low 128 bits calls a Mersenne prime composite.
+# `num-bigint` is already in `Cargo.lock` through `reqwest`'s graph (and
+# `pi-ai` pulls it), so this adds an edge rather than a subtree.
+# `num-traits` is its `Zero` / `One` vocabulary, and is what lets `kdf.rs`
+# say `is_zero()` instead of comparing against a constructed `BigUint`.
+num-bigint = "=0.4.8"
+num-traits = "=0.2.19"
+# RSA key parsing and PKCS#1 v1.5 signatures for `node:crypto`'s
+# `createSign` / `createVerify` (`RSA-SHA256` and the rest of the RSA-SHA
+# family). `rsa` is RustCrypto and sits on the same `digest`-0.10 family as
+# `sha1` / `sha2` above, so the signature it produces is the one OpenSSL
+# produces — the corpus verifies these bytes elsewhere, and a hand-rolled
+# PKCS#1 v1.5 encoder is exactly the kind of thing that is subtly wrong in a
+# way only a real verifier catches. `pem` pulls `pkcs1` / `pkcs8` PEM
+# decoding (`-----BEGIN PRIVATE KEY-----` and the PKCS#1 spelling), which is
+# how Node hands the key over. Pinned exactly: a signature is a contract.
+rsa = { version = "=0.9.10", default-features = false, features = ["std", "pem"] }
+# AES block cipher and the CBC / CTR / GCM modes for `node:crypto`'s
+# `createCipheriv` / `createDecipheriv`. `aes-gcm` is the AEAD (detached tag
+# support for Node's `setAuthTag` / `getAuthTag`); `cbc` and `ctr` are the
+# two non-AEAD modes. All four are RustCrypto on the `cipher`-0.4 family, so
+# `aes` is one crate shared by all three modes. Pinned exactly: the
+# ciphertext and tag are a contract with OpenSSL, not an implementation
+# detail.
+aes = "=0.8.4"
+cbc = "=0.1.2"
+# `ctr` is pinned to 0.9 — the last release on the `cipher` 0.4 trait family
+# that `aes` / `cbc` / `aes-gcm` share. `ctr` 0.10 moved to `cipher` 0.5, and
+# a wrapper from that family cannot take a `cipher`-0.4 `aes::Aes128`. This is
+# also the version `aes-gcm` pulls transitively, so it adds no package.
+ctr = "=0.9.2"
+aes-gcm = "=0.10.3"
+# DEFLATE / zlib / gzip for `pi-extensions`' `node:zlib`. `flate2`'s
+# default `rust_backend` is `miniz_oxide`, the same DEFLATE implementation
+# Firefox and Chromium ship, and its wrappers are the RFC 1950/1952
+# formats Node's `deflateSync` / `inflateSync` / `gzipSync` /
+# `gunzipSync` speak. `crc32fast` is the CRC-32/ISIZE the gzip trailer and
+# `zlib.crc32` share. Pinned exactly: the compressed bytes are not a
+# contract, but the codes `Z_DATA_ERROR` / `Z_BUF_ERROR` are.
+flate2 = "=1.1.10"
+crc32fast = "=1.5.2"
+# Brotli for `pi-extensions`' `node:zlib` Brotli family (`createGunzip`'s
+# sibling `brotliDecompress` and its stream form). Pure Rust, no C shim, and
+# `brotli-decompressor` is its decoder — both in the offline vendored
+# registry, so `--offline` builds work. Pinned exactly like the rest.
+brotli = "=9.0.0"
+
+# `crypto.X509Certificate`. RustCrypto's X.509 parser over the `der` family
+# `rsa` already pulls in — one crate, not a second ASN.1 stack. In the offline
+# registry, which is why the frontier row's "needs an X.509 backend" stopped
+# being true the moment someone looked.
+x509-cert = "=0.2.5"
+# Base64 (standard + URL-safe alphabets) — required by the OAuth login
+# flows in `pi-ai::auth::oauth` (PKCE challenges, JWT decoding) and by
+# `pi-extensions`'s `node:string_decoder` / `node:buffer`, where it has to
+# render bytes exactly the way Node does.
+base64 = "0.22"
+uuid = { version = "1.8", features = ["v4", "serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+indexmap = { version = "2.3", features = ["serde"] }
+parking_lot = "=0.12"
+walkdir = "2.5"
+# Glob matching and mtime setting, both for `node:fs`'s native half:
+# `fs.globSync` needs Node-shaped globs (which is `globset`'s dialect, not
+# `glob`'s), and `fs.utimesSync` needs an mtime setter `std::fs` does not
+# have. Both are already in the offline registry.
+globset = "=0.4.20"
+# `find` / `grep` built-in tools: gitignore-aware directory walking with the
+# same semantics as `fd` / `rg` (both are built on this crate upstream).
+ignore = "=0.4.33"
+# Process-group signalling (`kill(-pgid, SIGKILL)`) for the shell tools.
+nix = { version = "=0.29.0", default-features = false, features = ["signal"] }
+filetime = "=0.2.29"
+# `fs.mkdtemp` — `tempfile` is the crate that owns the "create a uniquely
+# named directory with a retry loop and 0700 permissions" problem, which is
+# exactly `uv_fs_mkdtemp`'s contract. Its `Builder::prefix` + `tempdir_in` +
+# `TempDir::keep` combination is the whole op.
+tempfile = "=3.27.0"
+# `node:http`'s listener. `tiny_http` is a blocking, one-thread-per-server
+# HTTP/1.1 server: the module shape an extension's callback server needs
+# (`createServer` / `listen` / `close`) without an async runtime, and the
+# crate whose `Request`/`Response` pair can be handed across threads. The
+# parser is `httparse`, already in the lock file through `hyper`.
+tiny_http = "=0.12.0"
+# Regex matching — required by the Stage 9 `grep` tool. `regex-automata`
+# and `regex-syntax` are already present transitively via `tracing-subscriber`,
+# so adding the top-level crate is essentially free.
+regex = "1"
+# `fs.watch` (plan P6a). `notify` is the cross-platform event source:
+# inotify on Linux, FSEvents on macOS, `ReadDirectoryChangesW` on Windows.
+# `pi-extensions` owns the node-shaped translation on top of it; the
+# kernel backends are the part this crate must not reimplement.
+notify = "=8.2.0"
+# `node:net`'s socket options (plan P6k). `std::net` has `set_nodelay` and
+# the boolean `set_keep_alive`, and has nothing for the other two node
+# exposes: `setKeepAlive(enable, initialDelay)` needs `TCP_KEEPIDLE`, and
+# `setTypeOfService` needs `IP_TOS`. Both are one `setsockopt(2)` each, and
+# `socket2` is the crate that already wraps the whole option surface
+# (`TcpKeepalive::with_time` is the delay, `set_tos_v4` / `tos_v4` the byte)
+# over the fd a `std::net::TcpStream` already lends out through `SockRef`.
+# `pi-extensions` stays `#![forbid(unsafe_code)]` because none of these
+# three calls need the caller to write an `unsafe` block.
+socket2 = "=0.6.5"
+# The `WebSocket` global (plan W3). `handshake` is RFC 6455 including the
+# opening handshake; `rustls-tls-webpki-roots` is the TLS half so `wss://`
+# works with the same Mozilla root bundle node ships, and `url` lets the
+# client request parse a `ws:`/`wss:` string rather than requiring the
+# caller to build the request. `default-features = false` keeps
+# `native-tls` (a second TLS stack) out of the tree.
+tungstenite = { version = "=0.30.0", default-features = false, features = [
+  "handshake",
+  "rustls-tls-webpki-roots",
+  "url",
+] }
+# Node's `WebSocket` reports `ws.url` as the *parsed* URL, not the string
+# it was given: the scheme lowercased, `http:`/`https:` rewritten to
+# `ws:`/`wss:`, every URL given a path of at least `/`, and a fragment
+# refused outright. That is the WHATWG URL Standard, and `url` is its
+# Rust implementation — the same one `reqwest` already depends on, so
+# this pin adds an edge rather than a crate. Hand-rolling it would be a
+# second, subtly different parser for the one string that decides where
+# the connection goes, and `ws://h/#f` has to be refused the way node
+# refuses it.
+url = "=2.5.8"
+dirs = "5.0"
+which = "6.0"
+
+# Native Rust extension runtime (plan stage C's dynamic-library path).
+# `libloading` is the safe wrapper around `dlopen`/`dlsym`; it is the
+# documented way to load a `.dylib`/`.so` extension without the crate
+# itself writing `unsafe` code (the audit in `pi-extensions` forbids it).
+libloading = "=0.8.5"
+# Lock-free bounded queues for the hostcall reactor mesh (plan stage D).
+# `ArrayQueue` is a genuine MPMC lock-free ring with no `unsafe` in its
+# public API, which is what the shard queues need to stop paying a
+# `parking_lot::Mutex` per submit. `crossbeam-deque` / `-epoch` /
+# `-utils` are already in the graph, so this adds one crate.
+crossbeam-queue = "=0.3.11"
+
+# Dependency patches
+#
+# `rquickjs-core` moved to 0.12.2 and no longer needs a vendored copy: the
+# 0.9.0 `WithFuture::poll` double-drop (see `vendor/rquickjs-core/PATCH.md`
+# for the original diagnosis) is fixed upstream in 0.12.0, and this workspace
+# is past the 1.85 MSRV that 0.12's `AsyncFnOnce`/`async_with!` rewrite
+# requires. Only `cpufeatures` still needs the local copy.
+[patch.crates-io]
+cpufeatures = { path = "vendor/cpufeatures" }
+
+# Desktop release: speed, not size. This profile drives the shipped CLI,
+# whose hot paths (the QuickJS interpreter, SWC stripping, the render
+# pipeline) are CPU-bound — `opt-level = "z"` measured **2.3s of user CPU
+# against 0.94s at 3** for a 28-extension load, a ~2x regression that
+# dwarfed its size saving. The size-minimisation recipe lives in
+# [`profile.wasm-release`]; build wasm with
+# `cargo build --target wasm32-unknown-unknown --profile wasm-release`.
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true
+
+# The Stage 6 size-minimisation recipe, kept out of the way of the desktop
+# binary. Custom profiles do not inherit `[profile.release]`, so every
+# knob is restated here.
+[profile.wasm-release]
+inherits = "release"
+opt-level = "z"
+
+# Debug builds (default `cargo build`) keep unwind so panics surface as
+# a `unreachable` trap in wasm with a useful location instead of
+# opaque aborts. Release still aborts to keep the binary size small.
+[profile.dev]
+panic = "unwind"
+
+# Test
+[workspace.lints.rust]
+unused_must_use = "deny"
+unsafe_op_in_unsafe_fn = "deny"

@@ -1,0 +1,49 @@
+[package]
+name = "pi-env"
+version.workspace = true
+edition = "2024"
+rust-version.workspace = true
+license.workspace = true
+description = "Remote execution environments for Pi Durable: SSH-deployed daemon and its ExecutionEnv client. Rust port of packages/env."
+publish = false
+
+[lints]
+workspace = true
+
+[lib]
+name = "pi_env"
+path = "src/lib.rs"
+
+[[bin]]
+name = "pi-env-daemon"
+path = "src/bin/pi-env-daemon/main.rs"
+
+[dependencies]
+pi-durable = { path = "../pi-durable" }
+pi-chord = { path = "../pi-chord" }
+async-trait = "=0.1.92"
+serde_json = "=1.0.151"
+sha2.workspace = true
+hex.workspace = true
+base64.workspace = true
+uuid.workspace = true
+tokio = { version = "=1.53.1", features = ["rt", "rt-multi-thread", "sync", "time", "macros", "fs", "io-util", "process"] }
+encoding_rs.workspace = true
+ignore.workspace = true
+notify.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+libc = "=0.2.189"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "=0.61.2", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Storage_FileSystem",
+    "Win32_System_IO",
+    "Win32_System_JobObjects",
+    "Win32_System_Threading",
+] }
+
+[dev-dependencies]
+tempfile.workspace = true

@@ -1,0 +1,1096 @@
+{
+ "shape": {
+  "published": {
+   "randomBytes": "function",
+   "randomInt": "function",
+   "randomUUID": "function",
+   "getRandomValues": "function",
+   "createHash": "function",
+   "createHmac": "function",
+   "getHashes": "function",
+   "subtle": "object",
+   "webcrypto": "object"
+  },
+  "node_only": {
+   "getCurves": "function",
+   "generatePrime": "function",
+   "createSecretKey": "function",
+   "generateKeyPairSync": "function",
+   "generateKeySync": "function",
+   "createPrivateKey": "function",
+   "createPublicKey": "function",
+   "X509Certificate": "function"
+  },
+  "default_is_module": false,
+  "default_is_buffer": "undefined",
+  "webcrypto_subtle_is_module_subtle": true,
+  "webcrypto_uuid_is_module_uuid": false,
+  "webcrypto_keys": "",
+  "subtle_sample": {
+   "digest": "function",
+   "encrypt": "function",
+   "decrypt": "function",
+   "sign": "function",
+   "verify": "function",
+   "generateKey": "function",
+   "importKey": "function",
+   "deriveBits": "function"
+  },
+  "hashes_type": "function",
+  "hashes_cover_sha1": true,
+  "hashes_cover_sha224": true,
+  "hashes_cover_sha256": true,
+  "hashes_cover_sha384": true,
+  "hashes_cover_sha512": true,
+  "hashes_cover_md5": true,
+  "hashes_cover_sha3_224": true,
+  "hashes_cover_sha3_256": true,
+  "hashes_cover_sha3_384": true,
+  "hashes_cover_sha3_512": true,
+  "hashes_cover_shake128": true,
+  "hashes_cover_shake256": true,
+  "global_crypto_is_webcrypto": true,
+  "global_crypto_uuid": "function"
+ },
+ "bytes": {
+  "len": 4,
+  "is_buffer": true,
+  "is_uint8": true,
+  "distinct": true,
+  "zero": 0,
+  "one_and_a_half": 1,
+  "string": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"size\" argument must be of type number. Received type string ('5')"
+  },
+  "missing": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"size\" argument must be of type number. Received undefined"
+  },
+  "null": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"size\" argument must be of type number. Received null"
+  },
+  "nan": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"size\" is out of range. It must be >= 0 && <= 2147483647. Received NaN"
+  },
+  "negative": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"size\" is out of range. It must be >= 0 && <= 2147483647. Received -1"
+  },
+  "max_plus_one": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"size\" is out of range. It must be >= 0 && <= 2147483647. Received 2147483648"
+  },
+  "huge": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"size\" is out of range. It must be >= 0 && <= 2147483647. Received 4294967296"
+  },
+  "infinity": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"size\" is out of range. It must be >= 0 && <= 2147483647. Received Infinity"
+  },
+  "callback_number": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"callback\" argument must be of type function. Received type number (3)"
+  }
+ },
+ "int": {
+  "single_in_range": true,
+  "pair_in_range": true,
+  "negative_in_range": true,
+  "wide_in_range": true,
+  "same": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"max\" is out of range. It must be greater than the value of \"min\" (5). Received 5"
+  },
+  "inverted": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"max\" is out of range. It must be greater than the value of \"min\" (10). Received 5"
+  },
+  "zero": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"max\" is out of range. It must be greater than the value of \"min\" (0). Received 0"
+  },
+  "string": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"max\" argument must be a safe integer. Received type string ('5')"
+  },
+  "float": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"max\" argument must be a safe integer. Received type number (1.5)"
+  },
+  "nan": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"max\" argument must be a safe integer. Received type number (NaN)"
+  },
+  "missing": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"max\" argument must be a safe integer. Received undefined"
+  },
+  "too_wide": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"max\" is out of range. It must be <= 281474976710655. Received 281_474_976_710_656"
+  },
+  "unsafe": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"max\" argument must be a safe integer. Received type number (9007199254740992)"
+  },
+  "callback_number": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"max\" is out of range. It must be greater than the value of \"min\" (5). Received 3"
+  }
+ },
+ "uuid": {
+  "format": true,
+  "distinct": true,
+  "unbuffered": true,
+  "empty_options": true,
+  "null_options": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"options\" argument must be of type object. Received null"
+  },
+  "number": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"options\" argument must be of type object. Received type number (1)"
+  },
+  "string_options": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"options\" argument must be of type object. Received type string ('x')"
+  },
+  "bad_disable": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"options.disableEntropyCache\" property must be of type boolean. Received type string ('yes')"
+  }
+ },
+ "grv": {
+  "returns_argument": true,
+  "filled": true,
+  "uint16": true,
+  "int32": 2,
+  "bigint64": 1,
+  "clamped": 4,
+  "empty": 0,
+  "max": 65536,
+  "over_quota": {
+   "ok": false,
+   "name": "QuotaExceededError",
+   "code": 22,
+   "message": "The requested length exceeds 65,536 bytes",
+   "isDomException": true
+  },
+  "data_view": {
+   "ok": false,
+   "name": "TypeMismatchError",
+   "code": 17,
+   "message": "The data argument must be an integer-type TypedArray",
+   "isDomException": true
+  },
+  "float64": {
+   "ok": false,
+   "name": "TypeMismatchError",
+   "code": 17,
+   "message": "The data argument must be an integer-type TypedArray",
+   "isDomException": true
+  },
+  "float32": {
+   "ok": false,
+   "name": "TypeMismatchError",
+   "code": 17,
+   "message": "The data argument must be an integer-type TypedArray",
+   "isDomException": true
+  },
+  "array": {
+   "ok": false,
+   "name": "TypeMismatchError",
+   "code": 17,
+   "message": "The data argument must be an integer-type TypedArray",
+   "isDomException": true
+  },
+  "array_buffer": {
+   "ok": false,
+   "name": "TypeMismatchError",
+   "code": 17,
+   "message": "The data argument must be an integer-type TypedArray",
+   "isDomException": true
+  },
+  "null": {
+   "ok": false,
+   "name": "TypeMismatchError",
+   "code": 17,
+   "message": "The data argument must be an integer-type TypedArray",
+   "isDomException": true
+  },
+  "missing": {
+   "ok": false,
+   "name": "TypeMismatchError",
+   "code": 17,
+   "message": "The data argument must be an integer-type TypedArray",
+   "isDomException": true
+  },
+  "string": {
+   "ok": false,
+   "name": "TypeMismatchError",
+   "code": 17,
+   "message": "The data argument must be an integer-type TypedArray",
+   "isDomException": true
+  }
+ },
+ "hash": {
+  "sha1_abc": "a9993e364706816aba3e25717850c26c9cd0d89d",
+  "sha224_abc": "23097d223405d8228642a477bda255b32aadbce4bda0b3f7e36c9da7",
+  "sha256_abc": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+  "sha384_abc": "cb00753f45a35e8bb5a03d699ac65007272c32ab0eded1631a8b605a43ff5bed8086072ba1e7cc2358baeca134c825a7",
+  "sha512_abc": "ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f",
+  "sha3_224_abc": "e642824c3f8cf24ad09234ee7d3c766fc9a3a5168d0c94ad73b46fdf",
+  "sha3_256_abc": "3a985da74fe225b2045c172d6bd390bd855f086e3e9d525b46bfe24511431532",
+  "sha3_384_abc": "ec01498288516fc926459f58e2c6ad8df9b473cb0fc08c2596da7cf0e49be4b298d88cea927ac7f539f1edf228376d25",
+  "sha3_512_abc": "b751850b1a57168a5693cd924b6b096e08f621827444f70d884f5d0240d2712e10e116e9192af3c91a7ec57647e3934057340b4cf408d5a56592f8274eec53f0",
+  "sha3_compact_name": {
+   "ok": false,
+   "name": "Error",
+   "message": "Digest method not supported"
+  },
+  "sha3_uppercase_name": "3a985da74fe225b2045c172d6bd390bd855f086e3e9d525b46bfe24511431532",
+  "sha3_empty": "a7ffc6f8bf1ed76651c14756a061d662f580ff4de43b49fa82d80a4b80f8434a",
+  "shake128_default": "5881092dd818bf5cf8a3ddb793fbcba7",
+  "shake256_default": "483366601360a8771c6863080cc4114d8db44530f8f1e1ee4f94ea37e78b5739",
+  "shake128_8": "5881092dd818bf5c",
+  "shake256_16": "483366601360a8771c6863080cc4114d",
+  "shake256_0": "",
+  "shake256_100": "483366601360a8771c6863080cc4114d8db44530f8f1e1ee4f94ea37e78b5739d5a15bef186a5386c75744c0527e1faa9f8726e462a12a4feb06bd8801e751e41385141204f329979fd3047a13c5657724ada64d2470157b3cdc288620944d78dbcddbd9",
+  "shake256_empty_options": "483366601360a8771c6863080cc4114d8db44530f8f1e1ee4f94ea37e78b5739",
+  "shake256_non_object_options": "483366601360a8771c6863080cc4114d8db44530f8f1e1ee4f94ea37e78b5739",
+  "shake256_null_options": "483366601360a8771c6863080cc4114d8db44530f8f1e1ee4f94ea37e78b5739",
+  "shake256_inherited_length": "483366601360a877",
+  "shake256_length_read_once": {
+   "reads": 1,
+   "value": "483366601360a877"
+  },
+  "sha256_output_length": {
+   "ok": false,
+   "name": "Error",
+   "code": "ERR_OSSL_EVP_NOT_XOF_OR_INVALID_LENGTH",
+   "message": "error:030000B2:digital envelope routines::not XOF or invalid length"
+  },
+  "md5_output_length": {
+   "ok": false,
+   "name": "Error",
+   "code": "ERR_OSSL_EVP_NOT_XOF_OR_INVALID_LENGTH",
+   "message": "error:030000B2:digital envelope routines::not XOF or invalid length"
+  },
+  "output_length_negative": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"options.outputLength\" is out of range. It must be >= 0 && <= 4294967295. Received -1"
+  },
+  "output_length_fractional": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"options.outputLength\" is out of range. It must be an integer. Received 2.5"
+  },
+  "output_length_nan": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"options.outputLength\" is out of range. It must be an integer. Received NaN"
+  },
+  "output_length_infinity": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"options.outputLength\" is out of range. It must be an integer. Received Infinity"
+  },
+  "output_length_over_max": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"options.outputLength\" is out of range. It must be >= 0 && <= 4294967295. Received 4294967296"
+  },
+  "output_length_string": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"options.outputLength\" property must be of type number. Received type string ('16')"
+  },
+  "output_length_boolean": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"options.outputLength\" property must be of type number. Received type boolean (true)"
+  },
+  "output_length_null": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"options.outputLength\" property must be of type number. Received null"
+  },
+  "output_length_object": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"options.outputLength\" property must be of type number. Received an instance of Object"
+  },
+  "output_length_array": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"options.outputLength\" property must be of type number. Received an instance of Array"
+  },
+  "output_length_bigint": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"options.outputLength\" property must be of type number. Received type bigint (8n)"
+  },
+  "output_length_undefined": "483366601360a8771c6863080cc4114d8db44530f8f1e1ee4f94ea37e78b5739",
+  "output_length_before_name": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"options.outputLength\" is out of range. It must be >= 0 && <= 4294967295. Received -1"
+  },
+  "algorithm_type_before_length": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"algorithm\" argument must be of type string. Received type number (5)"
+  },
+  "uppercase_name": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+  "chained": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+  "returns_self": true,
+  "base64": "ungWv48Bz+pBQUDeXa4iI7ADYaOWF3qctBD/YfIAFa0=",
+  "base64url": "ungWv48Bz-pBQUDeXa4iI7ADYaOWF3qctBD_YfIAFa0",
+  "latin1": "ºx\u0016¿\u0001ÏêAA@Þ]®\"#°\u0003a£\u0017z´\u0010ÿaò\u0000\u0015­",
+  "view_data": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+  "hex_encoding": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+  "empty": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "digest_is_buffer": true,
+  "digest_string_is_not_buffer": false,
+  "copy_type": "function",
+  "unknown_encoding": {
+   "ok": true,
+   "value": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb"
+  },
+  "hex_odd_length": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_VALUE",
+   "message": "The argument 'encoding' is invalid for data of length 1. Received 'hex'"
+  },
+  "digest_unknown_encoding": {
+   "ok": true,
+   "value": true
+  },
+  "digest_buffer_option": {
+   "ok": true,
+   "value": true
+  },
+  "array_data": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"data\" argument must be of type string or an instance of Buffer, TypedArray, or DataView. Received an instance of Array"
+  },
+  "number_data": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"data\" argument must be of type string or an instance of Buffer, TypedArray, or DataView. Received type number (42)"
+  },
+  "unknown_algorithm": {
+   "ok": false,
+   "name": "Error",
+   "message": "Digest method not supported"
+  },
+  "md5": {
+   "ok": true,
+   "value": "900150983cd24fb0d6963f7d28e17f72"
+  },
+  "empty_algorithm": {
+   "ok": false,
+   "name": "Error",
+   "message": "Digest method not supported"
+  },
+  "number_algorithm": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"algorithm\" argument must be of type string. Received type number (256)"
+  },
+  "missing_algorithm": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"algorithm\" argument must be of type string. Received undefined"
+  },
+  "reused": {
+   "ok": false,
+   "name": "Error",
+   "code": "ERR_CRYPTO_HASH_FINALIZED",
+   "message": "Digest already called"
+  },
+  "reused_digest": {
+   "ok": false,
+   "name": "Error",
+   "code": "ERR_CRYPTO_HASH_FINALIZED",
+   "message": "Digest already called"
+  }
+ },
+ "hmac": {
+  "rfc4231_case1": "b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7",
+  "rfc4231_case2": "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843",
+  "sha1": "de7c9b85b8b78aa6bc8a7a36f70a90701c9db4d9",
+  "sha512": "b42af09057bac1e2d41708e48a902e09b5ff7f12ab428a4fe86653c73dd248fb82f948a549f7b791a5b41915ee4d1ec3935357e4e2317250d0372afa2ebeeb3a",
+  "sha3_224": "ff6fa8447ce10fb1efdccfe62caf8b640fe46c4fb1007912bf85100f",
+  "sha3_256": "8c6e0683409427f8931711b10ca92a506eb1fafa48fadd66d76126f47ac2c333",
+  "sha3_512": "237a35049c40b3ef5ddd960b3dc893d8284953b9a4756611b1b61bffcf53edd979f93547db714b06ef0a692062c609b70208ab8d4a280ceee40ed8100f293063",
+  "sha3_long_key": "e9f9ac0fa12553e179c93e5d5de7ef2bd81ee3f4276b9e4a70df3f4e2225f055",
+  "shake128": {
+   "ok": false,
+   "name": "Error",
+   "message": "error:00000000:lib(0)::reason(0)"
+  },
+  "shake256": {
+   "ok": false,
+   "name": "Error",
+   "message": "error:00000000:lib(0)::reason(0)"
+  },
+  "chained": "9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab",
+  "returns_self": true,
+  "buffer_key": "9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab",
+  "hex_key": "9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab",
+  "view_key": "9c196e32dc0175f86f4b1cb89289d6619de6bee699e4c378e68309ed97a1a6ab",
+  "base64": "nBluMtwBdfhvSxy4konWYZ3mvuaZ5MN45oMJ7Zehpqs=",
+  "digest_is_buffer": true,
+  "empty_data": "5d5d139563c95b5967b9bd9a8c9b233a9dedb45072794cd232dc1b74832607d0",
+  "missing_key": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"key\" argument must be of type string or an instance of ArrayBuffer, Buffer, TypedArray, DataView, KeyObject, or CryptoKey. Received undefined"
+  },
+  "null_key": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"key\" argument must be of type string or an instance of ArrayBuffer, Buffer, TypedArray, DataView, KeyObject, or CryptoKey. Received null"
+  },
+  "number_key": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"key\" argument must be of type string or an instance of ArrayBuffer, Buffer, TypedArray, DataView, KeyObject, or CryptoKey. Received type number (42)"
+  },
+  "unknown_algorithm": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_CRYPTO_INVALID_DIGEST",
+   "message": "Invalid digest: nope"
+  },
+  "md5": {
+   "ok": true,
+   "value": "d2fe98063f876b03193afb49b4979591"
+  },
+  "number_algorithm": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"hmac\" argument must be of type string. Received type number (256)"
+  },
+  "unknown_encoding": {
+   "ok": true,
+   "value": "780c3db4ce3de5b9e55816fba98f590631d96c075271b26976238d5f4444219b"
+  },
+  "key_unknown_encoding": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_UNKNOWN_ENCODING",
+   "message": "Unknown encoding: nope"
+  },
+  "options_number": {
+   "ok": true,
+   "value": true
+  },
+  "options_string": {
+   "ok": true,
+   "value": true
+  },
+  "reused": {
+   "ok": false,
+   "name": "Error",
+   "code": "ERR_CRYPTO_HASH_FINALIZED",
+   "message": "Digest already called"
+  },
+  "reused_digest": {
+   "ok": true,
+   "value": ""
+  }
+ },
+ "pbkdf2": {
+  "sha256_1000_32": "632c2812e46d4604102ba7618e9d6d7d2f8128f6266b4a03264d2a0460b7dcb3",
+  "sha1_1000_20": "6e88be8bad7eae9d9e10aa061224034fed48d03f",
+  "sha512_1000_64": "afe6c5530785b6cc6b1c6453384731bd5ee432ee549fd42fb6695779ad8a1c5bf59de69c48f774efc4007d5298f9033c0241d5ab69305e7b64eceeb8d834cfec",
+  "sha3_256_1000_32": "ee56a9b7311bb081d0bbfa8dc3c2798f30abbbec6344426829d956ed06eaecab",
+  "sha3_512_1000_64": "e697001cf40fe4623eb67df2ddab791a499451234957133097deffce766fc9839e4642de2a1cfea8307d98bde6995bab8cf70453dc8eab92fcba0a02a2ae026e",
+  "sha3_multi_block": "ee56a9b7311bb081d0bbfa8dc3c2798f30abbbec6344426829d956ed06eaecababea954d5ce17217277a9f063359cdf7eff2f4a2c9f0a49f188ef3b406655566381bcb84aaa942101f70cc8b311f97c58872b141433fea31330073e4aedade2f3d30da1a",
+  "sha3_iter_one": "8a394eee722608978f7b7ec096f24cf1e9a2cf3ba8e030d1167191666aa94f27",
+  "shake128": {
+   "ok": false,
+   "name": "Error",
+   "message": "Deriving bits failed"
+  },
+  "shake256": {
+   "ok": false,
+   "name": "Error",
+   "message": "Deriving bits failed"
+  },
+  "shake256_bad_iterations": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"iterations\" is out of range. It must be >= 1 && <= 2147483647. Received 0"
+  },
+  "buffer_password": "632c2812e46d4604102ba7618e9d6d7d2f8128f6266b4a03264d2a0460b7dcb3",
+  "uint8_salt": "632c2812e46d4604102ba7618e9d6d7d2f8128f6266b4a03264d2a0460b7dcb3",
+  "is_buffer": true,
+  "short_output": [
+   10,
+   56,
+   37,
+   53
+  ],
+  "iter_one": "6f4ad8c78ec365c060e648eb694ee40dea58484b0371fbd61715ac4410b7380a",
+  "no_digest": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"digest\" argument must be of type string. Received undefined"
+  },
+  "no_iterations": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"iterations\" argument must be of type number. Received undefined"
+  },
+  "no_keylen": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"keylen\" argument must be of type number. Received undefined"
+  },
+  "keylen_misread_as_digest": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"digest\" argument must be of type string. Received undefined"
+  },
+  "bad_digest": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_CRYPTO_INVALID_DIGEST",
+   "message": "Invalid digest: nope"
+  },
+  "zero_iterations": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"iterations\" is out of range. It must be >= 1 && <= 2147483647. Received 0"
+  },
+  "negative_iterations": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"iterations\" is out of range. It must be >= 1 && <= 2147483647. Received -1"
+  },
+  "huge_iterations": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"iterations\" is out of range. It must be >= 1 && <= 2147483647. Received 2147483648"
+  },
+  "bare_array_password": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"password\" argument must be of type string or an instance of ArrayBuffer, Buffer, TypedArray, or DataView. Received an instance of Array"
+  },
+  "number_password": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"password\" argument must be of type string or an instance of ArrayBuffer, Buffer, TypedArray, or DataView. Received type number (5)"
+  },
+  "no_salt": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"salt\" argument must be of type string or an instance of ArrayBuffer, Buffer, TypedArray, or DataView. Received undefined"
+  },
+  "async_shape": {
+   "ok": false,
+   "name": "TypeError",
+   "message": "Cannot read properties of undefined (reading 'then')"
+  }
+ },
+ "hkdf": {
+  "sha256_42": "de7387f74207b9e97806df0a7b39f85da38fda14496545f9d0578f345b3ec9042016c93d09c35b255ea7",
+  "sha256_empty_info": "89f24d43f5a2eba6c8a19d826e26bf94225290f296c759373e35aa9a304b474d1baebde7b6bc3a3ebc3b",
+  "sha1_42": "f8ce116ebe7b55fa12601b349f421fae54edddab6ae8d4a7390f3f533ef70ac57038760f34c3ef88362b",
+  "sha512_64": "f8666bd3fdd88840c947614272dd065c71c541b0de03ff738644dffc3facec646317f3819f453c7f0c4b4fb70680b07f020c3e26ce190895b104a4f8d4770f07",
+  "sha3_256_42": "0a35ce133619c6dda6c47247ba3a65352b8fa7313a3ccddfc707ea425085517cbcaa618df8674ec88341",
+  "sha3_224_64": "a45179f3b412d1fcd3f15c59aa27de6cfc89f63963721750926b837bd1481cb16855d769ee237fde4344848fef39f36be9a88c4fc99cfa9f75e5f9cb950c5c42",
+  "shake256": {
+   "ok": false,
+   "name": "Error",
+   "message": "Deriving bits failed"
+  },
+  "shake128": {
+   "ok": false,
+   "name": "Error",
+   "message": "Deriving bits failed"
+  },
+  "shake256_at_max_length": {
+   "ok": false,
+   "name": "Error",
+   "message": "Deriving bits failed"
+  },
+  "shake256_over_max_length": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_CRYPTO_INVALID_KEYLEN",
+   "message": "Invalid key length"
+  },
+  "shake128_at_max_length": {
+   "ok": false,
+   "name": "Error",
+   "message": "Deriving bits failed"
+  },
+  "shake128_over_max_length": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_CRYPTO_INVALID_KEYLEN",
+   "message": "Invalid key length"
+  },
+  "all_strings": "49c608ee071788e8433b22c3a3e3e5f9cef2ca5e4c7746654f7c571e75d8e8c4f8f93293e5961d055e2a",
+  "empty_ikm": "3575f53d43a910da",
+  "is_array_buffer": true,
+  "is_buffer": false,
+  "short_output": [
+   137,
+   242,
+   77,
+   67
+  ],
+  "at_max_length": 8160,
+  "no_digest": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"digest\" argument must be of type string. Received undefined"
+  },
+  "bad_digest": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_CRYPTO_INVALID_DIGEST",
+   "message": "Invalid digest: nope"
+  },
+  "no_salt": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"salt\" argument must be of type string or an instance of ArrayBuffer, TypedArray, DataView, or Buffer. Received undefined"
+  },
+  "no_info": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"info\" argument must be of type string or an instance of ArrayBuffer, TypedArray, DataView, or Buffer. Received undefined"
+  },
+  "no_length": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"length\" argument must be of type number. Received undefined"
+  },
+  "string_length": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"length\" argument must be of type number. Received type string ('42')"
+  },
+  "zero_length": {
+   "ok": false,
+   "name": "Error",
+   "message": "Deriving bits failed"
+  },
+  "negative_length": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"length\" is out of range. It must be >= 0 && <= 9007199254740991. Received -1"
+  },
+  "over_max_length": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_CRYPTO_INVALID_KEYLEN",
+   "message": "Invalid key length"
+  },
+  "bare_array_ikm": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"ikm\" argument must be of type string or an instance of SecretKeyObject, ArrayBuffer, TypedArray, DataView, or Buffer. Received an instance of Array"
+  },
+  "async_shape": {
+   "ok": false,
+   "name": "TypeError",
+   "message": "Cannot read properties of undefined (reading 'then')"
+  }
+ },
+ "scrypt": {
+  "explicit": "468708009a4f4ed59d3e8932b40d34f68663d76280264f49bc1f9617caa1979d4a8cec7aec63b34137fd35cade93f0a590d752b80042af78071d379ad4a77a55",
+  "defaults": "bfb74228925359cc03242348047fd436c72fc68ecbf7b7e1a8b94c14f96f21a15a9f52451c2e23d8acd561acd47f02c1087681d0235537d86e2e745cdb80a594",
+  "n_16384_equals_default": "bfb74228925359cc03242348047fd436c72fc68ecbf7b7e1a8b94c14f96f21a15a9f52451c2e23d8acd561acd47f02c1087681d0235537d86e2e745cdb80a594",
+  "n_zero_falls_back": "bfb74228925359cc03242348047fd436c72fc68ecbf7b7e1a8b94c14f96f21a15a9f52451c2e23d8acd561acd47f02c1087681d0235537d86e2e745cdb80a594",
+  "r_zero_falls_back": "468708009a4f4ed59d3e8932b40d34f68663d76280264f49bc1f9617caa1979d4a8cec7aec63b34137fd35cade93f0a590d752b80042af78071d379ad4a77a55",
+  "p_zero_falls_back": "468708009a4f4ed59d3e8932b40d34f68663d76280264f49bc1f9617caa1979d4a8cec7aec63b34137fd35cade93f0a590d752b80042af78071d379ad4a77a55",
+  "n_two": "855579dad542f91e822f1ba8fdeb315e88df69bdf540de1e587867db5df75b33d9ded1860abb57b4c8cc1b30bf8a29eca099574a1428ff9d679cb04400eb5a4b",
+  "r_one": "ab53fb610c82e3322633ecc645b41a14533500bb3f66fa32d98f9b4bf9dc482782add9c9d761a6e9c4ca0f32e219762783fb2b10fcd8acaac23a554445c36097",
+  "p_two": "6df5fa840ec3322db1d49024669d9c6a0bd754b28213eab6fdfcc8fb1ecc408de1bf7f6a1147f53149e1acec8c1231a3bd1440911df47ca721f5cef60332bde0",
+  "n_4096": "00d5b9df6bc32f898a91d1bf0efab27bbd96f83303ed40e84c8cd5a47ca1358f4af4521f95e544e6d7bd69356e710ba2e71375a79b9e8892cceb4c559bbf93f2",
+  "is_buffer": true,
+  "no_keylen": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"keylen\" argument must be of type number. Received undefined"
+  },
+  "no_password": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"password\" argument must be of type string or an instance of ArrayBuffer, Buffer, TypedArray, or DataView. Received undefined"
+  },
+  "no_salt": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"salt\" argument must be of type string or an instance of ArrayBuffer, Buffer, TypedArray, or DataView. Received undefined"
+  },
+  "n_one": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_CRYPTO_INVALID_SCRYPT_PARAMS",
+   "message": "Invalid scrypt params"
+  },
+  "n_three": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_CRYPTO_INVALID_SCRYPT_PARAMS",
+   "message": "Invalid scrypt params"
+  },
+  "n_14_is_not_a_power_of_two": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_CRYPTO_INVALID_SCRYPT_PARAMS",
+   "message": "Invalid scrypt params"
+  },
+  "maxmem_too_small": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_CRYPTO_INVALID_SCRYPT_PARAMS",
+   "message": "Invalid scrypt params: error:030000AC:digital envelope routines::memory limit exceeded"
+  },
+  "maxmem_sufficient": "00d5b9df6bc32f898a91d1bf0efab27bbd96f83303ed40e84c8cd5a47ca1358f4af4521f95e544e6d7bd69356e710ba2e71375a79b9e8892cceb4c559bbf93f2"
+ },
+ "checkPrime": {
+  "small": [
+   true,
+   true,
+   false,
+   true,
+   true,
+   false,
+   true,
+   true
+  ],
+  "carmichael": [
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false
+  ],
+  "just_under_2_32": [
+   false,
+   false
+  ],
+  "zero_and_one": [
+   false,
+   false
+  ],
+  "negative": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"candidate\" is out of range. It must be >= 0. Received -7n"
+  },
+  "buffer_prime": true,
+  "buffer_composite": false,
+  "mersenne_61": true,
+  "mersenne_89": true,
+  "mersenne_107": true,
+  "mersenne_127": true,
+  "mersenne_521": true,
+  "fermat_5": false,
+  "fermat_5_plus_2": false,
+  "fermat_6": false,
+  "no_arg": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"candidate\" argument must be of type bigint or an instance of ArrayBuffer, TypedArray, Buffer, or DataView. Received undefined"
+  },
+  "number": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"candidate\" argument must be of type bigint or an instance of ArrayBuffer, TypedArray, Buffer, or DataView. Received type number (7)"
+  },
+  "float": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"candidate\" argument must be of type bigint or an instance of ArrayBuffer, TypedArray, Buffer, or DataView. Received type number (2.5)"
+  },
+  "string": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"candidate\" argument must be of type bigint or an instance of ArrayBuffer, TypedArray, Buffer, or DataView. Received type string ('7')"
+  },
+  "bare_array": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"candidate\" argument must be of type bigint or an instance of ArrayBuffer, TypedArray, Buffer, or DataView. Received an instance of Array"
+  },
+  "async_shape": {
+   "ok": false,
+   "name": "TypeError",
+   "message": "Cannot read properties of undefined (reading 'then')"
+  }
+ },
+ "newExports": {
+  "hash_sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+  "hash_sha512_prefix": "ddaf35a193617abacc417349ae204131",
+  "hash_sha1": "a9993e364706816aba3e25717850c26c9cd0d89d",
+  "hash_sha3": {
+   "ok": true,
+   "value": "3a985da74fe225b2045c172d6bd390bd855f086e3e9d525b46bfe24511431532"
+  },
+  "hash_string_input": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+  "hash_base64": "ungWv48Bz+pBQUDeXa4iI7ADYaOWF3qctBD/YfIAFa0=",
+  "hash_default_encoding": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+  "hash_bad_encoding": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_VALUE",
+   "message": "The argument 'outputEncoding' is invalid. Received 'nope'"
+  },
+  "hash_no_digest": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"algorithm\" argument must be of type string. Received undefined"
+  },
+  "hash_no_data": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"input\" argument must be of type string or an instance of Buffer, TypedArray, or DataView. Received undefined"
+  },
+  "hash_number_digest": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"algorithm\" argument must be of type string. Received type number (256)"
+  },
+  "random_fill_returns_input": true,
+  "random_fill_is_buffer": true,
+  "random_fill_uint8array": 4,
+  "random_fill_fills": true,
+  "random_fill_bare_array": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"buf\" argument must be an instance of ArrayBuffer or ArrayBufferView. Received an instance of Array"
+  },
+  "random_fill_no_arg": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"buf\" argument must be an instance of ArrayBuffer or ArrayBufferView. Received undefined"
+  },
+  "random_fill_async_shape": {
+   "ok": false,
+   "name": "TypeError",
+   "message": "Cannot read properties of undefined (reading 'then')"
+  },
+  "timing_safe_equal_same": true,
+  "timing_safe_equal_differs": false,
+  "timing_safe_equal_length_mismatch": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_CRYPTO_TIMING_SAFE_EQUAL_LENGTH",
+   "message": "Input buffers must have the same byte length"
+  },
+  "timing_safe_equal_no_arg": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"buf1\" argument must be an instance of ArrayBuffer, Buffer, TypedArray, or DataView."
+  },
+  "get_fips": 0,
+  "set_fips_true": {
+   "ok": true
+  },
+  "set_fips_false": {
+   "ok": false,
+   "name": "Error",
+   "message": "Ok"
+  },
+  "secure_heap_used": {
+   "total": 0,
+   "used": 0,
+   "utilization": null,
+   "min": 2
+  }
+ },
+ "uuidV7": {
+  "length": 36,
+  "version": "7",
+  "variant_is_rfc4122": true,
+  "shape": true,
+  "distinct": true,
+  "twenty_distinct": 20,
+  "timestamp_is_epoch_ms": true,
+  "webcrypto_has_v7": "undefined"
+ },
+ "subtle": {
+  "sha1_abc": "a9993e364706816aba3e25717850c26c9cd0d89d",
+  "sha256_abc": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+  "sha384_abc": "cb00753f45a35e8bb5a03d699ac65007272c32ab0eded1631a8b605a43ff5bed8086072ba1e7cc2358baeca134c825a7",
+  "sha512_abc": "ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f",
+  "lowercase_name": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+  "name_object": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+  "view_data": "7037807198c22a7d2b0807371d763779a84fdfcf",
+  "subtle_view": "039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81",
+  "array_buffer": "039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81",
+  "result_is_array_buffer": true,
+  "result_byte_length": 32,
+  "unknown_algorithm": {
+   "ok": false,
+   "name": "NotSupportedError",
+   "code": 9,
+   "message": "Unrecognized algorithm name"
+  },
+  "md5_rejected": {
+   "ok": false,
+   "name": "NotSupportedError",
+   "code": 9,
+   "message": "Unrecognized algorithm name"
+  },
+  "sha224_rejected": {
+   "ok": false,
+   "name": "NotSupportedError",
+   "code": 9,
+   "message": "Unrecognized algorithm name"
+  },
+  "unhyphenated_rejected": {
+   "ok": false,
+   "name": "NotSupportedError",
+   "code": 9,
+   "message": "Unrecognized algorithm name"
+  },
+  "hyphenated_lowercase": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+  "number_algorithm": {
+   "ok": false,
+   "name": "NotSupportedError",
+   "code": 9,
+   "message": "Unrecognized algorithm name"
+  },
+  "string_data": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "Failed to execute 'digest' on 'SubtleCrypto': 2nd argument is not instance of ArrayBuffer, Buffer, TypedArray, or DataView."
+  },
+  "array_data": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "Failed to execute 'digest' on 'SubtleCrypto': 2nd argument is not instance of ArrayBuffer, Buffer, TypedArray, or DataView."
+  },
+  "number_data": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "Failed to execute 'digest' on 'SubtleCrypto': 2nd argument is not instance of ArrayBuffer, Buffer, TypedArray, or DataView."
+  }
+ }
+}

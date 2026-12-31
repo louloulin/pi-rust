@@ -1,0 +1,82 @@
+[package]
+name = "pi-ai"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Multi-provider LLM client for the Pi Rust port (OpenAI, Anthropic, Google, Bedrock, faux)."
+# Not published to crates.io: every crate here is wired to its siblings by
+# `path` dependency, and a path dependency has to be downloadable before it
+# can be vendored. `cargo publish` would therefore fail on the first
+# workspace crate, so the intent is recorded instead of left implicit.
+# Distribution is `cargo install --path crates/pi-coding-agent --bin pi`.
+publish = false
+
+[lints]
+workspace = true
+
+[features]
+# `wasm` enables the `wasm-bindgen` exports — `register_faux_provider` and the
+# SharedStreamFn registry the JS host uses. Native builds leave it off so we
+# do not pay the size cost of the WASM shims.
+default = []
+wasm = ["pi-protocol/wasm"]
+
+[dependencies]
+pi-protocol = { path = "../pi-protocol" }
+pi-telemetry = { path = "../pi-telemetry" }
+
+tokio-util.workspace = true
+futures.workspace = true
+bytes.workspace = true
+async-trait.workspace = true
+
+serde.workspace = true
+serde_json.workspace = true
+indexmap.workspace = true
+
+tracing.workspace = true
+thiserror.workspace = true
+anyhow.workspace = true
+
+# Context-overflow detection (`utils/overflow.ts`) is a pattern list; the
+# `regex` crate already reaches the WASM bundle through `pi-agent-core`, so
+# sharing it here does not add a new transitive dependency.
+regex.workspace = true
+
+# OAuth login flows (P33): PKCE needs SHA-256 + base64url; `reqwest`
+# already provides form-urlencoded bodies and JSON parsing.
+sha2 = { workspace = true, features = ["oid"] }
+base64.workspace = true
+# `getrandom` powers PKCE verifier bytes — `getrandom` is already in the
+# dep graph via `pi-extensions`, so adding it here is free.
+getrandom.workspace = true
+
+# Tokio's feature set is target-conditional: the workspace dep pulls `full`
+# (which transitively depends on `mio`), and `mio` does not compile on
+# `wasm32-unknown-unknown`. We therefore declare tokio *only* in the
+# per-target sections so the wasm target can pick a minimal feature set.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+tokio = { version = "1.38", default-features = false, features = ["sync", "macros", "rt", "time"] }
+wasm-bindgen.workspace = true
+wasm-bindgen-futures.workspace = true
+js-sys.workspace = true
+serde-wasm-bindgen.workspace = true
+getrandom.workspace = true
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+tokio = { workspace = true, features = ["full"] }
+reqwest.workspace = true
+# Codex Responses WebSocket transport (`providers/openai_codex_ws.rs`): the
+# workspace's exact-pinned blocking client with rustls + webpki roots, already
+# used by `pi-extensions`; no tokio-tungstenite and no new lockfile entries.
+tungstenite.workspace = true
+# Google Vertex ADC: a service-account key is exchanged for an access token
+# through a self-signed RS256 JWT. `rsa` is the workspace's pinned PKCS#1 v1.5
+# implementation (already used by `pi-extensions`), and its padding needs
+# `sha2`'s `oid` feature (enabled on the shared `sha2` dependency above) to
+# build the DigestInfo prefix.
+rsa.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }

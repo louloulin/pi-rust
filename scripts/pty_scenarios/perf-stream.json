@@ -1,0 +1,34 @@
+{
+  "cols": 120,
+  "rows": 34,
+  "caption": "pi_perf measurement: a slow streamed reply through the real SSE path",
+  "args": ["--model", "openai/gpt-4o-mini"],
+  "env": {
+    "OPENAI_API_KEY": "test-key",
+    "OPENAI_BASE_URL": "http://127.0.0.1:8137"
+  },
+  "notes": [
+    "Run with RUST_LOG=pi_perf=info so the loop's 5 s rollup lands in the transcript as `tui perf` rows; the text dump carries them out.",
+    "The loopback model streams the reply in 24-char chunks with --delay-ms, which is what keeps frames painting during the turn — an all-at-once reply finishes in milliseconds and measures nothing."
+  ],
+  "panels": [
+    {
+      "label": "1. idle startup frame",
+      "send": "",
+      "wait": 1.5
+    },
+    {
+      "label": "2. first turn: long streamed reply paints frame by frame",
+      "send": "stream a long reply<Enter>",
+      "wait_for": "PERF_STREAM_DONE",
+      "wait_timeout": 40
+    },
+    {
+      "label": "3. second turn over a transcript that now carries two long answers",
+      "send": "again<Enter>",
+      "wait_for": "PERF_STREAM_DONE",
+      "wait_timeout": 40
+    }
+  ],
+  "final_send": "<C-d>"
+}

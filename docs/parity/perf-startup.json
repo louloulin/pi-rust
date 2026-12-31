@@ -1,0 +1,107 @@
+{
+  "reference": "/opt/homebrew/bin/pi",
+  "runs": 20,
+  "rust_binary": "/Users/louloulin/appx/pi/pi-rust/target/release/pi",
+  "shapes": [
+    {
+      "argv": [
+        "--version"
+      ],
+      "binaries": {
+        "pi-reference": {
+          "exit_codes": [
+            "0"
+          ],
+          "max_s": 0.1247,
+          "median_s": 0.12,
+          "min_s": 0.1154,
+          "p95_s": 0.1242,
+          "runs": 20,
+          "stderr_tail": ""
+        },
+        "pi-rust": {
+          "exit_codes": [
+            "0"
+          ],
+          "max_s": 0.008,
+          "median_s": 0.0053,
+          "min_s": 0.0045,
+          "p95_s": 0.0074,
+          "runs": 20,
+          "stderr_tail": ""
+        }
+      },
+      "median_ratio": 0.044,
+      "shape": "version",
+      "verdict": "within 2x"
+    },
+    {
+      "argv": [
+        "--list-models"
+      ],
+      "binaries": {
+        "pi-reference": {
+          "exit_codes": [
+            "0"
+          ],
+          "max_s": 0.7972,
+          "median_s": 0.7509,
+          "min_s": 0.7337,
+          "p95_s": 0.7819,
+          "runs": 20,
+          "stderr_tail": ""
+        },
+        "pi-rust": {
+          "exit_codes": [
+            "0"
+          ],
+          "max_s": 0.008,
+          "median_s": 0.0069,
+          "min_s": 0.0066,
+          "p95_s": 0.0074,
+          "runs": 20,
+          "stderr_tail": ""
+        }
+      },
+      "median_ratio": 0.009,
+      "shape": "list-models",
+      "verdict": "within 2x"
+    },
+    {
+      "argv": [
+        "--print",
+        "hi",
+        "--provider",
+        "no-such-provider"
+      ],
+      "binaries": {
+        "pi-reference": {
+          "exit_codes": [
+            "1"
+          ],
+          "max_s": 0.7954,
+          "median_s": 0.7382,
+          "min_s": 0.7293,
+          "p95_s": 0.791,
+          "runs": 20,
+          "stderr_tail": "Error: --provider requires --model (for example: --provider no-such-provider --model <pattern>)\n"
+        },
+        "pi-rust": {
+          "exit_codes": [
+            "78"
+          ],
+          "max_s": 0.0059,
+          "median_s": 0.0044,
+          "min_s": 0.0042,
+          "p95_s": 0.005,
+          "runs": 20,
+          "stderr_tail": "pi: models.json: providers.lumos: unknown provider (not in BUILTIN_PROVIDERS) and no `api` hint; defaulting to the OpenAI-compatible family\npi: models.json: providers.sub: unknown provider (not in BUILTIN_PROVIDERS) and no `api` hint; defaulting to the OpenAI-compatible family\npi: unknown provider `no-such-provider`; use --list-models to see the available providers\n"
+        }
+      },
+      "median_ratio": 0.006,
+      "shape": "unknown-provider",
+      "verdict": "within 2x"
+    }
+  ],
+  "warmup": 3
+}

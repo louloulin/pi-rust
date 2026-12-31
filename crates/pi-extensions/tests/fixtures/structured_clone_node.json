@@ -1,0 +1,612 @@
+{
+  "types": {
+    "structuredClone": "function"
+  },
+  "shape": {
+    "name": "structuredClone",
+    "length": 2,
+    "tag": "[object Function]"
+  },
+  "descriptor": {
+    "present": true,
+    "writable": true,
+    "enumerable": true,
+    "configurable": true
+  },
+  "arguments": {
+    "missing": {
+      "name": "TypeError",
+      "ctor": "TypeError",
+      "message": "The \"The value argument must be specified\" argument must be specified",
+      "code": "ERR_MISSING_ARGS",
+      "tag": "[object Error]"
+    },
+    "missingCode": {
+      "code": "ERR_MISSING_ARGS",
+      "keys": [
+        "code"
+      ],
+      "isTypeError": true
+    },
+    "explicitUndefined": true
+  },
+  "options": {
+    "null": null,
+    "undefined": null,
+    "number": {
+      "name": "TypeError",
+      "ctor": "TypeError",
+      "message": "Failed to execute 'structuredClone': Options cannot be converted to a dictionary",
+      "code": "ERR_INVALID_ARG_TYPE",
+      "tag": "[object Error]"
+    },
+    "extraMember": {
+      "a": 1
+    },
+    "transferUndefined": 4,
+    "transferNull": {
+      "name": "TypeError",
+      "ctor": "TypeError",
+      "message": "Failed to execute 'structuredClone': transfer in Options can not be converted to sequence.",
+      "code": "ERR_INVALID_ARG_TYPE",
+      "tag": "[object Error]"
+    },
+    "transferString": {
+      "name": "TypeError",
+      "ctor": "TypeError",
+      "message": "Failed to execute 'structuredClone': transfer in Options can not be converted to sequence.",
+      "code": "ERR_INVALID_ARG_TYPE",
+      "tag": "[object Error]"
+    },
+    "transferNumber": {
+      "name": "TypeError",
+      "ctor": "TypeError",
+      "message": "Failed to execute 'structuredClone': transfer in Options can not be converted to sequence.",
+      "code": "ERR_INVALID_ARG_TYPE",
+      "tag": "[object Error]"
+    },
+    "transferPlainObject": {
+      "name": "TypeError",
+      "ctor": "TypeError",
+      "message": "Failed to execute 'structuredClone': transfer in Options can not be converted to sequence.",
+      "code": "ERR_INVALID_ARG_TYPE",
+      "tag": "[object Error]"
+    },
+    "transferMap": null,
+    "transferSet": null,
+    "transferEmpty": null,
+    "transferElementUndefined": {
+      "name": "TypeError",
+      "ctor": "TypeError",
+      "message": "Value is not an object",
+      "code": "ERR_INVALID_ARG_TYPE",
+      "tag": "[object Error]"
+    },
+    "transferElementShared": {
+      "name": "DataCloneError",
+      "ctor": "DOMException",
+      "message": "Found invalid value in transferList.",
+      "code": 25,
+      "tag": "[object DOMException]"
+    }
+  },
+  "identity": {
+    "cycle": true,
+    "sharedRef": true
+  },
+  "primitives": {
+    "number": 7,
+    "string": "s",
+    "boolean": true,
+    "null": null,
+    "undefined": true,
+    "nan": "NaN",
+    "infinity": "Infinity",
+    "negativeZero": "-0",
+    "bigint": "10"
+  },
+  "symbols": {
+    "plain": {
+      "name": "DataCloneError",
+      "ctor": "DOMException",
+      "message": "Symbol() could not be cloned.",
+      "code": 25,
+      "tag": "[object DOMException]"
+    },
+    "described": {
+      "name": "DataCloneError",
+      "ctor": "DOMException",
+      "message": "Symbol(s) could not be cloned.",
+      "code": 25,
+      "tag": "[object DOMException]"
+    },
+    "registered": {
+      "name": "DataCloneError",
+      "ctor": "DOMException",
+      "message": "Symbol(x) could not be cloned.",
+      "code": 25,
+      "tag": "[object DOMException]"
+    },
+    "wellKnown": {
+      "name": "DataCloneError",
+      "ctor": "DOMException",
+      "message": "Symbol(Symbol.iterator) could not be cloned.",
+      "code": 25,
+      "tag": "[object DOMException]"
+    },
+    "boxed": {
+      "name": "DataCloneError",
+      "ctor": "DOMException",
+      "message": "[object Symbol] could not be cloned.",
+      "code": 25,
+      "tag": "[object DOMException]"
+    }
+  },
+  "functions": {
+    "arrow": {
+      "name": "DataCloneError",
+      "ctor": "DOMException",
+      "message": "() => {} could not be cloned.",
+      "code": 25,
+      "tag": "[object DOMException]"
+    },
+    "named": {
+      "name": "DataCloneError",
+      "ctor": "DOMException",
+      "message": "function named(a, b) { return a; } could not be cloned.",
+      "code": 25,
+      "tag": "[object DOMException]"
+    },
+    "classLiteral": {
+      "name": "DataCloneError",
+      "ctor": "DOMException",
+      "message": "class {} could not be cloned.",
+      "code": 25,
+      "tag": "[object DOMException]"
+    },
+    "asyncArrow": {
+      "name": "DataCloneError",
+      "ctor": "DOMException",
+      "message": "async () => {} could not be cloned.",
+      "code": 25,
+      "tag": "[object DOMException]"
+    },
+    "generator": {
+      "name": "DataCloneError",
+      "ctor": "DOMException",
+      "message": "function* g() {} could not be cloned.",
+      "code": 25,
+      "tag": "[object DOMException]"
+    }
+  },
+  "proxies": {
+    "object": {
+      "name": "DataCloneError",
+      "ctor": "DOMException",
+      "message": "#<Object> could not be cloned.",
+      "code": 25,
+      "tag": "[object DOMException]"
+    },
+    "array": {
+      "name": "DataCloneError",
+      "ctor": "DOMException",
+      "message": "[object Array] could not be cloned.",
+      "code": 25,
+      "tag": "[object DOMException]"
+    },
+    "map": {
+      "name": "DataCloneError",
+      "ctor": "DOMException",
+      "message": "#<Map> could not be cloned.",
+      "code": 25,
+      "tag": "[object DOMException]"
+    },
+    "set": {
+      "name": "DataCloneError",
+      "ctor": "DOMException",
+      "message": "#<Set> could not be cloned.",
+      "code": 25,
+      "tag": "[object DOMException]"
+    },
+    "date": {
+      "name": "DataCloneError",
+      "ctor": "DOMException",
+      "message": "[object Date] could not be cloned.",
+      "code": 25,
+      "tag": "[object DOMException]"
+    },
+    "regexp": {
+      "name": "DataCloneError",
+      "ctor": "DOMException",
+      "message": "[object RegExp] could not be cloned.",
+      "code": 25,
+      "tag": "[object DOMException]"
+    },
+    "promise": {
+      "name": "DataCloneError",
+      "ctor": "DOMException",
+      "message": "#<Promise> could not be cloned.",
+      "code": 25,
+      "tag": "[object DOMException]"
+    },
+    "weakMap": {
+      "name": "DataCloneError",
+      "ctor": "DOMException",
+      "message": "#<WeakMap> could not be cloned.",
+      "code": 25,
+      "tag": "[object DOMException]"
+    },
+    "weakSet": {
+      "name": "DataCloneError",
+      "ctor": "DOMException",
+      "message": "#<WeakSet> could not be cloned.",
+      "code": 25,
+      "tag": "[object DOMException]"
+    },
+    "nullPrototype": {
+      "name": "DataCloneError",
+      "ctor": "DOMException",
+      "message": "[object Object] could not be cloned.",
+      "code": 25,
+      "tag": "[object DOMException]"
+    },
+    "toStringTag": {
+      "name": "DataCloneError",
+      "ctor": "DOMException",
+      "message": "#<Object> could not be cloned.",
+      "code": 25,
+      "tag": "[object DOMException]"
+    }
+  },
+  "uncloneable": {
+    "weakMap": {
+      "name": "DataCloneError",
+      "ctor": "DOMException",
+      "message": "#<WeakMap> could not be cloned.",
+      "code": 25,
+      "tag": "[object DOMException]"
+    },
+    "weakSet": {
+      "name": "DataCloneError",
+      "ctor": "DOMException",
+      "message": "#<WeakSet> could not be cloned.",
+      "code": 25,
+      "tag": "[object DOMException]"
+    },
+    "promise": {
+      "name": "DataCloneError",
+      "ctor": "DOMException",
+      "message": "#<Promise> could not be cloned.",
+      "code": 25,
+      "tag": "[object DOMException]"
+    }
+  },
+  "unsupported": {
+    "url": {
+      "name": "DataCloneError",
+      "ctor": "DOMException",
+      "message": "Cannot clone object of unsupported type.",
+      "code": 25,
+      "tag": "[object DOMException]"
+    },
+    "urlSearchParams": {
+      "name": "DataCloneError",
+      "ctor": "DOMException",
+      "message": "Cannot clone object of unsupported type.",
+      "code": 25,
+      "tag": "[object DOMException]"
+    },
+    "headers": {
+      "name": "DataCloneError",
+      "ctor": "DOMException",
+      "message": "Cannot clone object of unsupported type.",
+      "code": 25,
+      "tag": "[object DOMException]"
+    },
+    "request": {
+      "name": "DataCloneError",
+      "ctor": "DOMException",
+      "message": "Cannot clone object of unsupported type.",
+      "code": 25,
+      "tag": "[object DOMException]"
+    },
+    "response": {
+      "name": "DataCloneError",
+      "ctor": "DOMException",
+      "message": "Cannot clone object of unsupported type.",
+      "code": 25,
+      "tag": "[object DOMException]"
+    },
+    "formData": {
+      "name": "DataCloneError",
+      "ctor": "DOMException",
+      "message": "Cannot clone object of unsupported type.",
+      "code": 25,
+      "tag": "[object DOMException]"
+    }
+  },
+  "objects": {
+    "classInstance": {
+      "isInstance": false,
+      "prototypeIsObject": true,
+      "x": 1,
+      "shape": {
+        "ownKeys": [
+          "x"
+        ],
+        "ownSymbols": [],
+        "enumerableKeys": [
+          "x"
+        ]
+      }
+    },
+    "ownAccessorBecomesData": {
+      "value": 5,
+      "flags": {
+        "present": true,
+        "enumerable": true,
+        "configurable": true
+      }
+    },
+    "ownAccessorThrow": {
+      "name": "TypeError",
+      "ctor": "TypeError",
+      "message": "boom",
+      "code": null,
+      "tag": "[object Error]"
+    },
+    "nonEnumerableDropped": {
+      "ownKeys": [
+        "visible"
+      ],
+      "ownSymbols": [],
+      "enumerableKeys": [
+        "visible"
+      ]
+    },
+    "symbolKeysDropped": {
+      "ownKeys": [
+        "visible"
+      ],
+      "ownSymbols": [],
+      "enumerableKeys": [
+        "visible"
+      ]
+    }
+  },
+  "arrays": {
+    "sparse": {
+      "length": 3,
+      "holePresent": false,
+      "shape": {
+        "ownKeys": [
+          "0",
+          "2",
+          "length"
+        ],
+        "ownSymbols": [],
+        "enumerableKeys": [
+          "0",
+          "2"
+        ]
+      }
+    },
+    "nonIndexProperty": {
+      "x": 2,
+      "shape": {
+        "ownKeys": [
+          "0",
+          "length",
+          "x"
+        ],
+        "ownSymbols": [],
+        "enumerableKeys": [
+          "0",
+          "x"
+        ]
+      }
+    }
+  },
+  "builtins": {
+    "regexp": {
+      "source": "ab",
+      "flags": "gi",
+      "lastIndex": 0
+    },
+    "invalidDate": {
+      "tag": "[object Date]",
+      "time": "NaN"
+    },
+    "mapOrder": [
+      "b",
+      "a"
+    ],
+    "setValues": [
+      1,
+      2,
+      3
+    ],
+    "boxedNumber": {
+      "tag": "[object Number]",
+      "value": 7,
+      "shape": {
+        "ownKeys": [],
+        "ownSymbols": [],
+        "enumerableKeys": []
+      }
+    },
+    "boxedString": {
+      "value": "ab",
+      "shape": {
+        "ownKeys": [
+          "0",
+          "1",
+          "length"
+        ],
+        "ownSymbols": [],
+        "enumerableKeys": [
+          "0",
+          "1"
+        ]
+      }
+    },
+    "boxedBoolean": true,
+    "boxedBigInt": "5"
+  },
+  "buffers": {
+    "arrayBuffer": {
+      "length": 4,
+      "bytes": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "isSame": false
+    },
+    "detachedClone": {
+      "name": "DataCloneError",
+      "ctor": "DOMException",
+      "message": "An ArrayBuffer is detached and could not be cloned.",
+      "code": 25,
+      "tag": "[object DOMException]"
+    },
+    "typedArray": {
+      "length": 3,
+      "byteOffset": 2,
+      "firstByte": 9,
+      "bufferLength": 8
+    },
+    "sharedBackingBuffer": {
+      "sharesBuffer": true,
+      "bufferLength": 8
+    },
+    "dataView": {
+      "byteLength": 4,
+      "byteOffset": 1,
+      "bufferLength": 8
+    },
+    "sharedArrayBuffer": {
+      "tag": "[object SharedArrayBuffer]",
+      "byteLength": 4,
+      "firstByte": 7,
+      "isSame": false,
+      "aliasesSource": true
+    }
+  },
+  "transfer": {
+    "detachesSource": {
+      "sourceLength": 0,
+      "viewLength": 0,
+      "cloneLength": 4,
+      "cloneFirstByte": 1
+    },
+    "detachesOutsideGraph": 0,
+    "duplicate": {
+      "name": "DataCloneError",
+      "ctor": "DOMException",
+      "message": "Transfer list contains duplicate ArrayBuffer",
+      "code": 25,
+      "tag": "[object DOMException]"
+    },
+    "validatedBeforeClone": {
+      "name": "DataCloneError",
+      "ctor": "DOMException",
+      "message": "Found invalid value in transferList.",
+      "code": 25,
+      "tag": "[object DOMException]"
+    }
+  },
+  "errors": {
+    "plain": {
+      "ctor": "TypeError",
+      "isTypeError": true,
+      "message": "t",
+      "messageFlags": {
+        "present": true,
+        "enumerable": false,
+        "configurable": true
+      },
+      "stackFlags": {
+        "present": true,
+        "enumerable": false,
+        "configurable": true
+      },
+      "stackIsString": true,
+      "shape": {
+        "ownKeys": [
+          "stack",
+          "message"
+        ],
+        "ownSymbols": [],
+        "enumerableKeys": []
+      }
+    },
+    "subclass": {
+      "ctor": "Error",
+      "isCustom": false
+    },
+    "customName": {
+      "ctor": "Error",
+      "name": "Error"
+    },
+    "evalError": "EvalError",
+    "aggregate": {
+      "ctor": "Error",
+      "hasErrors": false
+    },
+    "stackCopied": {
+      "isString": true,
+      "equal": true,
+      "isOwn": true
+    },
+    "cause": {
+      "value": 42,
+      "isOwn": true,
+      "undefinedKept": true
+    },
+    "extraDropped": {
+      "ownKeys": [
+        "stack",
+        "message"
+      ],
+      "ownSymbols": [],
+      "enumerableKeys": []
+    },
+    "emptyMessage": {
+      "message": "",
+      "isOwn": false
+    },
+    "domException": {
+      "name": "AbortError",
+      "message": "m",
+      "code": 20,
+      "tag": "[object DOMException]",
+      "shape": {
+        "ownKeys": [
+          "stack"
+        ],
+        "ownSymbols": [],
+        "enumerableKeys": []
+      }
+    }
+  },
+  "binary": {
+    "blob": {
+      "size": 3,
+      "type": "text/plain",
+      "tag": "[object Blob]"
+    },
+    "file": {
+      "size": 1,
+      "type": "text/x",
+      "name": "a.txt",
+      "lastModified": 5,
+      "tag": "[object File]"
+    }
+  },
+  "depth": {
+    "name": "RangeError",
+    "message": "Maximum call stack size exceeded"
+  }
+}

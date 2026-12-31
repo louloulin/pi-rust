@@ -1,0 +1,549 @@
+{
+ "statics": {
+  "arity": {
+   "linkSync": 2,
+   "link": 3,
+   "fspLink": 2,
+   "truncateSync": 2,
+   "truncate": 3,
+   "fspTruncate": 1,
+   "fchmodSync": 2,
+   "fchmod": 3
+  },
+  "fspFchmodType": "undefined",
+  "fspFchmodInPromises": false,
+  "fsFchmodType": "function",
+  "publishedCount": 105,
+  "asyncCallbackExceptions": [
+   "close",
+   "rm"
+  ]
+ },
+ "link": {
+  "ok": {
+   "ok": true,
+   "value": "created"
+  },
+  "sameInode": {
+   "ok": true,
+   "value": "true"
+  },
+  "content": {
+   "ok": true,
+   "value": "shared"
+  },
+  "sameFile": {
+   "ok": true,
+   "value": "rewritten"
+  },
+  "existing": {
+   "ok": false,
+   "name": "Error",
+   "code": "EEXIST",
+   "syscall": "link",
+   "path": "<S>/src.txt",
+   "message": "EEXIST: file already exists, link '<S>/src.txt' -> '<S>/dst.txt'"
+  },
+  "missingSource": {
+   "ok": false,
+   "name": "Error",
+   "code": "ENOENT",
+   "syscall": "link",
+   "path": "<S>/nope",
+   "message": "ENOENT: no such file or directory, link '<S>/nope' -> '<S>/x'"
+  },
+  "missingDestDir": {
+   "ok": false,
+   "name": "Error",
+   "code": "ENOENT",
+   "syscall": "link",
+   "path": "<S>/src.txt",
+   "message": "ENOENT: no such file or directory, link '<S>/src.txt' -> '<S>/no-such-dir/x'"
+  },
+  "badExistingType": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "syscall": null,
+   "path": null,
+   "message": "The \"existingPath\" argument must be of type string or an instance of Buffer or URL. Received type number (1)"
+  },
+  "badNewType": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "syscall": null,
+   "path": null,
+   "message": "The \"newPath\" argument must be of type string or an instance of Buffer or URL. Received null"
+  },
+  "overExistingFile": {
+   "ok": false,
+   "name": "Error",
+   "code": "EEXIST",
+   "syscall": "link",
+   "path": "<S>/src.txt",
+   "message": "EEXIST: file already exists, link '<S>/src.txt' -> '<S>/src.txt'"
+  },
+  "promise": {
+   "ok": true,
+   "value": "true"
+  },
+  "callback": {
+   "argCount": 1,
+   "err": null,
+   "made": true
+  }
+ },
+ "truncate": {
+  "noArgument": {
+   "ok": true,
+   "value": "0"
+  },
+  "explicit": {
+   "ok": true,
+   "value": "4"
+  },
+  "grow": {
+   "ok": true,
+   "value": "20"
+  },
+  "zero": {
+   "ok": true,
+   "value": "0"
+  },
+  "beyondEnd": {
+   "ok": true,
+   "value": "99"
+  },
+  "negative": {
+   "ok": true,
+   "value": "0"
+  },
+  "undefinedExplicit": {
+   "ok": true,
+   "value": "0"
+  },
+  "nullLength": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "syscall": null,
+   "path": null,
+   "message": "The \"len\" argument must be of type number. Received null"
+  },
+  "nanLength": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "syscall": null,
+   "path": null,
+   "message": "The value of \"len\" is out of range. It must be an integer. Received NaN"
+  },
+  "fractionalLength": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "syscall": null,
+   "path": null,
+   "message": "The value of \"len\" is out of range. It must be an integer. Received 2.5"
+  },
+  "stringLength": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "syscall": null,
+   "path": null,
+   "message": "The \"len\" argument must be of type number. Received type string ('3')"
+  },
+  "hugeLength": {
+   "ok": true,
+   "value": "9007199254740991"
+  },
+  "missing": {
+   "ok": false,
+   "name": "Error",
+   "code": "ENOENT",
+   "syscall": "open",
+   "path": "<S>/nope",
+   "message": "ENOENT: no such file or directory, open '<S>/nope'"
+  },
+  "onDirectory": {
+   "ok": false,
+   "name": "Error",
+   "code": "EISDIR",
+   "syscall": "open",
+   "path": "<S>",
+   "message": "EISDIR: illegal operation on a directory, open '<S>'"
+  },
+  "badPathType": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "syscall": null,
+   "path": null,
+   "message": "The \"path\" argument must be of type string or an instance of Buffer or URL. Received type number (3)"
+  },
+  "returnsUndefined": {
+   "ok": true,
+   "value": "<undefined>"
+  },
+  "readOnlyFd": {
+   "ok": false,
+   "name": "Error",
+   "code": "EINVAL",
+   "syscall": "ftruncate",
+   "path": null,
+   "message": "EINVAL: invalid argument, ftruncate"
+  },
+  "unissuedFd": {
+   "ok": false,
+   "name": "Error",
+   "code": "EBADF",
+   "syscall": "ftruncate",
+   "path": null,
+   "message": "EBADF: bad file descriptor, ftruncate"
+  },
+  "promise": {
+   "ok": true,
+   "value": "2"
+  },
+  "promiseNoLength": {
+   "ok": true,
+   "value": "0"
+  },
+  "promiseMissing": {
+   "ok": false,
+   "name": "Error",
+   "code": "ENOENT",
+   "syscall": "open",
+   "path": "<S>/nope",
+   "message": "ENOENT: no such file or directory, open '<S>/nope'"
+  },
+  "callback": {
+   "argCount": 1,
+   "err": null,
+   "size": 3
+  }
+ },
+ "fchmod": {
+  "set": {
+   "ok": true,
+   "value": "600"
+  },
+  "setuid": {
+   "ok": true,
+   "value": "4755"
+  },
+  "setgid": {
+   "ok": true,
+   "value": "2755"
+  },
+  "sticky": {
+   "ok": true,
+   "value": "1777"
+  },
+  "stringMode": {
+   "ok": true,
+   "value": "700"
+  },
+  "decimalStringMode": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_VALUE",
+   "syscall": null,
+   "path": null,
+   "message": "The argument 'mode' must be a 32-bit unsigned integer or an octal string. Received '493'"
+  },
+  "aboveMask": {
+   "ok": true,
+   "value": "0"
+  },
+  "negative": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "syscall": null,
+   "path": null,
+   "message": "The value of \"mode\" is out of range. It must be >= 0 && <= 4294967295. Received -1"
+  },
+  "nanMode": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "syscall": null,
+   "path": null,
+   "message": "The value of \"mode\" is out of range. It must be an integer. Received NaN"
+  },
+  "booleanMode": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "syscall": null,
+   "path": null,
+   "message": "The \"mode\" argument must be of type number. Received type boolean (true)"
+  },
+  "nullMode": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "syscall": null,
+   "path": null,
+   "message": "The \"mode\" argument must be of type number. Received undefined"
+  },
+  "closedFd": {
+   "ok": false,
+   "name": "Error",
+   "code": "EBADF",
+   "syscall": "fchmod",
+   "path": null,
+   "message": "EBADF: bad file descriptor, fchmod"
+  },
+  "unissuedFd": {
+   "ok": false,
+   "name": "Error",
+   "code": "EBADF",
+   "syscall": "fchmod",
+   "path": null,
+   "message": "EBADF: bad file descriptor, fchmod"
+  },
+  "readOnlyFd": {
+   "ok": true,
+   "value": "600"
+  },
+  "onDirectoryFd": {
+   "ok": true,
+   "value": "700"
+  },
+  "returnsUndefined": {
+   "ok": true,
+   "value": "<undefined>"
+  },
+  "callback": {
+   "argCount": 1,
+   "err": null,
+   "mode": "640"
+  },
+  "viaFileHandle": {
+   "ok": true,
+   "value": "604"
+  }
+ },
+ "callbackRequired": {
+  "readFile": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "syscall": null,
+   "path": null,
+   "message": "The \"cb\" argument must be of type function. Received undefined"
+  },
+  "writeFile": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "syscall": null,
+   "path": null,
+   "message": "The \"cb\" argument must be of type function. Received undefined"
+  },
+  "appendFile": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "syscall": null,
+   "path": null,
+   "message": "The \"cb\" argument must be of type function. Received undefined"
+  },
+  "readdir": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "syscall": null,
+   "path": null,
+   "message": "The \"cb\" argument must be of type function. Received undefined"
+  },
+  "stat": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "syscall": null,
+   "path": null,
+   "message": "The \"cb\" argument must be of type function. Received undefined"
+  },
+  "lstat": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "syscall": null,
+   "path": null,
+   "message": "The \"cb\" argument must be of type function. Received undefined"
+  },
+  "open": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "syscall": null,
+   "path": null,
+   "message": "The \"cb\" argument must be of type function. Received type string ('r')"
+  },
+  "fstat": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "syscall": null,
+   "path": null,
+   "message": "The \"cb\" argument must be of type function. Received undefined"
+  },
+  "fsync": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "syscall": null,
+   "path": null,
+   "message": "The \"cb\" argument must be of type function. Received undefined"
+  },
+  "fdatasync": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "syscall": null,
+   "path": null,
+   "message": "The \"cb\" argument must be of type function. Received undefined"
+  },
+  "ftruncate": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "syscall": null,
+   "path": null,
+   "message": "The \"cb\" argument must be of type function. Received undefined"
+  },
+  "read": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "syscall": null,
+   "path": null,
+   "message": "The \"cb\" argument must be of type function. Received undefined"
+  },
+  "write": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "syscall": null,
+   "path": null,
+   "message": "The \"cb\" argument must be of type function. Received undefined"
+  },
+  "truncate": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "syscall": null,
+   "path": null,
+   "message": "The \"cb\" argument must be of type function. Received undefined"
+  },
+  "fchmod": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "syscall": null,
+   "path": null,
+   "message": "The \"cb\" argument must be of type function. Received undefined"
+  },
+  "link": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "syscall": null,
+   "path": null,
+   "message": "The \"cb\" argument must be of type function. Received undefined"
+  },
+  "mkdir": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "syscall": null,
+   "path": null,
+   "message": "The \"cb\" argument must be of type function. Received undefined"
+  },
+  "unlink": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "syscall": null,
+   "path": null,
+   "message": "The \"cb\" argument must be of type function. Received undefined"
+  },
+  "rmdir": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "syscall": null,
+   "path": null,
+   "message": "The \"cb\" argument must be of type function. Received undefined"
+  },
+  "rename": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "syscall": null,
+   "path": null,
+   "message": "The \"cb\" argument must be of type function. Received undefined"
+  },
+  "copyFile": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "syscall": null,
+   "path": null,
+   "message": "The \"cb\" argument must be of type function. Received undefined"
+  },
+  "realpath": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "syscall": null,
+   "path": null,
+   "message": "The \"cb\" argument must be of type function. Received undefined"
+  },
+  "access": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "syscall": null,
+   "path": null,
+   "message": "The \"cb\" argument must be of type function. Received undefined"
+  },
+  "chmod": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "syscall": null,
+   "path": null,
+   "message": "The \"cb\" argument must be of type function. Received undefined"
+  },
+  "utimes": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "syscall": null,
+   "path": null,
+   "message": "The \"cb\" argument must be of type function. Received undefined"
+  },
+  "symlink": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "syscall": null,
+   "path": null,
+   "message": "The \"cb\" argument must be of type function. Received undefined"
+  },
+  "readlink": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "syscall": null,
+   "path": null,
+   "message": "The \"cb\" argument must be of type function. Received undefined"
+  }
+ }
+}

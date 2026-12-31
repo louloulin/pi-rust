@@ -1,0 +1,94 @@
+{
+  "binaries": {
+    "pi-reference": [
+      {
+        "cols": 100,
+        "first_byte_s": 0.153,
+        "first_idle_reached": true,
+        "first_idle_s": 0.5609,
+        "key_to_first_byte_s": 0.0013,
+        "key_to_idle_reached": true,
+        "key_to_idle_s": 0.3064,
+        "keystroke_answered": [
+          3
+        ],
+        "rows": 30
+      },
+      {
+        "cols": 100,
+        "first_byte_s": 0.1645,
+        "first_idle_reached": true,
+        "first_idle_s": 0.5728,
+        "key_to_first_byte_s": 0.0027,
+        "key_to_idle_reached": true,
+        "key_to_idle_s": 0.3045,
+        "keystroke_answered": [
+          3
+        ],
+        "rows": 30
+      },
+      {
+        "cols": 100,
+        "first_byte_s": 0.1965,
+        "first_idle_reached": true,
+        "first_idle_s": 0.606,
+        "key_to_first_byte_s": 0.0014,
+        "key_to_idle_reached": true,
+        "key_to_idle_s": 0.3065,
+        "keystroke_answered": [
+          3
+        ],
+        "rows": 30
+      }
+    ],
+    "pi-rust": [
+      {
+        "cols": 100,
+        "first_byte_s": 0.0855,
+        "first_idle_reached": false,
+        "first_idle_s": 30.1088,
+        "key_to_first_byte_s": 0.0022,
+        "key_to_idle_reached": false,
+        "key_to_idle_s": 3.0058,
+        "keystroke_answered": [
+          3
+        ],
+        "rows": 30
+      },
+      {
+        "cols": 100,
+        "first_byte_s": 0.05,
+        "first_idle_reached": false,
+        "first_idle_s": 30.0903,
+        "key_to_first_byte_s": 0.0028,
+        "key_to_idle_reached": false,
+        "key_to_idle_s": 3.0144,
+        "keystroke_answered": [
+          3
+        ],
+        "rows": 30
+      },
+      {
+        "cols": 100,
+        "first_byte_s": 0.047,
+        "first_idle_reached": false,
+        "first_idle_s": 30.0736,
+        "key_to_first_byte_s": 0.0005,
+        "key_to_idle_reached": false,
+        "key_to_idle_s": 3.044,
+        "keystroke_answered": [
+          3
+        ],
+        "rows": 30
+      }
+    ]
+  },
+  "cols": 100,
+  "first_byte_ratio": 0.307,
+  "repaints_continuously": {
+    "pi-reference": false,
+    "pi-rust": true
+  },
+  "rows": 30,
+  "runs": 3
+}

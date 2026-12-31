@@ -1,0 +1,81 @@
+    Finished `bench` profile [optimized] target(s) in 0.54s
+     Running benches/session_jsonl.rs (target/release/deps/session_jsonl-e696eddc432d5da0)
+Benchmarking pi-session/jsonl/migrate_200_turns
+Benchmarking pi-session/jsonl/migrate_200_turns: Warming up for 3.0000 s
+Benchmarking pi-session/jsonl/migrate_200_turns: Collecting 100 samples in estimated 5.2575 s (1200 iterations)
+Benchmarking pi-session/jsonl/migrate_200_turns: Analyzing
+pi-session/jsonl/migrate_200_turns
+                        time:   [4.3530 ms 4.8668 ms 5.4333 ms]
+                        thrpt:  [3.5219 MiB/s 3.9318 MiB/s 4.3959 MiB/s]
+                 change:
+                        time:   [+20.771% +36.258% +52.343%] (p = 0.00 < 0.05)
+                        thrpt:  [-34.358% -26.610% -17.198%]
+                        Performance has regressed.
+Found 14 outliers among 100 measurements (14.00%)
+  2 (2.00%) high mild
+  12 (12.00%) high severe
+Benchmarking pi-session/jsonl/render_200_turns
+Benchmarking pi-session/jsonl/render_200_turns: Warming up for 3.0000 s
+Benchmarking pi-session/jsonl/render_200_turns: Collecting 100 samples in estimated 5.4733 s (20k iterations)
+Benchmarking pi-session/jsonl/render_200_turns: Analyzing
+pi-session/jsonl/render_200_turns
+                        time:   [268.05 µs 268.52 µs 268.98 µs]
+                        thrpt:  [71.141 MiB/s 71.263 MiB/s 71.389 MiB/s]
+                 change:
+                        time:   [-3.0432% -1.4160% -0.2001%] (p = 0.04 < 0.05)
+                        thrpt:  [+0.2005% +1.4363% +3.1387%]
+                        Change within noise threshold.
+Found 7 outliers among 100 measurements (7.00%)
+  2 (2.00%) low severe
+  3 (3.00%) low mild
+  2 (2.00%) high mild
+
+     Running benches/stream_and_parse.rs (target/release/deps/stream_and_parse-c7a587fc3d0afc3b)
+Benchmarking pi-ai/sse/parse_400_deltas
+Benchmarking pi-ai/sse/parse_400_deltas: Warming up for 3.0000 s
+Benchmarking pi-ai/sse/parse_400_deltas: Collecting 100 samples in estimated 5.4660 s (35k iterations)
+Benchmarking pi-ai/sse/parse_400_deltas: Analyzing
+pi-ai/sse/parse_400_deltas
+                        time:   [153.49 µs 153.96 µs 154.45 µs]
+                        thrpt:  [162.90 MiB/s 163.42 MiB/s 163.92 MiB/s]
+                 change:
+                        time:   [-5.3483% -4.5633% -3.8489%] (p = 0.00 < 0.05)
+                        thrpt:  [+4.0030% +4.7815% +5.6505%]
+                        Performance has improved.
+Found 4 outliers among 100 measurements (4.00%)
+  4 (4.00%) high mild
+
+Benchmarking pi-ai/json/parse_streaming_json_partial
+Benchmarking pi-ai/json/parse_streaming_json_partial: Warming up for 3.0000 s
+Benchmarking pi-ai/json/parse_streaming_json_partial: Collecting 100 samples in estimated 5.0095 s (2.6M iterations)
+Benchmarking pi-ai/json/parse_streaming_json_partial: Analyzing
+pi-ai/json/parse_streaming_json_partial
+                        time:   [1.9303 µs 1.9455 µs 1.9595 µs]
+                        change: [-7.9477% -6.2965% -4.9759%] (p = 0.00 < 0.05)
+                        Performance has improved.
+Found 2 outliers among 100 measurements (2.00%)
+  2 (2.00%) low mild
+Benchmarking pi-ai/json/parse_value_with_repair_control_char
+Benchmarking pi-ai/json/parse_value_with_repair_control_char: Warming up for 3.0000 s
+Benchmarking pi-ai/json/parse_value_with_repair_control_char: Collecting 100 samples in estimated 5.0004 s (8.3M iterations)
+Benchmarking pi-ai/json/parse_value_with_repair_control_char: Analyzing
+pi-ai/json/parse_value_with_repair_control_char
+                        time:   [602.57 ns 604.40 ns 606.32 ns]
+                        change: [-4.1884% -3.5569% -2.9624%] (p = 0.00 < 0.05)
+                        Performance has improved.
+Found 3 outliers among 100 measurements (3.00%)
+  2 (2.00%) low mild
+  1 (1.00%) high mild
+
+Benchmarking pi-ai/retry/backoff_schedule
+Benchmarking pi-ai/retry/backoff_schedule: Warming up for 3.0000 s
+Benchmarking pi-ai/retry/backoff_schedule: Collecting 100 samples in estimated 5.0000 s (18B iterations)
+Benchmarking pi-ai/retry/backoff_schedule: Analyzing
+pi-ai/retry/backoff_schedule
+                        time:   [288.27 ps 291.64 ps 295.71 ps]
+                        change: [-32.243% -16.412% -4.5195%] (p = 0.09 > 0.05)
+                        No change in performance detected.
+Found 4 outliers among 100 measurements (4.00%)
+  1 (1.00%) high mild
+  3 (3.00%) high severe
+

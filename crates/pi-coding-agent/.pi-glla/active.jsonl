@@ -1,0 +1,4 @@
+{"type":"session_rebound","value":{"reason":"startup"},"at":"2026-10-16T11:09:28.398Z"}
+{"type":"session_shutdown","value":{"reason":"quit"},"at":"2026-10-16T11:12:52.308Z"}
+{"type":"session_rebound","value":{"reason":"startup"},"at":"2026-10-16T11:12:52.515Z"}
+{"type":"id_invalidation","value":{"oldId":"session-18def409e7c32120","newId":"session-18def409e7c58a50","reason":"session_shutdown","shutdownReason":"quit","at":"2026-10-16T11:12:52.521Z"},"at":"2026-10-16T11:12:52.521Z"}

@@ -1,0 +1,404 @@
+[package]
+name = "pi-extensions"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "JS extension host for Pi extensions. Loads JS/TS extension source into an embedded QuickJS runtime and bridges calls to the Rust agent."
+# Not published to crates.io: every crate here is wired to its siblings by
+# `path` dependency, and a path dependency has to be downloadable before it
+# can be vendored. `cargo publish` would therefore fail on the first
+# workspace crate, so the intent is recorded instead of left implicit.
+# Distribution is `cargo install --path crates/pi-coding-agent --bin pi`.
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+pi-protocol = { path = "../pi-protocol" }
+pi-agent-core = { path = "../pi-agent-core" }
+
+# JS engine. `futures` enables `AsyncRuntime` / `AsyncContext` so we can
+# drive the runtime from tokio and use `Async<F>` for the JS host imports
+# that need to await host responses (ui.confirm / input / select).
+rquickjs-core = { version = "0.14.0", default-features = false, features = ["futures", "parallel", "loader"] }
+# The engine's `TypedArray::as_bytes` became `unsafe` in rquickjs 0.13. This
+# crate keeps `#![forbid(unsafe_code)]` — it mediates untrusted extension
+# source, so "no unsafe here" is a property a reviewer can check without
+# reading 10,000 lines — so the three `unsafe` lines that read those bytes
+# live in a crate whose whole job is to hold them. `pi-extensions-ffi`
+# exposes a safe, lifetime-tied API and nothing else.
+pi-extensions-ffi = { path = "../pi-extensions-ffi" }
+
+serde.workspace = true
+serde_json.workspace = true
+# `typebox/value`'s `Check` / `Errors` and `typebox/compile`'s `Compile` are
+# JSON Schema validation, and this crate is where the `typebox` module is
+# implemented. The dependency was already declared workspace-wide (and
+# unused); this is the crate that gives it a caller.
+jsonschema.workspace = true
+thiserror.workspace = true
+anyhow.workspace = true
+async-trait.workspace = true
+tokio.workspace = true
+# `futures` for the boxed provider event stream and `tokio-util` for its
+# cancellation token. Both are already in the workspace dependency graph
+# (`pi-ai` uses them for exactly this), so this adds no crate to `Cargo.lock`.
+futures.workspace = true
+tokio-util.workspace = true
+walkdir.workspace = true
+# `fs.globSync`'s pattern language. Node's globs are `minimatch`-shaped —
+# `**`, `{a,b}`, `[abc]`, `!` negation in a set — and `globset` is the crate
+# whose dialect matches them without a second parser. `walkdir` above supplies
+# the traversal it runs over.
+globset.workspace = true
+# `fs.utimesSync`. `std::fs` can read every timestamp it reports and set
+# none of them; `filetime` is the narrow crate that closes that gap without
+# an `unsafe` block in this crate.
+filetime.workspace = true
+# The `WebSocket` global (plan W3). The framing, the masking, the opening
+# handshake and the close handshake are RFC 6455, and `tungstenite` is the
+# crate whose dialect this host already speaks through the workspace pin.
+# Everything the host adds on top is the part that has to be a *live JS
+# value*: `readyState`, the event fan-out, and the `EventTarget` identity.
+tungstenite.workspace = true
+# The URL half of the same global. See the workspace pin: node reports
+# `ws.url` as the WHATWG-parsed URL, and `url` is that standard's
+# implementation.
+url.workspace = true
+# `fs.mkdtemp`. Same reasoning as `filetime` above: the op is a thin wrapper
+# over the library's own uniquely-named-directory machinery.
+tempfile.workspace = true
+# `node:http`'s listener half (see `src/http_server.rs`). Same reasoning as
+# `tempfile` above: the op is "bind, accept, frame, respond", and the crate
+# that already owns that is a smaller and more correct answer than a
+# hand-written HTTP/1.1 server.
+tiny_http.workspace = true
+tracing.workspace = true
+# The transpile cache's default location. The policy belongs to the host
+# rather than to the CLI that drives it, so the loader and the entry path
+# resolve the same directory.
+dirs.workspace = true
+parking_lot.workspace = true
+indexmap.workspace = true
+sha2 = { workspace = true, features = ["oid"] }
+# `node:crypto`'s HMAC and SHA-1. `sha2` above is the SHA-256 half; these
+# two complete the `createHash` / `createHmac` surface. Both are already in
+# `Cargo.lock`, so the pins add edges rather than crates.
+#
+# The `oid` feature is on both because `rsa`'s PKCS#1 v1.5 padding needs an
+# `AssociatedOid` digest to build the DigestInfo prefix — the bytes OpenSSL
+# puts in front of the hash. It changes nothing about the digests
+# themselves, only makes the OID constants reachable.
+hmac.workspace = true
+sha1 = { workspace = true, features = ["oid"] }
+# SHA-3 / Keccak, and the rest of the `digest`-0.11 generation it drags in:
+# `createHmac("sha3-256", …)`, `pbkdf2(…, "sha3-256")` and `hkdf("sha3-256")`
+# all need packages from that family, and Node accepts the name in all three.
+# Deliberately coexisting with the `-0.10` pins above rather than replacing
+# them; see the workspace note.
+sha3.workspace = true
+hmac13.workspace = true
+pbkdf213.workspace = true
+hkdf13.workspace = true
+# MD5, for `createHash("md5")` / `createHmac("md5", k)`. Same `digest`
+# 0.10 trait family as `sha1` / `sha2` above, so it adds no crate to
+# `Cargo.lock` beyond itself.
+md-5.workspace = true
+# `node:crypto`'s `pbkdf2` / `hkdf` / `scrypt` / `checkPrime`. Same
+# `digest`-0.10 family as `sha2` / `sha1` / `md-5` above, all three already
+# in the offline vendored registry. See the workspace note: each is its own
+# RFC, and the reference implementation is the contract.
+pbkdf2.workspace = true
+hkdf.workspace = true
+scrypt.workspace = true
+# `checkPrime`'s arithmetic. See the workspace note: the ceiling this
+# replaces was not a refusal but a wrong answer.
+num-bigint.workspace = true
+num-traits.workspace = true
+# `node:crypto`'s asymmetric signature half (`createSign` / `createVerify` /
+# `sign` / `verify`) and its block-cipher half (`createCipheriv` /
+# `createDecipheriv`). `rsa` is RustCrypto's PKCS#1 v1.5 implementation on the
+# same `digest`-0.10 family as `sha1` / `sha2` above; `aes` / `cbc` / `ctr` /
+# `aes-gcm` are the AES modes, all on `cipher`-0.4 so `aes` is shared. See the
+# workspace note: the bytes these produce are a contract with OpenSSL.
+rsa.workspace = true
+aes.workspace = true
+cbc.workspace = true
+ctr.workspace = true
+aes-gcm.workspace = true
+# `node:zlib`'s gzip / deflate family. `flate2`'s default backend is
+# `miniz_oxide` (the DEFLATE implementation Firefox ships) and
+# `crc32fast` is the gzip trailer's CRC-32/ISIZE, which is also what
+# `zlib.crc32` returns. Both are in the offline vendored registry.
+flate2.workspace = true
+crc32fast.workspace = true
+# `node:zlib`'s Brotli family. Pure Rust (`brotli` + its `brotli-decompressor`
+# decoder), present in the offline vendored registry, no C shim — the reason
+# this crate can add Brotli under `#![forbid(unsafe_code)]` where a `libz`
+# / `libbrotlidec` FFI binding could not.
+brotli.workspace = true
+# `fs.watch`'s event source (plan P6a). The platform backends are
+# `notify`'s — inotify / FSEvents / `ReadDirectoryChangesW` each sit on
+# unsafe internals this crate could not own under `forbid(unsafe_code)` —
+# and `src/fs_watch.rs` is the node-shaped translation above them.
+notify.workspace = true
+# `node:net`'s two socket options `std` does not have. See the workspace
+# note; the short version is that `setKeepAlive(enable, initialDelay)` and
+# `setTypeOfService` are one `setsockopt(2)` each, and `socket2` already
+# wraps both over the fd a `std::net::TcpStream` lends out through
+# `SockRef`, so neither needs an `unsafe` block here.
+socket2.workspace = true
+once_cell = "1"
+regex.workspace = true
+# WASM extension host — the user-requested wasmtime integration lets
+# `.wasm` files live next to `.ts` files in extension directories.
+# Same `wasmtime` version already in the workspace `[workspace.dependencies]`
+# block (the `pi-server` crate uses it too, so this adds no crate to
+# `Cargo.lock`).
+wasmtime.workspace = true
+# TypeScript transpilation — turn upstream `.ts` / `.tsx` extension
+# sources into ESM JavaScript before they hit QuickJS. `swc_ts_fast_strip`
+# owns the pipeline (strip-only first, full transform for the constructs it
+# declines); the parser / AST / codegen crates above it are what the
+# plain-JavaScript re-parse in `auto_repair` still needs directly.
+swc_common       = { workspace = true }
+swc_ecma_ast     = { workspace = true }
+swc_ecma_codegen = { workspace = true }
+swc_ecma_parser  = { workspace = true }
+# Position-preserving TS stripper (see the workspace manifest note). The
+# transform mode of the same crate is the fallback for the constructs
+# strip-only mode refuses (enums, namespaces, parameter properties).
+swc_ts_fast_strip = { workspace = true }
+# `node:zlib`'s zstd family. Already in the workspace dependency graph
+# (`pi-session` compresses its payload column with it), so this adds no
+# crate to `Cargo.lock` — important for `--offline` builds.
+zstd.workspace = true
+# `node:sqlite`'s engine. The same bundled SQLite the session store uses, so
+# the database format is the one `pi-session` already reads and writes.
+rusqlite.workspace = true
+# `crypto.X509Certificate`'s parser. RustCrypto's X.509 crate over the same
+# `der` family `rsa` already pulls in, so it adds one crate rather than a
+# second ASN.1 stack. It was in the offline registry all along — the frontier
+# row said "needs an X.509 backend" when the backend was already vendored.
+x509-cert.workspace = true
+# `node:tls`. The same rustls build reqwest already uses (`ring` provider,
+# `webpki-roots` trust store), so a `tls.connect` here trusts exactly what the
+# host's own `fetch` trusts rather than introducing a second PKI policy.
+rustls = { version = "=0.23.45", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+webpki-roots = "=0.26.11"
+# `node:http2`'s protocol. `h2` is not a transitive dependency of anything else
+# in the workspace (reqwest is built without its `http2` feature), so this adds
+# the crate itself; `http` and `tokio-rustls` are already in the lockfile, and
+# the versions here are the ones it pins so the graph does not fork.
+h2 = "=0.4.19"
+http = "=1.5.0"
+# `default-features = false` for the same reason the `rustls` line above has
+# it: tokio-rustls's default turns on rustls's `aws-lc-rs` provider, and this
+# build uses `ring` — one crypto provider, not two.
+tokio-rustls = { version = "=0.26.5", default-features = false, features = ["ring", "tls12", "logging"] }
+bytes.workspace = true
+# UAX #29 grapheme / word boundaries for `Intl.Segmenter`. QuickJS ships no
+# `Intl` intrinsic (the vendored `rquickjs-core` intrinsics list has no
+# `CONFIG_INTL`, and adding one would mean pulling ICU into the engine), so
+# the host computes the boundaries and the shim serves them.
+#
+# This is `icu_segmenter` rather than the `unicode-segmentation` that
+# `pi-tui` uses for cursor motion, and the reason is measured, not stylistic:
+# `unicode-segmentation` implements the UAX #29 *boundaries* only, so at
+# `granularity: "word"` it emits one segment per CJK/Thai character where
+# Node (ICU) emits whole words. `Intl.Segmenter` is a compatibility surface
+# here, and the one corpus consumer (`@pierre/diffs` double-click word
+# select) asks the host exactly the question ICU answers, so ICU is the
+# right dependency. `default-features = false` + `compiled_data` keeps the
+# `lstm` inference engine (and its `core_maths` tree) out of the graph; the
+# dictionary segmenter alone reproduces Node on the whole differential
+# probe.
+#
+# The `icu_* 2.3` data crates are already in `~/.cargo/registry`, so this
+# resolves `--offline`. `pi-tui` keeps its own `unicode-segmentation` edge —
+# a different question (where is the cursor boundary), a different crate.
+icu_segmenter = { version = "2.3.0", default-features = false, features = ["compiled_data"] }
+# Unicode character properties for the `pi-tui` text surface
+# (`src/tui/`). Two questions, two tables, neither of which a width crate
+# answers:
+#
+#   * `General_Category` decides the width corrections upstream applies on
+#     top of `unicode-width`. Upstream's `graphemeWidth` is a port of
+#     `string-width`, which follows the *legacy* `wcwidth` tables, while
+#     `unicode-width` implements modern UAX #11. Measured over all 63,456
+#     single code points of the BMP, the two disagree on 317 (0.50%), and
+#     every disagreement is a `Cc` / `Cf` / `Mc` case. `General_Category` is
+#     the whole of the table those corrections need.
+#   * `Script_Extensions` decides where CJK line breaks are allowed.
+#     `pi-tui` wraps with
+#     `[\p{Script_Extensions=Han}\p{Script_Extensions=Hiragana}...]`,
+#     and `regex` has no Unicode-property support, so this is either a
+#     hand-rolled range table or the crate that already has the data.
+#
+# `icu_properties 2.3` is already in `Cargo.lock` (pulled in by
+# `icu_plurals` / `icu_segmenter`), so pinning it directly adds no package.
+icu_properties = { version = "2.3.0", default-features = false, features = ["compiled_data"] }
+# CLDR plural rules for `Intl.PluralRules`. Same reasoning as the segmenter
+# above: the engine has no `Intl`, ICU4X is the data source Node itself is
+# built from, and hand-writing cardinal/ordinal rules for even one language
+# is a table that silently disagrees with CLDR the moment a language is
+# added. `icu_locale_core` is the `Locale` type both crates agree on, so it
+# is an edge rather than a second copy of the same data.
+icu_plurals = "2.3.0"
+icu_locale_core = "2.0.0"
+# `Intl.Locale` / `Intl.getCanonicalLocales`. This is the crate that makes
+# the prelude's ~300-line hand-written BCP #47 canonicalizer (`__pi_canonical_
+# locale` and `__pi_canonical_unicode_extension` in `runtime/prelude.mjs`)
+# deletable: `LocaleCanonicalizer` is ICU's own UTS #35 implementation, the
+# same code path Node's ICU takes. The hand-written one was also *wrong* —
+# measured against Node v24.16.0 it did not sort variants
+# (`sl-rozaj-biske` came back unsorted), accepted `root`, and threw a
+# `TypeError` for `getCanonicalLocales(5)` where Node answers `[]`.
+#
+# `compiled_data` bakes the alias tables in, so there is no data directory to
+# locate and no path where canonicalization silently degrades to identity.
+#
+# Both packages (`icu_locale`, `icu_locale_data`) are already in
+# `Cargo.lock` through `icu_experimental`, so this adds edges, not crates.
+icu_locale = { version = "2.3.1", default-features = false, features = ["compiled_data"] }
+# `Intl.ListFormat`. ECMA-402's three `type`s and three `style`s are exactly
+# this crate's three constructors (`try_new_and` / `try_new_or` /
+# `try_new_unit`) and its `ListLength::{Wide, Short, Narrow}` — and
+# `FormattedList`'s `parts::ELEMENT` / `parts::LITERAL` annotations are what
+# `formatToParts` reports. Hand-writing this means transcribing CLDR list
+# patterns per locale, which is the same "table that silently disagrees with
+# CLDR the moment a language is added" argument that moved plural rules here.
+#
+# `alloc` is what `format_to_string` needs; `compiled_data` bakes the
+# patterns. Both packages are already in `Cargo.lock`.
+icu_list = { version = "2.3.0", default-features = false, features = ["compiled_data", "alloc"] }
+# `Decimal` is the operand type `icu_plurals::category_for` consumes, and
+# `try_from_f64(.., FloatPrecision::RoundTrip)` is the *shortest decimal
+# representation* of a double — which is the property the existing
+# shortest-decimal rounding contract depends on (rounding the binary value
+# instead turns `1.005` into `1.00` where Node answers `1.01`). `ryu` is
+# what makes the round-trip conversion available.
+fixed_decimal = { version = "0.7.2", features = ["ryu"] }
+# `Intl.NumberFormat`. The CLDR data this needs is split across two crates in
+# ICU4X 2.3, and the split is the whole reason this comment exists:
+#
+#   * `icu_decimal` owns `DecimalFormatter` (decimal notation, locale grouping
+#     separator, locale digits / numbering system, plus / minus) and
+#     `CompactDecimalFormatter` (`notation: "compact"`, short and long).
+#   * `icu_experimental` owns `dimension::currency` / `dimension::percent` /
+#     `dimension::units` — currency symbols and ISO codes, the percent pattern,
+#     and CLDR's "categorized" unit names, which is the shape ECMA-402's
+#     sanctioned units are defined against.
+#
+# There is deliberately **no** `icu` meta-crate edge here. That crate has no
+# `NumberFormatter` type at all (the ECMA-402-shaped formatter is not in
+# ICU4X 2.3), and it would drag `icu_collator` / `icu_calendar` /
+# `icu_datetime` into the graph for components this file does not use. The two
+# component crates above are the same data without the unrelated weight.
+#
+# `notation: "scientific"` and the range APIs have no library at all — the
+# closest thing is `fixed_decimal::ScientificDecimal`, a numeric type with no
+# formatter behind it — so those stay registered divergences.
+#
+# `ryu` is `fixed_decimal/ryu`, which the line above already turns on; naming it
+# here keeps the two declarations from drifting apart.
+icu_decimal = { version = "2.3.0", features = ["ryu"] }
+icu_experimental = { version = "0.6.0", default-features = false, features = [
+    "compiled_data",
+] }
+# The unit formatter constructor is bounded on the baked data provider for its
+# unit category, so naming that bound in `intl::number` needs the trait itself.
+icu_provider = "2.3.1"
+# Terminal cell widths for the `@earendil-works/pi-tui` text surface
+# (`visibleWidth` / `truncateToWidth` / `wrapTextWithAnsi`). This is UAX #11
+# `East_Asian_Width` plus the emoji ligature rules, which is the same answer
+# upstream `packages/tui/src/utils.ts` reaches for by hand — its own comment
+# says the code is "based on code from the string-width library".
+#
+# The prelude carried a ~30-range approximation of that table instead, and it
+# was wrong in both directions: `U+1F680` (ROCKET) fell outside its two emoji
+# ranges and measured 1 column, while a range table has no way to express
+# "this ZWJ sequence is one glyph". `unicode-width` is already pinned in the
+# workspace root, so this is an edge rather than a crate.
+#
+# Grapheme *boundaries* come from `icu_segmenter` above, not from
+# `unicode-segmentation`: truncation must not split an emoji ZWJ sequence, and
+# the segmenter is the one already in the graph for `Intl.Segmenter`.
+unicode-width.workspace = true
+# `WriteWithParts` is how a `FormattedDecimal` reports which byte range is the
+# integer, the group separator, the fraction, the sign and the decimal point —
+# i.e. `Intl.NumberFormat.prototype.formatToParts` is this trait, not something
+# re-derived by scanning the formatted string for separator characters.
+writeable = { version = "0.6.4", features = ["alloc"] }
+# Text codecs for the `node:*` virtual modules. `node:string_decoder` and
+# `node:buffer` have to decode the way Node decodes, which is the WHATWG
+# Encoding Standard; `encoding_rs` is its reference implementation and is
+# already in the dependency graph through `wasmtime`, so this adds an edge
+# rather than a crate. `base64` / `hex` are Node's own renderings of a byte
+# string and are in the graph through `reqwest` and the TUI crates.
+encoding_rs.workspace = true
+base64.workspace = true
+hex.workspace = true
+# `node:net`'s `BlockList.addSubnet` rules are prefixes, and `std::net` has
+# no prefix type — `ipnet` is the one crate for it, and it is already in the
+# graph through `reqwest`'s `hyper-util`, so this adds an edge rather than a
+# crate. Parsing, comparing and rendering the addresses themselves are
+# `std::net`'s and stay there.
+ipnet.workspace = true
+# `process.memoryUsage().rss` and `process.availableMemory()` are the live
+# resident set and the OS's reusable memory. `uv_resident_set_memory` is not
+# reachable from Rust without `libc`, and `getrusage`'s `ru_maxrss` is a
+# high-water mark rather than the current size, so the reading comes from
+# `sysinfo` — the one crate in the offline registry that answers both
+# questions on macOS and Linux. Only the `system` feature is enabled; the
+# disk / network / component halves are not compiled.
+sysinfo = { version = "=0.39.6", default-features = false, features = ["system"] }
+
+# The `fetch` global's transport. The same `reqwest` build `pi-ai` uses, so the
+# extension HTTP bridge shares one TLS / proxy-env policy with the providers
+# instead of introducing a second HTTP stack.
+reqwest.workspace = true
+
+# Native Rust extension runtime (plan stage C). `libloading` wraps
+# `dlopen`/`dlsym` so a `.dylib` / `.so` extension can be loaded; it
+# lives in `pi-native-loader` because calling a symbol across FFI is
+# unsafe and this crate is `#![forbid(unsafe_code)]`.
+pi-native-loader = { path = "../pi-native-loader" }
+# Lock-free shard queues for the hostcall reactor mesh (plan stage D).
+crossbeam-queue.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+# `kill(2)` for `process.kill` and for delivering a chosen signal to a
+# spawned child. `libc::kill` would need an `unsafe` block and this crate
+# is `#![forbid(unsafe_code)]`; nix's `signal::kill` is the same syscall
+# behind a safe signature, and its `Into<Option<Signal>>` gives the signal-0
+# liveness probe for free. `0.29.0` is already in `Cargo.lock` as a
+# transitive dependency, so this adds an edge but no new crate.
+#
+# `resource` adds `getrusage`, which is `process.memoryUsage` /
+# `process.cpuUsage` / `process.resourceUsage`; `user` adds
+# `getuid` / `getgid` / `getgroups`; `time` adds `clock_gettime`, which is
+# `process.hrtime` / `process.uptime`; `process` adds `getppid`; `fs` adds
+# `fchown`, which is `FileHandle.chown` — the descriptor form, and the only
+# one that can set ownership without a second `lchown`-through-a-path
+# rewrite. Every one is a safe signature around a syscall `libc` would need
+# an `unsafe` block for. `fs` is a feature of the crate already in
+# `Cargo.lock`, so the edge adds no package.
+nix = { version = "0.29", features = ["signal", "process", "user", "resource", "time", "fs"] }
+
+# `navigator.hardwareConcurrency`. The Web API reports the host's logical
+# CPU count, and this is the crate that already answers that question
+# correctly on every platform we build for (including the Apple-silicon
+# case where `std::thread::available_parallelism` and a physical core count
+# disagree). It is in the offline registry, so this adds no crate to
+# `Cargo.lock` beyond itself.
+num_cpus = "1.17"
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt-multi-thread", "time"] }
+# The TLS test stands up a real rustls server, so the client half is exercised
+# against a handshake rather than a mock. `rustls-pemfile` reads the fixture
+# certificate and key the way node's `tls.createServer` would.
+rustls-pemfile = "=2.2.0"

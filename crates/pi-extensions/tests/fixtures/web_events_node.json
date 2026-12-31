@@ -1,0 +1,325 @@
+{
+  "typeof": {
+    "Event": "function",
+    "EventTarget": "function",
+    "CustomEvent": "function",
+    "MessageEvent": "function"
+  },
+  "ctorLength": {
+    "Event": 1,
+    "EventTarget": 0,
+    "CustomEvent": 1,
+    "MessageEvent": 1
+  },
+  "prototypeShape": {
+    "Event": {
+      "names": [
+        "bubbles",
+        "cancelBubble",
+        "cancelable",
+        "composed",
+        "composedPath",
+        "constructor",
+        "currentTarget",
+        "defaultPrevented",
+        "eventPhase",
+        "initEvent",
+        "isTrusted",
+        "preventDefault",
+        "returnValue",
+        "srcElement",
+        "stopImmediatePropagation",
+        "stopPropagation",
+        "target",
+        "timeStamp",
+        "type"
+      ],
+      "symbols": [
+        "Symbol.toStringTag"
+      ]
+    },
+    "EventTarget": {
+      "names": [
+        "addEventListener",
+        "constructor",
+        "dispatchEvent",
+        "removeEventListener"
+      ],
+      "symbols": [
+        "Symbol.toStringTag"
+      ]
+    },
+    "CustomEvent": {
+      "names": [
+        "constructor",
+        "detail"
+      ],
+      "symbols": [
+        "Symbol.toStringTag"
+      ]
+    },
+    "MessageEvent": {
+      "names": [
+        "constructor",
+        "data",
+        "initMessageEvent",
+        "lastEventId",
+        "origin",
+        "ports",
+        "source"
+      ],
+      "symbols": [
+        "Symbol.toStringTag"
+      ]
+    }
+  },
+  "protoChain": {
+    "eventTargetToObject": true,
+    "customEventToEvent": true,
+    "messageEventToEvent": true,
+    "eventTargetCtorToFunction": true,
+    "eventCtorToFunction": true
+  },
+  "toStringTag": {
+    "event": "[object Event]",
+    "target": "[object EventTarget]",
+    "custom": "[object CustomEvent]",
+    "message": "[object MessageEvent]"
+  },
+  "phaseStatics": {
+    "NONE": 0,
+    "CAPTURING_PHASE": 1,
+    "AT_TARGET": 2,
+    "BUBBLING_PHASE": 3
+  },
+  "instanceof": {
+    "event": true,
+    "customFromEvent": true,
+    "messageFromEvent": true,
+    "targetIsObject": true,
+    "signalIsTarget": true
+  },
+  "eventDefaults": {
+    "type": "click",
+    "bubbles": false,
+    "cancelable": false,
+    "composed": false,
+    "defaultPrevented": false,
+    "target": null,
+    "currentTarget": null,
+    "eventPhase": 0,
+    "isTrusted": false,
+    "cancelBubble": false,
+    "returnValue": true,
+    "timeStampIsNumber": true,
+    "timeStampPositive": true,
+    "composedPath": 0,
+    "srcElement": null
+  },
+  "eventInit": {
+    "bubbles": true,
+    "cancelable": true,
+    "composed": true
+  },
+  "eventOwnProps": {
+    "names": [],
+    "symbols": []
+  },
+  "eventNoArg": {
+    "threw": "TypeError",
+    "code": "ERR_MISSING_ARGS"
+  },
+  "eventReceivers": {
+    "typeOnObject": "TypeError",
+    "bubblesOnObject": "TypeError",
+    "composedPathOnObject": "TypeError",
+    "typeOnOtherEvent": "TypeError"
+  },
+  "preventDefault": {
+    "returned": "<undefined>",
+    "plainDefaultPrevented": false,
+    "cancelableDefaultPrevented": true,
+    "cancelableReturnValue": false
+  },
+  "cancelBubbleSetter": {
+    "afterTrue": true,
+    "afterFalsy": true
+  },
+  "returnValueSetter": {
+    "prevented": true,
+    "restored": true
+  },
+  "initEvent": {
+    "type": "second",
+    "bubbles": true,
+    "cancelable": true
+  },
+  "stopPropagationIsObservable": [
+    [
+      "first",
+      false
+    ],
+    [
+      "after",
+      true
+    ],
+    [
+      "second"
+    ]
+  ],
+  "customEvent": {
+    "plainDetail": null,
+    "detail": {
+      "a": 1
+    },
+    "undefinedDetail": null,
+    "ownProps": []
+  },
+  "messageEvent": {
+    "plainData": null,
+    "plainOrigin": "",
+    "plainLastEventId": "",
+    "plainSource": null,
+    "plainPortsIsArray": true,
+    "plainPortsLength": 0,
+    "data": {
+      "a": 1
+    },
+    "origin": "https://x.example",
+    "lastEventId": "7",
+    "ownProps": []
+  },
+  "listenerOrder": {
+    "seen": [
+      1,
+      2
+    ],
+    "returned": true
+  },
+  "listenerThis": {
+    "isFunction": true,
+    "eventType": "x",
+    "thisIsTarget": true,
+    "targetDuringDispatch": true
+  },
+  "currentTargetAfterDispatch": {
+    "duringIsTarget": true,
+    "phaseDuring": 2,
+    "afterCurrentTarget": null,
+    "afterPhase": 0,
+    "afterTarget": true
+  },
+  "duplicateListener": 1,
+  "captureVariantsAreDistinct": [
+    "call",
+    "call",
+    "call"
+  ],
+  "onceListener": 1,
+  "onceReentrantDispatch": 1,
+  "stopImmediatePropagation": {
+    "seen": [
+      "first"
+    ],
+    "returned": true
+  },
+  "preventDefaultReturn": false,
+  "preventDefaultReturnNotCancelable": true,
+  "handleEventObject": [
+    "x"
+  ],
+  "handleEventThis": true,
+  "nonCallableListener": [
+    "ok",
+    "ok",
+    "TypeError",
+    "TypeError",
+    "ok"
+  ],
+  "listenerErrorsAreIsolated": {
+    "seen": [
+      "first",
+      "second"
+    ],
+    "returned": true
+  },
+  "dispatchNonEvent": {
+    "plainObject": "TypeError",
+    "string": "TypeError",
+    "null": "TypeError",
+    "event": "ok"
+  },
+  "dispatchDuringDispatch": [
+    "Error"
+  ],
+  "removeEventListenerCaptureMismatch": 1,
+  "subclass": {
+    "seen": [
+      [
+        true,
+        "x"
+      ]
+    ],
+    "targetIsTarget": true
+  },
+  "signalOption": 1,
+  "signalAlreadyAborted": 0,
+  "passiveOption": {
+    "returned": true,
+    "defaultPrevented": false
+  },
+  "listenerRemovesItself": [
+    "first"
+  ],
+  "addDuringDispatch": [
+    "first"
+  ],
+  "abortSurface": {
+    "abortedBefore": false,
+    "reasonBefore": "<undefined>",
+    "isTarget": true,
+    "ownProps": [],
+    "prototypeIsSignal": true
+  },
+  "abortDispatch": {
+    "seen": [
+      {
+        "type": "abort",
+        "isEvent": true,
+        "targetIsSignal": true,
+        "abortedDuring": true
+      },
+      "second"
+    ],
+    "aborted": true,
+    "reasonName": "AbortError",
+    "reasonCode": 20
+  },
+  "onabortProperty": {
+    "receivedType": "abort",
+    "descriptorBefore": {
+      "kind": "accessor",
+      "writable": false,
+      "enumerable": true,
+      "configurable": true,
+      "length": null,
+      "name": null
+    },
+    "after": "function"
+  },
+  "abortStatics": {
+    "staticAbortReason": "why",
+    "staticAbortAborted": true,
+    "anyReason": "first",
+    "anyIsSignal": true,
+    "anyIsTarget": true,
+    "timeoutType": "function"
+  },
+  "throwIfAborted": {
+    "threw": true,
+    "name": "AbortError",
+    "code": 20,
+    "isDomException": true
+  },
+  "abortTimeStamp": true
+}

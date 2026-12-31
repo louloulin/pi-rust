@@ -1,0 +1,459 @@
+{
+ "present": {
+  "version": {
+   "in": true,
+   "own": true,
+   "type": "string"
+  },
+  "versions": {
+   "in": true,
+   "own": true,
+   "type": "object"
+  },
+  "arch": {
+   "in": true,
+   "own": true,
+   "type": "string"
+  },
+  "platform": {
+   "in": true,
+   "own": true,
+   "type": "string"
+  },
+  "release": {
+   "in": true,
+   "own": true,
+   "type": "object"
+  },
+  "exitCode": {
+   "in": true,
+   "own": true,
+   "type": "undefined"
+  },
+  "config": {
+   "in": true,
+   "own": true,
+   "type": "object"
+  },
+  "uptime": {
+   "in": true,
+   "own": true,
+   "type": "function"
+  },
+  "cpuUsage": {
+   "in": true,
+   "own": true,
+   "type": "function"
+  },
+  "resourceUsage": {
+   "in": true,
+   "own": true,
+   "type": "function"
+  },
+  "memoryUsage": {
+   "in": true,
+   "own": true,
+   "type": "function"
+  },
+  "constrainedMemory": {
+   "in": true,
+   "own": true,
+   "type": "function"
+  },
+  "availableMemory": {
+   "in": true,
+   "own": true,
+   "type": "function"
+  },
+  "kill": {
+   "in": true,
+   "own": true,
+   "type": "function"
+  },
+  "exit": {
+   "in": true,
+   "own": true,
+   "type": "function"
+  },
+  "hrtime": {
+   "in": true,
+   "own": true,
+   "type": "function"
+  },
+  "getuid": {
+   "in": true,
+   "own": true,
+   "type": "function"
+  },
+  "geteuid": {
+   "in": true,
+   "own": true,
+   "type": "function"
+  },
+  "getgid": {
+   "in": true,
+   "own": true,
+   "type": "function"
+  },
+  "getegid": {
+   "in": true,
+   "own": true,
+   "type": "function"
+  },
+  "getgroups": {
+   "in": true,
+   "own": true,
+   "type": "function"
+  },
+  "allowedNodeEnvironmentFlags": {
+   "in": true,
+   "own": true,
+   "type": "object"
+  },
+  "features": {
+   "in": true,
+   "own": true,
+   "type": "object"
+  },
+  "emitWarning": {
+   "in": true,
+   "own": true,
+   "type": "function"
+  },
+  "nextTick": {
+   "in": true,
+   "own": true,
+   "type": "function"
+  },
+  "sourceMapsEnabled": {
+   "in": true,
+   "own": true,
+   "type": "boolean"
+  },
+  "setSourceMapsEnabled": {
+   "in": true,
+   "own": true,
+   "type": "function"
+  },
+  "getBuiltinModule": {
+   "in": true,
+   "own": true,
+   "type": "function"
+  },
+  "stdout": {
+   "in": true,
+   "own": true,
+   "type": "object"
+  },
+  "stderr": {
+   "in": true,
+   "own": true,
+   "type": "object"
+  },
+  "stdin": {
+   "in": true,
+   "own": true,
+   "type": "object"
+  },
+  "env": {
+   "in": true,
+   "own": true,
+   "type": "object"
+  },
+  "title": {
+   "in": true,
+   "own": true,
+   "type": "string"
+  },
+  "argv": {
+   "in": true,
+   "own": true,
+   "type": "object"
+  },
+  "execArgv": {
+   "in": true,
+   "own": true,
+   "type": "object"
+  },
+  "pid": {
+   "in": true,
+   "own": true,
+   "type": "number"
+  },
+  "ppid": {
+   "in": true,
+   "own": true,
+   "type": "number"
+  },
+  "execPath": {
+   "in": true,
+   "own": true,
+   "type": "string"
+  },
+  "debugPort": {
+   "in": true,
+   "own": true,
+   "type": "number"
+  },
+  "argv0": {
+   "in": true,
+   "own": true,
+   "type": "string"
+  },
+  "cwd": {
+   "in": true,
+   "own": true,
+   "type": "function"
+  },
+  "umask": {
+   "in": true,
+   "own": true,
+   "type": "function"
+  },
+  "chdir": {
+   "in": true,
+   "own": true,
+   "type": "function"
+  },
+  "abort": {
+   "in": true,
+   "own": true,
+   "type": "function"
+  },
+  "on": {
+   "in": true,
+   "own": false,
+   "type": "function"
+  },
+  "once": {
+   "in": true,
+   "own": false,
+   "type": "function"
+  },
+  "off": {
+   "in": true,
+   "own": false,
+   "type": "function"
+  },
+  "emit": {
+   "in": true,
+   "own": false,
+   "type": "function"
+  },
+  "listeners": {
+   "in": true,
+   "own": false,
+   "type": "function"
+  },
+  "removeListener": {
+   "in": true,
+   "own": false,
+   "type": "function"
+  },
+  "addListener": {
+   "in": true,
+   "own": false,
+   "type": "function"
+  },
+  "prependListener": {
+   "in": true,
+   "own": false,
+   "type": "function"
+  },
+  "eventNames": {
+   "in": true,
+   "own": false,
+   "type": "function"
+  },
+  "listenerCount": {
+   "in": true,
+   "own": false,
+   "type": "function"
+  }
+ },
+ "identity": {
+  "pidInteger": true,
+  "ppidInteger": true,
+  "pidIsNotPpid": true,
+  "platformInSet": true,
+  "archNonEmpty": true,
+  "versionV": true,
+  "versionsObject": true,
+  "releaseName": {
+   "ok": true,
+   "value": "node"
+  },
+  "releaseNameIsString": true,
+  "configKeys": [
+   "target_defaults",
+   "variables"
+  ],
+  "featuresKeys": [
+   "cached_builtins",
+   "debug",
+   "inspector",
+   "ipv6",
+   "openssl_is_boringssl",
+   "quic",
+   "require_module",
+   "tls",
+   "tls_alpn",
+   "tls_ocsp",
+   "tls_sni",
+   "typescript",
+   "uv"
+  ],
+  "featuresAllBoolean": false,
+  "debugPortType": "number",
+  "titleType": "string",
+  "titleWritable": true,
+  "exitCodeType": "undefined",
+  "exitCodeWritable": true,
+  "sourceMapsType": "boolean",
+  "setSourceMapsType": "function",
+  "allowedFlagsIsSet": true,
+  "allowedFlagsHasNoWarnings": true
+ },
+ "paths": {
+  "cwdAbsolute": true,
+  "cwdIsFunction": true,
+  "execPathString": true,
+  "execPathAbsolute": true,
+  "execPathNotNodeDir": true,
+  "argvIsArray": true,
+  "argvFirstIsExecPath": true,
+  "argvAllStrings": true,
+  "argv0String": true,
+  "argv0NonEmpty": true,
+  "argv0EndsWithExecPathBasename": true,
+  "execArgvIsArray": true,
+  "execArgvAllStrings": true
+ },
+ "clocks": {
+  "uptimeType": "number",
+  "uptimeNonNegative": true,
+  "uptimeFractionalOrInteger": true,
+  "hrtimeIsArray": true,
+  "hrtimeLengthTwo": true,
+  "hrtimeIntegers": true,
+  "hrtimeNanosInRange": true,
+  "hrtimeDifferenceNonNegative": true,
+  "hrtimeDifferenceBelowSecond": true,
+  "hrtimeBigintType": "bigint",
+  "hrtimeBigintNonNegative": true,
+  "hrtimeBigintClose": true
+ },
+ "counters": {
+  "memoryKeys": [
+   "arrayBuffers",
+   "external",
+   "heapTotal",
+   "heapUsed",
+   "rss"
+  ],
+  "memoryAllNumbers": true,
+  "memoryRssPositive": true,
+  "memoryHeapTotalPositive": true,
+  "memoryHeapUsedPositive": true,
+  "memoryHeapUsedNotAboveTotal": true,
+  "cpuKeys": [
+   "system",
+   "user"
+  ],
+  "cpuAllNumbers": true,
+  "cpuUserPositive": true,
+  "cpuSystemPositive": true,
+  "cpuDeltaNonNegative": true,
+  "resourceKeys": [
+   "fsRead",
+   "fsWrite",
+   "involuntaryContextSwitches",
+   "ipcReceived",
+   "ipcSent",
+   "majorPageFault",
+   "maxRSS",
+   "minorPageFault",
+   "sharedMemorySize",
+   "signalsCount",
+   "swappedOut",
+   "systemCPUTime",
+   "unsharedDataSize",
+   "unsharedStackSize",
+   "userCPUTime",
+   "voluntaryContextSwitches"
+  ],
+  "resourceAllNumbers": true,
+  "resourceMaxRssPositive": true,
+  "resourceHasCpuSplit": true,
+  "constrainedMemoryType": "number",
+  "availableMemoryType": "number",
+  "availableMemoryPositive": true
+ },
+ "credentials": {
+  "uidType": "function",
+  "euidType": "function",
+  "gidType": "function",
+  "egidType": "function",
+  "groupsType": "function",
+  "uidInteger": true,
+  "uidEqualsEuid": true,
+  "gidEqualsEgid": true,
+  "groupsIsArray": true,
+  "groupsAllIntegers": true,
+  "groupsSorted": false
+ },
+ "env": {
+  "type": "object",
+  "pathIsString": true,
+  "overlayReadable": true,
+  "overlayKeys": true,
+  "afterDelete": true,
+  "hasNoProtoKeys": true
+ },
+ "events": {
+  "isEmitter": true,
+  "protoIsEmitterProto": false,
+  "onReturnsProcess": true,
+  "hasListener": true,
+  "listenerCount": 1,
+  "eventNamesIncludeProbe": true,
+  "emitReturnsTrue": true,
+  "emitRecorded": "1",
+  "emitMissingReturnsFalse": false,
+  "onceFiresOnce": "once",
+  "offRemoves": true,
+  "removeListenerAlias": true,
+  "prependListenerType": "function",
+  "removeAllListenersReturnsProcess": true
+ },
+ "warnings": {
+  "returnsUndefined": true,
+  "captured": [],
+  "listenerCountAfter": true,
+  "offWarning": false
+ },
+ "nextTick": {
+  "type": "function",
+  "order": "promise,tick",
+  "acceptsArgs": "xy"
+ },
+ "builtins": {
+  "getBuiltinModuleType": "function",
+  "pathJoinIsFunction": true,
+  "bareNameWorks": true,
+  "unknownIsUndefined": true
+ },
+ "standardStreams": {
+  "stdoutIsObject": true,
+  "stdoutWriteType": "function",
+  "stdoutIsTTYFalsy": true,
+  "stderrIsObject": true,
+  "stderrWriteType": "function",
+  "stderrIsTTYFalsy": true,
+  "stdinIsUndefined": false
+ },
+ "exitShape": {
+  "exitType": "function",
+  "killType": "function"
+ }
+}

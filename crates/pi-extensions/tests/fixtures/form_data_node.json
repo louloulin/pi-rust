@@ -1,0 +1,371 @@
+{
+ "types": {
+  "FormData": "function"
+ },
+ "constructor": {
+  "length": 0,
+  "name": "FormData",
+  "ownKeys": [
+   "length",
+   "name",
+   "prototype"
+  ]
+ },
+ "prototypeKeys": [
+  "constructor",
+  "append",
+  "delete",
+  "get",
+  "getAll",
+  "has",
+  "set",
+  "keys",
+  "values",
+  "entries",
+  "forEach",
+  "Symbol(nodejs.util.inspect.custom)",
+  "Symbol(Symbol.iterator)",
+  "Symbol(Symbol.toStringTag)"
+ ],
+ "methods": {
+  "append": {
+   "enumerable": true,
+   "configurable": true,
+   "writable": true,
+   "arity": 2
+  },
+  "delete": {
+   "enumerable": true,
+   "configurable": true,
+   "writable": true,
+   "arity": 1
+  },
+  "get": {
+   "enumerable": true,
+   "configurable": true,
+   "writable": true,
+   "arity": 1
+  },
+  "getAll": {
+   "enumerable": true,
+   "configurable": true,
+   "writable": true,
+   "arity": 1
+  },
+  "has": {
+   "enumerable": true,
+   "configurable": true,
+   "writable": true,
+   "arity": 1
+  },
+  "set": {
+   "enumerable": true,
+   "configurable": true,
+   "writable": true,
+   "arity": 2
+  },
+  "keys": {
+   "enumerable": true,
+   "configurable": true,
+   "writable": true,
+   "arity": 0
+  },
+  "values": {
+   "enumerable": true,
+   "configurable": true,
+   "writable": true,
+   "arity": 0
+  },
+  "entries": {
+   "enumerable": true,
+   "configurable": true,
+   "writable": true,
+   "arity": 0
+  },
+  "forEach": {
+   "enumerable": true,
+   "configurable": true,
+   "writable": true,
+   "arity": 1
+  }
+ },
+ "symbols": {
+  "iterator": {
+   "enumerable": false,
+   "configurable": true,
+   "writable": true,
+   "arity": 0
+  },
+  "toStringTag": {
+   "enumerable": false,
+   "configurable": true,
+   "writable": false,
+   "arity": null
+  },
+  "inspect": {
+   "enumerable": false,
+   "configurable": true,
+   "writable": true,
+   "arity": 2
+  }
+ },
+ "symbolIteratorIsEntries": true,
+ "instance": {
+  "tag": "[object FormData]",
+  "isInstance": true,
+  "ownKeys": [],
+  "ownSymbols": 0,
+  "hasSize": false,
+  "emptyEntries": 0
+ },
+ "constructorArgument": {
+  "none": null,
+  "undefined": null,
+  "null": {
+   "name": "TypeError",
+   "isTypeError": true,
+   "message": "FormData constructor: Argument 1 could not be converted to: undefined."
+  },
+  "number": {
+   "name": "TypeError",
+   "isTypeError": true,
+   "message": "FormData constructor: Argument 1 could not be converted to: undefined."
+  },
+  "string": {
+   "name": "TypeError",
+   "isTypeError": true,
+   "message": "FormData constructor: Argument 1 could not be converted to: undefined."
+  },
+  "object": {
+   "name": "TypeError",
+   "isTypeError": true,
+   "message": "FormData constructor: Argument 1 could not be converted to: undefined."
+  }
+ },
+ "conversion": {
+  "missing": {
+   "name": "TypeError",
+   "isTypeError": true,
+   "message": "FormData.append: 2 arguments required, but only 1 found."
+  },
+  "missingSet": {
+   "name": "TypeError",
+   "isTypeError": true,
+   "message": "FormData.set: 2 arguments required, but only 1 found."
+  },
+  "symbolName": {
+   "name": "TypeError",
+   "isTypeError": true,
+   "message": "Cannot convert a Symbol value to a string"
+  },
+  "symbolValue": {
+   "name": "TypeError",
+   "isTypeError": true,
+   "message": "Cannot convert a Symbol value to a string"
+  },
+  "symbolLookup": {
+   "name": "TypeError",
+   "isTypeError": true,
+   "message": "Cannot convert a Symbol value to a string"
+  },
+  "nullStored": "null",
+  "numericKey": [
+   "k",
+   "5"
+  ],
+  "objectValue": "[object Object]",
+  "undefinedValue": "undefined",
+  "threeArgumentsString": {
+   "name": "TypeError",
+   "isTypeError": true,
+   "message": "FormData.append: Expected value (\"\"a\"\") to be an instance of Blob."
+  },
+  "threeArgumentsEscapedString": {
+   "name": "TypeError",
+   "isTypeError": true,
+   "message": "FormData.append: Expected value (\"\"a\nb\"\") to be an instance of Blob."
+  },
+  "threeArgumentsNumber": {
+   "name": "TypeError",
+   "isTypeError": true,
+   "message": "FormData.append: Expected value (\"5\") to be an instance of Blob."
+  },
+  "threeArgumentsNull": {
+   "name": "TypeError",
+   "isTypeError": true,
+   "message": "FormData.append: Expected value (\"null\") to be an instance of Blob."
+  },
+  "threeArgumentsObject": {
+   "name": "TypeError",
+   "isTypeError": true,
+   "message": "FormData.append: Expected value (\"{ size: 1 }\") to be an instance of Blob."
+  },
+  "threeArgumentsArray": {
+   "name": "TypeError",
+   "isTypeError": true,
+   "message": "FormData.append: Expected value (\"[ 1, 2 ]\") to be an instance of Blob."
+  },
+  "setThreeArguments": {
+   "name": "TypeError",
+   "isTypeError": true,
+   "message": "FormData.set: Expected value (\"\"v\"\") to be an instance of Blob."
+  },
+  "zeroArguments": {
+   "name": "TypeError",
+   "isTypeError": true,
+   "message": "FormData.append: 2 arguments required, but 0 found."
+  },
+  "loneSurrogateLength": 1
+ },
+ "table": {
+  "get": "1",
+  "getAll": [
+   "1",
+   "2"
+  ],
+  "getAllMissing": [],
+  "getMissing": null,
+  "has": true,
+  "hasMissing": false,
+  "entries": [
+   [
+    "a",
+    "1"
+   ],
+   [
+    "a",
+    "2"
+   ],
+   [
+    "b",
+    "3"
+   ]
+  ]
+ },
+ "mutation": {
+  "setExisting": [
+   [
+    "a",
+    "9"
+   ],
+   [
+    "b",
+    "3"
+   ]
+  ],
+  "setMissing": [
+   [
+    "c",
+    "1"
+   ],
+   [
+    "c",
+    "2"
+   ]
+  ],
+  "deleted": []
+ },
+ "forEach": {
+  "noArguments": {
+   "name": "TypeError",
+   "isTypeError": true,
+   "message": "FormData.forEach: 1 argument required, but 0 found."
+  },
+  "notAFunction": {
+   "name": "TypeError",
+   "isTypeError": true,
+   "message": "Failed to execute 'forEach' on 'FormData': parameter 1 is not of type 'Function'."
+  },
+  "seen": [
+   [
+    "1",
+    "x",
+    true,
+    1
+   ]
+  ]
+ },
+ "identity": {
+  "filePreserved": true,
+  "blobWrapped": true,
+  "blobAppendsAreDistinct": true,
+  "wrappedIsFile": true,
+  "wrappedName": "blob",
+  "wrappedType": "text/plain",
+  "wrappedSize": 3,
+  "wrappedLastModifiedIsRecent": true
+ },
+ "filename": {
+  "isFile": true,
+  "name": "custom.bin",
+  "type": "text/plain",
+  "size": 3
+ },
+ "renamedFile": {
+  "name": "renamed.txt",
+  "lastModified": 111,
+  "sameObject": false
+ },
+ "iterator": {
+  "tag": "[object FormData Iterator]",
+  "prototypeKeys": [
+   "next",
+   "Symbol(Symbol.toStringTag)"
+  ],
+  "nextDescriptor": {
+   "enumerable": true,
+   "configurable": true,
+   "writable": true,
+   "arity": 0
+  },
+  "tagDescriptor": {
+   "enumerable": false,
+   "configurable": true,
+   "writable": false,
+   "arity": null
+  },
+  "sharesIteratorPrototype": true,
+  "selfIterable": true,
+  "liveFirst": {
+   "value": [
+    "a",
+    "1"
+   ],
+   "done": false
+  },
+  "liveSecond": {
+   "value": [
+    "b",
+    "2"
+   ],
+   "done": false
+  },
+  "liveDone": true,
+  "entriesPrototypeIsKeysPrototype": true
+ },
+ "brand": {
+  "append": {
+   "name": "TypeError",
+   "isTypeError": true,
+   "message": "Illegal invocation"
+  },
+  "get": {
+   "name": "TypeError",
+   "isTypeError": true,
+   "message": "Illegal invocation"
+  },
+  "keys": {
+   "name": "TypeError",
+   "isTypeError": true,
+   "message": "Illegal invocation"
+  },
+  "next": {
+   "name": "TypeError",
+   "isTypeError": true,
+   "message": "'next' called on an object that does not implement interface FormData Iterator."
+  }
+ },
+ "uncovered": {
+  "formDataBodyOnFetch": true
+ }
+}

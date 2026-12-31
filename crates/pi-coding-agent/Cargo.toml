@@ -1,0 +1,91 @@
+[package]
+name = "pi-coding-agent"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Interactive coding agent CLI binary (Rust port of @earendil-works/pi-coding-agent)."
+# Not published to crates.io: every crate here is wired to its siblings by
+# `path` dependency, and a path dependency has to be downloadable before it
+# can be vendored. `cargo publish` would therefore fail on the first
+# workspace crate, so the intent is recorded instead of left implicit.
+# Distribution is `cargo install --path crates/pi-coding-agent --bin pi`.
+publish = false
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "pi"
+path = "src/main.rs"
+
+[[example]]
+name = "manual_check"
+path = "examples/manual_check.rs"
+
+[dependencies]
+pi-protocol = { path = "../pi-protocol" }
+pi-ai = { path = "../pi-ai" }
+pi-agent-core = { path = "../pi-agent-core" }
+pi-extensions = { path = "../pi-extensions" }
+pi-tui = { path = "../pi-tui" }
+pi-session = { path = "../pi-session" }
+# Sandboxed JavaScript for the built-in `codemode` tool (`src/codemode_tool.rs`).
+pi-codemode = { path = "../pi-codemode" }
+
+tokio.workspace = true
+tokio-util.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+clap.workspace = true
+anyhow.workspace = true
+async-trait.workspace = true
+futures.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+parking_lot.workspace = true
+crossterm.workspace = true
+ratatui.workspace = true
+chrono.workspace = true
+uuid.workspace = true
+walkdir.workspace = true
+regex.workspace = true
+# gitignore-aware walking + glob matching for the `find` / `grep` tools.
+ignore.workspace = true
+globset.workspace = true
+# npm semver ranges for package version checks (`npm:pkg@^1.2`).
+semver = "=1.0.28"
+unicode-normalization.workspace = true
+# `fcntl(F_GETFL/F_SETFL)` for the non-blocking stdin drain in
+# `file_processor::read_stdin_if_piped_available`. The crate is
+# `#![forbid(unsafe_code)]`, so this uses rustix's safe wrappers rather than
+# calling libc directly.
+rustix.workspace = true
+# `dirs::cache_dir()` is the fallback for the transpiled-module cache
+# directory. `pi-extensions::module_cache` owns the cache itself; we
+# only resolve its location here.
+dirs.workspace = true
+# The workspace trust surface digest.
+sha2.workspace = true
+# Built-in MCP client (`src/mcp`): streamable HTTP transport and OAuth
+# (reqwest), PKCE / token encoding (base64, getrandom) and WHATWG URL
+# handling for OAuth discovery (url). All already in the lock file through
+# pi-ai / pi-extensions.
+reqwest.workspace = true
+base64.workspace = true
+getrandom.workspace = true
+url.workspace = true
+# Image decode / resize / re-encode for `read`, `@file` and tool-result
+# images (upstream `utils/image-resize-core.ts`, which uses Photon). Pinned;
+# 0.25.9 is the last release whose MSRV (1.85) matches the workspace. Only
+# the formats the inline image path sniffs are enabled.
+image = { version = "=0.25.9", default-features = false, features = ["png", "jpeg", "gif", "webp", "bmp"] }
+
+[target.'cfg(unix)'.dependencies]
+# Kill a shell tool's whole process group on abort / timeout.
+nix.workspace = true
+
+[dev-dependencies]
+tempfile = "3.10"
+rusqlite.workspace = true

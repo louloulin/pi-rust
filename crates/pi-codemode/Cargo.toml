@@ -1,0 +1,24 @@
+[package]
+name = "pi-codemode"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Sandboxed JavaScript execution where the only capability is calling injected tools. Rust port of @earendil-works/pi-codemode on an embedded QuickJS."
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+# Same engine and version as `pi-extensions`. No `futures`/`loader`: the VM is
+# driven synchronously (jobs are drained by hand so they can be interrupted),
+# and the sandbox must not be able to load modules. `parallel` makes the
+# runtime `Send`, which the in-thread launcher needs because its VM moves
+# between tokio worker threads between awaits.
+rquickjs-core = { version = "0.14.0", default-features = false, features = ["std", "parallel"] }
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+futures.workspace = true

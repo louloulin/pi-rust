@@ -1,0 +1,74 @@
+{
+  "roundTrip": {
+    "readBack": "hi",
+    "size": 2,
+    "exists": true,
+    "inDir": true,
+    "promiseSize": 2
+  },
+  "agreement": {
+    "statAgreesWithResolve": true,
+    "resolveIsAbsolute": true
+  },
+  "errors": {
+    "missingStat": {
+      "ok": false,
+      "code": "ENOENT",
+      "syscall": "stat",
+      "path": "p6h-missing.txt"
+    },
+    "missingOpen": {
+      "ok": false,
+      "code": "ENOENT",
+      "syscall": "open",
+      "path": "p6h-missing.txt"
+    },
+    "missingRm": {
+      "ok": false,
+      "code": "ENOENT",
+      "syscall": "lstat",
+      "path": "p6h-missing.txt"
+    },
+    "missingLink": {
+      "ok": false,
+      "code": "ENOENT",
+      "syscall": "readlink",
+      "path": "p6h-missing.txt"
+    },
+    "nestedStat": {
+      "ok": false,
+      "code": "ENOENT",
+      "syscall": "stat",
+      "path": "no-such-dir/p6h-missing.txt"
+    }
+  },
+  "parentDir": {
+    "stat": {
+      "ok": false,
+      "code": "ENOENT",
+      "syscall": "stat",
+      "path": "../p6h-missing.txt"
+    }
+  },
+  "symlink": {
+    "readlink": "p6h-round.txt",
+    "targetStayedRelative": true,
+    "resolvesFromSubdir": "hi"
+  },
+  "mkdtemp": {
+    "stayedRelative": true,
+    "hasPrefix": true,
+    "suffixLength": 6,
+    "landedHere": true
+  },
+  "glob": {
+    "foundRoundTrip": 1,
+    "foundInSubdir": 0
+  },
+  "urlForm": {
+    "ok": false,
+    "code": "ENOENT",
+    "syscall": "stat",
+    "path": "/p6h-missing.txt"
+  }
+}

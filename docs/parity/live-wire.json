@@ -1,0 +1,127 @@
+{
+  "cwd": "/Users/louloulin/appx/pi",
+  "model": "glm-5.3-flash",
+  "provider": "llm",
+  "reference": "installed",
+  "scenarios": [
+    {
+      "args": [
+        "--print",
+        "Reply with exactly: OK",
+        "--provider",
+        "llm",
+        "--model",
+        "glm-5.3-flash"
+      ],
+      "description": "plain streaming turn; asserts text, usage and session record",
+      "results": [
+        {
+          "binary": "pi-rust",
+          "error": "",
+          "exit_code": 0,
+          "seconds": 23.631,
+          "status": "ran",
+          "stderr": "pi: models.json: providers.sub: unknown provider (not in BUILTIN_PROVIDERS); using its `api` hint, or the OpenAI-compatible default\npi: models.json: providers.lumos: unknown provider (not in BUILTIN_PROVIDERS); using its `api` hint, or the OpenAI-compatible default\npi: package npm:pi-web-access contributed no extensions: installed with autoload: false; not loaded\npi: package /Users/louloulin/appx/ZCode/packages/pi-runtime contributed no extensions: not installed; run `pi install <pkg>` to fetch it\npi: package ../../../../tmp/upupup-e2e contributed no extensions: not installed; run `pi install <pkg>` to fetch it\npi: loaded 29 extension(s) [/Users/louloulin/.pi/agent/npm/node_modules/@llmgates_api/pi-llmgates-provider/dist/index.js, /Users/louloulin/.pi/agent/npm/node_modules/@llmgates_api/pi-llmgates-provider/dist/tps.js, /Users/louloulin/.pi/agent/npm/node_modules/pi-subagents/index.js, /Users/louloulin/.pi/agent/npm/node_modules/pi-cache-optimizer/index.ts, /Users/louloulin/.pi/agent/npm/node_modules/pi-mcp-adapter/index.ts, /Users/louloulin/.pi/agent/npm/node_modules/@juicesharp/rpiv-ask-user-question/index.ts, /Users/louloulin/.pi/agent/npm/node_modules/@juicesharp/rpiv-todo/index.ts, /Users/louloulin/.pi/agent/npm/node_modules/pi-background-tasks/dist/extensions/anthropic-attribution.js, /Users/louloulin/.pi/agent/npm/node_modules/pi-background-tasks/dist/extensions/background-tasks.js, /Users/louloulin/.pi/agent/npm/node_modules/pi-lens/dist/index.js, /Users/louloulin/.pi/agent/npm/node_modules/pi-goal-x/extensions/goal.ts, /Users/louloulin/.pi/agent/npm/node_modules/@plannotator/pi-extension/index.ts, /Users/louloulin/.pi/agent/npm/node_modules/@quintinshaw/pi-dynamic-workflows/extensions/workflow.ts, /Users/louloulin/.pi/agent/npm/node_modules/@narumitw/pi-plan-mode/dist/index.ts, /Users/louloulin/.pi/agent/npm/node_modules/pi-memory/index.ts, /Users/louloulin/.pi/agent/npm/node_modules/@izhimu/pi-codegraph/extensions/codegraph.ts, /Users/louloulin/.pi/agent/npm/node_modules/pi-rtk-optimizer/index.ts, /Users/louloulin/.pi/agent/npm/node_modules/@askjo/pi-reflect/extensions/index.ts, /Users/louloulin/.pi/agent/npm/node_modules/@gonrocca/skillautoforge-pi/extensions/skillautoforge.ts, /Users/louloulin/.pi/agent/npm/node_modules/pi-typesafe/extensions/index.js, /Users/louloulin/.pi/agent/npm/node_modules/@amaster.ai/pi-teamwork/dist/index.js, /Users/louloulin/test/yangfan/plugin/pi/extensions/yangfan.ts, /Users/louloulin/.pi/agent/extensions/orca-prefill.ts, /Users/louloulin/.pi/agent/extensions/orca-agent-status.ts, /Users/louloulin/.pi/agent/extensions/self-awareness.ts, /Users/louloulin/.pi/agent/extensions/ghostex-session.ts, /Users/louloulin/.pi/agent/extensions/comet-commands.ts, /Users/louloulin/.pi/agent/extensions/orca-titlebar-spinner.ts, /Users/louloulin/.pi/agent/extensions/pi-typesafe-auto.ts]\npi: extension commands: /input-history, /model-audit, /llmgates, /endpoint, /endpoint-setting, /llmgates-reload, /balance, /calls, /subagents-watchdog, /subagents, /run, /subagent-cost, /subagents-doctor, /subagents-inspect-rpc, /subagents-guide, /subagents-refine, /subagents-fleet, /subagents-detach, /subagents-stop, /subagents-steer, /prompt-workflow, /subagents-models, /subagents-profiles, /subagents-load-profile, /subagents-refresh-provider-models, /subagents-generate-profiles, /subagents-check-profile, /cache-optimizer, /mcp-adapter, /mcp, /mcp-auth, /todos, /fusion, /fusion-models, /bg, /tasks, /bg-tasks, /bg-clear, /bg-update, /jobs, /logs, /kill, /lens-toggle, /lens-context-toggle, /lens-widget-toggle, /lens-tdi, /lens-map, /lens-health, /lens-perf, /lens-tools, /lens-allow-edit, /goal, /sisyphus, /goal-cancel, /goal-direct, /sisyphus-direct, /goal-list, /goal-status, /goal-refresh, /goal-recovery, /goal-focus, /goal-unfocus, /goal-settings, /goal-tweak, /goal-clear, /goal-pause, /goal-resume, /plannotator-plan-mode, /plannotator-review, /plannotator-annotate, /plannotator-last, /workflows, /workflows-models, /deep-research, /adversarial-review, /code-review, /multi-perspective, /codebase-audit, /effort, /ultracode, /plan, /codegraph-init, /codegraph-sync, /codegraph-status, /codegraph-unlock, /rtk, /reflect, /reflect-config, /reflect-history, /reflect-stats, /reflect-backfill, /skill-save, /typesafe, /teamwork-status, /self-status, /comet, /comet-review, /comet-any, /comet-native, /jev-auto\npi: /Users/louloulin/appx/pi is not trusted \u2014 project .pi resources are ignored.\n    Found: .pi/extensions/ (4 files)\n    Use `pi --approve` for this run, or /trust inside an interactive session.\n2026-10-12T12:15:07.095485Z  WARN slow provider open provider=llm open_ms=5003.1 hook_ms=0.8\n2026-10-12T12:15:24.260347Z  WARN slow provider open provider=llm open_ms=15148.8 hook_ms=3.1\n",
+          "stdout": "OK\n"
+        },
+        {
+          "binary": "pi-installed",
+          "error": "",
+          "exit_code": 0,
+          "seconds": 12.254,
+          "status": "ran",
+          "stderr": "",
+          "stdout": "OK\n"
+        }
+      ],
+      "scenario": "s1-text-stream",
+      "verdict": {
+        "detail": "exit code and stdout match; stderr differs (chatty build, not a wrong answer)",
+        "left_diagnostics": "comet-commands.ts, /Users/louloulin/.pi/agent/extensions/orca-titlebar-spinner.ts, /Users/louloulin/.pi/agent/extensions/pi-typesafe-auto.ts]\npi: extension commands: /input-history, /model-audit, /llmgates, /endpoint, /endpoint-setting, /llmgates-reload, /balance, /calls, /subagents-watchdog, /subagents, /run, /subagent-cost, /subagents-doctor, /subagents-inspect-rpc, /subagents-guide, /subagents-refine, /subagents-fleet, /subagents-detach, /subagents-stop, /subagents-steer, /prompt-workflow, /subagents-models, /subagents-profiles, /subagents-load-profile, /subagents-refresh-provider-models, /subagents-generate-profiles, /subagents-check-profile, /cache-optimizer, /mcp-adapter, /mcp, /mcp-auth, /todos, /fusion, /fusion-models, /bg, /tasks, /bg-tasks, /bg-clear, /bg-update, /jobs, /logs, /kill, /lens-toggle, /lens-context-toggle, /lens-widget-toggle, /lens-tdi, /lens-map, /lens-health, /lens-perf, /lens-tools, /lens-allow-edit, /goal, /sisyphus, /goal-cancel, /goal-direct, /sisyphus-direct, /goal-list, /goal-status, /goal-refresh, /goal-recovery, /goal-focus, /goal-unfocus, /goal-settings, /goal-tweak, /goal-clear, /goal-pause, /goal-resume, /plannotator-plan-mode, /plannotator-review, /plannotator-annotate, /plannotator-last, /workflows, /workflows-models, /deep-research, /adversarial-review, /code-review, /multi-perspective, /codebase-audit, /effort, /ultracode, /plan, /codegraph-init, /codegraph-sync, /codegraph-status, /codegraph-unlock, /rtk, /reflect, /reflect-config, /reflect-history, /reflect-stats, /reflect-backfill, /skill-save, /typesafe, /teamwork-status, /self-status, /comet, /comet-review, /comet-any, /comet-native, /jev-auto\npi: /Users/louloulin/appx/pi is not trusted \u2014 project .pi resources are ignored.\n    Found: .pi/extensions/ (4 files)\n    Use `pi --approve` for this run, or /trust inside an interactive session.\n<ts>  WARN slow provider open provider=llm open_ms=<ms> hook_ms=<ms>\n<ts>  WARN slow provider open provider=llm open_ms=<ms> hook_ms=<ms>",
+        "right_diagnostics": "",
+        "stderr_differs": true,
+        "verdict": "match"
+      }
+    },
+    {
+      "args": [
+        "--print",
+        "Use the read tool to read the first line of pi-rust/Cargo.toml, then reply with just that line.",
+        "--provider",
+        "llm",
+        "--model",
+        "glm-5.3-flash",
+        "--tools",
+        "read"
+      ],
+      "description": "one read-tool round trip; asserts tool_use/tool_result wiring",
+      "results": [
+        {
+          "binary": "pi-rust",
+          "error": "",
+          "exit_code": 0,
+          "seconds": 7.13,
+          "status": "ran",
+          "stderr": "pi: models.json: providers.lumos: unknown provider (not in BUILTIN_PROVIDERS); using its `api` hint, or the OpenAI-compatible default\npi: models.json: providers.sub: unknown provider (not in BUILTIN_PROVIDERS); using its `api` hint, or the OpenAI-compatible default\npi: package npm:pi-web-access contributed no extensions: installed with autoload: false; not loaded\npi: package /Users/louloulin/appx/ZCode/packages/pi-runtime contributed no extensions: not installed; run `pi install <pkg>` to fetch it\npi: package ../../../../tmp/upupup-e2e contributed no extensions: not installed; run `pi install <pkg>` to fetch it\npi: loaded 29 extension(s) [/Users/louloulin/.pi/agent/npm/node_modules/@llmgates_api/pi-llmgates-provider/dist/index.js, /Users/louloulin/.pi/agent/npm/node_modules/@llmgates_api/pi-llmgates-provider/dist/tps.js, /Users/louloulin/.pi/agent/npm/node_modules/pi-subagents/index.js, /Users/louloulin/.pi/agent/npm/node_modules/pi-cache-optimizer/index.ts, /Users/louloulin/.pi/agent/npm/node_modules/pi-mcp-adapter/index.ts, /Users/louloulin/.pi/agent/npm/node_modules/@juicesharp/rpiv-ask-user-question/index.ts, /Users/louloulin/.pi/agent/npm/node_modules/@juicesharp/rpiv-todo/index.ts, /Users/louloulin/.pi/agent/npm/node_modules/pi-background-tasks/dist/extensions/anthropic-attribution.js, /Users/louloulin/.pi/agent/npm/node_modules/pi-background-tasks/dist/extensions/background-tasks.js, /Users/louloulin/.pi/agent/npm/node_modules/pi-lens/dist/index.js, /Users/louloulin/.pi/agent/npm/node_modules/pi-goal-x/extensions/goal.ts, /Users/louloulin/.pi/agent/npm/node_modules/@plannotator/pi-extension/index.ts, /Users/louloulin/.pi/agent/npm/node_modules/@quintinshaw/pi-dynamic-workflows/extensions/workflow.ts, /Users/louloulin/.pi/agent/npm/node_modules/@narumitw/pi-plan-mode/dist/index.ts, /Users/louloulin/.pi/agent/npm/node_modules/pi-memory/index.ts, /Users/louloulin/.pi/agent/npm/node_modules/@izhimu/pi-codegraph/extensions/codegraph.ts, /Users/louloulin/.pi/agent/npm/node_modules/pi-rtk-optimizer/index.ts, /Users/louloulin/.pi/agent/npm/node_modules/@askjo/pi-reflect/extensions/index.ts, /Users/louloulin/.pi/agent/npm/node_modules/@gonrocca/skillautoforge-pi/extensions/skillautoforge.ts, /Users/louloulin/.pi/agent/npm/node_modules/pi-typesafe/extensions/index.js, /Users/louloulin/.pi/agent/npm/node_modules/@amaster.ai/pi-teamwork/dist/index.js, /Users/louloulin/test/yangfan/plugin/pi/extensions/yangfan.ts, /Users/louloulin/.pi/agent/extensions/orca-prefill.ts, /Users/louloulin/.pi/agent/extensions/orca-agent-status.ts, /Users/louloulin/.pi/agent/extensions/self-awareness.ts, /Users/louloulin/.pi/agent/extensions/ghostex-session.ts, /Users/louloulin/.pi/agent/extensions/comet-commands.ts, /Users/louloulin/.pi/agent/extensions/orca-titlebar-spinner.ts, /Users/louloulin/.pi/agent/extensions/pi-typesafe-auto.ts]\npi: extension commands: /input-history, /model-audit, /llmgates, /endpoint, /endpoint-setting, /llmgates-reload, /balance, /calls, /subagents-watchdog, /subagents, /run, /subagent-cost, /subagents-doctor, /subagents-inspect-rpc, /subagents-guide, /subagents-refine, /subagents-fleet, /subagents-detach, /subagents-stop, /subagents-steer, /prompt-workflow, /subagents-models, /subagents-profiles, /subagents-load-profile, /subagents-refresh-provider-models, /subagents-generate-profiles, /subagents-check-profile, /cache-optimizer, /mcp-adapter, /mcp, /mcp-auth, /todos, /fusion, /fusion-models, /bg, /tasks, /bg-tasks, /bg-clear, /bg-update, /jobs, /logs, /kill, /lens-toggle, /lens-context-toggle, /lens-widget-toggle, /lens-tdi, /lens-map, /lens-health, /lens-perf, /lens-tools, /lens-allow-edit, /goal, /sisyphus, /goal-cancel, /goal-direct, /sisyphus-direct, /goal-list, /goal-status, /goal-refresh, /goal-recovery, /goal-focus, /goal-unfocus, /goal-settings, /goal-tweak, /goal-clear, /goal-pause, /goal-resume, /plannotator-plan-mode, /plannotator-review, /plannotator-annotate, /plannotator-last, /workflows, /workflows-models, /deep-research, /adversarial-review, /code-review, /multi-perspective, /codebase-audit, /effort, /ultracode, /plan, /codegraph-init, /codegraph-sync, /codegraph-status, /codegraph-unlock, /rtk, /reflect, /reflect-config, /reflect-history, /reflect-stats, /reflect-backfill, /skill-save, /typesafe, /teamwork-status, /self-status, /comet, /comet-review, /comet-any, /comet-native, /jev-auto\npi: /Users/louloulin/appx/pi is not trusted \u2014 project .pi resources are ignored.\n    Found: .pi/extensions/ (4 files)\n    Use `pi --approve` for this run, or /trust inside an interactive session.\n2026-10-12T12:15:42.109543Z  WARN slow provider open provider=llm open_ms=4283.5 hook_ms=0.9\n2026-10-12T12:15:43.768164Z  WARN slow provider open provider=llm open_ms=1590.2 hook_ms=0.9\n",
+          "stdout": "[workspace]\n"
+        },
+        {
+          "binary": "pi-installed",
+          "error": "",
+          "exit_code": 0,
+          "seconds": 10.182,
+          "status": "ran",
+          "stderr": "",
+          "stdout": "[workspace]\n"
+        }
+      ],
+      "scenario": "s2-tool-roundtrip",
+      "verdict": {
+        "detail": "exit code and stdout match; stderr differs (chatty build, not a wrong answer)",
+        "left_diagnostics": "comet-commands.ts, /Users/louloulin/.pi/agent/extensions/orca-titlebar-spinner.ts, /Users/louloulin/.pi/agent/extensions/pi-typesafe-auto.ts]\npi: extension commands: /input-history, /model-audit, /llmgates, /endpoint, /endpoint-setting, /llmgates-reload, /balance, /calls, /subagents-watchdog, /subagents, /run, /subagent-cost, /subagents-doctor, /subagents-inspect-rpc, /subagents-guide, /subagents-refine, /subagents-fleet, /subagents-detach, /subagents-stop, /subagents-steer, /prompt-workflow, /subagents-models, /subagents-profiles, /subagents-load-profile, /subagents-refresh-provider-models, /subagents-generate-profiles, /subagents-check-profile, /cache-optimizer, /mcp-adapter, /mcp, /mcp-auth, /todos, /fusion, /fusion-models, /bg, /tasks, /bg-tasks, /bg-clear, /bg-update, /jobs, /logs, /kill, /lens-toggle, /lens-context-toggle, /lens-widget-toggle, /lens-tdi, /lens-map, /lens-health, /lens-perf, /lens-tools, /lens-allow-edit, /goal, /sisyphus, /goal-cancel, /goal-direct, /sisyphus-direct, /goal-list, /goal-status, /goal-refresh, /goal-recovery, /goal-focus, /goal-unfocus, /goal-settings, /goal-tweak, /goal-clear, /goal-pause, /goal-resume, /plannotator-plan-mode, /plannotator-review, /plannotator-annotate, /plannotator-last, /workflows, /workflows-models, /deep-research, /adversarial-review, /code-review, /multi-perspective, /codebase-audit, /effort, /ultracode, /plan, /codegraph-init, /codegraph-sync, /codegraph-status, /codegraph-unlock, /rtk, /reflect, /reflect-config, /reflect-history, /reflect-stats, /reflect-backfill, /skill-save, /typesafe, /teamwork-status, /self-status, /comet, /comet-review, /comet-any, /comet-native, /jev-auto\npi: /Users/louloulin/appx/pi is not trusted \u2014 project .pi resources are ignored.\n    Found: .pi/extensions/ (4 files)\n    Use `pi --approve` for this run, or /trust inside an interactive session.\n<ts>  WARN slow provider open provider=llm open_ms=<ms> hook_ms=<ms>\n<ts>  WARN slow provider open provider=llm open_ms=<ms> hook_ms=<ms>",
+        "right_diagnostics": "",
+        "stderr_differs": true,
+        "verdict": "match"
+      }
+    },
+    {
+      "args": [
+        "--print",
+        "hi",
+        "--provider",
+        "llm",
+        "--model",
+        "definitely-not-a-real-model-xyz"
+      ],
+      "description": "failure path; asserts the error text and exit code, and no panic",
+      "results": [
+        {
+          "binary": "pi-rust",
+          "error": "",
+          "exit_code": 70,
+          "seconds": 2.6,
+          "status": "ran",
+          "stderr": "pi: models.json: providers.lumos: unknown provider (not in BUILTIN_PROVIDERS); using its `api` hint, or the OpenAI-compatible default\npi: models.json: providers.sub: unknown provider (not in BUILTIN_PROVIDERS); using its `api` hint, or the OpenAI-compatible default\nWarning: Model \"definitely-not-a-real-model-xyz\" not found for provider \"llm\". Using custom model id.\npi: package npm:pi-web-access contributed no extensions: installed with autoload: false; not loaded\npi: package /Users/louloulin/appx/ZCode/packages/pi-runtime contributed no extensions: not installed; run `pi install <pkg>` to fetch it\npi: package ../../../../tmp/upupup-e2e contributed no extensions: not installed; run `pi install <pkg>` to fetch it\npi: loaded 29 extension(s) [/Users/louloulin/.pi/agent/npm/node_modules/@llmgates_api/pi-llmgates-provider/dist/index.js, /Users/louloulin/.pi/agent/npm/node_modules/@llmgates_api/pi-llmgates-provider/dist/tps.js, /Users/louloulin/.pi/agent/npm/node_modules/pi-subagents/index.js, /Users/louloulin/.pi/agent/npm/node_modules/pi-cache-optimizer/index.ts, /Users/louloulin/.pi/agent/npm/node_modules/pi-mcp-adapter/index.ts, /Users/louloulin/.pi/agent/npm/node_modules/@juicesharp/rpiv-ask-user-question/index.ts, /Users/louloulin/.pi/agent/npm/node_modules/@juicesharp/rpiv-todo/index.ts, /Users/louloulin/.pi/agent/npm/node_modules/pi-background-tasks/dist/extensions/anthropic-attribution.js, /Users/louloulin/.pi/agent/npm/node_modules/pi-background-tasks/dist/extensions/background-tasks.js, /Users/louloulin/.pi/agent/npm/node_modules/pi-lens/dist/index.js, /Users/louloulin/.pi/agent/npm/node_modules/pi-goal-x/extensions/goal.ts, /Users/louloulin/.pi/agent/npm/node_modules/@plannotator/pi-extension/index.ts, /Users/louloulin/.pi/agent/npm/node_modules/@quintinshaw/pi-dynamic-workflows/extensions/workflow.ts, /Users/louloulin/.pi/agent/npm/node_modules/@narumitw/pi-plan-mode/dist/index.ts, /Users/louloulin/.pi/agent/npm/node_modules/pi-memory/index.ts, /Users/louloulin/.pi/agent/npm/node_modules/@izhimu/pi-codegraph/extensions/codegraph.ts, /Users/louloulin/.pi/agent/npm/node_modules/pi-rtk-optimizer/index.ts, /Users/louloulin/.pi/agent/npm/node_modules/@askjo/pi-reflect/extensions/index.ts, /Users/louloulin/.pi/agent/npm/node_modules/@gonrocca/skillautoforge-pi/extensions/skillautoforge.ts, /Users/louloulin/.pi/agent/npm/node_modules/pi-typesafe/extensions/index.js, /Users/louloulin/.pi/agent/npm/node_modules/@amaster.ai/pi-teamwork/dist/index.js, /Users/louloulin/test/yangfan/plugin/pi/extensions/yangfan.ts, /Users/louloulin/.pi/agent/extensions/orca-prefill.ts, /Users/louloulin/.pi/agent/extensions/orca-agent-status.ts, /Users/louloulin/.pi/agent/extensions/self-awareness.ts, /Users/louloulin/.pi/agent/extensions/ghostex-session.ts, /Users/louloulin/.pi/agent/extensions/comet-commands.ts, /Users/louloulin/.pi/agent/extensions/orca-titlebar-spinner.ts, /Users/louloulin/.pi/agent/extensions/pi-typesafe-auto.ts]\npi: extension commands: /input-history, /model-audit, /llmgates, /endpoint, /endpoint-setting, /llmgates-reload, /balance, /calls, /subagents-watchdog, /subagents, /run, /subagent-cost, /subagents-doctor, /subagents-inspect-rpc, /subagents-guide, /subagents-refine, /subagents-fleet, /subagents-detach, /subagents-stop, /subagents-steer, /prompt-workflow, /subagents-models, /subagents-profiles, /subagents-load-profile, /subagents-refresh-provider-models, /subagents-generate-profiles, /subagents-check-profile, /cache-optimizer, /mcp-adapter, /mcp, /mcp-auth, /todos, /fusion, /fusion-models, /bg, /tasks, /bg-tasks, /bg-clear, /bg-update, /jobs, /logs, /kill, /lens-toggle, /lens-context-toggle, /lens-widget-toggle, /lens-tdi, /lens-map, /lens-health, /lens-perf, /lens-tools, /lens-allow-edit, /goal, /sisyphus, /goal-cancel, /goal-direct, /sisyphus-direct, /goal-list, /goal-status, /goal-refresh, /goal-recovery, /goal-focus, /goal-unfocus, /goal-settings, /goal-tweak, /goal-clear, /goal-pause, /goal-resume, /plannotator-plan-mode, /plannotator-review, /plannotator-annotate, /plannotator-last, /workflows, /workflows-models, /deep-research, /adversarial-review, /code-review, /multi-perspective, /codebase-audit, /effort, /ultracode, /plan, /codegraph-init, /codegraph-sync, /codegraph-status, /codegraph-unlock, /rtk, /reflect, /reflect-config, /reflect-history, /reflect-stats, /reflect-backfill, /skill-save, /typesafe, /teamwork-status, /self-status, /comet, /comet-review, /comet-any, /comet-native, /jev-auto\npi: /Users/louloulin/appx/pi is not trusted \u2014 project .pi resources are ignored.\n    Found: .pi/extensions/ (4 files)\n    Use `pi --approve` for this run, or /trust inside an interactive session.\n2026-10-12T12:15:56.532096Z  WARN slow provider open provider=llm open_ms=1572.6 hook_ms=0.7\npi: agent error: provider error: provider returned 404: {\"error\":{\"message\":\"Model \\\"definitely-not-a-real-model-xyz\\\" is not supported by any configured account in this group\",\"type\":\"model_not_found\"}}\n",
+          "stdout": ""
+        },
+        {
+          "binary": "pi-installed",
+          "error": "",
+          "exit_code": 1,
+          "seconds": 3.942,
+          "status": "ran",
+          "stderr": "Warning: Model \"definitely-not-a-real-model-xyz\" not found for provider \"llm\". Using custom model id.\n404: {\"message\":\"Model \\\"definitely-not-a-real-model-xyz\\\" is not supported by any configured account in this group\",\"type\":\"model_not_found\"}\n",
+          "stdout": ""
+        }
+      ],
+      "scenario": "s3-unknown-model",
+      "verdict": {
+        "detail": "exit 70 vs 1",
+        "left_transcript": "",
+        "right_transcript": "",
+        "stderr_differs": true,
+        "verdict": "differs"
+      }
+    }
+  ]
+}

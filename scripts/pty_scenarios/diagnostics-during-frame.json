@@ -1,0 +1,42 @@
+{
+  "cols": 100,
+  "rows": 30,
+  "args": ["--model", "faux/faux-model"],
+  "extensions": ["scripts/pty_scenarios/diagnostics-noise.js"],
+  "caption": "An extension logging at error level while the TUI owns the screen. The diagnostic must reach the user as a transcript line — not as raw bytes on the frame's tty, where it splits the frame's escape sequences and leaves cells no later frame repaints. Measured with a real binary in a real PTY; the `reject` row is the pre-fix signature this scenario was written against (the status row's `session-<id>` broken mid-word by the foreign write).",
+  "panels": [
+    {
+      "label": "1. idle — the TUI is up",
+      "send": "",
+      "wait": 2.5,
+      "expect": ["pi v0.1.0"],
+      "probe": [
+        {
+          "text": "1 extension(s): ~/.pi/agent/extensions/diagnostics-noise.js",
+          "why": "the logging extension actually loaded; without it the panel proves nothing"
+        }
+      ]
+    },
+    {
+      "label": "2. after a turn whose extension logged to stderr",
+      "send": [
+        { "keys": "hello", "pause": 0.4 },
+        { "keys": "<Enter>", "pause": 0.1 }
+      ],
+      "wait": 6.0,
+      "probe": [
+        {
+          "regex": "^\\d{4}-\\d{2}-\\d{2}T[0-9:.]+Z ERROR MCP initialization failed: Error resolving module",
+          "why": "the diagnostic is a transcript line of its own (post-fix)"
+        }
+      ],
+      "reject": [
+        {
+          "regex": "se sion-",
+          "why": "the status row's session id was overwritten by the log write (pre-fix signature)"
+        }
+      ]
+    }
+  ],
+  "final_send": "<C-d>"
+}

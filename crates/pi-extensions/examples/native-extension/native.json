@@ -1,0 +1,41 @@
+{
+  "id": "example-native",
+  "name": "Example Native Extension",
+  "version": "0.1.0",
+  "apiVersion": "1",
+  "tools": [
+    {
+      "name": "echo",
+      "description": "Echoes the input string back to the caller.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "text": { "type": "string" }
+        },
+        "required": ["text"]
+      }
+    }
+  ],
+  "slashCommands": [
+    {
+      "name": "hello",
+      "description": "Print a greeting from the native extension."
+    }
+  ],
+  "shortcuts": [
+    {
+      "key": "ctrl+shift+e",
+      "description": "Toggle the echo tool on/off."
+    }
+  ],
+  "providers": [],
+  "mcpServers": [],
+  "flags": [
+    {
+      "name": "verbose",
+      "type": "boolean"
+    }
+  ],
+  "eventHooks": ["session_start", "tool_call"],
+  "activeTools": ["echo"]
+}

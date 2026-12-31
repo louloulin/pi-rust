@@ -1,0 +1,43 @@
+[package]
+name = "pi-durable"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Durable conversation, task and document runtime for Pi: foundation layer (types, Session kernel, MemoryStorage, JsonlStorage, SqliteStorage). Rust port of packages/durable."
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+pi-chord = { path = "../pi-chord" }
+pi-codemode = { path = "../pi-codemode" }
+pi-ai = { path = "../pi-ai" }
+pi-protocol = { path = "../pi-protocol" }
+pi-agent-core = { path = "../pi-agent-core" }
+tokio-util.workspace = true
+encoding_rs.workspace = true
+notify.workspace = true
+tempfile.workspace = true
+uuid.workspace = true
+base64 = "=0.22.1"
+unicode-normalization = "=0.1.25"
+# Native image decoding and encoding for `images` (the Photon replacement); same pin and formats as pi-coding-agent.
+image = { version = "=0.25.9", default-features = false, features = ["png", "jpeg", "gif", "webp", "bmp"] }
+
+serde.workspace = true
+# `preserve_order`: prompt sections are a JSON object whose key order is the registration order (TS parity).
+serde_json = { version = "=1.0.151", features = ["preserve_order"] }
+indexmap.workspace = true
+thiserror = "=1.0.69"
+parking_lot.workspace = true
+async-trait = "=0.1.92"
+futures = "=0.3.34"
+rusqlite.workspace = true
+tokio = { version = "=1.53.1", features = ["rt", "rt-multi-thread", "sync", "time", "macros", "fs", "io-util", "process"] }
+
+[target.'cfg(unix)'.dependencies]
+nix = { workspace = true, features = ["signal", "fs"] }
+
+[dev-dependencies]

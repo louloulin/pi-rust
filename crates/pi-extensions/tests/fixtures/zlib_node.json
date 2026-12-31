@@ -1,0 +1,1089 @@
+{
+ "shape": {
+  "keys": "BrotliCompress,BrotliDecompress,Deflate,DeflateRaw,Gunzip,Gzip,Inflate,InflateRaw,Unzip,ZstdCompress,ZstdDecompress,brotliCompress,brotliCompressSync,brotliDecompress,brotliDecompressSync,codes,constants,crc32,createBrotliCompress,createBrotliDecompress,createDeflate,createDeflateRaw,createGunzip,createGzip,createInflate,createInflateRaw,createUnzip,createZstdCompress,createZstdDecompress,deflate,deflateRaw,deflateRawSync,deflateSync,gunzip,gunzipSync,gzip,gzipSync,inflate,inflateRaw,inflateRawSync,inflateSync,unzip,unzipSync,zstdCompress,zstdCompressSync,zstdDecompress,zstdDecompressSync",
+  "default_is_module": false,
+  "codes": "-1:Z_ERRNO,-2:Z_STREAM_ERROR,-3:Z_DATA_ERROR,-4:Z_MEM_ERROR,-5:Z_BUF_ERROR,-6:Z_VERSION_ERROR,0:Z_OK,1:Z_STREAM_END,2:Z_NEED_DICT,Z_BUF_ERROR:-5,Z_DATA_ERROR:-3,Z_ERRNO:-1,Z_MEM_ERROR:-4,Z_NEED_DICT:2,Z_OK:0,Z_STREAM_END:1,Z_STREAM_ERROR:-2,Z_VERSION_ERROR:-6",
+  "constants_keys": "BROTLI_DECODE,BROTLI_DECODER_ERROR_ALLOC_BLOCK_TYPE_TREES,BROTLI_DECODER_ERROR_ALLOC_CONTEXT_MAP,BROTLI_DECODER_ERROR_ALLOC_CONTEXT_MODES,BROTLI_DECODER_ERROR_ALLOC_RING_BUFFER_1,BROTLI_DECODER_ERROR_ALLOC_RING_BUFFER_2,BROTLI_DECODER_ERROR_ALLOC_TREE_GROUPS,BROTLI_DECODER_ERROR_DICTIONARY_NOT_SET,BROTLI_DECODER_ERROR_FORMAT_BLOCK_LENGTH_1,BROTLI_DECODER_ERROR_FORMAT_BLOCK_LENGTH_2,BROTLI_DECODER_ERROR_FORMAT_CL_SPACE,BROTLI_DECODER_ERROR_FORMAT_CONTEXT_MAP_REPEAT,BROTLI_DECODER_ERROR_FORMAT_DICTIONARY,BROTLI_DECODER_ERROR_FORMAT_DISTANCE,BROTLI_DECODER_ERROR_FORMAT_EXUBERANT_META_NIBBLE,BROTLI_DECODER_ERROR_FORMAT_EXUBERANT_NIBBLE,BROTLI_DECODER_ERROR_FORMAT_HUFFMAN_SPACE,BROTLI_DECODER_ERROR_FORMAT_PADDING_1,BROTLI_DECODER_ERROR_FORMAT_PADDING_2,BROTLI_DECODER_ERROR_FORMAT_RESERVED,BROTLI_DECODER_ERROR_FORMAT_SIMPLE_HUFFMAN_ALPHABET,BROTLI_DECODER_ERROR_FORMAT_SIMPLE_HUFFMAN_SAME,BROTLI_DECODER_ERROR_FORMAT_TRANSFORM,BROTLI_DECODER_ERROR_FORMAT_WINDOW_BITS,BROTLI_DECODER_ERROR_INVALID_ARGUMENTS,BROTLI_DECODER_ERROR_UNREACHABLE,BROTLI_DECODER_NEEDS_MORE_INPUT,BROTLI_DECODER_NEEDS_MORE_OUTPUT,BROTLI_DECODER_NO_ERROR,BROTLI_DECODER_PARAM_DISABLE_RING_BUFFER_REALLOCATION,BROTLI_DECODER_PARAM_LARGE_WINDOW,BROTLI_DECODER_RESULT_ERROR,BROTLI_DECODER_RESULT_NEEDS_MORE_INPUT,BROTLI_DECODER_RESULT_NEEDS_MORE_OUTPUT,BROTLI_DECODER_RESULT_SUCCESS,BROTLI_DECODER_SUCCESS,BROTLI_DEFAULT_MODE,BROTLI_DEFAULT_QUALITY,BROTLI_DEFAULT_WINDOW,BROTLI_ENCODE,BROTLI_LARGE_MAX_WINDOW_BITS,BROTLI_MAX_INPUT_BLOCK_BITS,BROTLI_MAX_QUALITY,BROTLI_MAX_WINDOW_BITS,BROTLI_MIN_INPUT_BLOCK_BITS,BROTLI_MIN_QUALITY,BROTLI_MIN_WINDOW_BITS,BROTLI_MODE_FONT,BROTLI_MODE_GENERIC,BROTLI_MODE_TEXT,BROTLI_OPERATION_EMIT_METADATA,BROTLI_OPERATION_FINISH,BROTLI_OPERATION_FLUSH,BROTLI_OPERATION_PROCESS,BROTLI_PARAM_DISABLE_LITERAL_CONTEXT_MODELING,BROTLI_PARAM_LARGE_WINDOW,BROTLI_PARAM_LGBLOCK,BROTLI_PARAM_LGWIN,BROTLI_PARAM_MODE,BROTLI_PARAM_NDIRECT,BROTLI_PARAM_NPOSTFIX,BROTLI_PARAM_QUALITY,BROTLI_PARAM_SIZE_HINT,DEFLATE,DEFLATERAW,GUNZIP,GZIP,INFLATE,INFLATERAW,UNZIP,ZLIB_VERNUM,ZSTD_CLEVEL_DEFAULT,ZSTD_COMPRESS,ZSTD_DECOMPRESS,ZSTD_btlazy2,ZSTD_btopt,ZSTD_btultra,ZSTD_btultra2,ZSTD_c_chainLog,ZSTD_c_checksumFlag,ZSTD_c_compressionLevel,ZSTD_c_contentSizeFlag,ZSTD_c_dictIDFlag,ZSTD_c_enableLongDistanceMatching,ZSTD_c_hashLog,ZSTD_c_jobSize,ZSTD_c_ldmBucketSizeLog,ZSTD_c_ldmHashLog,ZSTD_c_ldmHashRateLog,ZSTD_c_ldmMinMatch,ZSTD_c_minMatch,ZSTD_c_nbWorkers,ZSTD_c_overlapLog,ZSTD_c_searchLog,ZSTD_c_strategy,ZSTD_c_targetLength,ZSTD_c_windowLog,ZSTD_d_windowLogMax,ZSTD_dfast,ZSTD_e_continue,ZSTD_e_end,ZSTD_e_flush,ZSTD_error_GENERIC,ZSTD_error_checksum_wrong,ZSTD_error_corruption_detected,ZSTD_error_dictionaryCreation_failed,ZSTD_error_dictionary_corrupted,ZSTD_error_dictionary_wrong,ZSTD_error_dstBuffer_null,ZSTD_error_dstSize_tooSmall,ZSTD_error_frameParameter_unsupported,ZSTD_error_frameParameter_windowTooLarge,ZSTD_error_init_missing,ZSTD_error_literals_headerWrong,ZSTD_error_maxSymbolValue_tooLarge,ZSTD_error_maxSymbolValue_tooSmall,ZSTD_error_memory_allocation,ZSTD_error_noForwardProgress_destFull,ZSTD_error_noForwardProgress_inputEmpty,ZSTD_error_no_error,ZSTD_error_parameter_combination_unsupported,ZSTD_error_parameter_outOfBound,ZSTD_error_parameter_unsupported,ZSTD_error_prefix_unknown,ZSTD_error_srcSize_wrong,ZSTD_error_stabilityCondition_notRespected,ZSTD_error_stage_wrong,ZSTD_error_tableLog_tooLarge,ZSTD_error_version_unsupported,ZSTD_error_workSpace_tooSmall,ZSTD_fast,ZSTD_greedy,ZSTD_lazy,ZSTD_lazy2,Z_BEST_COMPRESSION,Z_BEST_SPEED,Z_BLOCK,Z_BUF_ERROR,Z_DATA_ERROR,Z_DEFAULT_CHUNK,Z_DEFAULT_COMPRESSION,Z_DEFAULT_LEVEL,Z_DEFAULT_MEMLEVEL,Z_DEFAULT_STRATEGY,Z_DEFAULT_WINDOWBITS,Z_ERRNO,Z_FILTERED,Z_FINISH,Z_FIXED,Z_FULL_FLUSH,Z_HUFFMAN_ONLY,Z_MAX_CHUNK,Z_MAX_LEVEL,Z_MAX_MEMLEVEL,Z_MAX_WINDOWBITS,Z_MEM_ERROR,Z_MIN_CHUNK,Z_MIN_LEVEL,Z_MIN_MEMLEVEL,Z_MIN_WINDOWBITS,Z_NEED_DICT,Z_NO_COMPRESSION,Z_NO_FLUSH,Z_OK,Z_PARTIAL_FLUSH,Z_RLE,Z_STREAM_END,Z_STREAM_ERROR,Z_SYNC_FLUSH,Z_VERSION_ERROR",
+  "constants_frozen": false,
+  "each": "BrotliCompress:function,BrotliDecompress:function,Deflate:function,DeflateRaw:function,Gunzip:function,Gzip:function,Inflate:function,InflateRaw:function,Unzip:function,ZstdCompress:function,ZstdDecompress:function,brotliCompress:function,brotliCompressSync:function,brotliDecompress:function,brotliDecompressSync:function,codes:object,constants:object,crc32:function,createBrotliCompress:function,createBrotliDecompress:function,createDeflate:function,createDeflateRaw:function,createGunzip:function,createGzip:function,createInflate:function,createInflateRaw:function,createUnzip:function,createZstdCompress:function,createZstdDecompress:function,deflate:function,deflateRaw:function,deflateRawSync:function,deflateSync:function,gunzip:function,gunzipSync:function,gzip:function,gzipSync:function,inflate:function,inflateRaw:function,inflateRawSync:function,inflateSync:function,unzip:function,unzipSync:function,zstdCompress:function,zstdCompressSync:function,zstdDecompress:function,zstdDecompressSync:function"
+ },
+ "level": {
+  "deflateSync|-9": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"options.level\" is out of range. It must be >= -1 and <= 9. Received -9"
+  },
+  "deflateSync|-2": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"options.level\" is out of range. It must be >= -1 and <= 9. Received -2"
+  },
+  "deflateSync|-1": {
+   "ok": true,
+   "value": 10
+  },
+  "deflateSync|0": {
+   "ok": true,
+   "value": 13
+  },
+  "deflateSync|1": {
+   "ok": true,
+   "value": 10
+  },
+  "deflateSync|9": {
+   "ok": true,
+   "value": 10
+  },
+  "deflateSync|10": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"options.level\" is out of range. It must be >= -1 and <= 9. Received 10"
+  },
+  "deflateSync|1.5": {
+   "ok": true,
+   "value": 10
+  },
+  "deflateSync|3": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"options.level\" property must be of type number. Received type string ('3')"
+  },
+  "deflateSync|null": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"options.level\" property must be of type number. Received null"
+  },
+  "deflateSync|true": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"options.level\" property must be of type number. Received type boolean (true)"
+  },
+  "deflateSync|NaN": {
+   "ok": true,
+   "value": 10
+  },
+  "deflateSync|Infinity": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"options.level\" is out of range. It must be a finite number. Received Infinity"
+  },
+  "gzipSync|-9": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"options.level\" is out of range. It must be >= -1 and <= 9. Received -9"
+  },
+  "gzipSync|-2": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"options.level\" is out of range. It must be >= -1 and <= 9. Received -2"
+  },
+  "gzipSync|-1": {
+   "ok": true,
+   "value": 22
+  },
+  "gzipSync|0": {
+   "ok": true,
+   "value": 25
+  },
+  "gzipSync|1": {
+   "ok": true,
+   "value": 22
+  },
+  "gzipSync|9": {
+   "ok": true,
+   "value": 22
+  },
+  "gzipSync|10": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"options.level\" is out of range. It must be >= -1 and <= 9. Received 10"
+  },
+  "gzipSync|1.5": {
+   "ok": true,
+   "value": 22
+  },
+  "gzipSync|3": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"options.level\" property must be of type number. Received type string ('3')"
+  },
+  "gzipSync|null": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"options.level\" property must be of type number. Received null"
+  },
+  "gzipSync|true": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"options.level\" property must be of type number. Received type boolean (true)"
+  },
+  "gzipSync|NaN": {
+   "ok": true,
+   "value": 22
+  },
+  "gzipSync|Infinity": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"options.level\" is out of range. It must be a finite number. Received Infinity"
+  },
+  "deflateRawSync|-9": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"options.level\" is out of range. It must be >= -1 and <= 9. Received -9"
+  },
+  "deflateRawSync|-2": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"options.level\" is out of range. It must be >= -1 and <= 9. Received -2"
+  },
+  "deflateRawSync|-1": {
+   "ok": true,
+   "value": 4
+  },
+  "deflateRawSync|0": {
+   "ok": true,
+   "value": 7
+  },
+  "deflateRawSync|1": {
+   "ok": true,
+   "value": 4
+  },
+  "deflateRawSync|9": {
+   "ok": true,
+   "value": 4
+  },
+  "deflateRawSync|10": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"options.level\" is out of range. It must be >= -1 and <= 9. Received 10"
+  },
+  "deflateRawSync|1.5": {
+   "ok": true,
+   "value": 4
+  },
+  "deflateRawSync|3": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"options.level\" property must be of type number. Received type string ('3')"
+  },
+  "deflateRawSync|null": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"options.level\" property must be of type number. Received null"
+  },
+  "deflateRawSync|true": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"options.level\" property must be of type number. Received type boolean (true)"
+  },
+  "deflateRawSync|NaN": {
+   "ok": true,
+   "value": 4
+  },
+  "deflateRawSync|Infinity": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"options.level\" is out of range. It must be a finite number. Received Infinity"
+  }
+ },
+ "zstdLevel": {
+  "options.params|-9": {
+   "ok": true,
+   "value": 11
+  },
+  "options.level|-9": {
+   "ok": true,
+   "value": 11
+  },
+  "options.params|-2": {
+   "ok": true,
+   "value": 11
+  },
+  "options.level|-2": {
+   "ok": true,
+   "value": 11
+  },
+  "options.params|-1": {
+   "ok": true,
+   "value": 11
+  },
+  "options.level|-1": {
+   "ok": true,
+   "value": 11
+  },
+  "options.params|0": {
+   "ok": true,
+   "value": 11
+  },
+  "options.level|0": {
+   "ok": true,
+   "value": 11
+  },
+  "options.params|1": {
+   "ok": true,
+   "value": 11
+  },
+  "options.level|1": {
+   "ok": true,
+   "value": 11
+  },
+  "options.params|9": {
+   "ok": true,
+   "value": 11
+  },
+  "options.level|9": {
+   "ok": true,
+   "value": 11
+  },
+  "options.params|10": {
+   "ok": true,
+   "value": 11
+  },
+  "options.level|10": {
+   "ok": true,
+   "value": 11
+  },
+  "options.params|1.5": {
+   "ok": true,
+   "value": 11
+  },
+  "options.level|1.5": {
+   "ok": true,
+   "value": 11
+  },
+  "options.params|3": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"options.params[key]\" property must be of type number. Received type string ('3')"
+  },
+  "options.level|3": {
+   "ok": true,
+   "value": 11
+  },
+  "options.params|null": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"options.params[key]\" property must be of type number. Received null"
+  },
+  "options.level|null": {
+   "ok": true,
+   "value": 11
+  },
+  "options.params|true": {
+   "ok": true,
+   "value": 11
+  },
+  "options.level|true": {
+   "ok": true,
+   "value": 11
+  },
+  "options.params|NaN": {
+   "ok": true,
+   "value": 11
+  },
+  "options.level|NaN": {
+   "ok": true,
+   "value": 11
+  },
+  "options.params|Infinity": {
+   "ok": true,
+   "value": 11
+  },
+  "options.level|Infinity": {
+   "ok": true,
+   "value": 11
+  }
+ },
+ "args": {
+  "deflateSync|no-args": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"buffer\" argument must be of type string or an instance of Buffer, TypedArray, DataView, or ArrayBuffer. Received undefined"
+  },
+  "deflateSync|string": {
+   "ok": true,
+   "value": {
+    "type": "Buffer",
+    "data": [
+     120,
+     156,
+     203,
+     72,
+     205,
+     201,
+     201,
+     7,
+     0,
+     6,
+     44,
+     2,
+     21
+    ]
+   }
+  },
+  "deflateSync|null": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"buffer\" argument must be of type string or an instance of Buffer, TypedArray, DataView, or ArrayBuffer. Received null"
+  },
+  "deflateSync|number": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"buffer\" argument must be of type string or an instance of Buffer, TypedArray, DataView, or ArrayBuffer. Received type number (42)"
+  },
+  "deflateSync|array": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"buffer\" argument must be of type string or an instance of Buffer, TypedArray, DataView, or ArrayBuffer. Received an instance of Array"
+  },
+  "deflateSync|empty": {
+   "ok": true,
+   "value": {
+    "type": "Buffer",
+    "data": [
+     120,
+     156,
+     3,
+     0,
+     0,
+     0,
+     0,
+     1
+    ]
+   }
+  },
+  "deflateSync|object": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"buffer\" argument must be of type string or an instance of Buffer, TypedArray, DataView, or ArrayBuffer. Received an instance of Object"
+  },
+  "inflateSync|no-args": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"buffer\" argument must be of type string or an instance of Buffer, TypedArray, DataView, or ArrayBuffer. Received undefined"
+  },
+  "inflateSync|string": {
+   "ok": false,
+   "name": "Error",
+   "code": "Z_DATA_ERROR",
+   "message": "incorrect header check"
+  },
+  "inflateSync|null": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"buffer\" argument must be of type string or an instance of Buffer, TypedArray, DataView, or ArrayBuffer. Received null"
+  },
+  "inflateSync|number": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"buffer\" argument must be of type string or an instance of Buffer, TypedArray, DataView, or ArrayBuffer. Received type number (42)"
+  },
+  "inflateSync|array": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"buffer\" argument must be of type string or an instance of Buffer, TypedArray, DataView, or ArrayBuffer. Received an instance of Array"
+  },
+  "inflateSync|empty": {
+   "ok": false,
+   "name": "Error",
+   "code": "Z_BUF_ERROR",
+   "message": "unexpected end of file"
+  },
+  "inflateSync|object": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"buffer\" argument must be of type string or an instance of Buffer, TypedArray, DataView, or ArrayBuffer. Received an instance of Object"
+  },
+  "deflateRawSync|no-args": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"buffer\" argument must be of type string or an instance of Buffer, TypedArray, DataView, or ArrayBuffer. Received undefined"
+  },
+  "deflateRawSync|string": {
+   "ok": true,
+   "value": {
+    "type": "Buffer",
+    "data": [
+     203,
+     72,
+     205,
+     201,
+     201,
+     7,
+     0
+    ]
+   }
+  },
+  "deflateRawSync|null": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"buffer\" argument must be of type string or an instance of Buffer, TypedArray, DataView, or ArrayBuffer. Received null"
+  },
+  "deflateRawSync|number": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"buffer\" argument must be of type string or an instance of Buffer, TypedArray, DataView, or ArrayBuffer. Received type number (42)"
+  },
+  "deflateRawSync|array": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"buffer\" argument must be of type string or an instance of Buffer, TypedArray, DataView, or ArrayBuffer. Received an instance of Array"
+  },
+  "deflateRawSync|empty": {
+   "ok": true,
+   "value": {
+    "type": "Buffer",
+    "data": [
+     3,
+     0
+    ]
+   }
+  },
+  "deflateRawSync|object": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"buffer\" argument must be of type string or an instance of Buffer, TypedArray, DataView, or ArrayBuffer. Received an instance of Object"
+  },
+  "inflateRawSync|no-args": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"buffer\" argument must be of type string or an instance of Buffer, TypedArray, DataView, or ArrayBuffer. Received undefined"
+  },
+  "inflateRawSync|string": {
+   "ok": false,
+   "name": "Error",
+   "code": "Z_DATA_ERROR",
+   "message": "invalid stored block lengths"
+  },
+  "inflateRawSync|null": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"buffer\" argument must be of type string or an instance of Buffer, TypedArray, DataView, or ArrayBuffer. Received null"
+  },
+  "inflateRawSync|number": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"buffer\" argument must be of type string or an instance of Buffer, TypedArray, DataView, or ArrayBuffer. Received type number (42)"
+  },
+  "inflateRawSync|array": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"buffer\" argument must be of type string or an instance of Buffer, TypedArray, DataView, or ArrayBuffer. Received an instance of Array"
+  },
+  "inflateRawSync|empty": {
+   "ok": false,
+   "name": "Error",
+   "code": "Z_BUF_ERROR",
+   "message": "unexpected end of file"
+  },
+  "inflateRawSync|object": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"buffer\" argument must be of type string or an instance of Buffer, TypedArray, DataView, or ArrayBuffer. Received an instance of Object"
+  },
+  "gzipSync|no-args": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"buffer\" argument must be of type string or an instance of Buffer, TypedArray, DataView, or ArrayBuffer. Received undefined"
+  },
+  "gzipSync|string": {
+   "ok": true,
+   "value": {
+    "type": "Buffer",
+    "data": [
+     31,
+     139,
+     8,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     19,
+     203,
+     72,
+     205,
+     201,
+     201,
+     7,
+     0,
+     134,
+     166,
+     16,
+     54,
+     5,
+     0,
+     0,
+     0
+    ]
+   }
+  },
+  "gzipSync|null": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"buffer\" argument must be of type string or an instance of Buffer, TypedArray, DataView, or ArrayBuffer. Received null"
+  },
+  "gzipSync|number": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"buffer\" argument must be of type string or an instance of Buffer, TypedArray, DataView, or ArrayBuffer. Received type number (42)"
+  },
+  "gzipSync|array": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"buffer\" argument must be of type string or an instance of Buffer, TypedArray, DataView, or ArrayBuffer. Received an instance of Array"
+  },
+  "gzipSync|empty": {
+   "ok": true,
+   "value": {
+    "type": "Buffer",
+    "data": [
+     31,
+     139,
+     8,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     19,
+     3,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   }
+  },
+  "gzipSync|object": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"buffer\" argument must be of type string or an instance of Buffer, TypedArray, DataView, or ArrayBuffer. Received an instance of Object"
+  },
+  "gunzipSync|no-args": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"buffer\" argument must be of type string or an instance of Buffer, TypedArray, DataView, or ArrayBuffer. Received undefined"
+  },
+  "gunzipSync|string": {
+   "ok": false,
+   "name": "Error",
+   "code": "Z_DATA_ERROR",
+   "message": "incorrect header check"
+  },
+  "gunzipSync|null": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"buffer\" argument must be of type string or an instance of Buffer, TypedArray, DataView, or ArrayBuffer. Received null"
+  },
+  "gunzipSync|number": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"buffer\" argument must be of type string or an instance of Buffer, TypedArray, DataView, or ArrayBuffer. Received type number (42)"
+  },
+  "gunzipSync|array": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"buffer\" argument must be of type string or an instance of Buffer, TypedArray, DataView, or ArrayBuffer. Received an instance of Array"
+  },
+  "gunzipSync|empty": {
+   "ok": false,
+   "name": "Error",
+   "code": "Z_BUF_ERROR",
+   "message": "unexpected end of file"
+  },
+  "gunzipSync|object": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"buffer\" argument must be of type string or an instance of Buffer, TypedArray, DataView, or ArrayBuffer. Received an instance of Object"
+  },
+  "zstdCompressSync|no-args": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"buffer\" argument must be of type string or an instance of Buffer, TypedArray, DataView, or ArrayBuffer. Received undefined"
+  },
+  "zstdCompressSync|string": {
+   "ok": true,
+   "value": {
+    "type": "Buffer",
+    "data": [
+     40,
+     181,
+     47,
+     253,
+     32,
+     5,
+     41,
+     0,
+     0,
+     104,
+     101,
+     108,
+     108,
+     111
+    ]
+   }
+  },
+  "zstdCompressSync|null": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"buffer\" argument must be of type string or an instance of Buffer, TypedArray, DataView, or ArrayBuffer. Received null"
+  },
+  "zstdCompressSync|number": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"buffer\" argument must be of type string or an instance of Buffer, TypedArray, DataView, or ArrayBuffer. Received type number (42)"
+  },
+  "zstdCompressSync|array": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"buffer\" argument must be of type string or an instance of Buffer, TypedArray, DataView, or ArrayBuffer. Received an instance of Array"
+  },
+  "zstdCompressSync|empty": {
+   "ok": true,
+   "value": {
+    "type": "Buffer",
+    "data": [
+     40,
+     181,
+     47,
+     253,
+     32,
+     0,
+     1,
+     0,
+     0
+    ]
+   }
+  },
+  "zstdCompressSync|object": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"buffer\" argument must be of type string or an instance of Buffer, TypedArray, DataView, or ArrayBuffer. Received an instance of Object"
+  },
+  "zstdDecompressSync|no-args": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"buffer\" argument must be of type string or an instance of Buffer, TypedArray, DataView, or ArrayBuffer. Received undefined"
+  },
+  "zstdDecompressSync|string": {
+   "ok": false,
+   "name": "Error",
+   "code": "ZSTD_error_prefix_unknown",
+   "message": "Unknown frame descriptor"
+  },
+  "zstdDecompressSync|null": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"buffer\" argument must be of type string or an instance of Buffer, TypedArray, DataView, or ArrayBuffer. Received null"
+  },
+  "zstdDecompressSync|number": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"buffer\" argument must be of type string or an instance of Buffer, TypedArray, DataView, or ArrayBuffer. Received type number (42)"
+  },
+  "zstdDecompressSync|array": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"buffer\" argument must be of type string or an instance of Buffer, TypedArray, DataView, or ArrayBuffer. Received an instance of Array"
+  },
+  "zstdDecompressSync|empty": {
+   "ok": true,
+   "value": {
+    "type": "Buffer",
+    "data": []
+   }
+  },
+  "zstdDecompressSync|object": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"buffer\" argument must be of type string or an instance of Buffer, TypedArray, DataView, or ArrayBuffer. Received an instance of Object"
+  },
+  "crc32|no-args": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"data\" argument must be of type string or an instance of Buffer, TypedArray, or DataView. Received undefined"
+  },
+  "crc32|string": {
+   "ok": true,
+   "value": 907060870
+  },
+  "crc32|null": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"data\" argument must be of type string or an instance of Buffer, TypedArray, or DataView. Received null"
+  },
+  "crc32|number": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"data\" argument must be of type string or an instance of Buffer, TypedArray, or DataView. Received type number (42)"
+  },
+  "crc32|array": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"data\" argument must be of type string or an instance of Buffer, TypedArray, or DataView. Received an instance of Array"
+  },
+  "crc32|empty": {
+   "ok": true,
+   "value": 0
+  },
+  "crc32|object": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"data\" argument must be of type string or an instance of Buffer, TypedArray, or DataView. Received an instance of Object"
+  }
+ },
+ "roundtrip": {
+  "len|empty": 0,
+  "deflate|empty": "eJwDAAAAAAE=",
+  "inflate|empty": "",
+  "deflateRaw|empty": "AwA=",
+  "inflateRaw|empty": "",
+  "gzip|empty": "H4sIAAAAAAAAEwMAAAAAAAAAAAA=",
+  "gunzip|empty": "",
+  "zstd|empty": "KLUv/SAAAQAA",
+  "zstdDec|empty": "",
+  "crc32|empty": 0,
+  "len|one": 1,
+  "deflate|one": "eJxzBAAAQgBC",
+  "inflate|one": "QQ==",
+  "deflateRaw|one": "cwQA",
+  "inflateRaw|one": "QQ==",
+  "gzip|one": "H4sIAAAAAAAAE3MEAIue2dMBAAAA",
+  "gunzip|one": "QQ==",
+  "zstd|one": "KLUv/SABCQAAQQ==",
+  "zstdDec|one": "QQ==",
+  "crc32|one": 3554254475,
+  "len|ascii": 11,
+  "deflate|ascii": "eJzLSM3JyVcozy/KSQEAGgsEXQ==",
+  "inflate|ascii": "aGVsbG8gd29ybGQ=",
+  "deflateRaw|ascii": "y0jNyclXKM8vykkBAA==",
+  "inflateRaw|ascii": "aGVsbG8gd29ybGQ=",
+  "gzip|ascii": "H4sIAAAAAAAAE8tIzcnJVyjPL8pJAQCFEUoNCwAAAA==",
+  "gunzip|ascii": "aGVsbG8gd29ybGQ=",
+  "zstd|ascii": "KLUv/SALWQAAaGVsbG8gd29ybGQ=",
+  "zstdDec|ascii": "aGVsbG8gd29ybGQ=",
+  "crc32|ascii": 222957957,
+  "len|nul": 4,
+  "deflate|nul": "eJxjYGT6DwABCgED",
+  "inflate|nul": "AAEC/w==",
+  "deflateRaw|nul": "Y2Bk+g8A",
+  "inflateRaw|nul": "AAEC/w==",
+  "gzip|nul": "H4sIAAAAAAAAE2NgZPoPACQ4sj8EAAAA",
+  "gunzip|nul": "AAEC/w==",
+  "zstd|nul": "KLUv/SAEIQAAAAEC/w==",
+  "zstdDec|nul": "AAEC/w==",
+  "crc32|nul": 1068644388,
+  "len|repeat": 4096,
+  "deflate|repeat": "eJztwQENAAAAwqCe7x/EHg4oAAAA4N0Ag0ugTA==",
+  "inflate|repeat": "WlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWg==",
+  "deflateRaw|repeat": "7cEBDQAAAMKgnu8fxB4OKAAAAODdAA==",
+  "inflateRaw|repeat": "WlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWg==",
+  "gzip|repeat": "H4sIAAAAAAAAE+3BAQ0AAADCoJ7vH8QeDigAAADg3QDdUdV8ABAAAA==",
+  "gunzip|repeat": "WlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWg==",
+  "zstd|repeat": "KLUv/WAAD00AABBaWgEA+/cBFg==",
+  "zstdDec|repeat": "WlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWg==",
+  "crc32|repeat": 2094354909,
+  "len|random": 32,
+  "deflate|random": "eJwBIADf/xmyWFbhwVDKg0z/yLWbI629DsA4nljrIrO2R2gJjQArFoYPiw==",
+  "inflate|random": "GbJYVuHBUMqDTP/ItZsjrb0OwDieWOsis7ZHaAmNACs=",
+  "deflateRaw|random": "ASAA3/8ZslhW4cFQyoNM/8i1myOtvQ7AOJ5Y6yKztkdoCY0AKw==",
+  "inflateRaw|random": "GbJYVuHBUMqDTP/ItZsjrb0OwDieWOsis7ZHaAmNACs=",
+  "gzip|random": "H4sIAAAAAAAAEwEgAN//GbJYVuHBUMqDTP/ItZsjrb0OwDieWOsis7ZHaAmNACtwXg6SIAAAAA==",
+  "gunzip|random": "GbJYVuHBUMqDTP/ItZsjrb0OwDieWOsis7ZHaAmNACs=",
+  "zstd|random": "KLUv/SAgAQEAGbJYVuHBUMqDTP/ItZsjrb0OwDieWOsis7ZHaAmNACs=",
+  "zstdDec|random": "GbJYVuHBUMqDTP/ItZsjrb0OwDieWOsis7ZHaAmNACs=",
+  "crc32|random": 2450415216
+ },
+ "crc32": {
+  "0": {
+   "ok": true,
+   "value": 907060870
+  },
+  "1": {
+   "ok": true,
+   "value": 191926070
+  },
+  "16": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"value\" argument must be of type number. Received type string ('16')"
+  },
+  "305419896": {
+   "ok": true,
+   "value": 1245864041
+  },
+  "none": {
+   "ok": true,
+   "value": 907060870
+  },
+  "chained|none": {
+   "ok": true,
+   "value": 1751525184
+  },
+  "chained|0": {
+   "ok": true,
+   "value": 1751525184
+  },
+  "chained|1": {
+   "ok": true,
+   "value": 1751525184
+  },
+  "4294967295": {
+   "ok": true,
+   "value": 265137764
+  },
+  "chained|4294967295": {
+   "ok": true,
+   "value": 1751525184
+  },
+  "chained|305419896": {
+   "ok": true,
+   "value": 1751525184
+  },
+  "-1": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"value\" is out of range. It must be >= 0 && <= 4294967295. Received -1"
+  },
+  "chained|-1": {
+   "ok": true,
+   "value": 1751525184
+  },
+  "1.5": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"value\" is out of range. It must be an integer. Received 1.5"
+  },
+  "chained|1.5": {
+   "ok": true,
+   "value": 1751525184
+  },
+  "chained|16": {
+   "ok": true,
+   "value": 1751525184
+  },
+  "NaN": {
+   "ok": false,
+   "name": "RangeError",
+   "code": "ERR_OUT_OF_RANGE",
+   "message": "The value of \"value\" is out of range. It must be an integer. Received NaN"
+  },
+  "chained|NaN": {
+   "ok": true,
+   "value": 1751525184
+  }
+ },
+ "level_effect": {
+  "deflate|0": 4107,
+  "gzip|0": 4119,
+  "deflate|1": 42,
+  "gzip|1": 54,
+  "deflate|6": 28,
+  "gzip|6": 40,
+  "deflate|9": 28,
+  "gzip|9": 40
+ },
+ "corrupt": {
+  "inflate|truncated": {
+   "ok": false,
+   "name": "Error",
+   "code": "Z_BUF_ERROR",
+   "message": "unexpected end of file"
+  },
+  "gunzip|truncated": {
+   "ok": false,
+   "name": "Error",
+   "code": "Z_DATA_ERROR",
+   "message": "incorrect header check"
+  },
+  "inflateRaw|truncated": {
+   "ok": false,
+   "name": "Error",
+   "code": "Z_DATA_ERROR",
+   "message": "invalid stored block lengths"
+  },
+  "zstdDec|truncated": {
+   "ok": false,
+   "name": "Error",
+   "code": "ZSTD_error_prefix_unknown",
+   "message": "Unknown frame descriptor"
+  },
+  "inflate|flipped": {
+   "ok": false,
+   "name": "Error",
+   "code": "Z_DATA_ERROR",
+   "message": "incorrect data check"
+  },
+  "gunzip|flipped": {
+   "ok": false,
+   "name": "Error",
+   "code": "Z_DATA_ERROR",
+   "message": "incorrect header check"
+  },
+  "inflateRaw|flipped": {
+   "ok": false,
+   "name": "Error",
+   "code": "Z_DATA_ERROR",
+   "message": "invalid stored block lengths"
+  },
+  "zstdDec|flipped": {
+   "ok": false,
+   "name": "Error",
+   "code": "ZSTD_error_prefix_unknown",
+   "message": "Unknown frame descriptor"
+  },
+  "inflate|garbage": {
+   "ok": false,
+   "name": "Error",
+   "code": "Z_DATA_ERROR",
+   "message": "incorrect header check"
+  },
+  "gunzip|garbage": {
+   "ok": false,
+   "name": "Error",
+   "code": "Z_DATA_ERROR",
+   "message": "incorrect header check"
+  },
+  "inflateRaw|garbage": {
+   "ok": false,
+   "name": "Error",
+   "code": "Z_DATA_ERROR",
+   "message": "invalid block type"
+  },
+  "zstdDec|garbage": {
+   "ok": false,
+   "name": "Error",
+   "code": "ZSTD_error_prefix_unknown",
+   "message": "Unknown frame descriptor"
+  },
+  "inflate|text": {
+   "ok": false,
+   "name": "Error",
+   "code": "Z_DATA_ERROR",
+   "message": "incorrect header check"
+  },
+  "gunzip|text": {
+   "ok": false,
+   "name": "Error",
+   "code": "Z_DATA_ERROR",
+   "message": "incorrect header check"
+  },
+  "inflateRaw|text": {
+   "ok": false,
+   "name": "Error",
+   "code": "Z_DATA_ERROR",
+   "message": "invalid block type"
+  },
+  "zstdDec|text": {
+   "ok": false,
+   "name": "Error",
+   "code": "ZSTD_error_prefix_unknown",
+   "message": "Unknown frame descriptor"
+  }
+ },
+ "cross": {
+  "gzip_into_inflate": {
+   "ok": false,
+   "name": "Error",
+   "code": "Z_DATA_ERROR",
+   "message": "incorrect header check"
+  },
+  "deflateRaw_into_inflate": {
+   "ok": false,
+   "name": "Error",
+   "code": "Z_DATA_ERROR",
+   "message": "incorrect header check"
+  },
+  "gzip_into_gunzip": {
+   "ok": false,
+   "name": "Error",
+   "code": "Z_DATA_ERROR",
+   "message": "incorrect header check"
+  },
+  "gzip_into_zstdDec": {
+   "ok": false,
+   "name": "Error",
+   "code": "ZSTD_error_prefix_unknown",
+   "message": "Unknown frame descriptor"
+  }
+ }
+}

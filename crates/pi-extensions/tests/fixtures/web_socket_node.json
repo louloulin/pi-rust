@@ -1,0 +1,791 @@
+{
+ "shape": {
+  "length": 1,
+  "name": "WebSocket",
+  "prototypeKeys": [
+   "constructor",
+   "close",
+   "send",
+   "readyState",
+   "bufferedAmount",
+   "url",
+   "extensions",
+   "protocol",
+   "onopen",
+   "onerror",
+   "onclose",
+   "onmessage",
+   "binaryType",
+   "CONNECTING",
+   "OPEN",
+   "CLOSING",
+   "CLOSED"
+  ],
+  "prototypeDescriptors": {
+   "constructor": {
+    "writable": true,
+    "enumerable": false,
+    "configurable": true,
+    "get": null,
+    "set": null,
+    "value": "function"
+   },
+   "close": {
+    "writable": true,
+    "enumerable": true,
+    "configurable": true,
+    "get": null,
+    "set": null,
+    "value": "function"
+   },
+   "send": {
+    "writable": true,
+    "enumerable": true,
+    "configurable": true,
+    "get": null,
+    "set": null,
+    "value": "function"
+   },
+   "readyState": {
+    "writable": null,
+    "enumerable": true,
+    "configurable": true,
+    "get": "function",
+    "set": null,
+    "value": null
+   },
+   "bufferedAmount": {
+    "writable": null,
+    "enumerable": true,
+    "configurable": true,
+    "get": "function",
+    "set": null,
+    "value": null
+   },
+   "url": {
+    "writable": null,
+    "enumerable": true,
+    "configurable": true,
+    "get": "function",
+    "set": null,
+    "value": null
+   },
+   "extensions": {
+    "writable": null,
+    "enumerable": true,
+    "configurable": true,
+    "get": "function",
+    "set": null,
+    "value": null
+   },
+   "protocol": {
+    "writable": null,
+    "enumerable": true,
+    "configurable": true,
+    "get": "function",
+    "set": null,
+    "value": null
+   },
+   "onopen": {
+    "writable": null,
+    "enumerable": true,
+    "configurable": true,
+    "get": "function",
+    "set": "function",
+    "value": null
+   },
+   "onerror": {
+    "writable": null,
+    "enumerable": true,
+    "configurable": true,
+    "get": "function",
+    "set": "function",
+    "value": null
+   },
+   "onclose": {
+    "writable": null,
+    "enumerable": true,
+    "configurable": true,
+    "get": "function",
+    "set": "function",
+    "value": null
+   },
+   "onmessage": {
+    "writable": null,
+    "enumerable": true,
+    "configurable": true,
+    "get": "function",
+    "set": "function",
+    "value": null
+   },
+   "binaryType": {
+    "writable": null,
+    "enumerable": true,
+    "configurable": true,
+    "get": "function",
+    "set": "function",
+    "value": null
+   },
+   "CONNECTING": {
+    "writable": false,
+    "enumerable": true,
+    "configurable": false,
+    "get": null,
+    "set": null,
+    "value": 0
+   },
+   "OPEN": {
+    "writable": false,
+    "enumerable": true,
+    "configurable": false,
+    "get": null,
+    "set": null,
+    "value": 1
+   },
+   "CLOSING": {
+    "writable": false,
+    "enumerable": true,
+    "configurable": false,
+    "get": null,
+    "set": null,
+    "value": 2
+   },
+   "CLOSED": {
+    "writable": false,
+    "enumerable": true,
+    "configurable": false,
+    "get": null,
+    "set": null,
+    "value": 3
+   }
+  },
+  "prototypeSymbols": [
+   "Symbol(Symbol.toStringTag)"
+  ],
+  "staticKeys": [
+   "length",
+   "name",
+   "prototype",
+   "CONNECTING",
+   "OPEN",
+   "CLOSING",
+   "CLOSED"
+  ],
+  "staticDescriptors": {
+   "CONNECTING": {
+    "writable": false,
+    "enumerable": true,
+    "configurable": false,
+    "get": null,
+    "set": null,
+    "value": 0
+   },
+   "OPEN": {
+    "writable": false,
+    "enumerable": true,
+    "configurable": false,
+    "get": null,
+    "set": null,
+    "value": 1
+   },
+   "CLOSING": {
+    "writable": false,
+    "enumerable": true,
+    "configurable": false,
+    "get": null,
+    "set": null,
+    "value": 2
+   },
+   "CLOSED": {
+    "writable": false,
+    "enumerable": true,
+    "configurable": false,
+    "get": null,
+    "set": null,
+    "value": 3
+   }
+  },
+  "prototypeChain": [
+   false,
+   true,
+   true
+  ],
+  "toStringTag": {
+   "writable": false,
+   "enumerable": false,
+   "configurable": true,
+   "get": null,
+   "set": null,
+   "value": "WebSocket"
+  },
+  "methodLengths": {
+   "send": 1,
+   "close": 0,
+   "constructor": 1
+  },
+  "closeEvent": {
+   "length": 1,
+   "name": "CloseEvent",
+   "prototypeKeys": [
+    "constructor",
+    "wasClean",
+    "code",
+    "reason"
+   ],
+   "prototypeDescriptors": {
+    "constructor": {
+     "writable": true,
+     "enumerable": false,
+     "configurable": true,
+     "get": null,
+     "set": null,
+     "value": "function"
+    },
+    "wasClean": {
+     "writable": null,
+     "enumerable": true,
+     "configurable": true,
+     "get": "function",
+     "set": null,
+     "value": null
+    },
+    "code": {
+     "writable": null,
+     "enumerable": true,
+     "configurable": true,
+     "get": "function",
+     "set": null,
+     "value": null
+    },
+    "reason": {
+     "writable": null,
+     "enumerable": true,
+     "configurable": true,
+     "get": "function",
+     "set": null,
+     "value": null
+    }
+   },
+   "prototypeSymbols": [
+    "Symbol(Symbol.toStringTag)"
+   ],
+   "toStringTag": {
+    "writable": false,
+    "enumerable": false,
+    "configurable": true,
+    "get": null,
+    "set": null,
+    "value": "CloseEvent"
+   },
+   "prototypeChain": [
+    true,
+    true
+   ]
+  },
+  "errorEventIsGlobal": "undefined"
+ },
+ "urls": {
+  "plain": {
+   "ok": true,
+   "value": "ws://127.0.0.1:1/"
+  },
+  "upper": {
+   "ok": true,
+   "value": "ws://127.0.0.1:1/"
+  },
+  "http": {
+   "ok": true,
+   "value": "ws://127.0.0.1:1/"
+  },
+  "https": {
+   "ok": true,
+   "value": "wss://127.0.0.1:1/"
+  },
+  "userinfo": {
+   "ok": true,
+   "value": "ws://u:p@127.0.0.1:1/"
+  },
+  "path": {
+   "ok": true,
+   "value": "ws://127.0.0.1:1/a/b?c=d"
+  },
+  "fragment": {
+   "ok": false,
+   "ctor": "DOMException",
+   "name": "SyntaxError",
+   "code": 12,
+   "message": "hash"
+  },
+  "ftp": {
+   "ok": false,
+   "ctor": "DOMException",
+   "name": "SyntaxError",
+   "code": 12,
+   "message": "expected a ws: or wss: url"
+  },
+  "file": {
+   "ok": false,
+   "ctor": "DOMException",
+   "name": "SyntaxError",
+   "code": 12,
+   "message": "expected a ws: or wss: url"
+  },
+  "empty": {
+   "ok": false,
+   "ctor": "DOMException",
+   "name": "SyntaxError",
+   "code": 12,
+   "message": "TypeError: Invalid URL"
+  },
+  "relative": {
+   "ok": false,
+   "ctor": "DOMException",
+   "name": "SyntaxError",
+   "code": 12,
+   "message": "TypeError: Invalid URL"
+  },
+  "nonsense": {
+   "ok": false,
+   "ctor": "DOMException",
+   "name": "SyntaxError",
+   "code": 12,
+   "message": "TypeError: Invalid URL"
+  },
+  "undefined": {
+   "ok": false,
+   "ctor": "DOMException",
+   "name": "SyntaxError",
+   "code": 12,
+   "message": "TypeError: Invalid URL"
+  },
+  "number": {
+   "ok": false,
+   "ctor": "DOMException",
+   "name": "SyntaxError",
+   "code": 12,
+   "message": "TypeError: Invalid URL"
+  },
+  "badPort": {
+   "ok": false,
+   "ctor": "DOMException",
+   "name": "SyntaxError",
+   "code": 12,
+   "message": "TypeError: Invalid URL"
+  }
+ },
+ "protocols": {
+  "token": {
+   "ok": true,
+   "value": ""
+  },
+  "two": {
+   "ok": true,
+   "value": ""
+  },
+  "string": {
+   "ok": true,
+   "value": ""
+  },
+  "number": {
+   "ok": true,
+   "value": ""
+  },
+  "null": {
+   "ok": true,
+   "value": ""
+  },
+  "undefined": {
+   "ok": true,
+   "value": ""
+  },
+  "plainObject": {
+   "ok": true,
+   "value": ""
+  },
+  "dictionary": {
+   "ok": true,
+   "value": ""
+  },
+  "nullEntry": {
+   "ok": true,
+   "value": ""
+  },
+  "undefinedEntry": {
+   "ok": true,
+   "value": ""
+  },
+  "numberEntry": {
+   "ok": true,
+   "value": ""
+  },
+  "emptyEntry": {
+   "ok": false,
+   "ctor": "DOMException",
+   "name": "SyntaxError",
+   "code": 12,
+   "message": "Invalid Sec-WebSocket-Protocol value"
+  },
+  "spaceEntry": {
+   "ok": false,
+   "ctor": "DOMException",
+   "name": "SyntaxError",
+   "code": 12,
+   "message": "Invalid Sec-WebSocket-Protocol value"
+  },
+  "duplicate": {
+   "ok": false,
+   "ctor": "DOMException",
+   "name": "SyntaxError",
+   "code": 12,
+   "message": "Invalid Sec-WebSocket-Protocol value"
+  },
+  "duplicateCase": {
+   "ok": false,
+   "ctor": "DOMException",
+   "name": "SyntaxError",
+   "code": 12,
+   "message": "Invalid Sec-WebSocket-Protocol value"
+  },
+  "objectEntry": {
+   "ok": false,
+   "ctor": "DOMException",
+   "name": "SyntaxError",
+   "code": 12,
+   "message": "Invalid Sec-WebSocket-Protocol value"
+  },
+  "symbolEntry": {
+   "ok": false,
+   "ctor": "TypeError",
+   "name": "TypeError",
+   "code": null,
+   "message": "undefined: undefined[0] is a symbol, which cannot be converted to a DOMString."
+  },
+  "symbol": {
+   "ok": false,
+   "ctor": "TypeError",
+   "name": "TypeError",
+   "code": null,
+   "message": "undefined: undefined is a symbol, which cannot be converted to a DOMString."
+  }
+ },
+ "closeEvents": {
+  "defaults": {
+   "ok": true,
+   "value": [
+    "close",
+    0,
+    "",
+    false,
+    false,
+    false,
+    false,
+    false,
+    true,
+    0
+   ]
+  },
+  "init": {
+   "ok": true,
+   "value": [
+    1001,
+    "bye",
+    true,
+    true,
+    true
+   ]
+  },
+  "reasonNull": {
+   "ok": true,
+   "value": "null"
+  },
+  "reasonUndef": {
+   "ok": true,
+   "value": ""
+  },
+  "reasonNumber": {
+   "ok": true,
+   "value": "5"
+  },
+  "reasonLong": {
+   "ok": true,
+   "value": 124
+  },
+  "wasCleanTruthy": {
+   "ok": true,
+   "value": true
+  },
+  "wasCleanZero": {
+   "ok": true,
+   "value": false
+  },
+  "nullInit": {
+   "ok": true,
+   "value": [
+    0,
+    "",
+    false
+   ]
+  },
+  "noArgs": {
+   "ok": false,
+   "ctor": "TypeError",
+   "name": "TypeError",
+   "code": null,
+   "message": "CloseEvent constructor: 1 argument required, but 0 found."
+  },
+  "extraArgs": {
+   "ok": true,
+   "value": 1000
+  },
+  "codeTable": {
+   "0": {
+    "ok": true,
+    "value": 0
+   },
+   "1": {
+    "ok": true,
+    "value": 1
+   },
+   "999": {
+    "ok": true,
+    "value": 999
+   },
+   "1000": {
+    "ok": true,
+    "value": 1000
+   },
+   "1001": {
+    "ok": true,
+    "value": 1001
+   },
+   "1005": {
+    "ok": true,
+    "value": 1005
+   },
+   "1006": {
+    "ok": true,
+    "value": 1006
+   },
+   "1015": {
+    "ok": true,
+    "value": 1015
+   },
+   "3000": {
+    "ok": true,
+    "value": 3000
+   },
+   "4999": {
+    "ok": true,
+    "value": 4999
+   },
+   "5000": {
+    "ok": true,
+    "value": 5000
+   },
+   "65535": {
+    "ok": true,
+    "value": 65535
+   },
+   "65536": {
+    "ok": true,
+    "value": 0
+   },
+   "70000": {
+    "ok": true,
+    "value": 4464
+   },
+   "-1": {
+    "ok": true,
+    "value": -1
+   },
+   "2.5": {
+    "ok": true,
+    "value": 2
+   },
+   "5000000000": {
+    "ok": true,
+    "value": 61952
+   },
+   "1000000000000000000": {
+    "ok": true,
+    "value": 0
+   },
+   "NaN": {
+    "ok": true,
+    "value": 0
+   },
+   "Infinity": {
+    "ok": true,
+    "value": 0
+   },
+   "-Infinity": {
+    "ok": true,
+    "value": 0
+   },
+   "null": {
+    "ok": true,
+    "value": 0
+   },
+   "undefined": {
+    "ok": true,
+    "value": 0
+   },
+   "true": {
+    "ok": true,
+    "value": 1
+   }
+  }
+ },
+ "methods": {
+  "state": [
+   0,
+   0,
+   "blob",
+   "",
+   "",
+   "ws://127.0.0.1:1/"
+  ],
+  "instanceof": [
+   true,
+   true,
+   false
+  ],
+  "ownKeys": [],
+  "ownSymbols": 4,
+  "brandChecks": {
+   "readyState": {
+    "ok": false,
+    "ctor": "TypeError",
+    "name": "TypeError",
+    "code": null,
+    "message": "Illegal invocation"
+   },
+   "url": {
+    "ok": false,
+    "ctor": "TypeError",
+    "name": "TypeError",
+    "code": null,
+    "message": "Illegal invocation"
+   },
+   "send": {
+    "ok": false,
+    "ctor": "TypeError",
+    "name": "TypeError",
+    "code": null,
+    "message": "Illegal invocation"
+   },
+   "close": {
+    "ok": false,
+    "ctor": "TypeError",
+    "name": "TypeError",
+    "code": null,
+    "message": "Illegal invocation"
+   }
+  },
+  "sends": {
+   "noArgs": {
+    "ok": false,
+    "ctor": "TypeError",
+    "name": "TypeError",
+    "code": null,
+    "message": "WebSocket.send: 1 argument required, but 0 found."
+   },
+   "number": {
+    "ok": false,
+    "ctor": "DOMException",
+    "name": "InvalidStateError",
+    "code": 11,
+    "message": "Sent before connected."
+   },
+   "text": {
+    "ok": false,
+    "ctor": "DOMException",
+    "name": "InvalidStateError",
+    "code": 11,
+    "message": "Sent before connected."
+   },
+   "symbol": {
+    "ok": false,
+    "ctor": "TypeError",
+    "name": "TypeError",
+    "code": null,
+    "message": "Cannot convert a Symbol value to a string"
+   }
+  },
+  "binaryTypes": {
+   "5": "blob",
+   "arraybuffer": "arraybuffer",
+   "blob": "blob",
+   "Blob": "blob",
+   "nope": "blob",
+   "": "blob"
+  },
+  "handlerIdentity": [
+   true,
+   [
+    "object",
+    null
+   ]
+  ],
+  "closes": {
+   "zero": {
+    "ok": false,
+    "ctor": "DOMException",
+    "name": "InvalidAccessError",
+    "code": 15,
+    "message": "invalid code"
+   },
+   "notAllowed": {
+    "ok": false,
+    "ctor": "DOMException",
+    "name": "InvalidAccessError",
+    "code": 15,
+    "message": "invalid code"
+   },
+   "under3000": {
+    "ok": false,
+    "ctor": "DOMException",
+    "name": "InvalidAccessError",
+    "code": 15,
+    "message": "invalid code"
+   },
+   "over4999": {
+    "ok": false,
+    "ctor": "DOMException",
+    "name": "InvalidAccessError",
+    "code": 15,
+    "message": "invalid code"
+   },
+   "reason124": {
+    "ok": false,
+    "ctor": "DOMException",
+    "name": "SyntaxError",
+    "code": 12,
+    "message": "Reason must be less than 123 bytes; received 124"
+   },
+   "reason123": {
+    "ok": true
+   },
+   "code1000": {
+    "ok": true
+   },
+   "reasonOnly": {
+    "ok": true
+   },
+   "bare": {
+    "ok": true
+   },
+   "again": {
+    "ok": true
+   },
+   "afterCloseSend": {
+    "ok": true
+   }
+  },
+  "finalState": 2
+ },
+ "uncovered": {
+  "eventSourceUndefined": true,
+  "readableStreamUndefined": false
+ }
+}

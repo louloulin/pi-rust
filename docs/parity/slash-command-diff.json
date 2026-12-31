@@ -1,0 +1,49 @@
+{
+  "evidence": {
+    "rust_only_in_upstream_tree": {
+      "?": 0,
+      "clear": 1,
+      "exit": 0,
+      "extensions": 0,
+      "files": 2,
+      "help": 1
+    },
+    "upstream_only_in_rust_tree": {}
+  },
+  "rust_count": 29,
+  "rust_only": [
+    "?",
+    "clear",
+    "exit",
+    "extensions",
+    "files",
+    "help"
+  ],
+  "shared": [
+    "changelog",
+    "clone",
+    "compact",
+    "copy",
+    "export",
+    "fork",
+    "hotkeys",
+    "import",
+    "login",
+    "logout",
+    "model",
+    "name",
+    "new",
+    "quit",
+    "reload",
+    "resume",
+    "scoped-models",
+    "session",
+    "settings",
+    "share",
+    "thinking",
+    "tree",
+    "trust"
+  ],
+  "upstream_count": 23,
+  "upstream_only": []
+}

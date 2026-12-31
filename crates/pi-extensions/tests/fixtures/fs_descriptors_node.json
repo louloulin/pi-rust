@@ -1,0 +1,337 @@
+{
+  "arity": {
+    "openSync": 3,
+    "closeSync": 1,
+    "fstatSync": 1,
+    "fsyncSync": 1,
+    "fdatasyncSync": 1,
+    "ftruncateSync": 1,
+    "open": 4,
+    "close": 1,
+    "fstat": 1,
+    "fsync": 2,
+    "fdatasync": 2,
+    "ftruncate": 1,
+    "readSync": 5,
+    "writeSync": 5,
+    "Stats": 14,
+    "Dirent": 3
+  },
+  "promisesOpen": "function",
+  "promisesFileHandle": "function",
+  "flags": {
+    "1": {
+      "ok": false,
+      "name": "TypeError",
+      "code": "ERR_INVALID_ARG_VALUE",
+      "syscall": null,
+      "hasPath": false
+    },
+    "r": {
+      "ok": false,
+      "name": "Error",
+      "code": "ENOENT",
+      "syscall": "open",
+      "hasPath": true
+    },
+    "rs": {
+      "ok": false,
+      "name": "Error",
+      "code": "ENOENT",
+      "syscall": "open",
+      "hasPath": true
+    },
+    "r+": {
+      "ok": false,
+      "name": "Error",
+      "code": "ENOENT",
+      "syscall": "open",
+      "hasPath": true
+    },
+    "rs+": {
+      "ok": false,
+      "name": "Error",
+      "code": "ENOENT",
+      "syscall": "open",
+      "hasPath": true
+    },
+    "sr+": {
+      "ok": false,
+      "name": "Error",
+      "code": "ENOENT",
+      "syscall": "open",
+      "hasPath": true
+    },
+    "w": {
+      "ok": true,
+      "fdType": "number"
+    },
+    "wx": {
+      "ok": true,
+      "fdType": "number"
+    },
+    "w+": {
+      "ok": true,
+      "fdType": "number"
+    },
+    "wx+": {
+      "ok": true,
+      "fdType": "number"
+    },
+    "a": {
+      "ok": true,
+      "fdType": "number"
+    },
+    "ax": {
+      "ok": true,
+      "fdType": "number"
+    },
+    "a+": {
+      "ok": true,
+      "fdType": "number"
+    },
+    "ax+": {
+      "ok": true,
+      "fdType": "number"
+    },
+    "as": {
+      "ok": true,
+      "fdType": "number"
+    },
+    "": {
+      "ok": false,
+      "name": "TypeError",
+      "code": "ERR_INVALID_ARG_VALUE",
+      "syscall": null,
+      "hasPath": false
+    },
+    "+": {
+      "ok": false,
+      "name": "TypeError",
+      "code": "ERR_INVALID_ARG_VALUE",
+      "syscall": null,
+      "hasPath": false
+    },
+    "x": {
+      "ok": false,
+      "name": "TypeError",
+      "code": "ERR_INVALID_ARG_VALUE",
+      "syscall": null,
+      "hasPath": false
+    },
+    "r++": {
+      "ok": false,
+      "name": "TypeError",
+      "code": "ERR_INVALID_ARG_VALUE",
+      "syscall": null,
+      "hasPath": false
+    },
+    "rw": {
+      "ok": false,
+      "name": "TypeError",
+      "code": "ERR_INVALID_ARG_VALUE",
+      "syscall": null,
+      "hasPath": false
+    },
+    "ar": {
+      "ok": false,
+      "name": "TypeError",
+      "code": "ERR_INVALID_ARG_VALUE",
+      "syscall": null,
+      "hasPath": false
+    },
+    "a+s": {
+      "ok": false,
+      "name": "TypeError",
+      "code": "ERR_INVALID_ARG_VALUE",
+      "syscall": null,
+      "hasPath": false
+    },
+    "as+": {
+      "ok": true,
+      "fdType": "number"
+    },
+    "s+r": {
+      "ok": false,
+      "name": "TypeError",
+      "code": "ERR_INVALID_ARG_VALUE",
+      "syscall": null,
+      "hasPath": false
+    },
+    "z": {
+      "ok": false,
+      "name": "TypeError",
+      "code": "ERR_INVALID_ARG_VALUE",
+      "syscall": null,
+      "hasPath": false
+    },
+    "rz": {
+      "ok": false,
+      "name": "TypeError",
+      "code": "ERR_INVALID_ARG_VALUE",
+      "syscall": null,
+      "hasPath": false
+    },
+    "wa": {
+      "ok": false,
+      "name": "TypeError",
+      "code": "ERR_INVALID_ARG_VALUE",
+      "syscall": null,
+      "hasPath": false
+    },
+    "q+": {
+      "ok": false,
+      "name": "TypeError",
+      "code": "ERR_INVALID_ARG_VALUE",
+      "syscall": null,
+      "hasPath": false
+    },
+    "r+x": {
+      "ok": false,
+      "name": "TypeError",
+      "code": "ERR_INVALID_ARG_VALUE",
+      "syscall": null,
+      "hasPath": false
+    }
+  },
+  "numericFlags": {
+    "O_RDONLY": {
+      "ok": false,
+      "name": "Error",
+      "code": "ENOENT",
+      "syscall": "open",
+      "hasPath": true
+    },
+    "O_WRONLY": {
+      "ok": false,
+      "name": "Error",
+      "code": "ENOENT",
+      "syscall": "open",
+      "hasPath": true
+    },
+    "O_RDWR": {
+      "ok": false,
+      "name": "Error",
+      "code": "ENOENT",
+      "syscall": "open",
+      "hasPath": true
+    },
+    "O_WRONLY|O_CREAT|O_TRUNC": {
+      "ok": true
+    },
+    "O_RDWR|O_CREAT|O_APPEND": {
+      "ok": true
+    },
+    "O_DIRECTORY": {
+      "ok": false,
+      "name": "Error",
+      "code": "ENOENT",
+      "syscall": "open",
+      "hasPath": true
+    }
+  },
+  "constantsValues": {
+    "O_RDONLY": 0,
+    "O_WRONLY": 1,
+    "O_RDWR": 2,
+    "O_CREAT": 512,
+    "O_EXCL": 2048,
+    "O_TRUNC": 1024,
+    "O_APPEND": 8
+  },
+  "badFd": {
+    "fstatSync": {
+      "ok": false,
+      "name": "Error",
+      "code": "EBADF",
+      "syscall": "fstat",
+      "hasPath": false
+    },
+    "closeSync": {
+      "ok": false,
+      "name": "Error",
+      "code": "EBADF",
+      "syscall": "close",
+      "hasPath": false
+    },
+    "fsyncSync": {
+      "ok": false,
+      "name": "Error",
+      "code": "EBADF",
+      "syscall": "fsync",
+      "hasPath": false
+    },
+    "ftruncateSync": {
+      "ok": false,
+      "name": "Error",
+      "code": "EBADF",
+      "syscall": "ftruncate",
+      "hasPath": false
+    }
+  },
+  "fstat": {
+    "ownKeys": [
+      "atimeMs",
+      "birthtimeMs",
+      "blksize",
+      "blocks",
+      "ctimeMs",
+      "dev",
+      "gid",
+      "ino",
+      "mode",
+      "mtimeMs",
+      "nlink",
+      "rdev",
+      "size",
+      "uid"
+    ],
+    "protoKeys": [
+      "_checkModeProperty",
+      "atime",
+      "birthtime",
+      "constructor",
+      "ctime",
+      "mtime"
+    ],
+    "size": 5,
+    "isFile": true,
+    "isDirectory": false,
+    "isSymbolicLink": false,
+    "isBlockDevice": false,
+    "isCharacterDevice": false,
+    "isFIFO": false,
+    "isSocket": false
+  },
+  "mode": "600",
+  "flagsNonString": {
+    "null": {
+      "ok": false,
+      "name": "Error",
+      "code": "ENOENT",
+      "syscall": "open",
+      "hasPath": true
+    },
+    "true": {
+      "ok": false,
+      "name": "TypeError",
+      "code": "ERR_INVALID_ARG_VALUE",
+      "syscall": null,
+      "hasPath": false
+    },
+    "object": {
+      "ok": false,
+      "name": "TypeError",
+      "code": "ERR_INVALID_ARG_VALUE",
+      "syscall": null,
+      "hasPath": false
+    }
+  },
+  "afterClose": {
+    "ok": false,
+    "name": "Error",
+    "code": "EBADF",
+    "syscall": "fstat",
+    "hasPath": false
+  }
+}

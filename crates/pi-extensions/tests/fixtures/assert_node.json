@@ -1,0 +1,2174 @@
+{
+ "shape": {
+  "type": "function",
+  "keys": [
+   "AssertionError",
+   "CallTracker",
+   "ok",
+   "fail",
+   "equal",
+   "notEqual",
+   "deepEqual",
+   "notDeepEqual",
+   "deepStrictEqual",
+   "notDeepStrictEqual",
+   "strictEqual",
+   "notStrictEqual",
+   "partialDeepStrictEqual",
+   "match",
+   "doesNotMatch",
+   "throws",
+   "rejects",
+   "doesNotThrow",
+   "doesNotReject",
+   "ifError",
+   "strict",
+   "Assert"
+  ],
+  "strictKeys": [
+   "AssertionError",
+   "CallTracker",
+   "ok",
+   "fail",
+   "equal",
+   "notEqual",
+   "deepEqual",
+   "notDeepEqual",
+   "deepStrictEqual",
+   "notDeepStrictEqual",
+   "strictEqual",
+   "notStrictEqual",
+   "partialDeepStrictEqual",
+   "match",
+   "doesNotMatch",
+   "throws",
+   "rejects",
+   "doesNotThrow",
+   "doesNotReject",
+   "ifError",
+   "Assert",
+   "strict"
+  ],
+  "hasAssertionError": "function",
+  "assertionErrorName": "AssertionError",
+  "strictEqualIdentity": true,
+  "strictDeepIdentity": true,
+  "strictNotDeepIdentity": true,
+  "strictNotEqualIdentity": true,
+  "defaultSelf": false,
+  "strictDefaultSelf": false,
+  "legacyStrictIsStrict": true,
+  "callTracker": "function",
+  "assertConstructor": "function"
+ },
+ "deepStrictEqual": {
+  "primitives": [
+   {
+    "equal": {
+     "ok": true,
+     "value": true
+    },
+    "message": {
+     "ok": true,
+     "value": "no throw"
+    }
+   },
+   {
+    "equal": {
+     "ok": false,
+     "name": "AssertionError",
+     "code": "ERR_ASSERTION",
+     "message": "Expected values to be strictly deep-equal:\n\n1 !== '1'\n",
+     "actual": {
+      "tag": "[object Number]",
+      "type": "number"
+     },
+     "expected": {
+      "tag": "[object String]",
+      "type": "string"
+     },
+     "operator": "deepStrictEqual",
+     "generated": true
+    },
+    "message": {
+     "ok": true,
+     "value": "Expected values to be strictly deep-equal:\n\n1 !== '1'\n"
+    }
+   },
+   {
+    "equal": {
+     "ok": false,
+     "name": "AssertionError",
+     "code": "ERR_ASSERTION",
+     "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ 0\n- -0\n",
+     "actual": {
+      "tag": "[object Number]",
+      "type": "number"
+     },
+     "expected": {
+      "tag": "[object Number]",
+      "type": "number"
+     },
+     "operator": "deepStrictEqual",
+     "generated": true
+    },
+    "message": {
+     "ok": true,
+     "value": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ 0\n- -0\n"
+    }
+   },
+   {
+    "equal": {
+     "ok": true,
+     "value": true
+    },
+    "message": {
+     "ok": true,
+     "value": "no throw"
+    }
+   },
+   {
+    "equal": {
+     "ok": true,
+     "value": true
+    },
+    "message": {
+     "ok": true,
+     "value": "no throw"
+    }
+   },
+   {
+    "equal": {
+     "ok": true,
+     "value": true
+    },
+    "message": {
+     "ok": true,
+     "value": "no throw"
+    }
+   },
+   {
+    "equal": {
+     "ok": false,
+     "name": "AssertionError",
+     "code": "ERR_ASSERTION",
+     "message": "Expected values to be strictly deep-equal:\n\n10n !== 10\n",
+     "actual": {
+      "tag": "[object BigInt]",
+      "type": "bigint"
+     },
+     "expected": {
+      "tag": "[object Number]",
+      "type": "number"
+     },
+     "operator": "deepStrictEqual",
+     "generated": true
+    },
+    "message": {
+     "ok": true,
+     "value": "Expected values to be strictly deep-equal:\n\n10n !== 10\n"
+    }
+   },
+   {
+    "equal": {
+     "ok": true,
+     "value": true
+    },
+    "message": {
+     "ok": true,
+     "value": "no throw"
+    }
+   },
+   {
+    "equal": {
+     "ok": false,
+     "name": "AssertionError",
+     "code": "ERR_ASSERTION",
+     "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ Symbol(x)\n- Symbol(x)\n",
+     "actual": {
+      "tag": "[object Symbol]",
+      "type": "symbol"
+     },
+     "expected": {
+      "tag": "[object Symbol]",
+      "type": "symbol"
+     },
+     "operator": "deepStrictEqual",
+     "generated": true
+    },
+    "message": {
+     "ok": true,
+     "value": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ Symbol(x)\n- Symbol(x)\n"
+    }
+   },
+   {
+    "equal": {
+     "ok": false,
+     "name": "AssertionError",
+     "code": "ERR_ASSERTION",
+     "message": "Expected values to be strictly deep-equal:\n\ntrue !== 1\n",
+     "actual": {
+      "tag": "[object Boolean]",
+      "type": "boolean"
+     },
+     "expected": {
+      "tag": "[object Number]",
+      "type": "number"
+     },
+     "operator": "deepStrictEqual",
+     "generated": true
+    },
+    "message": {
+     "ok": true,
+     "value": "Expected values to be strictly deep-equal:\n\ntrue !== 1\n"
+    }
+   },
+   {
+    "equal": {
+     "ok": false,
+     "name": "AssertionError",
+     "code": "ERR_ASSERTION",
+     "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ null\n- undefined\n",
+     "actual": {
+      "tag": "[object Null]",
+      "type": "object"
+     },
+     "expected": "<undefined>",
+     "operator": "deepStrictEqual",
+     "generated": true
+    },
+    "message": {
+     "ok": true,
+     "value": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ null\n- undefined\n"
+    }
+   },
+   {
+    "equal": {
+     "ok": false,
+     "name": "AssertionError",
+     "code": "ERR_ASSERTION",
+     "message": "Expected values to be strictly deep-equal:\n\nnull !== 0\n",
+     "actual": {
+      "tag": "[object Null]",
+      "type": "object"
+     },
+     "expected": {
+      "tag": "[object Number]",
+      "type": "number"
+     },
+     "operator": "deepStrictEqual",
+     "generated": true
+    },
+    "message": {
+     "ok": true,
+     "value": "Expected values to be strictly deep-equal:\n\nnull !== 0\n"
+    }
+   },
+   {
+    "equal": {
+     "ok": false,
+     "name": "AssertionError",
+     "code": "ERR_ASSERTION",
+     "message": "Expected values to be strictly deep-equal:\n\n'' !== false\n",
+     "actual": {
+      "tag": "[object String]",
+      "type": "string"
+     },
+     "expected": {
+      "tag": "[object Boolean]",
+      "type": "boolean"
+     },
+     "operator": "deepStrictEqual",
+     "generated": true
+    },
+    "message": {
+     "ok": true,
+     "value": "Expected values to be strictly deep-equal:\n\n'' !== false\n"
+    }
+   }
+  ],
+  "objects": [
+   {
+    "equal": {
+     "ok": true,
+     "value": true
+    },
+    "message": {
+     "ok": true,
+     "value": "no throw"
+    }
+   },
+   {
+    "equal": {
+     "ok": true,
+     "value": true
+    },
+    "message": {
+     "ok": true,
+     "value": "no throw"
+    }
+   },
+   {
+    "equal": {
+     "ok": false,
+     "name": "AssertionError",
+     "code": "ERR_ASSERTION",
+     "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  {\n+   a: 1\n-   a: 2\n  }\n",
+     "actual": {
+      "tag": "[object Object]",
+      "type": "object"
+     },
+     "expected": {
+      "tag": "[object Object]",
+      "type": "object"
+     },
+     "operator": "deepStrictEqual",
+     "generated": true
+    },
+    "message": {
+     "ok": true,
+     "value": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  {\n+   a: 1\n-   a: 2\n  }\n"
+    }
+   },
+   {
+    "equal": {
+     "ok": false,
+     "name": "AssertionError",
+     "code": "ERR_ASSERTION",
+     "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  {\n+   a: 1\n-   b: 1\n  }\n",
+     "actual": {
+      "tag": "[object Object]",
+      "type": "object"
+     },
+     "expected": {
+      "tag": "[object Object]",
+      "type": "object"
+     },
+     "operator": "deepStrictEqual",
+     "generated": true
+    },
+    "message": {
+     "ok": true,
+     "value": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  {\n+   a: 1\n-   b: 1\n  }\n"
+    }
+   },
+   {
+    "equal": {
+     "ok": true,
+     "value": true
+    },
+    "message": {
+     "ok": true,
+     "value": "no throw"
+    }
+   },
+   {
+    "equal": {
+     "ok": false,
+     "name": "AssertionError",
+     "code": "ERR_ASSERTION",
+     "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ {\n+   a: undefined\n+ }\n- {}\n",
+     "actual": {
+      "tag": "[object Object]",
+      "type": "object"
+     },
+     "expected": {
+      "tag": "[object Object]",
+      "type": "object"
+     },
+     "operator": "deepStrictEqual",
+     "generated": true
+    },
+    "message": {
+     "ok": true,
+     "value": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ {\n+   a: undefined\n+ }\n- {}\n"
+    }
+   },
+   {
+    "equal": {
+     "ok": false,
+     "name": "AssertionError",
+     "code": "ERR_ASSERTION",
+     "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ [Object: null prototype] {\n- {\n    id: 1\n  }\n",
+     "actual": {
+      "tag": "[object Object]",
+      "type": "object"
+     },
+     "expected": {
+      "tag": "[object Object]",
+      "type": "object"
+     },
+     "operator": "deepStrictEqual",
+     "generated": true
+    },
+    "message": {
+     "ok": true,
+     "value": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ [Object: null prototype] {\n- {\n    id: 1\n  }\n"
+    }
+   },
+   {
+    "equal": {
+     "ok": false,
+     "name": "AssertionError",
+     "code": "ERR_ASSERTION",
+     "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ {\n- [Object: null prototype] {\n    id: 1\n  }\n",
+     "actual": {
+      "tag": "[object Object]",
+      "type": "object"
+     },
+     "expected": {
+      "tag": "[object Object]",
+      "type": "object"
+     },
+     "operator": "deepStrictEqual",
+     "generated": true
+    },
+    "message": {
+     "ok": true,
+     "value": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ {\n- [Object: null prototype] {\n    id: 1\n  }\n"
+    }
+   },
+   {
+    "equal": {
+     "ok": true,
+     "value": true
+    },
+    "message": {
+     "ok": true,
+     "value": "no throw"
+    }
+   },
+   {
+    "equal": {
+     "ok": false,
+     "name": "AssertionError",
+     "code": "ERR_ASSERTION",
+     "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ Widget {\n- Other {\n    id: 1\n  }\n",
+     "actual": {
+      "tag": "[object Object]",
+      "type": "object"
+     },
+     "expected": {
+      "tag": "[object Object]",
+      "type": "object"
+     },
+     "operator": "deepStrictEqual",
+     "generated": true
+    },
+    "message": {
+     "ok": true,
+     "value": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ Widget {\n- Other {\n    id: 1\n  }\n"
+    }
+   },
+   {
+    "equal": {
+     "ok": false,
+     "name": "AssertionError",
+     "code": "ERR_ASSERTION",
+     "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ Widget {\n- {\n    id: 1\n  }\n",
+     "actual": {
+      "tag": "[object Object]",
+      "type": "object"
+     },
+     "expected": {
+      "tag": "[object Object]",
+      "type": "object"
+     },
+     "operator": "deepStrictEqual",
+     "generated": true
+    },
+    "message": {
+     "ok": true,
+     "value": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ Widget {\n- {\n    id: 1\n  }\n"
+    }
+   }
+  ],
+  "arrays": [
+   {
+    "equal": {
+     "ok": true,
+     "value": true
+    },
+    "message": {
+     "ok": true,
+     "value": "no throw"
+    }
+   },
+   {
+    "equal": {
+     "ok": true,
+     "value": true
+    },
+    "message": {
+     "ok": true,
+     "value": "no throw"
+    }
+   },
+   {
+    "equal": {
+     "ok": false,
+     "name": "AssertionError",
+     "code": "ERR_ASSERTION",
+     "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n+   1,\n    2,\n-   1\n  ]\n",
+     "actual": {
+      "tag": "[object Array]",
+      "type": "object"
+     },
+     "expected": {
+      "tag": "[object Array]",
+      "type": "object"
+     },
+     "operator": "deepStrictEqual",
+     "generated": true
+    },
+    "message": {
+     "ok": true,
+     "value": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n+   1,\n    2,\n-   1\n  ]\n"
+    }
+   },
+   {
+    "equal": {
+     "ok": false,
+     "name": "AssertionError",
+     "code": "ERR_ASSERTION",
+     "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    1,\n    2,\n+   3\n  ]\n",
+     "actual": {
+      "tag": "[object Array]",
+      "type": "object"
+     },
+     "expected": {
+      "tag": "[object Array]",
+      "type": "object"
+     },
+     "operator": "deepStrictEqual",
+     "generated": true
+    },
+    "message": {
+     "ok": true,
+     "value": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    1,\n    2,\n+   3\n  ]\n"
+    }
+   },
+   {
+    "equal": {
+     "ok": false,
+     "name": "AssertionError",
+     "code": "ERR_ASSERTION",
+     "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n+   <3 empty items>\n-   undefined,\n-   undefined,\n-   undefined\n  ]\n",
+     "actual": {
+      "tag": "[object Array]",
+      "type": "object"
+     },
+     "expected": {
+      "tag": "[object Array]",
+      "type": "object"
+     },
+     "operator": "deepStrictEqual",
+     "generated": true
+    },
+    "message": {
+     "ok": true,
+     "value": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n+   <3 empty items>\n-   undefined,\n-   undefined,\n-   undefined\n  ]\n"
+    }
+   },
+   {
+    "equal": {
+     "ok": true,
+     "value": true
+    },
+    "message": {
+     "ok": true,
+     "value": "no throw"
+    }
+   },
+   {
+    "equal": {
+     "ok": false,
+     "name": "AssertionError",
+     "code": "ERR_ASSERTION",
+     "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    1,\n+   <1 empty item>,\n-   undefined,\n    3\n  ]\n",
+     "actual": {
+      "tag": "[object Array]",
+      "type": "object"
+     },
+     "expected": {
+      "tag": "[object Array]",
+      "type": "object"
+     },
+     "operator": "deepStrictEqual",
+     "generated": true
+    },
+    "message": {
+     "ok": true,
+     "value": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    1,\n+   <1 empty item>,\n-   undefined,\n    3\n  ]\n"
+    }
+   },
+   {
+    "equal": {
+     "ok": true,
+     "value": true
+    },
+    "message": {
+     "ok": true,
+     "value": "no throw"
+    }
+   }
+  ],
+  "symbolKeys": [
+   {
+    "equal": {
+     "ok": false,
+     "name": "AssertionError",
+     "code": "ERR_ASSERTION",
+     "message": "Values have same structure but are not reference-equal:\n\n{\n  Symbol(k): 1\n}\n",
+     "actual": {
+      "tag": "[object Object]",
+      "type": "object"
+     },
+     "expected": {
+      "tag": "[object Object]",
+      "type": "object"
+     },
+     "operator": "deepStrictEqual",
+     "generated": true
+    },
+    "message": {
+     "ok": true,
+     "value": "Values have same structure but are not reference-equal:\n\n{\n  Symbol(k): 1\n}\n"
+    }
+   },
+   {
+    "equal": {
+     "ok": true,
+     "value": true
+    },
+    "message": {
+     "ok": true,
+     "value": "no throw"
+    }
+   },
+   {
+    "equal": {
+     "ok": false,
+     "name": "AssertionError",
+     "code": "ERR_ASSERTION",
+     "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ {\n+   Symbol(k): 1\n+ }\n- {}\n",
+     "actual": {
+      "tag": "[object Object]",
+      "type": "object"
+     },
+     "expected": {
+      "tag": "[object Object]",
+      "type": "object"
+     },
+     "operator": "deepStrictEqual",
+     "generated": true
+    },
+    "message": {
+     "ok": true,
+     "value": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ {\n+   Symbol(k): 1\n+ }\n- {}\n"
+    }
+   },
+   {
+    "equal": {
+     "ok": false,
+     "name": "AssertionError",
+     "code": "ERR_ASSERTION",
+     "message": "Values have same structure but are not reference-equal:\n\n{\n  Symbol(k): 2,\n  a: 1\n}\n",
+     "actual": {
+      "tag": "[object Object]",
+      "type": "object"
+     },
+     "expected": {
+      "tag": "[object Object]",
+      "type": "object"
+     },
+     "operator": "deepStrictEqual",
+     "generated": true
+    },
+    "message": {
+     "ok": true,
+     "value": "Values have same structure but are not reference-equal:\n\n{\n  Symbol(k): 2,\n  a: 1\n}\n"
+    }
+   }
+  ],
+  "builtins": [
+   {
+    "equal": {
+     "ok": true,
+     "value": true
+    },
+    "message": {
+     "ok": true,
+     "value": "no throw"
+    }
+   },
+   {
+    "equal": {
+     "ok": false,
+     "name": "AssertionError",
+     "code": "ERR_ASSERTION",
+     "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ 1970-01-01T00:00:00.000Z\n- 1970-01-01T00:00:00.001Z\n",
+     "actual": {
+      "tag": "[object Date]",
+      "type": "object"
+     },
+     "expected": {
+      "tag": "[object Date]",
+      "type": "object"
+     },
+     "operator": "deepStrictEqual",
+     "generated": true
+    },
+    "message": {
+     "ok": true,
+     "value": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ 1970-01-01T00:00:00.000Z\n- 1970-01-01T00:00:00.001Z\n"
+    }
+   },
+   {
+    "equal": {
+     "ok": false,
+     "name": "AssertionError",
+     "code": "ERR_ASSERTION",
+     "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ 1970-01-01T00:00:00.000Z\n- Invalid Date\n",
+     "actual": {
+      "tag": "[object Date]",
+      "type": "object"
+     },
+     "expected": {
+      "tag": "[object Date]",
+      "type": "object"
+     },
+     "operator": "deepStrictEqual",
+     "generated": true
+    },
+    "message": {
+     "ok": true,
+     "value": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ 1970-01-01T00:00:00.000Z\n- Invalid Date\n"
+    }
+   },
+   {
+    "equal": {
+     "ok": false,
+     "name": "AssertionError",
+     "code": "ERR_ASSERTION",
+     "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ 1970-01-01T00:00:00.000Z\n- {}\n",
+     "actual": {
+      "tag": "[object Date]",
+      "type": "object"
+     },
+     "expected": {
+      "tag": "[object Object]",
+      "type": "object"
+     },
+     "operator": "deepStrictEqual",
+     "generated": true
+    },
+    "message": {
+     "ok": true,
+     "value": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ 1970-01-01T00:00:00.000Z\n- {}\n"
+    }
+   },
+   {
+    "equal": {
+     "ok": true,
+     "value": true
+    },
+    "message": {
+     "ok": true,
+     "value": "no throw"
+    }
+   },
+   {
+    "equal": {
+     "ok": false,
+     "name": "AssertionError",
+     "code": "ERR_ASSERTION",
+     "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ /a/g\n- /a/i\n",
+     "actual": {
+      "tag": "[object RegExp]",
+      "type": "object"
+     },
+     "expected": {
+      "tag": "[object RegExp]",
+      "type": "object"
+     },
+     "operator": "deepStrictEqual",
+     "generated": true
+    },
+    "message": {
+     "ok": true,
+     "value": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ /a/g\n- /a/i\n"
+    }
+   },
+   {
+    "equal": {
+     "ok": false,
+     "name": "AssertionError",
+     "code": "ERR_ASSERTION",
+     "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ /a/g\n- /b/g\n",
+     "actual": {
+      "tag": "[object RegExp]",
+      "type": "object"
+     },
+     "expected": {
+      "tag": "[object RegExp]",
+      "type": "object"
+     },
+     "operator": "deepStrictEqual",
+     "generated": true
+    },
+    "message": {
+     "ok": true,
+     "value": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ /a/g\n- /b/g\n"
+    }
+   },
+   {
+    "equal": {
+     "ok": true,
+     "value": true
+    },
+    "message": {
+     "ok": true,
+     "value": "no throw"
+    }
+   },
+   {
+    "equal": {
+     "ok": false,
+     "name": "AssertionError",
+     "code": "ERR_ASSERTION",
+     "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ [Error: x]\n- [TypeError: x]\n",
+     "actual": {
+      "tag": "[object Object]",
+      "type": "object"
+     },
+     "expected": {
+      "tag": "[object Object]",
+      "type": "object"
+     },
+     "operator": "deepStrictEqual",
+     "generated": true
+    },
+    "message": {
+     "ok": true,
+     "value": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ [Error: x]\n- [TypeError: x]\n"
+    }
+   },
+   {
+    "equal": {
+     "ok": false,
+     "name": "AssertionError",
+     "code": "ERR_ASSERTION",
+     "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ Error: x\n+     at file:///Users/louloulin/appx/pi/pi-rust/crates/pi-extensions/tests/fixtures/assert_probe.mjs:153:6\n+     at ModuleJob.run (node:internal/modules/esm/module_job:439:25)\n+     at async node:internal/modules/esm/loader:633:26\n+     at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)\n- {\n-   message: 'x',\n-   name: 'Error'\n- }\n",
+     "actual": {
+      "tag": "[object Error]",
+      "type": "object"
+     },
+     "expected": {
+      "tag": "[object Object]",
+      "type": "object"
+     },
+     "operator": "deepStrictEqual",
+     "generated": true
+    },
+    "message": {
+     "ok": true,
+     "value": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ Error: x\n+     at file:///Users/louloulin/appx/pi/pi-rust/crates/pi-extensions/tests/fixtures/assert_probe.mjs:153:6\n+     at ModuleJob.run (node:internal/modules/esm/module_job:439:25)\n+     at async node:internal/modules/esm/loader:633:26\n+     at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)\n- {\n-   message: 'x',\n-   name: 'Error'\n- }\n"
+    }
+   },
+   {
+    "equal": {
+     "ok": true,
+     "value": true
+    },
+    "message": {
+     "ok": true,
+     "value": "no throw"
+    }
+   },
+   {
+    "equal": {
+     "ok": false,
+     "name": "AssertionError",
+     "code": "ERR_ASSERTION",
+     "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  Map(1) {\n+   'a' => 1\n-   'a' => 2\n  }\n",
+     "actual": {
+      "tag": "[object Map]",
+      "type": "object"
+     },
+     "expected": {
+      "tag": "[object Map]",
+      "type": "object"
+     },
+     "operator": "deepStrictEqual",
+     "generated": true
+    },
+    "message": {
+     "ok": true,
+     "value": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  Map(1) {\n+   'a' => 1\n-   'a' => 2\n  }\n"
+    }
+   },
+   {
+    "equal": {
+     "ok": true,
+     "value": true
+    },
+    "message": {
+     "ok": true,
+     "value": "no throw"
+    }
+   },
+   {
+    "equal": {
+     "ok": true,
+     "value": true
+    },
+    "message": {
+     "ok": true,
+     "value": "no throw"
+    }
+   },
+   {
+    "equal": {
+     "ok": false,
+     "name": "AssertionError",
+     "code": "ERR_ASSERTION",
+     "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  Uint8Array(2) [\n    1,\n+   2\n-   3\n  ]\n",
+     "actual": {
+      "tag": "[object Uint8Array]",
+      "type": "object"
+     },
+     "expected": {
+      "tag": "[object Uint8Array]",
+      "type": "object"
+     },
+     "operator": "deepStrictEqual",
+     "generated": true
+    },
+    "message": {
+     "ok": true,
+     "value": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  Uint8Array(2) [\n    1,\n+   2\n-   3\n  ]\n"
+    }
+   },
+   {
+    "equal": {
+     "ok": false,
+     "name": "AssertionError",
+     "code": "ERR_ASSERTION",
+     "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ Uint8Array(2) [\n- Int8Array(2) [\n    1,\n    2\n  ]\n",
+     "actual": {
+      "tag": "[object Uint8Array]",
+      "type": "object"
+     },
+     "expected": {
+      "tag": "[object Int8Array]",
+      "type": "object"
+     },
+     "operator": "deepStrictEqual",
+     "generated": true
+    },
+    "message": {
+     "ok": true,
+     "value": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ Uint8Array(2) [\n- Int8Array(2) [\n    1,\n    2\n  ]\n"
+    }
+   },
+   {
+    "equal": {
+     "ok": true,
+     "value": true
+    },
+    "message": {
+     "ok": true,
+     "value": "no throw"
+    }
+   },
+   {
+    "equal": {
+     "ok": true,
+     "value": true
+    },
+    "message": {
+     "ok": true,
+     "value": "no throw"
+    }
+   },
+   {
+    "equal": {
+     "ok": true,
+     "value": true
+    },
+    "message": {
+     "ok": true,
+     "value": "no throw"
+    }
+   },
+   {
+    "equal": {
+     "ok": false,
+     "name": "AssertionError",
+     "code": "ERR_ASSERTION",
+     "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ [Boolean: true]\n- true\n",
+     "actual": {
+      "tag": "[object Boolean]",
+      "type": "object"
+     },
+     "expected": {
+      "tag": "[object Boolean]",
+      "type": "boolean"
+     },
+     "operator": "deepStrictEqual",
+     "generated": true
+    },
+    "message": {
+     "ok": true,
+     "value": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ [Boolean: true]\n- true\n"
+    }
+   },
+   {
+    "equal": {
+     "ok": true,
+     "value": true
+    },
+    "message": {
+     "ok": true,
+     "value": "no throw"
+    }
+   },
+   {
+    "equal": {
+     "ok": false,
+     "name": "AssertionError",
+     "code": "ERR_ASSERTION",
+     "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ [String: 's']\n- 's'\n",
+     "actual": {
+      "tag": "[object String]",
+      "type": "object"
+     },
+     "expected": {
+      "tag": "[object String]",
+      "type": "string"
+     },
+     "operator": "deepStrictEqual",
+     "generated": true
+    },
+    "message": {
+     "ok": true,
+     "value": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ [String: 's']\n- 's'\n"
+    }
+   }
+  ],
+  "circular": [
+   {
+    "equal": {
+     "ok": true,
+     "value": true
+    },
+    "message": {
+     "ok": true,
+     "value": "no throw"
+    }
+   },
+   {
+    "equal": {
+     "ok": false,
+     "name": "AssertionError",
+     "code": "ERR_ASSERTION",
+     "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ <ref *1> {\n- {\n    name: 'l',\n+   self: [Circular *1]\n  }\n",
+     "actual": {
+      "tag": "[object Object]",
+      "type": "object"
+     },
+     "expected": {
+      "tag": "[object Object]",
+      "type": "object"
+     },
+     "operator": "deepStrictEqual",
+     "generated": true
+    },
+    "message": {
+     "ok": true,
+     "value": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ <ref *1> {\n- {\n    name: 'l',\n+   self: [Circular *1]\n  }\n"
+    }
+   }
+  ],
+  "accessors": [
+   {
+    "equal": {
+     "ok": true,
+     "value": true
+    },
+    "message": {
+     "ok": true,
+     "value": "no throw"
+    }
+   },
+   {
+    "equal": {
+     "ok": true,
+     "value": true
+    },
+    "message": {
+     "ok": true,
+     "value": "no throw"
+    }
+   }
+  ],
+  "depth": [
+   {
+    "equal": {
+     "ok": true,
+     "value": true
+    },
+    "message": {
+     "ok": true,
+     "value": "no throw"
+    }
+   },
+   {
+    "equal": {
+     "ok": true,
+     "value": true
+    },
+    "message": {
+     "ok": true,
+     "value": "no throw"
+    }
+   }
+  ],
+  "functions": [
+   {
+    "equal": {
+     "ok": false,
+     "name": "AssertionError",
+     "code": "ERR_ASSERTION",
+     "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ [Function (anonymous)]\n- [Function (anonymous)]\n",
+     "actual": {
+      "tag": "[object Function]",
+      "type": "function"
+     },
+     "expected": {
+      "tag": "[object Function]",
+      "type": "function"
+     },
+     "operator": "deepStrictEqual",
+     "generated": true
+    },
+    "message": {
+     "ok": true,
+     "value": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ [Function (anonymous)]\n- [Function (anonymous)]\n"
+    }
+   },
+   {
+    "equal": {
+     "ok": false,
+     "name": "AssertionError",
+     "code": "ERR_ASSERTION",
+     "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ [Function: a]\n- [Function: a]\n",
+     "actual": {
+      "tag": "[object Function]",
+      "type": "function"
+     },
+     "expected": {
+      "tag": "[object Function]",
+      "type": "function"
+     },
+     "operator": "deepStrictEqual",
+     "generated": true
+    },
+    "message": {
+     "ok": true,
+     "value": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ [Function: a]\n- [Function: a]\n"
+    }
+   },
+   {
+    "equal": {
+     "ok": false,
+     "name": "AssertionError",
+     "code": "ERR_ASSERTION",
+     "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ [Function: a]\n- [Function: b]\n             ^\n",
+     "actual": {
+      "tag": "[object Function]",
+      "type": "function"
+     },
+     "expected": {
+      "tag": "[object Function]",
+      "type": "function"
+     },
+     "operator": "deepStrictEqual",
+     "generated": true
+    },
+    "message": {
+     "ok": true,
+     "value": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ [Function: a]\n- [Function: b]\n             ^\n"
+    }
+   },
+   {
+    "equal": {
+     "ok": true,
+     "value": true
+    },
+    "message": {
+     "ok": true,
+     "value": "no throw"
+    }
+   }
+  ]
+ },
+ "deepEqual": {
+  "primitives": [
+   {
+    "equal": {
+     "ok": true,
+     "value": true
+    },
+    "message": {
+     "ok": true,
+     "value": "no throw"
+    }
+   },
+   {
+    "equal": {
+     "ok": true,
+     "value": true
+    },
+    "message": {
+     "ok": true,
+     "value": "no throw"
+    }
+   },
+   {
+    "equal": {
+     "ok": true,
+     "value": true
+    },
+    "message": {
+     "ok": true,
+     "value": "no throw"
+    }
+   },
+   {
+    "equal": {
+     "ok": true,
+     "value": true
+    },
+    "message": {
+     "ok": true,
+     "value": "no throw"
+    }
+   },
+   {
+    "equal": {
+     "ok": true,
+     "value": true
+    },
+    "message": {
+     "ok": true,
+     "value": "no throw"
+    }
+   },
+   {
+    "equal": {
+     "ok": true,
+     "value": true
+    },
+    "message": {
+     "ok": true,
+     "value": "no throw"
+    }
+   },
+   {
+    "equal": {
+     "ok": true,
+     "value": true
+    },
+    "message": {
+     "ok": true,
+     "value": "no throw"
+    }
+   },
+   {
+    "equal": {
+     "ok": true,
+     "value": true
+    },
+    "message": {
+     "ok": true,
+     "value": "no throw"
+    }
+   }
+  ],
+  "objects": [
+   {
+    "equal": {
+     "ok": true,
+     "value": true
+    },
+    "message": {
+     "ok": true,
+     "value": "no throw"
+    }
+   },
+   {
+    "equal": {
+     "ok": true,
+     "value": true
+    },
+    "message": {
+     "ok": true,
+     "value": "no throw"
+    }
+   },
+   {
+    "equal": {
+     "ok": true,
+     "value": true
+    },
+    "message": {
+     "ok": true,
+     "value": "no throw"
+    }
+   },
+   {
+    "equal": {
+     "ok": true,
+     "value": true
+    },
+    "message": {
+     "ok": true,
+     "value": "no throw"
+    }
+   },
+   {
+    "equal": {
+     "ok": true,
+     "value": true
+    },
+    "message": {
+     "ok": true,
+     "value": "no throw"
+    }
+   },
+   {
+    "equal": {
+     "ok": true,
+     "value": true
+    },
+    "message": {
+     "ok": true,
+     "value": "no throw"
+    }
+   },
+   {
+    "equal": {
+     "ok": false,
+     "name": "AssertionError",
+     "code": "ERR_ASSERTION",
+     "message": "Expected values to be loosely deep-equal:\n\n1970-01-01T00:00:00.000Z\n\nshould loosely deep-equal\n\n{}",
+     "actual": {
+      "tag": "[object Date]",
+      "type": "object"
+     },
+     "expected": {
+      "tag": "[object Object]",
+      "type": "object"
+     },
+     "operator": "deepEqual",
+     "generated": true
+    },
+    "message": {
+     "ok": true,
+     "value": "Expected values to be loosely deep-equal:\n\n1970-01-01T00:00:00.000Z\n\nshould loosely deep-equal\n\n{}"
+    }
+   },
+   {
+    "equal": {
+     "ok": true,
+     "value": true
+    },
+    "message": {
+     "ok": true,
+     "value": "no throw"
+    }
+   },
+   {
+    "equal": {
+     "ok": false,
+     "name": "AssertionError",
+     "code": "ERR_ASSERTION",
+     "message": "Expected values to be loosely deep-equal:\n\nUint8Array(1) [\n  1\n]\n\nshould loosely deep-equal\n\nInt8Array(1) [\n  1\n]",
+     "actual": {
+      "tag": "[object Uint8Array]",
+      "type": "object"
+     },
+     "expected": {
+      "tag": "[object Int8Array]",
+      "type": "object"
+     },
+     "operator": "deepEqual",
+     "generated": true
+    },
+    "message": {
+     "ok": true,
+     "value": "Expected values to be loosely deep-equal:\n\nUint8Array(1) [\n  1\n]\n\nshould loosely deep-equal\n\nInt8Array(1) [\n  1\n]"
+    }
+   },
+   {
+    "equal": {
+     "ok": false,
+     "name": "AssertionError",
+     "code": "ERR_ASSERTION",
+     "message": "Expected values to be loosely deep-equal:\n\n[Number: 1]\n\nshould loosely deep-equal\n\n1",
+     "actual": {
+      "tag": "[object Number]",
+      "type": "object"
+     },
+     "expected": {
+      "tag": "[object Number]",
+      "type": "number"
+     },
+     "operator": "deepEqual",
+     "generated": true
+    },
+    "message": {
+     "ok": true,
+     "value": "Expected values to be loosely deep-equal:\n\n[Number: 1]\n\nshould loosely deep-equal\n\n1"
+    }
+   }
+  ]
+ },
+ "partialDeepStrictEqual": {
+  "scalars": [
+   {
+    "equal": {
+     "ok": true,
+     "value": true
+    },
+    "message": {
+     "ok": true,
+     "value": "no throw"
+    }
+   },
+   {
+    "equal": {
+     "ok": false,
+     "name": "AssertionError",
+     "code": "ERR_ASSERTION",
+     "message": "Expected values to be partially and strictly deep-equal:\n+ actual - expected\n\n  {\n+   a: 1\n-   a: 2\n  }\n",
+     "actual": {
+      "tag": "[object Object]",
+      "type": "object"
+     },
+     "expected": {
+      "tag": "[object Object]",
+      "type": "object"
+     },
+     "operator": "partialDeepStrictEqual",
+     "generated": true
+    },
+    "message": {
+     "ok": true,
+     "value": "Expected values to be partially and strictly deep-equal:\n+ actual - expected\n\n  {\n+   a: 1\n-   a: 2\n  }\n"
+    }
+   },
+   {
+    "equal": {
+     "ok": true,
+     "value": true
+    },
+    "message": {
+     "ok": true,
+     "value": "no throw"
+    }
+   },
+   {
+    "equal": {
+     "ok": false,
+     "name": "AssertionError",
+     "code": "ERR_ASSERTION",
+     "message": "Expected values to be partially and strictly deep-equal:\n+ actual - expected\n\n  {\n    a: 1,\n-   b: 2\n  }\n",
+     "actual": {
+      "tag": "[object Object]",
+      "type": "object"
+     },
+     "expected": {
+      "tag": "[object Object]",
+      "type": "object"
+     },
+     "operator": "partialDeepStrictEqual",
+     "generated": true
+    },
+    "message": {
+     "ok": true,
+     "value": "Expected values to be partially and strictly deep-equal:\n+ actual - expected\n\n  {\n    a: 1,\n-   b: 2\n  }\n"
+    }
+   },
+   {
+    "equal": {
+     "ok": true,
+     "value": true
+    },
+    "message": {
+     "ok": true,
+     "value": "no throw"
+    }
+   },
+   {
+    "equal": {
+     "ok": true,
+     "value": true
+    },
+    "message": {
+     "ok": true,
+     "value": "no throw"
+    }
+   },
+   {
+    "equal": {
+     "ok": true,
+     "value": true
+    },
+    "message": {
+     "ok": true,
+     "value": "no throw"
+    }
+   },
+   {
+    "equal": {
+     "ok": true,
+     "value": true
+    },
+    "message": {
+     "ok": true,
+     "value": "no throw"
+    }
+   },
+   {
+    "equal": {
+     "ok": true,
+     "value": true
+    },
+    "message": {
+     "ok": true,
+     "value": "no throw"
+    }
+   },
+   {
+    "equal": {
+     "ok": false,
+     "name": "AssertionError",
+     "code": "ERR_ASSERTION",
+     "message": "Expected values to be partially and strictly deep-equal:\n+ actual - expected\n\n  {\n+   a: 1970-01-01T00:00:00.000Z\n-   a: 1970-01-01T00:00:00.001Z\n  }\n",
+     "actual": {
+      "tag": "[object Object]",
+      "type": "object"
+     },
+     "expected": {
+      "tag": "[object Object]",
+      "type": "object"
+     },
+     "operator": "partialDeepStrictEqual",
+     "generated": true
+    },
+    "message": {
+     "ok": true,
+     "value": "Expected values to be partially and strictly deep-equal:\n+ actual - expected\n\n  {\n+   a: 1970-01-01T00:00:00.000Z\n-   a: 1970-01-01T00:00:00.001Z\n  }\n"
+    }
+   }
+  ]
+ },
+ "shallow": {
+  "ok": [
+   {
+    "ok": true
+   },
+   {
+    "ok": false,
+    "name": "AssertionError",
+    "code": "ERR_ASSERTION",
+    "message": "The expression evaluated to a falsy value:\n\n  assert.ok(false)\n",
+    "actual": {
+     "tag": "[object Boolean]",
+     "type": "boolean"
+    },
+    "expected": {
+     "tag": "[object Boolean]",
+     "type": "boolean"
+    },
+    "operator": "==",
+    "generated": true
+   },
+   {
+    "ok": false,
+    "name": "AssertionError",
+    "code": "ERR_ASSERTION",
+    "message": "custom",
+    "actual": {
+     "tag": "[object Number]",
+     "type": "number"
+    },
+    "expected": {
+     "tag": "[object Boolean]",
+     "type": "boolean"
+    },
+    "operator": "==",
+    "generated": false
+   }
+  ],
+  "equal": [
+   {
+    "ok": true
+   },
+   {
+    "ok": false,
+    "name": "AssertionError",
+    "code": "ERR_ASSERTION",
+    "message": "1 == 2",
+    "actual": {
+     "tag": "[object Number]",
+     "type": "number"
+    },
+    "expected": {
+     "tag": "[object Number]",
+     "type": "number"
+    },
+    "operator": "==",
+    "generated": true
+   },
+   {
+    "ok": false,
+    "name": "AssertionError",
+    "code": "ERR_ASSERTION",
+    "message": "{\n  a: 1\n} == {\n  a: 1\n}",
+    "actual": {
+     "tag": "[object Object]",
+     "type": "object"
+    },
+    "expected": {
+     "tag": "[object Object]",
+     "type": "object"
+    },
+    "operator": "==",
+    "generated": true
+   }
+  ],
+  "strictEqual": [
+   {
+    "ok": false,
+    "name": "AssertionError",
+    "code": "ERR_ASSERTION",
+    "message": "Expected values to be strictly equal:\n\n1 !== '1'\n",
+    "actual": {
+     "tag": "[object Number]",
+     "type": "number"
+    },
+    "expected": {
+     "tag": "[object String]",
+     "type": "string"
+    },
+    "operator": "strictEqual",
+    "generated": true
+   },
+   {
+    "ok": true
+   },
+   {
+    "ok": false,
+    "name": "AssertionError",
+    "code": "ERR_ASSERTION",
+    "message": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 0\n- -0\n",
+    "actual": {
+     "tag": "[object Number]",
+     "type": "number"
+    },
+    "expected": {
+     "tag": "[object Number]",
+     "type": "number"
+    },
+    "operator": "strictEqual",
+    "generated": true
+   }
+  ],
+  "notEqual": [
+   {
+    "ok": true
+   },
+   {
+    "ok": false,
+    "name": "AssertionError",
+    "code": "ERR_ASSERTION",
+    "message": "1 != '1'",
+    "actual": {
+     "tag": "[object Number]",
+     "type": "number"
+    },
+    "expected": {
+     "tag": "[object String]",
+     "type": "string"
+    },
+    "operator": "!=",
+    "generated": true
+   }
+  ],
+  "notStrictEqual": [
+   {
+    "ok": false,
+    "name": "AssertionError",
+    "code": "ERR_ASSERTION",
+    "message": "Expected \"actual\" to be strictly unequal to: 1",
+    "actual": {
+     "tag": "[object Number]",
+     "type": "number"
+    },
+    "expected": {
+     "tag": "[object Number]",
+     "type": "number"
+    },
+    "operator": "notStrictEqual",
+    "generated": true
+   },
+   {
+    "ok": true
+   }
+  ],
+  "notDeepStrictEqual": [
+   {
+    "ok": false,
+    "name": "AssertionError",
+    "code": "ERR_ASSERTION",
+    "message": "Expected \"actual\" not to be strictly deep-equal to:\n\n{\n  a: 1\n}\n",
+    "actual": {
+     "tag": "[object Object]",
+     "type": "object"
+    },
+    "expected": {
+     "tag": "[object Object]",
+     "type": "object"
+    },
+    "operator": "notDeepStrictEqual",
+    "generated": true
+   },
+   {
+    "ok": true
+   }
+  ],
+  "fail": [
+   {
+    "ok": false,
+    "name": "AssertionError",
+    "code": "ERR_ASSERTION",
+    "message": "Failed",
+    "actual": "<undefined>",
+    "expected": "<undefined>",
+    "operator": "fail",
+    "generated": true
+   },
+   {
+    "ok": false,
+    "name": "AssertionError",
+    "code": "ERR_ASSERTION",
+    "message": "why",
+    "actual": "<undefined>",
+    "expected": "<undefined>",
+    "operator": "fail",
+    "generated": false
+   }
+  ],
+  "ifError": [
+   {
+    "ok": true
+   },
+   {
+    "ok": false,
+    "name": "AssertionError",
+    "code": "ERR_ASSERTION",
+    "message": "ifError got unwanted exception: boom",
+    "actual": {
+     "tag": "[object Error]",
+     "type": "object"
+    },
+    "expected": {
+     "tag": "[object Null]",
+     "type": "object"
+    },
+    "operator": "ifError",
+    "generated": false
+   },
+   {
+    "ok": false,
+    "name": "AssertionError",
+    "code": "ERR_ASSERTION",
+    "message": "ifError got unwanted exception: 'string'",
+    "actual": {
+     "tag": "[object String]",
+     "type": "string"
+    },
+    "expected": {
+     "tag": "[object Null]",
+     "type": "object"
+    },
+    "operator": "ifError",
+    "generated": false
+   }
+  ],
+  "match": [
+   {
+    "ok": true
+   },
+   {
+    "ok": false,
+    "name": "AssertionError",
+    "code": "ERR_ASSERTION",
+    "message": "The input did not match the regular expression /zzz/. Input:\n\n'hello'\n",
+    "actual": {
+     "tag": "[object String]",
+     "type": "string"
+    },
+    "expected": {
+     "tag": "[object RegExp]",
+     "type": "object"
+    },
+    "operator": "match",
+    "generated": true
+   },
+   {
+    "ok": false,
+    "name": "AssertionError",
+    "code": "ERR_ASSERTION",
+    "message": "The \"string\" argument must be of type string. Received type number (42)",
+    "actual": {
+     "tag": "[object Number]",
+     "type": "number"
+    },
+    "expected": {
+     "tag": "[object RegExp]",
+     "type": "object"
+    },
+    "operator": "match",
+    "generated": true
+   }
+  ],
+  "doesNotMatch": [
+   {
+    "ok": true
+   },
+   {
+    "ok": false,
+    "name": "AssertionError",
+    "code": "ERR_ASSERTION",
+    "message": "The input was expected to not match the regular expression /ell/. Input:\n\n'hello'\n",
+    "actual": {
+     "tag": "[object String]",
+     "type": "string"
+    },
+    "expected": {
+     "tag": "[object RegExp]",
+     "type": "object"
+    },
+    "operator": "doesNotMatch",
+    "generated": true
+   }
+  ]
+ },
+ "throws": {
+  "basic": [
+   {
+    "ok": true
+   },
+   {
+    "ok": false,
+    "name": "AssertionError",
+    "code": "ERR_ASSERTION",
+    "message": "Missing expected exception.",
+    "actual": "<undefined>",
+    "expected": "<undefined>",
+    "operator": "throws",
+    "generated": false
+   }
+  ],
+  "byConstructor": [
+   {
+    "ok": true
+   },
+   {
+    "ok": false,
+    "name": "AssertionError",
+    "code": "ERR_ASSERTION",
+    "message": "The error is expected to be an instance of \"TypeError\". Received \"Error\"\n\nError message:\n\nboom",
+    "actual": {
+     "tag": "[object Error]",
+     "type": "object"
+    },
+    "expected": {
+     "tag": "[object Function]",
+     "type": "function"
+    },
+    "operator": "throws",
+    "generated": true
+   }
+  ],
+  "byRegExp": [
+   {
+    "ok": true
+   },
+   {
+    "ok": false,
+    "name": "AssertionError",
+    "code": "ERR_ASSERTION",
+    "message": "The input did not match the regular expression /nope/. Input:\n\n'Error: boom'\n",
+    "actual": {
+     "tag": "[object Error]",
+     "type": "object"
+    },
+    "expected": {
+     "tag": "[object RegExp]",
+     "type": "object"
+    },
+    "operator": "throws",
+    "generated": true
+   }
+  ],
+  "byObject": [
+   {
+    "ok": true
+   },
+   {
+    "ok": false,
+    "name": "AssertionError",
+    "code": "ERR_ASSERTION",
+    "message": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ Comparison {}\n- Comparison {\n-   code: 'F'\n- }\n",
+    "actual": {
+     "tag": "[object Error]",
+     "type": "object"
+    },
+    "expected": {
+     "tag": "[object Object]",
+     "type": "object"
+    },
+    "operator": "throws",
+    "generated": true
+   }
+  ],
+  "byValidator": [
+   {
+    "ok": true
+   },
+   {
+    "ok": false,
+    "name": "AssertionError",
+    "code": "ERR_ASSERTION",
+    "message": "The validation function is expected to return \"true\". Received false\n\nCaught error:\n\nError: boom",
+    "actual": {
+     "tag": "[object Error]",
+     "type": "object"
+    },
+    "expected": {
+     "tag": "[object Function]",
+     "type": "function"
+    },
+    "operator": "throws",
+    "generated": true
+   }
+  ],
+  "message": {
+   "ok": false,
+   "name": "AssertionError",
+   "code": "ERR_ASSERTION",
+   "message": "Missing expected exception: custom message",
+   "actual": "<undefined>",
+   "expected": "<undefined>",
+   "operator": "throws",
+   "generated": false
+  },
+  "names": {
+   "ok": true,
+   "value": {
+    "name": "AssertionError",
+    "code": "ERR_ASSERTION",
+    "generated": false,
+    "isError": true
+   }
+  }
+ },
+ "rejects": {
+  "resolved": [
+   {
+    "ok": false,
+    "name": "AssertionError",
+    "code": "ERR_ASSERTION",
+    "message": "Missing expected rejection.",
+    "actual": "<undefined>",
+    "expected": "<undefined>",
+    "operator": "rejects",
+    "generated": false
+   }
+  ],
+  "rejected": [
+   {
+    "ok": true
+   },
+   {
+    "ok": true
+   }
+  ],
+  "doesNotReject": [
+   {
+    "ok": true
+   }
+  ],
+  "doesNotRejectThrows": [
+   {
+    "ok": false,
+    "name": "AssertionError",
+    "code": "ERR_ASSERTION",
+    "message": "Got unwanted rejection.\nActual message: \"boom\"",
+    "actual": {
+     "tag": "[object Error]",
+     "type": "object"
+    },
+    "expected": "<undefined>",
+    "operator": "doesNotReject",
+    "generated": false
+   }
+  ]
+ },
+ "doesNotThrow": [
+  {
+   "ok": true
+  },
+  {
+   "ok": false,
+   "name": "AssertionError",
+   "code": "ERR_ASSERTION",
+   "message": "Got unwanted exception.\nActual message: \"boom\"",
+   "actual": {
+    "tag": "[object Error]",
+    "type": "object"
+   },
+   "expected": "<undefined>",
+   "operator": "doesNotThrow",
+   "generated": false
+  }
+ ],
+ "argErrors": {
+  "messageNotString": {
+   "ok": true
+  },
+  "fnNotFunction": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"fn\" argument must be of type function. Received type number (42)",
+   "actual": "<undefined>",
+   "expected": "<undefined>"
+  },
+  "errorNotValid": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"error\" argument must be of type function or an instance of Error, RegExp, or Object. Received type number (42)",
+   "actual": "<undefined>",
+   "expected": "<undefined>"
+  },
+  "matchNotString": {
+   "ok": false,
+   "name": "AssertionError",
+   "code": "ERR_ASSERTION",
+   "message": "The \"string\" argument must be of type string. Received type number (1)",
+   "actual": {
+    "tag": "[object Number]",
+    "type": "number"
+   },
+   "expected": {
+    "tag": "[object RegExp]",
+    "type": "object"
+   },
+   "operator": "match",
+   "generated": true
+  },
+  "doesNotMatchNotString": {
+   "ok": false,
+   "name": "AssertionError",
+   "code": "ERR_ASSERTION",
+   "message": "The \"string\" argument must be of type string. Received type number (1)",
+   "actual": {
+    "tag": "[object Number]",
+    "type": "number"
+   },
+   "expected": {
+    "tag": "[object RegExp]",
+    "type": "object"
+   },
+   "operator": "doesNotMatch",
+   "generated": true
+  },
+  "equalsMessage": {
+   "ok": false,
+   "name": "AssertionError",
+   "code": "ERR_ASSERTION",
+   "message": "42",
+   "actual": {
+    "tag": "[object Number]",
+    "type": "number"
+   },
+   "expected": {
+    "tag": "[object Number]",
+    "type": "number"
+   },
+   "operator": "==",
+   "generated": false
+  },
+  "strictMessage": {
+   "ok": false,
+   "name": "AssertionError",
+   "code": "ERR_ASSERTION",
+   "message": "42\n\n1 !== 2\n",
+   "actual": {
+    "tag": "[object Number]",
+    "type": "number"
+   },
+   "expected": {
+    "tag": "[object Number]",
+    "type": "number"
+   },
+   "operator": "strictEqual",
+   "generated": false
+  },
+  "deepMessage": {
+   "ok": false,
+   "name": "AssertionError",
+   "code": "ERR_ASSERTION",
+   "message": "42\n\n1 !== 2\n",
+   "actual": {
+    "tag": "[object Number]",
+    "type": "number"
+   },
+   "expected": {
+    "tag": "[object Number]",
+    "type": "number"
+   },
+   "operator": "deepStrictEqual",
+   "generated": false
+  },
+  "throwsMessage": {
+   "ok": false,
+   "name": "AssertionError",
+   "code": "ERR_ASSERTION",
+   "message": "Missing expected exception: 42",
+   "actual": "<undefined>",
+   "expected": "<undefined>",
+   "operator": "throws",
+   "generated": false
+  },
+  "ifErrorNoArg": {
+   "ok": true
+  },
+  "rejectsNotPromise": {
+   "ok": false,
+   "name": "TypeError",
+   "code": "ERR_INVALID_ARG_TYPE",
+   "message": "The \"promiseFn\" argument must be of type function or an instance of Promise. Received type number (42)",
+   "actual": "<undefined>",
+   "expected": "<undefined>"
+  }
+ }
+}

@@ -1,0 +1,236 @@
+{
+  "filterTruthiness": {
+    "true": {
+      "copied": true,
+      "failure": null
+    },
+    "false": {
+      "copied": false,
+      "failure": null
+    },
+    "undefined": {
+      "copied": false,
+      "failure": null
+    },
+    "null": {
+      "copied": false,
+      "failure": null
+    },
+    "number42": {
+      "copied": true,
+      "failure": null
+    },
+    "number0": {
+      "copied": false,
+      "failure": null
+    },
+    "text": {
+      "copied": true,
+      "failure": null
+    },
+    "emptyText": {
+      "copied": false,
+      "failure": null
+    },
+    "object": {
+      "copied": true,
+      "failure": null
+    },
+    "array": {
+      "copied": true,
+      "failure": null
+    }
+  },
+  "promiseFilter": null,
+  "promiseFilterSync": {
+    "name": "TypeError",
+    "code": "ERR_INVALID_RETURN_VALUE",
+    "syscall": null,
+    "message": "Expected boolean to be returned from the \"filter\" function but got an instance of Promise."
+  },
+  "thenable": null,
+  "predicateThrew": {
+    "name": "Error",
+    "code": null,
+    "syscall": null,
+    "message": "boom"
+  },
+  "rootFilterFalse": null,
+  "rootFilterFalseCreated": false,
+  "childFilter": {
+    "kept": true,
+    "dropped": false
+  },
+  "refusals": {
+    "notRecursiveSync": {
+      "name": "Error",
+      "code": "ERR_FS_EISDIR",
+      "syscall": null,
+      "message": "Recursive option not enabled, cannot copy a directory: /var/folders/nj/vtk9xv2j4wq41_94ry3zr8hh0000gn/T/pi-fs-cp-node-ovrOgF/refusals/src/"
+    },
+    "notRecursivePromise": {
+      "name": "NodeError",
+      "code": "ERR_FS_EISDIR",
+      "syscall": "cp",
+      "message": "Path is a directory: cp returned EISDIR (/var/folders/nj/vtk9xv2j4wq41_94ry3zr8hh0000gn/T/pi-fs-cp-node-ovrOgF/refusals/src is a directory (not copied)) /var/folders/nj/vtk9xv2j4wq41_94ry3zr8hh0000gn/T/pi-fs-cp-node-ovrOgF/refusals/src"
+    },
+    "sameSync": {
+      "name": "Error",
+      "code": "ERR_FS_CP_EINVAL",
+      "syscall": null,
+      "message": "src and dest cannot be the same /var/folders/nj/vtk9xv2j4wq41_94ry3zr8hh0000gn/T/pi-fs-cp-node-ovrOgF/refusals/src"
+    },
+    "samePromise": {
+      "name": "NodeError",
+      "code": "ERR_FS_CP_EINVAL",
+      "syscall": "cp",
+      "message": "Invalid src or dest: cp returned EINVAL (src and dest cannot be the same) /var/folders/nj/vtk9xv2j4wq41_94ry3zr8hh0000gn/T/pi-fs-cp-node-ovrOgF/refusals/src"
+    },
+    "subdirSync": {
+      "name": "Error",
+      "code": "ERR_FS_CP_EINVAL",
+      "syscall": null,
+      "message": "Cannot copy /var/folders/nj/vtk9xv2j4wq41_94ry3zr8hh0000gn/T/pi-fs-cp-node-ovrOgF/refusals/src/ to a subdirectory of self /var/folders/nj/vtk9xv2j4wq41_94ry3zr8hh0000gn/T/pi-fs-cp-node-ovrOgF/refusals/src/sub"
+    },
+    "subdirPromise": {
+      "name": "NodeError",
+      "code": "ERR_FS_CP_EINVAL",
+      "syscall": "cp",
+      "message": "Invalid src or dest: cp returned EINVAL (cannot copy /var/folders/nj/vtk9xv2j4wq41_94ry3zr8hh0000gn/T/pi-fs-cp-node-ovrOgF/refusals/src to a subdirectory of self /var/folders/nj/vtk9xv2j4wq41_94ry3zr8hh0000gn/T/pi-fs-cp-node-ovrOgF/refusals/src/sub) /var/folders/nj/vtk9xv2j4wq41_94ry3zr8hh0000gn/T/pi-fs-cp-node-ovrOgF/refusals/src/sub"
+    },
+    "dirToNonDirSync": {
+      "name": "Error",
+      "code": "ERR_FS_CP_DIR_TO_NON_DIR",
+      "syscall": null,
+      "message": "Cannot overwrite non-directory /var/folders/nj/vtk9xv2j4wq41_94ry3zr8hh0000gn/T/pi-fs-cp-node-ovrOgF/refusals/f.txt with directory /var/folders/nj/vtk9xv2j4wq41_94ry3zr8hh0000gn/T/pi-fs-cp-node-ovrOgF/refusals/src"
+    },
+    "dirToNonDirPromise": {
+      "name": "NodeError",
+      "code": "ERR_FS_CP_DIR_TO_NON_DIR",
+      "syscall": "cp",
+      "message": "Cannot overwrite non-directory with directory: cp returned EISDIR (cannot overwrite non-directory /var/folders/nj/vtk9xv2j4wq41_94ry3zr8hh0000gn/T/pi-fs-cp-node-ovrOgF/refusals/f.txt with directory /var/folders/nj/vtk9xv2j4wq41_94ry3zr8hh0000gn/T/pi-fs-cp-node-ovrOgF/refusals/src) /var/folders/nj/vtk9xv2j4wq41_94ry3zr8hh0000gn/T/pi-fs-cp-node-ovrOgF/refusals/f.txt"
+    },
+    "nonDirToDirSync": {
+      "name": "Error",
+      "code": "ERR_FS_CP_NON_DIR_TO_DIR",
+      "syscall": null,
+      "message": "Cannot overwrite directory /var/folders/nj/vtk9xv2j4wq41_94ry3zr8hh0000gn/T/pi-fs-cp-node-ovrOgF/refusals/asdir with non-directory /var/folders/nj/vtk9xv2j4wq41_94ry3zr8hh0000gn/T/pi-fs-cp-node-ovrOgF/refusals/f.txt"
+    },
+    "nonDirToDirPromise": {
+      "name": "NodeError",
+      "code": "ERR_FS_CP_NON_DIR_TO_DIR",
+      "syscall": "cp",
+      "message": "Cannot overwrite directory with non-directory: cp returned ENOTDIR (cannot overwrite directory /var/folders/nj/vtk9xv2j4wq41_94ry3zr8hh0000gn/T/pi-fs-cp-node-ovrOgF/refusals/asdir with non-directory /var/folders/nj/vtk9xv2j4wq41_94ry3zr8hh0000gn/T/pi-fs-cp-node-ovrOgF/refusals/f.txt) /var/folders/nj/vtk9xv2j4wq41_94ry3zr8hh0000gn/T/pi-fs-cp-node-ovrOgF/refusals/asdir"
+    },
+    "existsRootSync": {
+      "name": "NodeError",
+      "code": "ERR_FS_CP_EEXIST",
+      "syscall": "cp",
+      "message": "Target already exists: cp returned EEXIST (/var/folders/nj/vtk9xv2j4wq41_94ry3zr8hh0000gn/T/pi-fs-cp-node-ovrOgF/refusals/isfile already exists) /var/folders/nj/vtk9xv2j4wq41_94ry3zr8hh0000gn/T/pi-fs-cp-node-ovrOgF/refusals/isfile"
+    },
+    "existsRootPromise": {
+      "name": "NodeError",
+      "code": "ERR_FS_CP_EEXIST",
+      "syscall": "cp",
+      "message": "Target already exists: cp returned EEXIST (/var/folders/nj/vtk9xv2j4wq41_94ry3zr8hh0000gn/T/pi-fs-cp-node-ovrOgF/refusals/isfile already exists) /var/folders/nj/vtk9xv2j4wq41_94ry3zr8hh0000gn/T/pi-fs-cp-node-ovrOgF/refusals/isfile"
+    },
+    "missingSync": {
+      "name": "Error",
+      "code": "ENOENT",
+      "syscall": "lstat",
+      "message": "ENOENT: no such file or directory, lstat '/var/folders/nj/vtk9xv2j4wq41_94ry3zr8hh0000gn/T/pi-fs-cp-node-ovrOgF/refusals/nope'"
+    },
+    "missingPromise": {
+      "name": "Error",
+      "code": "ENOENT",
+      "syscall": "lstat",
+      "message": "ENOENT: no such file or directory, lstat '/var/folders/nj/vtk9xv2j4wq41_94ry3zr8hh0000gn/T/pi-fs-cp-node-ovrOgF/refusals/nope'"
+    }
+  },
+  "forceFalseFileOverFile": null,
+  "forceFalseKeptOld": true,
+  "errorOnExistAlone": null,
+  "errorOnExistAloneCopied": true,
+  "syncModes": {
+    "file": "640",
+    "dir": "755"
+  },
+  "verbatimSymlinks": {
+    "plain": "absolute",
+    "verbatim": "verbatim"
+  },
+  "danglingInTree": null,
+  "danglingInTreeCopied": false,
+  "danglingAtRoot": {
+    "name": "Error",
+    "code": "ENOENT",
+    "syscall": "lstat",
+    "message": "ENOENT: no such file or directory, lstat '/var/folders/nj/vtk9xv2j4wq41_94ry3zr8hh0000gn/T/pi-fs-cp-node-ovrOgF/links/root-dangling'"
+  },
+  "callback": {
+    "ranSynchronously": false,
+    "success": [
+      {
+        "count": 2,
+        "values": [
+          null,
+          "undefined"
+        ]
+      }
+    ],
+    "failure": {
+      "count": 1,
+      "code": "ERR_FS_CP_EINVAL"
+    }
+  },
+  "arity": {
+    "cpSync": 3,
+    "cp": 4,
+    "promiseCp": 3
+  },
+  "validation": {
+    "optionsString": {
+      "name": "TypeError",
+      "code": "ERR_INVALID_ARG_TYPE",
+      "syscall": null,
+      "message": "The \"options\" argument must be of type object. Received type string ('nope')"
+    },
+    "optionsNull": {
+      "name": "TypeError",
+      "code": "ERR_INVALID_ARG_TYPE",
+      "syscall": null,
+      "message": "The \"options\" argument must be of type object. Received null"
+    },
+    "optionsArray": {
+      "name": "TypeError",
+      "code": "ERR_INVALID_ARG_TYPE",
+      "syscall": null,
+      "message": "The \"options\" argument must be of type object. Received an instance of Array"
+    },
+    "filterNumber": {
+      "name": "TypeError",
+      "code": "ERR_INVALID_ARG_TYPE",
+      "syscall": null,
+      "message": "The \"options.filter\" property must be of type function. Received type number (42)"
+    },
+    "srcNumber": {
+      "name": "TypeError",
+      "code": "ERR_INVALID_ARG_TYPE",
+      "syscall": null,
+      "message": "The \"src\" argument must be of type string or an instance of Buffer or URL. Received type number (42)"
+    },
+    "destNumber": {
+      "name": "TypeError",
+      "code": "ERR_INVALID_ARG_TYPE",
+      "syscall": null,
+      "message": "The \"dest\" argument must be of type string or an instance of Buffer or URL. Received type number (42)"
+    },
+    "promiseSrcNumber": {
+      "name": "TypeError",
+      "code": "ERR_INVALID_ARG_TYPE",
+      "syscall": null,
+      "message": "The \"src\" argument must be of type string or an instance of Buffer or URL. Received type number (42)"
+    }
+  },
+  "__root": "/var/folders/nj/vtk9xv2j4wq41_94ry3zr8hh0000gn/T/pi-fs-cp-node-ovrOgF"
+}

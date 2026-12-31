@@ -1,0 +1,391 @@
+{
+  "statics": {
+    "fsFileHandleIsUndefined": true,
+    "fsDirIsFunction": true,
+    "promisesOpen": "function",
+    "promisesOpendir": "function",
+    "handleCtorName": "FileHandle",
+    "dirCtorName": "Dir",
+    "handleProtoMembers": [
+      "appendFile",
+      "chmod",
+      "chown",
+      "constructor",
+      "createReadStream",
+      "createWriteStream",
+      "datasync",
+      "fd",
+      "read",
+      "readFile",
+      "readLines",
+      "readv",
+      "stat",
+      "truncate",
+      "utimes",
+      "write",
+      "writeFile",
+      "writev"
+    ],
+    "dirProtoMembers": [
+      "close",
+      "closeSync",
+      "constructor",
+      "entries",
+      "path",
+      "read",
+      "readSync"
+    ],
+    "handleProtoGaps": [
+      "getAsyncId",
+      "readableWebStream",
+      "sync"
+    ],
+    "dirProtoGaps": [
+      "processReadResult",
+      "readSyncRecursive"
+    ],
+    "handleOwnNames": [
+      "_events",
+      "_eventsCount",
+      "_maxListeners",
+      "close"
+    ],
+    "dirOwnNames": [],
+    "dirOwnSymbols": [],
+    "handleIsEventEmitter": true,
+    "dirIsEventEmitter": false,
+    "handleTag": "[object Object]",
+    "dirTag": "[object Object]",
+    "handleHasAsyncDispose": true,
+    "dirHasAsyncDispose": true,
+    "dirPathIsAccessor": true
+  },
+  "fileHandle": {
+    "fd": {
+      "type": "number",
+      "isNumber": true
+    },
+    "tag": "[object Object]",
+    "instanceof": "FileHandle",
+    "stat": {
+      "isFile": true,
+      "isDirectory": false,
+      "isSymbolicLink": false,
+      "isFIFO": false,
+      "isCharacterDevice": false,
+      "isBlockDevice": false,
+      "isSocket": false,
+      "dev": "number",
+      "ino": "number",
+      "mode": "number",
+      "nlink": "number",
+      "uid": "number",
+      "gid": "number",
+      "rdev": "number",
+      "size": "number",
+      "blksize": "number",
+      "blocks": "number",
+      "atimeMs": "number",
+      "mtimeMs": "number",
+      "ctimeMs": "number",
+      "birthtimeMs": "number",
+      "atime": "object",
+      "mtime": "object",
+      "ctime": "object",
+      "birthtime": "object"
+    },
+    "readFileText": "hello world",
+    "readFileBufferIsBuffer": true,
+    "readFileLength": 0,
+    "readAfterReadFile": {
+      "ok": true,
+      "value": {
+        "bytesRead": 0,
+        "text": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000"
+      }
+    },
+    "truncateThenStat": 0,
+    "chmodShape": {
+      "before": "644",
+      "applied": {
+        "ok": true
+      },
+      "after": "600"
+    },
+    "utimesShape": {
+      "applied": {
+        "ok": true
+      },
+      "mtimeMs": 2000000
+    },
+    "datasync": {
+      "ok": true
+    },
+    "fsync": {
+      "ok": false,
+      "name": "TypeError",
+      "code": null,
+      "syscall": null,
+      "message": "handle.fsync is not a function"
+    },
+    "doubleClose": {
+      "ok": true
+    },
+    "useAfterClose": {
+      "ok": false,
+      "name": "Error",
+      "code": "EBADF",
+      "syscall": "fstat",
+      "message": "file closed"
+    },
+    "fdAfterClose": {
+      "ok": true,
+      "value": -1
+    },
+    "writeToReadOnly": {
+      "ok": false,
+      "name": "Error",
+      "code": "EBADF",
+      "syscall": "write",
+      "message": "EBADF: bad file descriptor, write"
+    },
+    "asyncDispose": "function",
+    "writeAndReadBack": {
+      "bytesRead": 6,
+      "text": "abcdef"
+    },
+    "argumentErrors": {
+      "badPath": "ERR_INVALID_ARG_TYPE",
+      "missingPath": "ERR_INVALID_ARG_TYPE",
+      "badFlags": "ERR_INVALID_ARG_VALUE",
+      "badFlagsNumber": "EACCES"
+    },
+    "numericFlags": "hello world",
+    "readLines": [
+      "line one",
+      "line two",
+      "line three"
+    ]
+  },
+  "dir": {
+    "path": "<S>/sub",
+    "tag": "[object Object]",
+    "instanceof": true,
+    "readSyncShape": {
+      "name": "inner.txt",
+      "parentPath": "<S>/sub"
+    },
+    "readShape": {
+      "ok": true,
+      "value": {
+        "first": {
+          "name": "inner.txt",
+          "parentPath": "<S>/sub",
+          "hasPath": false,
+          "pathEqualsParentPath": false,
+          "isFile": true,
+          "isDirectory": false,
+          "isSymbolicLink": false,
+          "isBlockDevice": false,
+          "isCharacterDevice": false,
+          "isFIFO": false,
+          "isSocket": false,
+          "tag": "[object Object]"
+        },
+        "rest": []
+      }
+    },
+    "iterate": {
+      "ok": false,
+      "name": "Error",
+      "code": "ERR_DIR_CLOSED",
+      "syscall": null,
+      "message": "Directory handle was closed"
+    },
+    "close": {
+      "ok": true
+    },
+    "doubleClose": {
+      "ok": false,
+      "name": "Error",
+      "code": "ERR_DIR_CLOSED",
+      "syscall": null,
+      "message": "Directory handle was closed"
+    },
+    "readAfterClose": {
+      "ok": false,
+      "name": "Error",
+      "code": "ERR_DIR_CLOSED",
+      "syscall": null,
+      "message": "Directory handle was closed"
+    },
+    "readSyncAfterClose": {
+      "ok": false,
+      "name": "Error",
+      "code": "ERR_DIR_CLOSED",
+      "syscall": null,
+      "message": "Directory handle was closed"
+    },
+    "pathAfterClose": {
+      "ok": true,
+      "value": "<S>/sub"
+    },
+    "iterateAfterClose": {
+      "ok": false,
+      "name": "Error",
+      "code": "ERR_DIR_CLOSED",
+      "syscall": null,
+      "message": "Directory handle was closed"
+    },
+    "syncOpendir": {
+      "ok": true,
+      "value": [
+        "inner.txt"
+      ]
+    },
+    "opendirNotADirectory": "ENOTDIR",
+    "opendirMissing": "ENOENT"
+  },
+  "dirent": {
+    "entries": [
+      {
+        "name": "empty.txt",
+        "parentPath": "<S>",
+        "hasPath": false,
+        "pathEqualsParentPath": false,
+        "isFile": true,
+        "isDirectory": false,
+        "isSymbolicLink": false,
+        "isBlockDevice": false,
+        "isCharacterDevice": false,
+        "isFIFO": false,
+        "isSocket": false,
+        "tag": "[object Object]"
+      },
+      {
+        "name": "link.txt",
+        "parentPath": "<S>",
+        "hasPath": false,
+        "pathEqualsParentPath": false,
+        "isFile": false,
+        "isDirectory": false,
+        "isSymbolicLink": true,
+        "isBlockDevice": false,
+        "isCharacterDevice": false,
+        "isFIFO": false,
+        "isSocket": false,
+        "tag": "[object Object]"
+      },
+      {
+        "name": "plain.txt",
+        "parentPath": "<S>",
+        "hasPath": false,
+        "pathEqualsParentPath": false,
+        "isFile": true,
+        "isDirectory": false,
+        "isSymbolicLink": false,
+        "isBlockDevice": false,
+        "isCharacterDevice": false,
+        "isFIFO": false,
+        "isSocket": false,
+        "tag": "[object Object]"
+      },
+      {
+        "name": "rw.txt",
+        "parentPath": "<S>",
+        "hasPath": false,
+        "pathEqualsParentPath": false,
+        "isFile": true,
+        "isDirectory": false,
+        "isSymbolicLink": false,
+        "isBlockDevice": false,
+        "isCharacterDevice": false,
+        "isFIFO": false,
+        "isSocket": false,
+        "tag": "[object Object]"
+      },
+      {
+        "name": "sub",
+        "parentPath": "<S>",
+        "hasPath": false,
+        "pathEqualsParentPath": false,
+        "isFile": false,
+        "isDirectory": true,
+        "isSymbolicLink": false,
+        "isBlockDevice": false,
+        "isCharacterDevice": false,
+        "isFIFO": false,
+        "isSocket": false,
+        "tag": "[object Object]"
+      },
+      {
+        "name": "text.txt",
+        "parentPath": "<S>",
+        "hasPath": false,
+        "pathEqualsParentPath": false,
+        "isFile": true,
+        "isDirectory": false,
+        "isSymbolicLink": false,
+        "isBlockDevice": false,
+        "isCharacterDevice": false,
+        "isFIFO": false,
+        "isSocket": false,
+        "tag": "[object Object]"
+      },
+      {
+        "name": "weird.bin",
+        "parentPath": "<S>",
+        "hasPath": false,
+        "pathEqualsParentPath": false,
+        "isFile": true,
+        "isDirectory": false,
+        "isSymbolicLink": false,
+        "isBlockDevice": false,
+        "isCharacterDevice": false,
+        "isFIFO": false,
+        "isSocket": false,
+        "tag": "[object Object]"
+      }
+    ],
+    "readdirWithFileTypesMatches": {
+      "same": true,
+      "viaReaddir": [
+        [
+          "empty.txt",
+          false,
+          false
+        ],
+        [
+          "link.txt",
+          false,
+          true
+        ],
+        [
+          "plain.txt",
+          false,
+          false
+        ],
+        [
+          "rw.txt",
+          false,
+          false
+        ],
+        [
+          "sub",
+          true,
+          false
+        ],
+        [
+          "text.txt",
+          false,
+          false
+        ],
+        [
+          "weird.bin",
+          false,
+          false
+        ]
+      ]
+    }
+  }
+}

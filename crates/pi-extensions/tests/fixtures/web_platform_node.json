@@ -1,0 +1,120 @@
+{
+  "types": {
+    "navigator": "object",
+    "performance": "object",
+    "reportError": "undefined",
+    "gc": "undefined",
+    "setImmediate": "function",
+    "clearImmediate": "function",
+    "queueMicrotask": "function",
+    "Worker": "undefined"
+  },
+  "navigator": {
+    "tag": "[object Object]",
+    "protoIsObjectPrototype": false,
+    "ownKeys": [],
+    "globalDescriptor": {
+      "hasGet": true,
+      "hasValue": false
+    },
+    "stable": true,
+    "userAgentIsString": true,
+    "userAgentMentionsNode": true,
+    "platformIsString": true,
+    "languageIsString": true,
+    "languagesIsFrozenArray": true,
+    "languagesIsFrozen": true,
+    "hardwareConcurrencyIsPositiveInt": true,
+    "maxTouchPointsIsNumber": false
+  },
+  "performance": {
+    "tag": "[object Performance]",
+    "protoIsObjectPrototype": false,
+    "ownKeys": [
+      "Symbol(events.maxEventTargetListeners)",
+      "Symbol(events.maxEventTargetListenersWarned)",
+      "Symbol(kEvents)",
+      "Symbol(kHandlers)",
+      "Symbol(performance)"
+    ],
+    "globalDescriptor": {
+      "hasGet": true,
+      "hasValue": false
+    },
+    "nowIsFunction": true,
+    "nowIsMonotonic": true,
+    "nowIsSubMillisecond": true,
+    "nowIsSmallMagnitude": true,
+    "nowArity": 0,
+    "timeOriginIsNumber": true,
+    "timeOriginIsSmallMagnitude": false,
+    "nowAndOriginShareMagnitude": false,
+    "toJSONIsFunction": true,
+    "toJSONKeys": [
+      "eventLoopUtilization",
+      "nodeTiming",
+      "timeOrigin"
+    ]
+  },
+  "marks": {
+    "markReturnsUndefined": false,
+    "entryCountAfterOneMark": 1,
+    "entryKind": "mark",
+    "entryName": "pi-probe-mark",
+    "entryHasStartTime": true,
+    "autoNameShape": false,
+    "allEntriesAreMarks": true,
+    "getEntriesWithoutTypeIncludesMarks": true,
+    "clearMarksReturnsUndefined": true,
+    "countAfterClearOne": 0,
+    "countAfterClearAll": 0
+  },
+  "measure": {
+    "returnsUndefined": false,
+    "entryType": "measure",
+    "entryName": "pi-m",
+    "durationIsNonNegativeFinite": true,
+    "markWithoutName": {
+      "isDOMException": false,
+      "code": "ERR_MISSING_ARGS",
+      "name": "TypeError"
+    },
+    "unknownMarkMessage": "The \"no-such-mark-msg\" performance mark has not been set",
+    "bothEndsMissingNames": "The \"no-such-end\" performance mark has not been set",
+    "negativeDurationIsAllowed": true,
+    "unknownStartMarkThrows": "SyntaxError",
+    "unknownStartMarkFacts": {
+      "isDOMException": true,
+      "codeIsNumber": true,
+      "code": 12,
+      "name": "SyntaxError"
+    },
+    "clearMeasuresReturnsUndefined": true
+  },
+  "timers": {
+    "setImmediateReturnsHandle": "object",
+    "clearImmediateIsFunction": true,
+    "setImmediateArity": 1,
+    "clearImmediateArity": 1,
+    "immediateReceivesNoArgs": 0,
+    "queueMicrotaskReturnsUndefined": true,
+    "microtaskOrdering": [
+      "micro-1",
+      "micro-2",
+      "immediate"
+    ]
+  },
+  "uncovered": {
+    "reportErrorUndefined": true,
+    "gcUndefinedWithoutExposeGc": true,
+    "structuredCloneUndefined": false,
+    "workerUndefined": true,
+    "webSocketUndefined": false,
+    "formDataUndefined": false,
+    "eventSourceUndefined": true,
+    "navigatorLocksUndefined": false,
+    "navigatorMaxTouchPointsUndefined": true,
+    "navigatorClipboardUndefined": true,
+    "navigatorGpuUndefined": true
+  }
+}

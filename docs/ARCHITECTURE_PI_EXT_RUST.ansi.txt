@@ -1,0 +1,2666 @@
+[1mpi-extensions 原生化 · 目标：彻底用 Rust 替换 pi-ext-shim.mjs[0m
+[38;5;245m  crates/pi-extensions · rquickjs-core 0.14.0 (QuickJS-ng) · 2026-10-03[0m
+
+[38;5;80m【1】分层架构[0m
+
+[38;5;245m  一句话：JS 引擎留着（生态兼容的唯一途径），[0m[38;5;80mnode:* 的表与算法进 Rust[0m[38;5;245m，[0m
+[38;5;80m类主体留成 Rust 拥有的 JS 片段[0m[38;5;245m；桥只有一条，走 JSON。[0m
+
+[38;5;111m[38;5;150m┌─ L0  扩展源码侧（生态入口） ─────────────────────────────────────────────────────────────────────────[38;5;150m┐[0m
+[38;5;111m│[0m [38;5;111mTS / TSX / JS / MJS / CJS / wasm[0m[38;5;245m  ·  上游示例 79 个 · npm 生态 299 包 · .pi/extensions[0m               [38;5;111m│[0m
+[38;5;111m│[0m [38;5;245mimport / require / import()[0m                                                                          [38;5;111m│[0m
+[38;5;111m└──────────────────────────────────────────────────────────────────────────────────────────────────────┘[0m
+[38;5;245m   │[0m
+[38;5;245m   ▼[0m
+[38;5;150m[38;5;150m┌─ L1  Rust ESM 装载层   src/runtime/ ─────────────────────────────────────────────────────────────────[38;5;150m┐[0m
+[38;5;150m│[0m scan.rs     单遍 tokenizer：顶层绑定 / import / require / import-type                                [38;5;150m│[0m
+[38;5;150m│[0m compile.rs  swc_ts_fast_strip 擦除 + import.meta 注入（行号保真）                                    [38;5;150m│[0m
+[38;5;150m│[0m loader.rs   Module::declare + import.meta.url/dirname/filename                                       [38;5;150m│[0m
+[38;5;150m│[0m cjs.rs      CJS→ESM：循环依赖返回实时视图代理（Node 语义）                                           [38;5;150m│[0m
+[38;5;150m│[0m package_resolver / extension_isolation                                                               [38;5;150m│[0m
+[38;5;150m│[0m 链接期契约：命名导入 gap → ERR_PI_SDK_UNIMPLEMENTED；未声明名 → no export                            [38;5;150m│[0m
+[38;5;150m└──────────────────────────────────────────────────────────────────────────────────────────────────────┘[0m
+[38;5;245m   │[0m
+[38;5;245m   ▼[0m
+[38;5;150m┌─ [0mL2  Rust 拥有的虚拟模块   src/runtime/builtins/  ·  24 族（node:* 全部）[38;5;150m ───────────────────────────┐[0m
+[38;5;150m│[0m path url os constants string_decoder net zlib buffer crypto util assert process fs fs/promises       [38;5;150m│[0m
+[38;5;150m│[0m child_process http events stream readline module timers timers/promises async_hooks typebox          [38;5;150m│[0m
+[38;5;150m│[0m 每族三层，缺一不可：                                                                                 [38;5;150m│[0m
+[38;5;150m│[0m    行为  = Rust 函数，经同一张 op 表抵达（op_capability 登记）                                       [38;5;150m│[0m
+[38;5;150m│[0m    模块对象 = install_script 在 boot 时写入 __pi_virtual_modules                                     [38;5;150m│[0m
+[38;5;150m│[0m    导出名清单 = Rust 常量，host 启动时逐项比对，不一致直接启动失败                                   [38;5;150m│[0m
+[38;5;150m│[0m 库：regex encoding_rs base64 hex flate2 crc32fast zstd sha1 sha2 hmac md-5 ipnet nix sysinfo         [38;5;150m│[0m
+[38;5;150m│[0m walkdir globset filetime tempfile reqwest tiny_http wasmtime swc_*     （notify 8.2 = fs.watch 事件源，第二十九轮接上）    [38;5;150m│[0m
+[38;5;150m│[0m 脚本安装顺序由 registry 固定：events 必须在 stream / readline / fs / child_process / http 之前       [38;5;150m│[0m
+[38;5;150m│[0m prelude 只剩 pi API / SDK / Web+fetch / Intl —— 不再有 node:* 的 JS 实现                             [38;5;150m│[0m
+[38;5;150m└──────────────────────────────────────────────────────────────────────────────────────────────────────┘[0m
+[38;5;245m   │[0m
+[38;5;245m   ▼[0m
+[38;5;150m┌─ [0mL3  Rust 拥有的 JS 片段   runtime/*.js   ·  include_str!，不是 eval 出来的字符串拼接[38;5;150m ───────────────┐[0m
+[38;5;150m│[0m util-module.js 3,574 · assert-module.js 2,468 · node-errors.js 87（inspect / diff / 错误构造）       [38;5;150m│[0m
+[38;5;150m│[0m fs-module.js 834 · child_process-module.js 705 · stream-module.js 759 · http-module.js 580           [38;5;150m│[0m
+[38;5;150m│[0m events-module.js 451 · readline-module.js 298 · module-module.js 147 · timers-module.js 70           [38;5;150m│[0m
+[38;5;150m│[0m async_hooks-module.js 69 · typebox-module.js 230 · prelude.mjs 9,445 行（pi API / SDK / Intl）       [38;5;150m│[0m
+[38;5;150m│[0m 硬规则：片段不得依赖 prelude 的词法绑定，只能读 __pi_virtual_modules 与宿主全局                      [38;5;150m│[0m
+[38;5;150m│[0m 例外并已记录：util / assert 读 prelude 的 __pi_buffer_ctor（它本身是 Proxy，行为等价）               [38;5;150m│[0m
+[38;5;150m└──────────────────────────────────────────────────────────────────────────────────────────────────────┘[0m
+[38;5;245m   │[0m
+[38;5;245m   ▼[0m
+[38;5;150m┌─ [0mL4  宿主胶水   src/host.rs[38;5;150m ─────────────────────────────────────────────────────────────────────────┐[0m
+[38;5;150m│[0m host_node_call(op, argsJson, payload) —— 唯一的同步 op 通道                                          [38;5;150m│[0m
+[38;5;150m│[0m capability 门禁（capability_manifest / policy_snapshot）+ kill switch + runtime_risk 限流            [38;5;150m│[0m
+[38;5;150m│[0m 异步通道：host_exec / host_fetch / host_ui_* / host_child_read / host_child_wait / host_ws_next      [38;5;150m│[0m
+[38;5;150m│[0m hostcall_reactor：超时、限流、自愈、风险相位（Fallback 可被 operator 抬起）                          [38;5;150m│[0m
+[38;5;150m└──────────────────────────────────────────────────────────────────────────────────────────────────────┘[0m
+   │
+   ▼
+[38;5;150m[38;5;150m┌─ L5  真实世界 ───────────────────────────────────────────────────────────────────────────────────────[38;5;150m┐[0m
+[38;5;150m│[0m 文件系统（fs_connector，路径作用域检查）· 子进程 · 网络（reqwest，与 provider 共用 TLS 策略）        [38;5;150m│[0m
+[38;5;150m│[0m 熵（getrandom）· 终端（pi-tui 拥有 stdout 与 SIGINT）                                                [38;5;150m│[0m
+[38;5;150m└──────────────────────────────────────────────────────────────────────────────────────────────────────┘[0m
+
+[38;5;150m  ▲ payload 是双向的（第三十一轮接上）  bytes: Option<&[u8]> 走 import 方向，storage: Option<&mut [u8]> 走回调方向；
+[38;5;150m    方向由 fs_descriptors 的 fills_payload(op) 决定，两个分支在 import 闭包里互斥。[0m
+
+[38;5;80m【2】划界判据：什么进 Rust，什么留 JS[0m
+
+[38;5;245m  三条机械判据，全部可当场验证；不靠"感觉这个像算法"。[0m
+
+  [38;5;222m① 活值[0m[38;5;245m：要问"这个值本身是什么"而不是"它的字符串是什么"，就留 JS。[0m
+[38;5;245m     桥是 JSON 进 JSON 出。isProxy(真 Proxy)、util.types 里的 43 个谓词、[0m
+[38;5;245m     inspect 的属性读取、isDeepStrictEqual 的原型比较——都需要把值本身递到对面。[0m
+  [38;5;222m② Received 类型渲染[0m[38;5;245m：要报"你传错了什么"的错误，校验必须在过桥之前。[0m
+[38;5;245m     op 看到的 42 与 "42" 已经是同一个 JSON 了；ERR_INVALID_ARG_TYPE 家族只能[0m
+[38;5;245m     在还看得见真值的那一侧生成。（describeReceived 曾经根本没定义，[0m
+[38;5;245m     于是每条 "Received …" 都是 ReferenceError——这是判据②的反面教材。）[0m
+  [38;5;222m③ 孤立代理[0m[38;5;245m：结果里有 JSON 表达不了的文本，就留 JS。[0m
+[38;5;245m     rquickjs 的 String::to_string 是 JS_ToCStringLen + from_utf8，孤立代理→U+FFFD。[0m
+[38;5;245m     util.diff("😀", "😐") 要报一个孤立代理（UTF-16 高代理）——搬进 Rust 就会返回错文本。[0m
+
+  [38;5;150m反过来，满足这三条的必须进 Rust[0m[38;5;245m：表（调色板 56 名、types 43 行、errno、信号 31 名）、[0m
+[38;5;245m  语法（WHATWG MIME）、状态机（增量解码、Buffer 编解码）、算法（Myers diff、路径运算）。[0m
+
+  [38;5;222m注意：判据①的边界不是"JS vs Rust"，是"op 桥 vs 活值句柄"。[0m
+[38;5;245m  活值句柄只有 host.rs 注册的原生 Function 拿得到；builtins/*.rs 走的是[0m
+[38;5;245m  host_node_call 的 JSON op 表，看到的是已经被 JSON 化的值——Symbol 身份、[0m
+[38;5;245m  -0 与 0、稀疏数组的 hole、undefined 与缺失键，在过桥时就丢了。[0m
+[38;5;245m  assert 是这条判据的第一次实测，结论见下面【2b】。[0m
+
+[38;5;80m【2b】node:assert 的分工：比较器留 JS，消息流水线进 Rust（2026-10-02 实测改判）[0m
+
+  [38;5;222m原计划写"assert 深比较整体搬进 Rust"。实测否掉，理由三条：[0m
+[38;5;245m    ① Node 的 internal/util/comparisons 是 1,046 行，核心是 getOwnPropertyDescriptor[0m
+[38;5;245m       判 enumerable/getter、Reflect.ownKeys、Date.getTime、RegExp.source/flags、[0m
+[38;5;245m       Map/Set 内建方法、ArrayBuffer.isView + 逐字节 compare、循环 pair memo。[0m
+[38;5;245m    ② rquickjs-core 0.12.2 的 Object 只暴露 get/set/keys/own_keys/props/values/[0m
+[38;5;245m       get_prototype——没有 get_own_property_descriptor，没有 as_map/as_set/as_date，[0m
+[38;5;245m       没有 Reflect.ownKeys。照搬＝每节点 5–8 次过桥往返，三层五键对象约[0m
+[38;5;245m       40 次 crossing，还要按名字耦合十几个 JS 内建。比留在 JS 更慢、更多代码。[0m
+[38;5;245m    ③ 任何 crate 都没实现 Node 这套语义（见【3】第二档"无 crate"行）。[0m
+
+[38;5;150m[38;5;150m┌─  活值一侧 · runtime/assert-module.js （Rust include_str! 拥有） ────────────────────────────────────[38;5;150m┐[0m
+[38;5;150m│ [38;5;150misDeepEqual / isDeepStrictEqual / isPartialStrictEqual[0m                                               [38;5;150m│[0m
+[38;5;150m│ [38;5;150m  primitive → 原型 → own keys(含 symbol) → 数组 hole → Date / RegExp /[0m                               [38;5;150m│[0m
+[38;5;150m│ [38;5;150m  Error → boxed primitive → TypedArray / ArrayBuffer → Map / Set → 循环 memo[0m                         [38;5;150m│[0m
+[38;5;150m│ [38;5;150minspectValue → __pi_virtual_modules["node:util"].inspect[0m                                             [38;5;150m│[0m
+[38;5;150m│ [38;5;150mAssertionError / CallTracker / Assert / 22 个导出[0m                                                    [38;5;150m│[0m
+[38;5;150m└──────────────────────────────────────────────────────────────────────────────────────────────────────[38;5;150m┘[0m
+[38;5;245m        │ actual/expected 活值（一次都不过桥）[0m
+[38;5;245m        ▼[0m
+[38;5;245m        │ actual / expected 已 inspect 的两串文本[0m
+[38;5;245m        ▼[0m
+[38;5;150m[38;5;150m┌─  文本一侧 · builtins/assert.rs  mod diff ───────────────────────────────────────────────────────────[38;5;150m┐[0m
+[38;5;150m│ [38;5;150mmyers_diff → print_myers_diff / print_simple_myers_diff[0m                                              [38;5;150m│[0m
+[38;5;150m│ [38;5;150mcreate_err_diff / get_stacked_diff / get_colored_myers_diff[0m                                          [38;5;150m│[0m
+[38;5;150m│ [38;5;150mreadable_operator（"deepStrictEqual" 这类可读算子名）[0m                                                [38;5;150m│[0m
+[38;5;150m│ [38;5;150m纯字符串进、纯字符串出——正好是 op 桥的形状；10 个单元测试已过[0m                                        [38;5;150m│[0m
+[38;5;150m└──────────────────────────────────────────────────────────────────────────────────────────────────────[38;5;150m┘[0m
+[38;5;245m        │ op assert.errDiff(operator, actual, expected, actualKind,[0m
+[38;5;245m        │                    expectedKind, customMessage,[0m
+[38;5;245m        │                    diffType, hasColors) → 一串 message[0m
+[38;5;245m        ▼[0m
+[38;5;150m┌─ 错误类 · AssertionError 的 message 由 op 带回，值仍挂活值 ──────────────────────────────────────────[38;5;150m┐[0m
+[38;5;150m│ [38;5;150mnew AssertionError({ message, actual, expected, operator,[0m                                            [38;5;150m│[0m
+[38;5;150m│ [38;5;150m                        generatedMessage: false, code: 'ERR_ASSERTION' })[0m                            [38;5;150m│[0m
+[38;5;150m└──────────────────────────────────────────────────────────────────────────────────────────────────────[38;5;150m┘[0m
+
+  [38;5;222m判据③在这里不成立，理由写死：util.diff 留 JS 是因为它返回 UTF-16 码元数组，[0m
+[38;5;245m  会带孤立代理；util.inspect 不会——Node 把孤立代理渲染成 \ud800 转义文本[0m
+[38;5;245m  （实测 util.inspect('\uD800') === "'\\ud800'"），过桥拿到的是干净文本。[0m
+[38;5;245m  同一模块两半命运不同，就是这个原因。[0m
+
+[38;5;80m【3】库分档（第三轮实测：cache 命中 + 网络 fetch 双测）[0m
+
+  [1m第一档 · 已在用[0m[38;5;245m（锁内，加进来只是加边不加包）[0m
+
+[38;5;245m    摘要/加密   sha1  sha2  hmac  md-5  getrandom          node:crypto[0m
+[38;5;245m    编解码      encoding_rs  base64  hex                  node:buffer / string_decoder[0m
+[38;5;245m    压缩        flate2(miniz_oxide)  crc32fast  zstd      node:zlib[0m
+[38;5;245m    文本        regex  icu_segmenter  unicode-width  VT 模式 / Intl.Segmenter(三种粒度) / 宽度[0m
+[38;5;245m    网络        reqwest  http  hyper  bytes               fetch 全局（与 provider 同一套 TLS）[0m
+[38;5;245m    进程/遍历   nix(signal,process,user,resource,time)  sysinfo  walkdir   process.* / 扩展目录[0m
+[38;5;245m    引擎        rquickjs-core 0.12.2  swc_*  wasmtime     QuickJS / TS 擦除 / .wasm[0m
+
+  第二档 · 实测可采纳（cargo fetch 通过；已采纳的进依赖表，未采纳的等落位）[0m
+
+[38;5;245m    os_pipe 1.2.3 + wait-timeout 0.2.1   child_process 双向管道与带超时 wait   （各 +1 包）[0m
+[38;5;245m    filetime 0.2.29                     fs.utimes（std::fs 无此 API）        （+1 包）[0m
+[38;5;245m    memmap2 0.9.11                      大文件 readFile 零拷贝                （+1 包）[0m
+[38;5;245m    globset 0.4.20 / ignore 0.4.33      fs.glob / node_modules 遍历            （+2 包）[0m
+[38;5;245m    nix + feature "process"             waitpid / setsid / fd                  （不加包）[0m
+[38;5;245m    nix + feature "term"                readline raw mode：cfmakeraw 走 AsFd   （不加包）[0m
+[38;5;245m    nix + feature "resource"            process.memoryUsage / cpuUsage         （不加包）[0m
+[38;5;245m    nix + feature "user" / "hostname"   getuid / getgid / os.hostname          （不加包）[0m
+[38;5;245m    nix + feature "poll"                readline 输入就绪判定                  （不加包）[0m
+[38;5;245m    signal-hook 0.4.4（只 flag::register） process.on("SIGINT")              （+1 包）[0m
+[38;5;245m    ropey 1.6.1                        Editor / 超长 inspect 的文本缓冲       （+1 包）[0m
+[38;5;245m    dashmap 6.2.1 / arc-swap 1.9.2     op 注册表 / 能力清单热更新            （+2 包）[0m
+[38;5;245m    memchr 2.8.3 / unicode-width 0.2.2  buffer.indexOf / inspect 宽度           （已在图）[0m
+[38;5;245m    notify 8.2.0 / notify-debouncer-full 0.7   fs.watch 事件源（本轮解禁）      （+2 包）[0m
+[38;5;245m    icu_segmenter/plurals/decimal 2.3     Intl 数据（在树，第十/十一轮）   [38;5;208m（+8 包）[38;5;245m[0m
+[38;5;245m    tempfile 3.27 / brotli 9.0 / tungstenite 0.30  mkdtemp / brotli / WebSocket （各 +1 包）[0m
+[38;5;245m    shared_child 1.1.2 / command-group 5.0.1   child_process 管道 / 进程组      （备选）[0m
+[38;5;245m    sourcemap 9.3.2 / dirs 7.0 / whoami 2.1.3  module / os 第二来源             （按需）[0m
+[38;5;245m    网络可达重测（第三轮）：14 个候选一次 cargo add + cargo fetch 成功，零冲突。[0m
+
+  [38;5;80m第五轮 · crates.io API 实测（2026-10-02）：40 个候选的 max_stable_version + rust_version[0m
+
+  本机工具链 1.95。剩余族的选型已经全部按 MSRV 落表，没有"查到但装不下"的候选：
+
+    tiny_http 0.12.0 ✔ 已接线                 node:http server（17 个导出，服务端半边）
+    mio 1.2.3(1.71) / socket2 0.6.5(1.70)  net 事件源 / socket 选项（net 目前只有地址面）
+    rustls 0.23.45(1.71) + rustls-pemfile    tls 握手；根证书走 webpki-roots（无 OpenSSL）
+    hickory-resolver 0.26.3(1.88)          dns.lookup / dns.resolve（纯 Rust，async）
+    wasmi 2.0.0(1.86)                      vm 的隔离执行；wasmtime 49 要 1.96，本仓已 pin 22
+    tungstenite 0.30.0(1.85)               WebSocket 全局（生态里的 ws 包）
+    icu_properties/decimal/plurals/segmenter/collator/datetime/list 2.3.x(1.88)   Intl 数据
+    oxc_resolver 11.24.3(1.95)             npm 解析第二来源（可装；与 oxc_parser 1.96 不是同一包）
+    event-listener 5.4.2(1.60) / tokio-stream 0.1.19(1.71)   EventEmitter 唤醒 / Readable.from
+    ropey 1.6.1                            readline 行缓冲（断行算法仍自建，判据④）
+    brotli 9.0.0(1.59) / zstd 0.14.0(1.64) zlib 家族缺口（Node 有 brotli 两种模式）
+    memmap2 0.9.11(1.65) / signal-hook 0.4.4(1.66) / portable-pty 0.9.0   大文件 / 信号 / 真 pty
+    shared_child 1.1.2(1.74) / command-group 5.0.1(1.68) / process-wrap 10.0.1(1.87)  子进程备选
+    encoding_rs 0.8.42(1.88) / url 2.5.8(1.63) / mime 0.3.17 / http 1.5.0(1.57)   已用族的第二来源
+    camino 1.2.6(1.61) / percent-encoding 2.3.2 / form_urlencoded / serde_urlencoded 0.7.1  路径与表单
+    rustyline 18.0.1（不用）/ reedline 0.52.0(1.95)（不用） 行编辑是宿主 TUI 的职责，不是 readline 的
+
+  结论：唯一超过本机 1.95 的是 oxc_parser 0.152（1.96）与 reedline 的边界；两者都不在产品路径上。
+  第三档 · 判据③ 挡住的（本仓硬约束，不是上游没有）[0m
+
+[38;5;210m    oxc_parser 0.152      MSRV 1.96 > 本机 1.95          → 转译继续 SWC（升 toolchain 再议）[0m
+[38;5;210m    rquickjs 0.13 / 0.14  0.13 起 ArrayBuffer/TypedArray 的 as_bytes / as_slice 变 unsafe fn[0m
+                         → #![forbid(unsafe_code)] 下不可升；0.14 的 DOMException 拿不到
+                         出路：[patch.crates-io] vendored 口子（先例 vendor/cpufeatures）
+[38;5;245m    console 0.16          encode_unicode 传递依赖        → 调色板自建（56 名，录制比对）[0m
+[38;5;210m    portable-pty 0.9      真 pty（生态里的 node-pty）     → readline 不需要；出现再评估[0m
+[38;5;210m    icu4x 的形状          formatToParts / resolvedOptions 是 V8 定的[0m
+[38;5;210m                          → 数据进 Rust，形状自建 + 差分门[0m
+ 第七轮 · crates.io 全量检索（2026-10-02）：150 候选版本 + 105 个 MSRV + 缓存复核
+第九轮 · 源码包解包复核（2026-10-02）：rquickjs-sys 0.14 vendor quickjs-ng 0.16.2，Intl 命中 0
+第十二轮 · 库复核（2026-10-02）：ICU4X 2.3 逐类型读源码 + 宿主全局实测（27 在 / 34 缺）
+   纠偏：icu 2.3 没有 NumberFormatter。decimal/compact 在 icu_decimal，currency/percent/unit
+   在 icu_experimental 0.6 dimension，scientific 与 range 全生态无库。八个缺失 Intl 构造器
+   全部有库（collator/list/datetime/locale + experimental 的 displaynames/relativetime/duration）。
+
+   P1 150 个候选全部 crates.io 200；P2 只有 oxc_parser 0.152(1.96) 越线；
+   P3 scratch crate cargo fetch：tiny_http 0.12.0 / httparse 1.10.1 /
+      chunked_transfer 1.5.0 落缓存 → P4a node:http 已落地（tiny_http 未用到 httparse）。
+
+   面 → crate 决定（能库就库；无库的写清"为什么"）
+     node:http server ✔ tiny_http 0.12 已接线 + httparse（已在 Cargo.lock）
+     Intl 数据          icu_* 2.3 + icu_provider_blob（数据打成单 blob）
+     WebSocket          tungstenite 0.30（缓存是 0.24/0.28，要一次 fetch）
+     dns                hickory-resolver 0.26.3（纯 Rust，async）
+     tls                rustls 0.23.45 + webpki-roots 1.0（无 OpenSSL）
+     worker_threads     rquickjs AsyncRuntime + build_async + Ctx::spawn（引擎能力）
+     fs.watch           notify 8.2.0（workspace 现在写 6.1，要 bump；折叠自建）
+     zlib Brotli        brotli 9.0.0（缓存已就位）
+     升级 rquickjs      [patch.crates-io] vendored 口子（先例 vendor/cpufeatures）
+     无 crate           Intl.formatToParts / fuzzyMatch 打分 / inspect 换行 /
+                        assert 比较器 / watch 事件折叠 / MessagePort 形状
+                        + NumberFormat 的 scientific / formatRange（CLDR 区间模式未暴露）
+   第十二轮新增（已实测 MSRV 1.88 ≤ 本机 1.95，缺 7 个包要一次 fetch）
+     Collator          icu_collator 2.3（strength / caseLevel / numeric 已建模）
+     ListFormat        icu_list 2.3（ListLength ↔ type）
+     DateTimeFormat    icu_datetime 2.3
+     Locale            icu_locale 2.3.1（canonicalize / maximize / unicode 扩展）
+     DisplayNames      icu_experimental::displaynames 0.6
+     RelativeTimeFmt   icu_experimental::relativetime 0.6
+     DurationFormat    icu_experimental::duration 0.6
+     NumberFormat      icu_decimal 2.3（DecimalFormatter + CompactDecimalFormatter）
+                        + icu_experimental::dimension（currency / percent / units）
+                        数值选项全部落在 fixed_decimal 0.7 的
+                        round_with_mode_and_increment / pad_end / set_max_position
+     URLPattern        urlpattern 0.6（Rust 实现 WHATWG URLPattern）
+     Web Streams       无 crate：引擎级，只能 QuickJS 片段或换引擎
+
+   复用 rquickjs 的四个引擎原语（不引 crate）：ModuleDef（原生模块）、
+     BuiltinLoader（虚拟模块查表）、Bundle+WriteOptions（预编译字节码）、
+     AsyncRuntime+Ctx::spawn（独立 runtime 并发）。
+[38;5;210m    notify 的事件折叠     EventKind → "rename"/"change" 是 Node 定的[0m
+
+  [1m第四档 · 有库但刻意不用[0m[38;5;245m（理由比"没有库"更重要）[0m
+
+[38;5;245m    url / idna / percent-encoding   → node:url 是 Node lib/url.js 的移植，不是规范的某个实现。[0m
+[38;5;245m                                实测三处与 Node 不同（转义集合 / file://host / 相对路径）。[0m
+[38;5;245m                                规范一致 ≠ 行为一致，生态读的是行为。[0m
+[38;5;245m    similar                          → util.diff 的期望输出就是 myersDiff 的结果本身。[0m
+[38;5;245m    textwrap                         → Node 的换行边界由 isBelowBreakLength 那个[0m
+[38;5;245m                                     "条目数算两次 + start 里 +10" 决定，数组还要走列打包。[0m
+[38;5;245m                                     已逐行照抄源码，套 textwrap 只会重新引入偏差。[0m
+[38;5;245m    任何 crate 做 assert 深比较      → Node 的 deepStrictEqual 语义（代理/boxed/访问器/[0m
+[38;5;245m                                     私有字段/原型链）是它自己的规范，没有第二实现能对齐。[0m
+[38;5;245m    termios 0.3.3                      → 能编译但 API 是 from_fd(RawFd) + tcsetattr(fd, c_int)，[0m
+[38;5;245m                                     没有 LocalFlags、没有 cfmakeraw。同一个系统调用，[0m
+[38;5;245m                                     nix::sys::termios 给 AsFd + SetArg + cfmakeraw[0m
+[38;5;245m    similar / diff / strsim 做 fuzzyMatch → pi 打分是"连续命中 + 词边界 + 前缀"，不是编辑距离。[0m
+[38;5;245m                                     排序就是用户看到的列表顺序，换模型等于换产品[0m
+
+
+  [1m第五档 · forbid(unsafe_code) 切出来的库边界（本轮逐个探针跑出来）[0m
+
+[38;5;245m    "能编译" != "能在本仓用"。同一族库里往往只有一部分 API 是安全的：[0m
+
+    [1m能力[0m                 [38;5;210m不可用[0m                             [38;5;150m可用[0m
+    [38;5;245m──────────────────────────────────────────────────────────────────────[0m
+    监听信号             low_level::register 是 unsafe fn   flag::register → Result<SigId>
+    终端 raw mode        libc::tcgetattr 要 unsafe          nix::sys::termios（AsFd + SetArg）
+    读进程内存           getrusage 只给高水位 ru_maxrss     sysinfo 0.39（system）当前 rss[0m
+    大文件读             —                                  memmap2（unsafe 全在 crate 内部）
+
+[38;5;245m    为什么这条会改变设计：process.on("SIGINT") 若照搬 low_level::register，[0m
+[38;5;245m    本仓就得为它开一个 unsafe 块——那等于在约束上打一个洞，之后每个读 fd 的[0m
+[38;5;245m    地方都会引用它。改用 flag::register 后形状变成：[0m
+
+      [38;5;150mRust[0m[38;5;245m  flag = Arc<AtomicBool>            ← signal-hook 注册一次（安全 API）[0m
+      [38;5;150m      reactor 每 50ms 读 flag            ← 已有 tokio 任务，不新增线程[0m
+      [38;5;222mJS  [0m[38;5;245m    process.on("SIGINT", fn) → host op 把 fn 存进一张表[0m
+      [38;5;150m      flag 变 true 时，reactor 逐个调 fn[0m
+
+[38;5;245m    多 50ms 延迟，换来零 unsafe、零额外线程、信号处理不碰 JS 引擎。[0m
+
+
+  [1mJS / TS 侧单独一问："有没有现成的 Rust 实现 Node/TS 那套"[0m
+
+[38;5;245m    引擎        本仓 rquickjs-core 0.12.2（QuickJS）；deno_core / rusty_v8 / boa_engine 需 V8[0m
+[38;5;245m    转译        swc_* 在图且可编译；oxc 0.152 要 MSRV 1.96（本机 1.95）→ 继续用 SWC[0m
+[38;5;245m    类型检查    没有任何 crate（tsc 是 TS 自己的）。本仓只擦除不检查，与 Node 一致[0m
+[38;5;245m    Node 内建   deno_node / napi 都在 V8 之上；llrt 绑 rquickjs 0.11 且只有 beta → 读源码，逐族自己收[0m
+[38;5;245m    断言库      similar 2.7.0 离线可用，但它算的是 Rust 字符串；要的是"JS 值经[0m
+[38;5;245m                rquickjs 往返后的行为" → 差分门必须自己驱动 QuickJS 再比对 JSON[0m
+
+[38;5;80m【4】进度百分比（四个口径都给；口径 D 是第十六轮新增的，也是唯一不靠估计的）[1m
+
+[38;5;242m  口径 D · 生态语料覆盖率  ← 第二十四轮起由 [0m[38;5;150mscripts/extension_ecosystem_coverage.py[0m[38;5;242m 复跑
+[38;5;242m  ──────────────────────────────────────────────────────────────────────────
+  corpus 15,107 源文件（299 包；排除嵌套 node_modules 与 *.d.ts）
+  node: specifier  2,836 / 2,942   ███████████████████████████████░  96.4%   18 个 specifier 未覆盖
+  node: 成员       12,511 / 12,731 ████████████████████████████████░  98.3%   57 个成员宿主不发布
+  Web 全局量       17,165 / 17,360 ███████████████████████████████░  98.9%   28 个 node 全局量宿主没有
+  plan list (60)   21,088 / 21,422 ███████████████████████████████░  98.4%   只看"已排期的那部分"
+  ──── 合计（specifier + 成员 + Web 全局量）   32,512 / 33,033   ███████████████████████████████░  98.4%
+  ⚠ 这三行与第十六轮的 96.3% / 78.7% / 85.6% [1m不可相减[0m[38;5;242m：口径第一次被写下来，
+    旧数是"某个人当时怎么数的"，新数是 [0m[38;5;150m--write-baseline[0m[38;5;242m 记下的。
+    两个反例说明口径的重要性：Web 轴若把 ECMAScript 内建（Array / JSON /
+    parseInt，占 14 万次引用）算进分母，会报 99.3%；若用 node 模块作用域而不是
+    [0m[38;5;150mnode -e[0m[38;5;242m 的求值作用域取基线，会多报 46 个不存在的缺口。
+    ⚠ bare alias（require("fs") 24,093 次）是 100% 的登记表体检，不进合计——
+    它会把任何总和拉到 99.6% 并盖住真会失败的轴。
+    ⚠ 第三十轮新增「node: 成员」轴。specifier 轴数的是字符串 "node:fs"，
+      它在 fs.watch 落地时读 96.4%，而 fs.watch 当时并不存在 —— 二十九轮
+      的成员工作没有让任何一条轴动过，因为没有一条轴看得见成员。成员轴的
+      第一次运行把 openSync(76) / closeSync(73) / readSync(44) 顶到缺口表
+      头部，直接改写了 P6 的排期（PLAN §5.36.1）。它进合计，所以 headline
+      从 98.5% 降到 97.6%；P6c（fs 描述符族）落地后 98.2%，path.win32 落地后
+      98.4% —— 同一个宿主、同一份语料，只是第一次被放到一个从未计过的面上打分。
+      ⚠ 第三十轮第三步还暴露了这条轴的一个记账特性：path.win32 一次关掉的是
+      [1m87 次引用、1 个成员名[0m（语料写的是 path.win32.normalize 这一整串，
+      轴按 specifier 后的第一段记成员）。所以"缺口 58 → 57"看着只动了一格，
+      覆盖数却从 12,424 跳到 12,511。
+  宿主全局实测（第二十四轮改为 cargo example 复跑）：globalThis 共 314 个名字
+              node 模块作用域 [38;5;150m135[0m 个，减 ECMAScript 内建 [38;5;150m67[0m 个 = 平台面 [38;5;150m68[0m 个
+              （分母再并上 3 个只在追踪表里的名字 = [38;5;150m71[0m 个；§9.3 末段）
+              优先级名字表 45 在 / 15 缺（tests/host_globals.rs，60 个名字 + NOT_IN_NODE 3 · §7.6 · §8.5）
+              28 个 node 全局量宿主没有，按语料引用排序（§9.4）
+              PENDING 每条注明欠它的计划行 —— 缺口关掉那天测试会失败，不会从文档里消失
+              [0m[38;5;150m--check[0m[38;5;242m 双向断言：覆盖率下降是回归，上升而不更新基线是"没记账的改进"
+[38;5;242m  ──────────────────────────────────────────────────────────────────────────
+  P0  引擎升 0.14.0 + 基线固化        [38;5;150m████████████████████████[38;5;245m  100%（§5.29：as_bytes 由孤岛承接）
+  P1  Rust ESM loader，删改写层        [38;5;150m████████████████████████[38;5;245m  100%
+  P2  node:* 内建模块族                [38;5;150m████████████████████████[38;5;245m  100%   24/24 族
+                                           按行数 6,903/6,903 = 100%（node:* 已无 JS 实现）
+  P3  SDK 模块与宿主胶水               [38;5;150m█████████[38;5;245m░░░░░░░░░░░░░░░░░░   35%  typebox ✔ / tui 文本面 ✔ / NumberFormat ✔
+  P4  Web 平台全局量                   █████████████████████████░░  87%   W1+W2+W5+W3 已落地
+     （87% 这个数是估计值，基准已不可复现；两个可测的子口径：
+     语料引用 447/1,038 = 43%   ·   名字表 45/60 = 75%   —— 见 §7.6）
+      名字表第二十四轮 39→41（W5 第一步落地 Blob / File，§5.26）；
+      第二十五轮 62→60（gc / reportError 移出，node 没有这两个名字，§11.2）
+      第二十七轮 42→44（WebSocket / CloseEvent 落地，§14）
+      第二十八轮 44→45（structuredClone 落地，§15）
+     第二十九轮 45/45 不动：P6a 落的是 `node:fs` 的成员（fs.watch），不是 globalThis
+     名字，覆盖率工具读不到成员表 —— 盲区与第四轴见 §16.7
+  P6  Node API 补齐（node:* 成员面）    ████░░░░░░░░░░░░░░░░░░░░░░  14%
+     口径：成员轴 [1m12,582[0m/12,731 = [1m98.8%[0m，[1m48[0m 个成员待补（第三十三轮复测）
+     已落地 28 个成员：fs.watch 族 4 · fs 描述符族 12（PLAN §5.36）
+                     · path.win32 族 3（PLAN §5.37）
+                     · fs 读写族 4（PLAN §5.38）
+                     · fs.Stats + symlink/readlink 族 5（PLAN §5.40）
+     下一档按成员轴排序：fs/promises.open 21 · net.Socket 15 · url.URL 13
+                        · net.createServer 8 · fs.linkSync 7 · zlib.createGunzip 5
+     ⚠ 进度条[1m没有[0m跟着动。条是"计划内工作走了多远"，覆盖率是"面被填满了多少"，
+       两者在这一档恰好背离：第三十一轮 55 次引用、第三十三轮 16 次引用都是按引用数排的
+       活，而剩下的 48 个成员里引用数头部是 FileHandle(21) 与 net.Socket(15)——
+       两个都要先在 ffi 里落一个 [1munsafe impl JsLifetime[0m（PLAN §5.39.2），不是
+       补几个函数。按本仓自己的规矩（§15.7「不要用成员数估工作量，也不要用引用数
+       估行数」），动这个条需要一个可复现的基准，而现在没有
+     ⚠ 第三十四轮（§21）[1m一个成员都没加，条也没动，但它是这三轮里影响面最大的[0m：
+       P6h 修的不是"缺一个成员"，是[1m整族成员全都指向错的地方[0m——`fs.*` 的
+       相对路径在每一台机器上都打不开。这一条同时说明了两件事：条和覆盖率都量不到
+       族级缺口，而[1m族级缺口只能靠人读代码发现[0m（§21.7）
+     ⚠ path.win32 是[1m按需移植[0m而不是补一个洞：node 的 win32 是 1,038 行的独立
+       对象字面量，四个 root matcher 互不相同（PLAN §5.37.2），所以 87 次引用
+       换来 1,383 行。下一档里只有 fs.linkSync / os.uptime 这种单函数值得照此办理；
+       fs/promises.open（FileHandle 类）和 net.Socket 是[1m另一个量级[0m。
+  P5  兼容性防线与差分门               [38;5;150m███████████████[38;5;245m░░░░░░░░░░░░░   45%
+[38;5;245m  ──────────────────────────────────────────────────────────────────────────
+  总体 · 口径 A 阶段等权（P0..P5）    ██████████████████████░░░░░░  79%
+     （P4 的分母口径待重定，故本轮不动；§7.6 给了重定所需的两个可测数）
+  总体 · 口径 B 工作量加权            [38;5;150m███████████████████████[38;5;245m░░░░░  85%
+  §0 三条判定标准                     [38;5;150m██████████████████[38;5;245m░░░░░░░░░░  67%   达成 2/3
+[38;5;245m  ──────────────────────────────────────────────────────────────────────────
+[38;5;245m  §0 第 2 条（无运行期源码改写层）未达成的具体原因：CJS 互操作。src/runtime/scan.rs
+[38;5;245m  1,360 行 + cjs.rs 471 行仍要把 require() 改写成静态 import —— QuickJS 只有 ESM loader，
+[38;5;245m  而生态里 CJS 扩展是硬需求。这是有记录的分歧，不是遗漏。
+[38;5;245m  ──────────────────────────────────────────────────────────────────────────
+  已落地 24 族 node:*：path url os constants string_decoder net zlib buffer crypto util
+                assert process child_process http events stream readline module timers
+                timers/promises async_hooks  +  typebox（第 25 个虚拟模块）
+  prelude 17,631 → 9,445 行（−8,186，−46%）。P1 删改写层 3,139 行是删除，
+  P2 二十四族 6,903 行是搬进 Rust，其余是重写与瘦身。
+  （第二十二轮 W2 回加 408 行：`performance` / `navigator` 的类与原型，判据①）
+  （第二十六/二十七轮 Web 面回加 989 行：FormData 与 WebSocket / CloseEvent，判据①；字节在 Rust 侧）
+  Rust 侧新增：src/tui/ 1,976 行（4 导出，差分 0）· src/intl/ 3,335 行（3 构造器 + getCanonicalLocales）
+  prelude 新增：Web 事件族 728 行（Event/EventTarget/CustomEvent/MessageEvent + AbortSignal 重写，判据①）
+
+  测试 1,102 通过 / 0 失败 / 61 suite   ·   覆盖率门 31/31   ·   clippy 告警 0（第二十八轮复测）
+  差分门：node:* 22 族 + pi-tui 文本面 7 项 + performance/navigator 6 组 + Web 面 6 组（platform / binary / formdata / websocket / structured_clone / DOMException 形状）[0m
+          （BMP 63,456 · 平面 1-3 196,608 · 两码点簇 380,736）
+[38;5;242m  ──────────────────────────────────────────────────────────────────────────
+[1m  第十六轮 · 差分门收口 + 全网库第十六次检索 + 生态语料实测排序（2026-10-02）[38;5;245m
+[1m  差分门第一次运行 3 passed / 3 failed —— 三个失败都是"把上游行为当 bug 修了"[38;5;245m
+     (1) strip_terminal_sequences 用了自建的"宽"扫描器（CSI 终结符 0x40-0x7E / 8-bit CSI / Fe / PM·DCS）
+         上游 stripTerminalSequences 只调 extractAnsiCode，终结符只有 m G K H J，不认 8-bit CSI
+         → escape.rs 两个扫描器收回一个（238 → 170 行），删 escape_at / csi_tail / string_terminated / nonzero
+             "a\x1b[b"     上游 "a\x1b[b"      我们的旧版 "a"
+             "a\x1b[1;2"   上游 "a\x1b[1;2"    我们的旧版 "a1;2"
+             "\x9b1mbold"   上游原样             我们的旧版 "bold"
+     (2) wrap_text 的 `if width == 0 { 1 }` 是从 prelude 继承的分歧。上游无守卫：
+         wrapTextWithAnsi("ab", 0) = ["", "a", "b"]。删守卫，注释改掉（"否则死循环"是错的）
+     (3) 10 个 astral 码位 U+18E17..U+19180 返回 1，上游返回 2
+[1m  (3) 根因  icu_properties 的 EastAsianWidth 只覆盖已分配码位；get-east-asian-width 的生成表带 @missing[38;5;245m
+     对照  CodePointMapData::<EastAsianWidth>::get('U+18E17') = Neutral，而 eastAsianWidth(0x18E17) = 2
+     修法  width.rs 加 WIDE_BY_DEFAULT: [(u32,u32); 16]（wideRanges 125 段里含未分配码位的 16 段）
+           只在 GeneralCategory::Unassigned 时查 → 196,608 个 astral 码位里 916 个只能由它给出
+     边界  这不是抄 wideRanges，是它按"含未分配码位"过滤后的投影；构建期生成 = vendor 被纠正的对象
+[1m  门禁从抽样改全量[38;5;245m
+     原因  astral 抽样步长 97，而 10 个分歧码位一个都没落在步长上 —— 步长和数据集密度是两件事
+     改动  平面 1/2/3 全部 196,608 码位录成"每码位一数字"（fixture 234 KB → 433 KB），测试 6 → 7
+     结果  BMP 63,456 / 平面 1-3 196,608 / 两码点簇 380,736 / 具名 emoji 34 —— 分歧全 0
+[1m  库检索第十六次（165 crate；crates.io 元数据 + registry cache 实扫 + docs.rs 核 API）[38;5;245m
+[1m  推翻  DOMException 被 P0''（rquickjs vendored 升级）挡住 —— 宿主全局实测显示它已在 prelude 片段里[38;5;245m
+[1m  修正  tungstenite "0.30.0 可用" —— 离线可得的是 0.28.0（MSRV 1.63），0.30 需一次 fetch[38;5;245m   ← 第二十七轮：已 fetch =0.30.0 并落地（§14.1）
+[1m  加强  RGI_Emoji 无 crate —— unic-emoji 0.9.0 存在但 docs.rs 标 Unmaintained 且只有单码位 API；[38;5;245m
+           icu_properties 2.3.0 的 props 公开列表 grep Rgi 命中 0（只有 BasicEmoji / EmojiSetData）
+[1m  确认  notify 8.2.0（最新 tag 是 9.0.0-rc.5 / MSRV 1.88，最新稳定仍 8.2.0 / 1.77，两者都在缓存）[38;5;245m
+[1m        顺带：根 Cargo.toml:228 仍写 notify = "6.1"，是死声明 → P6a 落地时改 =8.2.0[38;5;245m
+[1m  离线可得 vs 最新（扫 registry cache 实测，不是查表）[38;5;245m
+     采纳  similar 2.7.0 (MSRV 1.60) · proptest 1.11.0 (1.85) · tungstenite 0.28.0 (1.63)
+           mime_guess 2.0.5 · notify 8.2.0 —— 全部离线可得，--offline 纪律不破
+     排除  criterion 0.8.2 (MSRV 1.86 > workspace 声明 1.85) · oxc_* 0.152 (1.96) · wasmtime 49 (1.96)
+[1m  "能库就别自己实现"在 Web 平台面的边界（本轮最重要的负面结论）[38;5;245m
+     deno_web 0.290.0（167 万下载）是唯一整套 Web API 的 Rust 实现，Event/Blob/File/FormData/流/WS 全有
+       —— 但硬依赖 deno_core ^0.412.0 绑 V8。用它 = 换掉 QuickJS = 连带作废 1,038 个测试
+     web-streams 0.1.3 是 wasm-bindgen 绑定，QuickJS 没有 js-sys externs
+     web-streams-core / -ext / -polyfill / web-streams-rs：crates.io 不存在
+     event-emitter-rs 0.1.4 形状不对：Rust 回调发射器 ≠ JS EventTarget（原型链 + 描述符 + capture）
+     → 不是"没搜到"，是"搜到了且被引擎绑定排除"。两者可信度不同，计划里必须分开写
+[1m  两条被细化的旧结论[38;5;245m
+     (1) structuredClone 不是被"无反射"挡住，是被"无描述符"挡住。
+         rquickjs 0.12.2 实际有 Object::own_keys(Filter::new().string().symbol()) / get /
+         get_prototype / set_prototype —— key 枚举、读值、读写原型都够。
+         真缺的是 get_own_property_descriptor（分不出 accessor vs data）、as_date、as_map、as_set。
+         所以 structuredClone 可做（accessor/Map/Set/Date 四类退化为自建编码），
+         而 assert 的比较器仍必须留 JS —— 它要的就是描述符。上一轮把这两件事混成一条了。
+     (2) worker_threads 的引擎底座 0.12.2 就有：AsyncRuntime::new() + 独立 OS 线程。
+         缺的只是 0.14 的 set_host_promise_rejection_tracker。→ P2-G 从"等 P0''"里解耦出来
+[1m  排期改判[38;5;245m
+     Intl 剩下七个构造器在 119.6 MB 真实扩展代码里出现 0 次 → P4c 降级为 P6
+       （Segmenter 88 次 / NumberFormat 2 次 / PluralRules 1 次，三个都已落地）
+     Web 平台面提到 P2-G 之前：File 211 + Event 187 两项就占缺口 38%
+       File 211 → mime_guess        Event 187 → 无可复用件
+       WebSocket 54 → tungstenite 0.28   Compression/Decompression 8 → brotli + flate2（都在图）
+     理由：能库就库在两处的收益差一个量级 —— WebSocket 一行依赖换 54 次引用，
+           Collator 要新拉一个依赖族换 0 次引用
+
+  P5    差分 harness 通用化   一个探针 + 一份规则 = 一次 diff
+        79/79 示例 + 真实 npm 语料 + llrt 兼容矩阵   extension_diff.py 与 pi_agent_rust 逐项比对
+  [1m      clippy 告警清零[0m[38;5;245m           missing_docs / deprecated async_with[0m
+        rquickjs 层：ModuleDef / BuiltinLoader / Bundle 已可用；macro 需换依赖形态（独立提交）
+[38;5;80m【5】第十九轮：库复用决策（先问库，再写码）[0m
+
+[38;5;245m  本轮结论：这一族[1m没有可依赖的库[0m，四类候选各有各的死因（[0m[38;5;150m§2.19 A[0m[38;5;245m）[0m
+[38;5;245m    llrt_events / llrt_abort 0.8.1-beta  pin rquickjs ^0.11 → 与本仓 0.12.2 各链一份 rquickjs-sys，链接期撞符号[0m
+[38;5;245m    rquickjs-extra 0.2.1（MSRV 1.88 越线，且模块表里就没有 events）· ferrijs 0.5（rquickjs ^0.13 + aws-lc-rs 一串）[0m
+[38;5;245m    rong_event 0.6 / use-event-target 0.1（MSRV 1.95）· webbind / jsbind / wasm_evt_listener（wasm-bindgen，方向相反）[0m
+
+[38;5;150m  已落地：Event / EventTarget / CustomEvent / MessageEvent + AbortSignal extends EventTarget[0m
+[38;5;245m    参照物是 node v24.16.0 的 internal/event_target.js（1198 行），不是 WHATWG 文本 —— 生态读的是实现形状[0m
+[38;5;245m    差分门 48 观测点：fixtures/web_events_probe.mjs 同源码在 node 与宿主各跑一次，逐叶子 diff，分歧 0[0m
+[38;5;245m    六条必须复刻的 node 细节见 §2.19 D；其中 ERR_EVENT_RECURSION 是普通 Error（不是 TypeError），差分门第一次在开发中生效[0m
+[38;5;245m    AbortSignal 从"手写 Set + _fire"改成 extends EventTarget：abort 事件是真 Event，{signal} 选项有了真实现[0m
+
+[38;5;245m  语料实测（[0m[38;5;222m必须 rg --no-ignore --hidden[0m[38;5;245m，否则 ~/.pi/agent/npm/node_modules 的 .gitignore 会全过滤掉 → 返回 0）[0m
+[38;5;245m    299 包 / 13,235 个 js|mjs|cjs：addEventListener 1,644 · AbortSignal 1,252 · removeEventListener 908 · onabort 624[0m
+[38;5;245m      new AbortController 295 · dispatchEvent 210 · new Event( 52 · extends EventTarget 24 · new CustomEvent( 8[0m
+[38;5;245m    直接路径：eventsource（ErrorEvent extends Event）· undici（WebSocket / FileReader / EventSource extends EventTarget）· linkedom[0m
+
+[38;5;245m  代价（唯一变差的数，不美化）[0m
+[38;5;245m    prelude.mjs 6,950 → 7,678 行（+728）；宿主全局名 274 → 294；优先级集合 56 个里 33 在 / 23 缺 → [0m[38;5;150m37 在 / 19 缺[0m
+[38;5;245m    虚拟模块总数不变（25）—— Web 全局不是模块，判据①（活值）要求它留在 JS 侧，过不了 JSON 桥[0m
+
+[38;5;245m  进度口径（本轮更新三个）[0m
+[38;5;245m    阶段等权 77% → [0m[38;5;150m79%[0m[38;5;245m（P4 79% → 87%，W1 是语料最大的那一批）· 工作量加权 / 判定标准 2/3 不变[0m
+[38;5;245m    测试 1,041 / 53 suite → [0m[38;5;150m1,043 / 54 suite[0m[38;5;245m · 覆盖门 31/31 · 本轮新增告警 0[0m
+[38;5;245m    详见 PLUGIN_ECOSYSTEM_LIB_MAP.md §2.19[0m
+
+[38;5;245m  下一批（W2）：navigator 57 · setImmediate 42 · gc 29 · reportError 21[0m
+[38;5;245m    num_cpus 1.17.0 在缓存（navigator.hardwareConcurrency）· gc 用 Runtime::run_gc（引擎能力，0 新 crate）[0m
+[38;5;245m    performance 一并在 W2 落地；本轮 Event.timeStamp 已预留 __pi_now() 退路（有 performance 用它，否则 Date.now）[0m
+
+[38;5;245m基线：prelude.mjs 7,678 行 · Rust 虚拟模块 24 族（node:* 全部）+ typebox + tui · Web 事件族 4 全局 + AbortSignal · 覆盖门 31 · 测试 1044 全绿 / 54 suite · clippy 0 · 2026-10-02 第二十一轮[0m
+[38;5;80m【6】第二十一轮：clippy 归零 + 库边界实测（2026-10-02）[0m
+
+[38;5;245m  这一轮只做两件事：把 P0 挂了很久没兑现的 clippy 归零真的做完，[0m
+[38;5;245m  然后联网把「能用库就别自己写」这条再核一遍——核出一件会改排期的事。[0m
+
+[38;5;80m6.1  clippy：343 → 0[0m
+  ──────────────────────────────────────────────────────────────────────────
+    cargo clippy -p pi-extensions --offline --lib            接手 343  →  本轮末 194  →  0
+    cargo clippy -p pi-extensions --offline --all-targets                    [38;5;150m0[0m
+    cargo test   -p pi-extensions --offline --no-fail-fast                  [38;5;150m1044 通过 / 0 失败[0m
+
+[38;5;245m  194 条全是 missing_docs。18 个文件补公开项文档，顺手做了一件事：[0m
+[38;5;245m  全仓扫连续重复的 /// 行，删掉 6 条（policy_rollout 3 / repair 3）——[0m
+[38;5;245m  重复的文档行在 rustdoc 里渲染成两段一模一样的话，是文档审计该抓的东西。[0m
+
+[38;5;80m6.2  会改排期的那件事：rquickjs 0.13 把 typed array 读取推进了 unsafe[0m
+  ──────────────────────────────────────────────────────────────────────────
+    crates.io 实测：0.12.2 (2026-07-27) → 0.13.0 (2026-09-08) → 0.14.0 (2026-09-18)
+    上游仓库已从 Bytedance 迁到 DelSkayn（搜 Bytedance/rquickjs 会 404）
+
+[38;5;179m    0.13.0 Breaking（原文）：[0m
+[38;5;179m      TypedArray::as_bytes / ArrayBuffer::as_bytes / ArrayBuffer::as_slice 现为 unsafe fn，[0m
+[38;5;179m      不健全的 AsRef<[T]> impl 被移除。[0m
+
+[38;5;111m    读上游 core/src/value/typed_array.rs 确认：0.14 没有任何安全读路径。[0m
+[38;5;111m      as_bytes / as_slice  unsafe     as_raw() 只给 NonNull<[u8]>，解引用还是 unsafe[0m
+[38;5;111m      new_copy(ctx, src)  是 Rust → JS 的写方向；读方向没有对偶[0m
+
+[38;5;150m    本仓只有 2 个真实调用点，都在 forbid(unsafe_code) 之下：[0m
+[38;5;150m      host.rs:6895   node_call 的 TypedArray payload[0m
+[38;5;150m      host.rs:7267   node:http 响应的二进制 body[0m
+
+[38;5;80m6.3  因此 P0'' 拆成两半[0m
+[38;5;150m┌─ pi-extensions（保持 #![forbid(unsafe_code)]，一行 unsafe 都不加）──────────────┐[0m
+[38;5;111m│  host.rs   typed_array_to_vec(&TypedArray<u8>) -> Vec<u8>   ← 改这 2 处          │[0m
+[38;5;111m│            从 host.rs 看不出指针从哪来；这里只做「安全函数」的样子               │[0m
+[38;5;245m│                        │                                                    │[0m
+[38;5;150m│                        ▼                                                    │[0m
+[38;5;150m│  pi-extensions-ffi（新 crate，全仓唯一允许 unsafe 的地方，约 30 行）           │[0m
+[38;5;150m│    pub fn typed_array_to_vec(a: &TypedArray<'_, u8>) -> Vec<u8> {                │[0m
+[38;5;150m│        // 契约成立的理由：rquickjs 自己的安全契约是「切片在 JS 再跑一次之前有效」，│[0m
+[38;5;150m│        // 而这两个调用点都在单次 hostcall 内同步拷贝，不跨语句持有。             │[0m
+[38;5;150m│        a.as_bytes().map(<[u8]>::to_vec).unwrap_or_default()                   │[0m
+[38;5;150m│    }                                                                         │[0m
+[38;5;150m│    + 自己的 unsafe 审计测试：Miri 跑 detach / resizable 两个反例              │[0m
+[38;5;150m└─────────────────────────────────────────────────────────────────────────────┘[0m
+
+[38;5;245m    为什么不是「绕过 forbid」：把这两行 unsafe 关掉的唯一替代，是让上层用[0m
+[38;5;245m    Vec<u8> + serde 重走一遍同样的内存。不安全的是「不校验就解引用」，[0m
+[38;5;245m    不是「这几行用了 unsafe」。孤岛 crate 让这个判断可以被单独 review。[0m
+
+[38;5;80m6.4  0.14 值得为它做孤岛 crate 的理由[0m
+  ──────────────────────────────────────────────────────────────────────────
+    Exception::throw_dom + PredefinedAtom::DOMException + intrinsic::DOMException  ← 新增
+[38;5;245m      DOMException 是 W3C Web 异常类型，Node 有、Web 扩展会 catch 它，0.12 完全没有[0m
+    修 Ctx::execute_pending_job 把抛异常的 job 当成功（异常留在 runtime 上没清）
+    修 Object::instance_of 在非实例时留下 pending exception
+    修 parallel feature 下持 runtime 锁 drop Context 死锁
+    底层升到 quickjs-ng 0.16.2
+
+[38;5;80m6.5  库分档复核（crates.io API 实测，2026-10-02）[0m
+  ──────────────────────────────────────────────────────────────────────────
+    已有、直接用    num_cpus 1.17.0 · mime_guess 2.0.5 · notify 8.2.0 · brotli 9.0.0
+    需要升级        tungstenite 缓存 0.28 → 最新 0.30（W3 前必读 0.29/0.30 changelog）
+[38;5;245m                    similar    缓存 2.7 → 最新 3.2  ✅ 已复核（§6.5a）                 [0m
+    死声明已清      根 Cargo.toml:236 notify = "6.1" → "8.2"（无成员 crate 依赖它，[0m
+[38;5;245m                  Cargo.lock 未变，已 diff 验证）[0m
+    不换            node:url 已自建且过差分门；diff 0.1.13 是 similar 的备选，不并列引入
+
+[38;5;80m6.5a  similar 2.7 → 3.2 的复核结果（读完 CHANGELOG 之后）[0m
+  ──────────────────────────────────────────────────────────────────────────
+[38;5;179m  破坏面（4 条要改调用点，1 条要改断言）：[0m
+    TextDiff 不再暴露 old_slices / new_slices      → 改 old_slice / iter_old_slices / old_lookup
+    iter_changes 越界 DiffOp 现在 panic 不再截断    → 更好，但要求喂进去的 range 合法
+    get_diff_ratio → diff_ratio                    → 改名
+    utils::diff_lines_inline 签名改为 (&TextDiff, options)
+    ⚠ Algorithm::Myers 改成 Git 风格有界非最小切分  → 黄金 diff 会变；要旧行为用 RawMyers
+
+[38;5;111m  新增，而且正是 P5 缺的：[0m
+    TextMerge        三路合并 + diff3 冲突输出。差分门现在只能两路比对，
+                     「宿主 / 录制 / 新期望」的三路模式是这套门天然该有的第三种
+    WhitespaceMode   Git 风格 -b / -w，扩展作者格式化差异不该算兼容分歧
+    CachedLookup     虚拟 / 计算序列的惰性物化
+
+[38;5;245m  判定：能接。差分门里断言 Myers 具体切分的地方，改 RawMyers 或把断言
+  从「逐 op 相等」放宽到「编辑距离相等 + 冲突段落相等」——后者才是差分门该断言的。[0m
+
+[38;5;80m6.6  缺口实测：完全缺失的宿主全局[0m
+  ──────────────────────────────────────────────────────────────────────────
+[38;5;150m    navigator   performance   reportError   structuredClone[0m
+[38;5;150m    FormData    Worker        WebSocket     EventSource[0m
+[38;5;245m    setImmediate / clearImmediate / queueMicrotask 已在 timers.rs / process.rs[0m
+[38;5;245m    Blob / File 已在 runtime/builtins/buffer.rs —— W5 只差 FormData + mime_guess 推断[0m
+
+[38;5;80m6.7  排期（顺序不变，P0'' 拆两半）[0m
+  ──────────────────────────────────────────────────────────────────────────
+    P0''-a  pi-extensions-ffi 孤岛 + 2 个调用点迁移 + Miri 反例      0 新依赖，可离线做
+    W2      navigator / setImmediate / gc / reportError / performance  num_cpus（0 新 crate）
+    P5      差分门通用化                                            similar 3.2（先复核）
+    W5      File / Blob / FormData                                   mime_guess
+    P2-G    worker_threads                                           rquickjs AsyncRuntime，0 crate
+    W3      WebSocket                                                tungstenite 0.30
+    P6a     fs.watch                                                 notify 8.2
+    P6b     Brotli                                                   brotli 9.0
+    P0''-b  rquickjs 0.12.2 → 0.14.0                                 吃 DOMException + 4 个修复
+
+[38;5;245m  一句话：这一轮没有新增功能，但把「库优先」从口号变成了一个具体的 crate 边界——[0m
+[38;5;245m  能用库的地方继续用；不能用库的地方（typed array 读）就明说它必须 unsafe，[0m
+[38;5;245m  并把这个 unsafe 关进一个能被单独 review 的 30 行里。[0m
+
+基线：prelude.mjs 8,086 行 · Rust 虚拟模块 24 族（node:* 全部）+ typebox + tui · Web 事件族 4 全局 + AbortSignal · performance/navigator 面 8 个全局 · 覆盖门 31 · 测试 1071 全绿 / 56 suite · clippy 0 · 2026-10-02 第二十二轮
+【7】第二十二轮：W2 落地（performance / navigator / setImmediate）（2026-10-02）
+
+  差分门第一次跑出 12 条分歧，收尾 0 条。中间三个是实现错，不是语料错——
+  这三个才是这一轮真正的产出，白名单一条都没用上。
+
+7.1  bug 1：measure 的两个界都写成了 startMark 键
+  ──────────────────────────────────────────────────────────────────────────
+    function measureBound(value) {          // 少一个 which
+      if (typeof value === "string") return { startMark: value };
+      if (typeof value === "number") return { startTime: value };
+    }
+    Object.assign(measureBound(startMark), measureBound(endMark))
+                 └─ {startMark:"缺失"} ─┘  └─ {startMark:"存在"} ─┘
+                                          后一个覆盖前一个
+
+    症状：measure("m", "缺失", "存在") 不抛异常，返回一个 measure。
+    为什么任何单参数用例都抓不到：measure("m","缺失") 恰好是对的。
+    —— 一个只在"两个参数都对被写反"时才出错的 bug，测一端永远测不出来。
+
+    修：measureBound(which, value) → 键名 [which + "Mark"] / [which + "Time"]
+
+7.2  bug 2/3：QuickJS 的 DOMException 不是 node 的 DOMException
+  ──────────────────────────────────────────────────────────────────────────
+    bug 2  prelude 里 err.code = envelope.code 抛 TypeError
+           quickjs.c:62293 起 code 是 DOMException.prototype 上的
+           getter-only 访问器，严格模式赋值 = TypeError（不是存不进去）
+
+    bug 3  绕过后 code 是 -1，不是 12
+           js_domexception_constructor0 把 s->code 留在 -1；
+           js_dom_exception_names_table（:62150）只被 code 的 getter 读，
+           构造器根本不做 legacy name → code 的映射
+
+    修：宿主把 legacy code 放进 envelope 的 domCode，prelude 用
+        Object.defineProperty 装成自有属性遮住原型访问器。
+
+    ★ 这一条给 P0''-b（rquickjs 0.14）又加一条升级理由：升上去之前，
+      DOMException 的 code 表必须自己补，升级之后要重新验证上游是否补了。
+
+7.3  四处按 spec 猜、被 node 实测纠正的假设
+  ──────────────────────────────────────────────────────────────────────────
+    猜的                                  node v24.16.0 实际
+    ──────────────────────────────────────────────────────────────────────────
+    measure 抛裸 SyntaxError               抛 DOMException：instanceof 真
+                                          + name==="SyntaxError" + code==12
+    message 是 spec 风格那句               The "x" performance mark has not
+                                          been set（不点名 measure）
+    start 缺失先报                        end 先报（"no-a","no-b" → "no-b"）
+    duration 非负                          不 clamp：(mark, 0) 得到负值
+
+7.4  bug 3 的兄弟：一个"类和名字都像"的分支
+  ──────────────────────────────────────────────────────────────────────────
+    performance.mark() 无参在 node 上是 TypeError / ERR_MISSING_ARGS /
+    instanceof DOMException === false。原来的判据"envelope 带 name 就抛
+    DOMException"在这里会答错。
+
+    → 判据必须是数值 domCode，不是 name。已进探针（marks.markWithoutName）。
+
+7.5  NodeError 撞 result_large_err：120 → 128 字节，37 个函数同时告警
+  ──────────────────────────────────────────────────────────────────────────
+    加一个 dom_code 字段 → 结构体 120 → 128 → 阈值是"大于等于 128"
+      → result_large_err 在 37 个函数上同时炸
+
+    这不是 37 个问题，是同一个问题的 37 个视图。处置：
+      js_error_name  Option<String>  → Option<&'static str>（闭集 intern）
+      dom_code       Option<u32>     → u32（0 作哨兵，legacy 表从 1 起）
+      净效果 120 → 108 字节，比加字段之前还小，clippy 归零
+
+    顺带：web_platform.rs:592 一处 redundant closure 是上一轮加
+    wall_clock_ms 时留下的 → §5.23 记的"clippy 0"测在加它之前。
+
+7.6  tests/host_globals.rs：把进度数字从文档搬进测试
+  ──────────────────────────────────────────────────────────────────────────
+    写这一轮数字时发现：§5.15.4 说优先级集合 56 个、§5.22 说"37 在 / 19 缺"，
+    按 §5.15.4 自己写下的名单重数得到的是另一个答案，方向还是"少一个"。
+    逐轮手抄的进度数字已经不可复现 —— 不可复现的数字不是测量。
+
+    名单搬进测试，拆两张：
+      LANDED   39 个  必须存在          少一个 = 回归
+      PENDING  23 个  必须不存在 + 注明欠它的计划行
+    W3 落地 WebSocket 那天，这个测试会失败并告诉你要销哪一行，
+    而不是让一个缺口从没人验证的文档里悄悄消失。
+    （同一手法已在 web_platform_probe.mjs 的 uncovered 块用过一次。）
+
+7.7  验收
+  ──────────────────────────────────────────────────────────────────────────
+    cargo clippy -p pi-extensions --offline --all-targets                 0
+    cargo test   -p pi-extensions --offline --no-fail-fast      1071 通过 / 0 失败
+    tests/web_platform.rs 差分门                        6 组观测块 · 白名单 6 条
+    tests/host_globals.rs                                            2 条
+    落地全局  navigator setImmediate clearImmediate Performance
+              PerformanceEntry PerformanceMark PerformanceMeasure Navigator
+    未做      （第二十五轮更正：gc / reportError node 都没有，见 §11.2）
+    globalThis 名字总数 306（口径与 §5.22 的 294 不同，不可相减）
+    LANDED / PENDING / NOT_IN_NODE  41 / 19 / 2（第二十五轮）
+
+7.8  排期（顺序不变）
+  ──────────────────────────────────────────────────────────────────────────
+    语料扫描脚本  把 §4 的 78.7% 口径固化成 scripts/ 下可复跑的一支    0 新依赖
+                  （不然后面每一次落地都只能标"过期"而不是标新数）
+    P0''-a  pi-extensions-ffi 孤岛 + 2 个调用点迁移 + Miri 反例      0 新依赖
+    W2 尾   gc / reportError  —— 第二十五轮取消（§11.2）
+    P5      差分门通用化                                            similar 3.2
+    W5      File / Blob / FormData                                   mime_guess
+    P2-G    worker_threads                                           rquickjs AsyncRuntime
+    W3      WebSocket                                                tungstenite 0.30
+    P6a     fs.watch                                                 notify 8.2
+    P6b     Brotli                                                   brotli 9.0
+    P0''-b  rquickjs 0.12.2 → 0.14.0（吃 DOMException + 4 个修复 + code 表）
+【8】第二十四轮：全网库检索（第二十次）+ 两条实测更正（2026-10-03）
+
+  这一轮没有新增全局。产出是一张能逐项核对的库表、两条推翻上一轮结论的
+  实测更正，以及一张目标态架构图。基线：prelude 8,456 行 · Web 平台 11 个全局
+  （Event/EventTarget/CustomEvent/MessageEvent/AbortSignal + performance/navigator
+  面 8 个中的 4 个 + Blob/File）· 测试 1,086 全绿 / 57 suite · clippy 0。
+
+8.1  更正一：DOMException 的 legacy code 表，引擎自己就有
+  ──────────────────────────────────────────────────────────────────────────
+    上一轮（§7.2 bug 3）写的是"QuickJS-ng 不实现 legacy code 表"，并据此在
+    prelude 里装了一个自有属性。读 rquickjs-sys-0.12.2/quickjs/quickjs.c：
+
+      quickjs.c:62150  js_dom_exception_names_table[]   25 行 legacy 表
+      quickjs.c:62260  js_domexception_get_code()       首次读取时查表
+      quickjs.c:62292  JS_CGETSET_DEF("code", ...)      挂在原型上
+
+    get_code 在 s->code == -1 时遍历那张表，命中就 s->code = i 再 s->code++，
+    所以 SyntaxError → 12。[1mcode 是懒计算的，不读就不算[0m——上一轮那个
+    "绕过后 code 是 -1"的观测，只可能来自没真正读到 getter 的路径。
+
+    宿主实测，与 node v24.16.0 逐项相同：
+
+      name                  node    宿主
+      SyntaxError            12      12
+      InvalidCharacterError   5       5
+      QuotaExceededError     22      22
+      Error                   0       0
+
+    于是那个 defineProperty 不只多余，它自己就是一处分歧：
+
+      Object.getOwnPropertyNames(err)
+        node    ["stack"]
+        旧宿主  ["code", "stack"]     ← code 被搬成了自有属性
+
+    删掉之后 code 仍是 12，两边完全一致。domCode 在 envelope 里退回它本来的
+    作用：只是让 prelude 认出"该抛 DOMException"（判据仍是数值，不变）。
+
+8.2  更正二：升 rquickjs 0.14 有确定收益，且是 1 条可测分歧
+  ──────────────────────────────────────────────────────────────────────────
+    §5.25 第 9 条把 P0''-b 排在最后，理由之一是"要验证上游是否补了 legacy
+    code 表"。本轮读 rquickjs-sys-0.14.0 内嵌的 quickjs.c，答案全有了：
+
+      1. legacy code 表  0.12.2 已有，0.14.0 逐字保留 → 阻塞不存在
+      2. 枚举性          0.12.2 的 JS_CGETSET_DEF → 0.14.0 的 JS_CGETSET_DEF2
+                          带 JS_PROP_CONFIGURABLE | JS_PROP_ENUMERABLE
+      3. as_bytes        0.12.2 pub fn → 0.14.0 pub unsafe fn（= P0''-a 的由来）
+
+    第 2 条是一条新发现的真实分歧，node v24.16.0 对照：
+
+      DOMException.prototype 上     node    宿主(0.12.2)
+      name   enumerable            true    false
+      message enumerable            true    false
+      code   enumerable            true    false
+      for..in 命中 28 个键（含前三个） 25 个（只有 25 个 *_ERR 常量）
+
+    所以 P0''-b 从"无明确收益的版本跟进"变成"修 1 条可测分歧"，并从队尾
+    提到 W2 尾之前——W2 尾的 gc 要 &mut AsyncRuntime，而 0.14 的姿势才对。
+
+8.3  库表：能用就用，以及三处"明确不用"
+  ──────────────────────────────────────────────────────────────────────────
+    检索用三个口径同时：crates.io API（最新稳定版）· docs.rs 源码页（真实
+    签名，版本号会变而它不会）· 本机 registry 实扫（今天能不能拿到）。只看
+    前两个会漏掉 §8.1 §8.2 两条——它们都写在源码里。
+
+    能力                库                  版本      本机     判定
+    ─────────────────────────────────────────────────────────────────────
+    FormData 序列化/解析 multipart            0.18.0    fetch    用
+    WebSocket            tungstenite         0.30.0    0.28     用（先 0.28）
+    fs.watch             notify              8.2.0     缓存     用
+    Brotli               brotli              9.0.0     缓存     用
+    SubtleCrypto         ring/sha2/hmac/md-5 已在用    缓存     用（crypto 已用）
+    差分门三路比对       similar             3.2.0     fetch    用（P5）
+    worker_threads       rquickjs AsyncRuntime 0.12.2  已在用   用（0 新 crate）
+    ── 以下三处不用，理由比"能用就用"更重要 ──
+    Blob 的 type         mime_guess/mime     2.0.5     缓存     不用
+    MessageChannel       async-channel       2.5.0     fetch    不用
+    streams              —                   —         —        无库
+    structuredClone      —                   —         —        无库
+
+    mime_guess 会给出一个看起来合理但与 node 不同的 type：Blob 的 type 走
+    WHATWG 的"一个字符超出 printable ASCII 则整串作废"，与 MIME 嗅探是两件
+    事，套上去会答错（§5.26.5 已实测 6 处）。
+    async-channel 与宿主已有的 tokio::sync::mpsc 是同一种东西，多一条依赖边
+    不换来任何东西。
+    streams 与 structuredClone 根本没有候选：硬凑只会写出自建实现再声称
+    "复用了库"。这两项在计划里明确记为"无库可用"，写协议的工作量照算。
+
+8.4  目标态架构：完整兼容 pi 插件生态
+  ──────────────────────────────────────────────────────────────────────────
+    下面这张图回答的是"全部做完之后长什么样"。左侧是已有的，标 ✔；右侧是
+    计划里排了序的，标序号。分界线只有一条：**判据①（活值留 JS，行为进
+    Rust）**——线右边的东西之所以在 Rust，是因为它们是数据与算法；线左边
+    之所以留在 JS，是因为它们必须交回同一个对象。
+
+
+
+[38;5;245m  [1m目标态：pi 插件生态 100% 兼容[0m[38;5;245m   ✔ 已落地   [38;5;203m① ② … [0m[38;5;245m= 排期序号（§5.27.7）[0m
+
+[38;5;80m┌[1mL0  生态入口（不归我们，但决定一切）[0m[38;5;80m ────────────────────────────────────────────────────────┐[0m
+[38;5;80m│[0m npm 扩展 299 包 · TS/JS/MJS/CJS · 上游示例 79 个   [38;5;114m✔ 全量可加载[0m                              [38;5;80m│[0m
+[38;5;80m│[0m 读法：import / require / import() / node_modules 解析                                        [38;5;80m│[0m
+[38;5;80m└──────────────────────────────────────────────────────────────────────────────────────────────┘[0m
+[38;5;245m   │
+[38;5;245m   ▼
+[38;5;80m┌[1mL1  Rust ESM 装载层   src/runtime/[0m[38;5;80m ──────────────────────────────────────────────────────────┐[0m
+[38;5;80m│[0m scan · compile(swc 擦除) · loader · cjs · package_resolver   [38;5;114m✔[0m                               [38;5;80m│[0m
+[38;5;80m│[0m 唯一缺口：CJS 互操作仍靠改写（§0 第 2 条判定未达成）                                         [38;5;80m│[0m
+[38;5;80m└──────────────────────────────────────────────────────────────────────────────────────────────┘[0m
+[38;5;245m   │
+[38;5;245m   ▼
+[38;5;80m┌[1mL2  Rust 拥有的 node:* 虚拟模块   24 族 + typebox[0m[38;5;80m ───────────────────────────────────────────┐[0m
+[38;5;80m│[0m path url os constants string_decoder net zlib buffer crypto util    [38;5;114m✔[0m                        [38;5;80m│[0m
+[38;5;80m│[0m assert process fs fs/promises child_process http events stream       [38;5;114m✔[0m                       [38;5;80m│[0m
+[38;5;80m│[0m readline module timers timers/promises async_hooks typebox           [38;5;114m✔[0m                       [38;5;80m│[0m
+[38;5;80m│[0m [38;5;203m② worker_threads[0m[38;5;245m  rquickjs AsyncRuntime · 0 新 crate[0m                                         [38;5;80m│[0m
+[38;5;80m└──────────────────────────────────────────────────────────────────────────────────────────────┘[0m
+[38;5;245m   │
+[38;5;245m   ▼
+[38;5;179m┌[1mL3  判据①  活值留 JS  ·  行为进 Rust[0m[38;5;179m ────────────────────────────────────────────────────────┐[0m
+[38;5;179m│[0m [38;5;114m✔[0m class 主体留 JS：util inspect · assert · stream · http                                     [38;5;179m│[0m
+[38;5;179m│[0m [38;5;114m✔[0m class 主体留 JS：Event/EventTarget/CustomEvent/MessageEvent                                [38;5;179m│[0m
+[38;5;179m│[0m [38;5;114m✔[0m class 主体留 JS：performance/mark/measure · Blob/File                                      [38;5;179m│[0m
+[38;5;179m│[0m [38;5;179m⑤[0m [38;5;245mclass 主体留 JS：FormData（多张表 + 顺序规则，3 行）[0m                                       [38;5;179m│[0m
+[38;5;179m│[0m [38;5;179m⑥[0m [38;5;245mclass 主体留 JS：WebSocket（事件语义在 JS）[0m                                                [38;5;179m│[0m
+[38;5;179m│[0m [38;5;203m⑫[0m [38;5;245mclass 主体留 JS：ReadableStream/WritableStream（无库）[0m                                     [38;5;179m│[0m
+[38;5;179m│[0m   ── 依据：[38;5;245m值可能是活对象（File、Socket、reader），搬进 Rust 就得序列化，[0m                    [38;5;179m│[0m
+[38;5;179m│[0m      [38;5;245m那是把判据①反过来。get() 必须交回同一个对象。[0m                                           [38;5;179m│[0m
+[38;5;179m└──────────────────────────────────────────────────────────────────────────────────────────────┘[0m
+[38;5;245m   │
+[38;5;245m   ▼
+[38;5;203m┌[1mL4  Rust 拥有的行为与数据（判据①右侧）[0m[38;5;203m ──────────────────────────────────────────────────────┐[0m
+[38;5;203m│[0m [38;5;114m✔[0m fs · crypto · zlib · net · process · child_process · http 服务端                           [38;5;203m│[0m
+[38;5;203m│[0m [38;5;114m✔[0m BinaryStore（Blob 字节 / 句柄）· PerformanceStore（时间原点）                              [38;5;203m│[0m
+[38;5;203m│[0m [38;5;203m③[0m [38;5;245m pi-extensions-ffi[0m[38;5;245m  唯一 unsafe 孤岛，收 2 个 as_bytes 调用点[0m                              [38;5;203m│[0m
+[38;5;203m│[0m [38;5;203m⑥[0m [38;5;245m tungstenite 0.28→0.30[0m[38;5;245m   WebSocket 状态机（同步，可测）[0m                                    [38;5;203m│[0m
+[38;5;203m│[0m [38;5;203m⑦[0m [38;5;245m multipart 0.18[0m[38;5;245m             multipart 边界扫描（最容易写错的一处）[0m                         [38;5;203m│[0m
+[38;5;203m│[0m [38;5;203m✔[0m [38;5;245m notify 8.2[0m[38;5;245m                fs.watch（第二十九轮落地，事件源 + 折叠）[0m                                            [38;5;203m│[0m
+[38;5;203m│[0m [38;5;203m⑨[0m [38;5;245m brotli 9.0[0m[38;5;245m                Compression/DecompressionStream[0m                                 [38;5;203m│[0m
+[38;5;203m│[0m [38;5;203m⑩[0m [38;5;245m similar 3.2[0m[38;5;245m                差分门三路合并（宿主/录制/新期望）[0m                             [38;5;203m│[0m
+[38;5;203m└──────────────────────────────────────────────────────────────────────────────────────────────┘[0m
+[38;5;245m   │
+[38;5;245m   ▼
+[38;5;80m┌[1mL5  宿主胶水   src/host.rs[0m[38;5;80m ──────────────────────────────────────────────────────────────────┐[0m
+[38;5;80m│[0m host_node_call(op, argsJson, payload)  唯一同步 op 通道（JSON envelope）                     [38;5;80m│[0m
+[38;5;80m│[0m capability 门禁 + policy_snapshot + kill switch + runtime_risk 限流                          [38;5;80m│[0m
+[38;5;80m│[0m 异步通道 host_exec / host_fetch / host_ui_* / hostcall_reactor（超时·限流·自愈）             [38;5;80m│[0m
+[38;5;80m│[0m [38;5;114m✔[0m 判据：envelope 不带 NaN（serde_json 无 NaN）→ 强制转换留在 JS                              [38;5;80m│[0m
+[38;5;80m└──────────────────────────────────────────────────────────────────────────────────────────────┘[0m
+[38;5;245m   │
+[38;5;245m   ▼
+[38;5;80m┌[1mL6  真实世界[0m[38;5;80m ────────────────────────────────────────────────────────────────────────────────┐[0m
+[38;5;80m│[0m 文件系统（路径作用域检查）· 子进程 · 网络（reqwest，与 provider 共用 TLS 策略）              [38;5;80m│[0m
+[38;5;80m│[0m 熵 getrandom · 终端 pi-tui · 墙钟 Instant/SystemTime（performance 的原点）                   [38;5;80m│[0m
+[38;5;80m└──────────────────────────────────────────────────────────────────────────────────────────────┘[0m
+
+[38;5;245m  宿主全局进度（tests/host_globals.rs，可复跑）  [38;5;114m41 在[0m[38;5;245m / [38;5;203m21 缺[0m
+
+[38;5;114m  ✔ 本轮新增 2 个：[0m[38;5;245mBlob  File（字节进 Rust，对象留 JS）[0m
+[38;5;114m  ✔ W1 5 个：[0m[38;5;245mEvent EventTarget CustomEvent MessageEvent AbortSignal[0m
+[38;5;114m  ✔ W2 7 个：[0m[38;5;245mperformance navigator setImmediate clearImmediate[0m
+[38;5;114m            [38;5;245mPerformance PerformanceEntry PerformanceMark[0m
+[38;5;114m            [38;5;245mPerformanceMeasure Navigator[0m
+[38;5;114m  ✔ 另有 27 个 node:/fetch/Intl 侧全局此前已在（Buffer URL atob btoa …）[0m
+[38;5;203m  ① FormData  ⑥ WebSocket  ⑫ ReadableStream/WritableStream/TransformStream[0m
+[38;5;203m  ② worker_threads  ⑤ MessageChannel/MessagePort  ⑬ structuredClone[0m
+[38;5;203m  ④ gc  ⑧ Compression/DecompressionStream  ⑦ URLPattern  SubtleCrypto[0m
+[38;5;203m  ⑨ EventSource  ⑩ BroadcastChannel  ⑪ PerformanceObserver  SharedArrayBuffer[0m
+
+
+8.5  排期（§5.27.7 的十二项，序号即上图标记）
+  ──────────────────────────────────────────────────────────────────────────
+    ① 语料扫描脚本固化          0 新依赖   把 §4 的口径写成 scripts/ 下可复跑的一支
+    ② rquickjs 0.12.2 → 0.14.0   0 新 crate 吃 8.2 的枚举性修复；先加断言再升
+    ③ pi-extensions-ffi 孤岛    0 新依赖   收 host.rs:6961 / 7335 两个 as_bytes 调用点
+    ④ W2 尾 gc / reportError     0 新 crate 等 ③
+    ⑤ W5 尾 FormData             0 新 crate 多张表留 JS；node 上 size 是 undefined
+    ⑥ W3 WebSocket               tungstenite 0.28（离线可取）→ 0.30 单独一步
+    ⑦ W5 尾 multipart            multipart 0.18   语料 .formData() 仍 0 引用，做前先重扫
+    ⑧ P6a fs.watch               notify 8.2       缓存已有
+    ⑨ P6b Brotli                 brotli 9.0       缓存已有
+    ⑩ P5 差分门通用化            similar 3.2      三路合并
+    ⑪ P2-G worker_threads        0 新 crate      rquickjs AsyncRuntime
+    ⑫ W7 streams                无库             明确记为"无库可用"，自建协议
+    ⑬ W6 structuredClone         无库             同上
+
+    顺序改了三处，都有理由：
+      - ① 提到最前。本轮有三项（mime_guess 不用 / streams 无库 / structuredClone
+        无库）都要靠语料频次才能提前判断，口径固化的收益比第一轮估计的大。
+      - ② 从队尾提到 ④ 之前。8.2 已确认它不再被 legacy code 表挡着，且它带来
+        一条可测分歧；而 ④ 的 gc 需要 &mut AsyncRuntime，0.14 才是正确姿势。
+      - ⑥ 提到 ⑫ 之前。tungstenite 是同步状态机，接进 hostcall_reactor 是
+        一次真实设计；streams 没有库、要从零写协议，放后面不会更便宜。
+
+8.6  验收
+  ──────────────────────────────────────────────────────────────────────────
+    cargo clippy -p pi-extensions --offline --all-targets                    0
+    cargo test   -p pi-extensions --offline --no-fail-fast     1,086 通过 / 0 失败 / 57 suite
+    改动  runtime/prelude.mjs −6 行（删 defineProperty + 改注释）
+          tests/node_buffer.rs 销 1 条过期白名单（8.5 之外，8.3 之后）
+    prelude  8,462 → 8,456 行
+    新依赖  0
+
+【9】第二十四轮第二步：语料扫描口径固化（2026-10-03）
+
+  这一轮没有新增任何全局量。产出是一个可复跑的测量工具，以及它第一次跑出来的
+  真实缺口。理由在 §4 那一格里挂了四轮：78.7% 标着"过期"，因为没人能重算它。
+
+9.1  为什么"写下来"比"再扫一次"重要
+  ──────────────────────────────────────────────────────────────────────────
+    §4 的 78.7% 是第十六轮手扫的。W1（289 次引用）+ W2（158 次）落地后没有
+    重扫，而没重扫的原因是口径从来没被写成代码——所以只能标"过期"，不能标
+    "新数"。第十六轮、二十二轮、二十四轮各写了一次同样的句子，这是第四次。
+
+    脚本做对了两件手扫做不到的事：
+
+      1. 已覆盖集合从仓库读，不从命令行来。
+         node: specifier 算不算覆盖，看 src/runtime/builtins/*.rs 有没有登记它；
+         全局量算不算覆盖，看 tests/host_globals.rs 的 LANDED 有没有它。
+         改一处，数字跟着动——两边不可能漂移，因为一边读的是另一边。
+      2. 规则是一条能读的 regex，不是一个人的记忆。
+         同一份语料，三条不同的规则给出三个数：
+
+            规则                                   node: 覆盖
+            import 语句（require/from/import()）      96.2%（2,255/2,345）
+            字符串字面量（本脚本采用）                 96.4%（2,836/2,942）
+            全文出现次数                             更高，且无意义
+
+         差的 723 个不是噪声：它们是 `require.resolve("node:fs")`、
+         `createRequire(...)("node:fs")` 这类导入点，语句规则看不见。
+
+9.2  三个反例：口径错了会往哪个方向错
+  ──────────────────────────────────────────────────────────────────────────
+    这一轮踩到三次，三次都是"数字看起来合理但测的不是那件事"：
+
+    (1) 嵌套 node_modules 没排除 → 0 个文件、0%。
+        语料根本身叫 node_modules，一条"路径里有 node_modules 就跳过"的规则
+        把整棵树跳掉了。0% 和 100% 一样可疑。
+    (2) 去注释时把字符串字面量一起抹了 → node: 覆盖 0%。
+        `node:fs` 就住在引号里，抹掉引号内容等于抹掉被测量的东西。
+        同一个函数必须先整段吃掉字符串（否则 "https://…" 里的 // 会当成注释），
+        再保留它的内容。
+    (3) Web 轴的分母用 node -e 取基线 → 多报 46 个不存在的缺口。
+        node -e 的求值作用域比模块作用域多 46 个名字：全部懒加载内建
+        （fs / path / os / util / …）加 __dirname / __filename / require /
+        exports。基线改为在真实模块里跑，135 个名字。
+
+    第 (3) 条尤其值得记：它错的方向是"缺口看起来更多"，比"更少"更容易被当成
+    工作量而在下一轮被规划进去。
+
+9.3  ECMAScript 内建必须从分母里去掉
+  ──────────────────────────────────────────────────────────────────────────
+    平台面若把语言内建算进分母，会得到 99.3% —— Array / JSON / parseInt
+    这些名字在语料里出现 14 万次，而它们从来不会出问题。
+
+    去掉的方法不是抄一份 ECMAScript 规范的名字表，而是测量：
+
+      node -e 里  Object.getOwnPropertyNames(vm.runInNewContext("globalThis"))
+      → 67 个名字，那就是语言本身
+
+      135（node 模块作用域）− 67（语言）= 68 个平台面名字
+
+    缺口列表仍然按 node 的全部 135 个名字算，因为"宿主没有"与"哪个规范定义的"
+    是两个问题：WebAssembly 落在 node 的空 realm 里，按上面的划分算"语言"，
+    但宿主确实没有它，扩展确实会调到它——所以它在缺口列表里，只是不在分母里。
+
+9.4  第一次跑出来的真实缺口
+  ──────────────────────────────────────────────────────────────────────────
+    node 有、宿主没有的 31 个名字，按语料引用排序（引用数 = 修它能解锁多少）：
+
+      204  WebSocket        23  CloseEvent      9  CompressionStream
+      172  WebAssembly      20  CryptoKey       6  Crypto
+       88  structuredClone  11  TransformStream 6  MessagePort
+       72  ReadableStream   10  WritableStream  6  TextDecoderStream
+       48  MessageChannel    5  DecompressionStream
+                            …8 个更多（0 引用的排在最后）
+
+    FormData（43）第二十六轮落地，从这张表移出（§13）；Blob / File 是同族的前一步（§5.26）。
+    WebSocket（204）/ CloseEvent（23）第二十七轮落地，从这张表移出（§14）。
+
+    四条这一轮才看清的：
+
+    * CloseEvent 23 次引用，从来没进过 62 个名字的追踪表 —— 它欠的不是
+      W3，是"没被排期过"。这正是"只按追踪表打分"会漏掉的东西。
+    * Crypto 6 次 / CryptoKey 20 次：宿主有 crypto（那个实例），没有 Crypto
+      （那个构造器）。`crypto.constructor` 与 `instanceof Crypto` 都会失败。
+    * WebAssembly 172 次引用，是缺口里第二大的，而它在计划里挂在 §5.17
+      "wasmtime 22 已在树上"——从来不是"没库"，是"没做"。
+    * 62 个追踪名字里有 6 个（gc / reportError / Worker / …）根本不在 node
+      的模块作用域 globalThis 里，只在 --expose-gc 或某个模块被 require 之后  ← 第二十五轮更正：gc / reportError 不该装，见 §11.2
+      才出现。所以追踪表与 node 的表是两份不同的表，脚本取并集。
+
+9.5  验收
+  ──────────────────────────────────────────────────────────────────────────
+    新增  scripts/extension_ecosystem_coverage.py        4 个轴，--json / --check / --write-baseline
+          scripts/ecosystem_globals_probe.cjs            两个种群的录制探针
+          scripts/node_globals_v24.json                  node 模块作用域 135 + 语言 67
+          scripts/host_globals_snapshot.json             宿主 308（第二十八轮 314）
+          scripts/extension_ecosystem_coverage_baseline.json
+          crates/pi-extensions/examples/host_globals.rs  宿主清单由真装载路径导出
+    scripts/ci.sh  加一步（语料不在的机器上自动跳过，SKIP_ECOSYSTEM_COVERAGE=1 强制跳过）
+    cargo clippy -p pi-extensions --offline --all-targets                 0
+    cargo test   -p pi-extensions --offline --no-fail-fast   1,086 通过 / 0 失败 / 57 suite
+    新依赖  0
+
+9.6  排期（§5.27.7 的第 ① 项已落地，②起）
+  ──────────────────────────────────────────────────────────────────────────
+    ① 语料扫描脚本固化  ✔ 本轮
+    ② rquickjs 0.12.2 → 0.14.0   0 新 crate   吃 §8.2 的枚举性修复
+    ③ pi-extensions-ffi 孤岛      0 新依赖    收 host.rs:6961 / 7335 两个 as_bytes
+    ④ W2 尾 gc / reportError      取消          第二十五轮：node 没有（§11.2）
+[38;5;245m     ① W5 尾 FormData                   [38;5;150m✔ 第二十六轮落地[38;5;245m  43 次引用（§13）[0m
+    ⑥ W3 WebSocket                tungstenite  语料 204 次，缺口里最大
+    ⑦ W5 尾 multipart             multipart 0.18
+    ⑧ P6a fs.watch                notify 8.2
+    ⑨ P6b Brotli                  brotli 9.0   Compression/DecompressionStream 共 14 次引用
+    ⑩ P5 差分门通用化             similar 3.2
+    ⑪ P2-G worker_threads         rquickjs AsyncRuntime
+    ⑫ W7 streams                  无库         缺口 72+10+11 次引用
+    ⑬ W6 structuredClone          无库         缺口 88 次引用
+
+【10】第二十四轮第三步：rquickjs 0.14 + unsafe 孤岛（2026-10-03）
+
+10.1  破坏面：2 处编译错误，不是"4 个修复 + 一堆"
+  ──────────────────────────────────────────────────────────────────────────
+    0.12.2 → 0.14.0 在本 crate 上的全部编译错误：
+
+      host.rs:6961  host_node_call 的 payload（二进制 body）
+      host.rs:7335  host_http_respond 的响应 body
+
+    两处都是 `TypedArray::as_bytes` 在 0.13 变成 `unsafe fn`。其余公开面
+    没有破坏性变化：全量测试 1086 → 1087 全绿，clippy 0。整个 crate 里
+    读字节的路径只有这两条，所以这 2 不是抽样，是全部。
+
+10.2  孤岛：crates/pi-extensions-ffi，3 个安全函数，1 个依赖
+  ──────────────────────────────────────────────────────────────────────────
+    三条约束对应三种"孤岛退化成漏洞"的方式：
+
+      返回值绑定调用方生命周期   &'a TypedArray<'js,u8> → &'a [u8]
+                                 → 拿不到比引擎值活得更久的切片
+      不泛型化                   rquickjs-core 0.14 没导出 TypedArrayItem，
+                                 改 u8 专用反而更准：三个调用点都要字节
+      deny(unsafe_op_in_unsafe_fn) 将来加第二个 unsafe fn 时必须写出
+                                 unsafe {} 并解释它，隐式授权不扩散
+
+    依赖方向：ffi → rquickjs-core，不回头依赖 pi-extensions。
+    孤岛不回头，否则"唯一 unsafe"会变成"unsafe 哪里都行"。
+
+10.3  收益：一条分歧关闭，并且先证明它是红的
+  ──────────────────────────────────────────────────────────────────────────
+      DOMException.prototype   node    0.12.2   0.14.0
+      name  enumerable         true    false    true
+      message enumerable       true    false    true
+      code  enumerable         true    false    true
+      for..in 命中键数          28      25       28
+
+    新测试 tests/dom_exception_shape.rs 钉住六个数。关键是先用一个
+    `=0.12.2` 的临时 crate 跑同一段探针，得到
+    {enumerable:false, forInCount:25, forInHasCode:false} —— 三条断言在旧
+    版本上确定失败。升级后才补的测试证明不了任何事。
+
+10.4  验收
+  ──────────────────────────────────────────────────────────────────────────
+    cargo clippy  pi-extensions 0 · pi-extensions-ffi 0
+    cargo test    -p pi-extensions --offline --no-fail-fast
+                  1,087 通过 / 0 失败 / 58 suite（连跑 3 次）
+    Cargo.lock    +12 / −4 行，0 个新传递 crate
+    新增          crates/pi-extensions-ffi（约 90 行）· tests/dom_exception_shape.rs
+    未修          首轮全量的 1 条失败（pi_exec 子进程清理竞态，连跑 3 次全量
+                  + 单跑 5 次都不复现；与本轮改动无关，只记录不猜测）
+
+[38;5;80m【11】第二十五轮：缺口逐个问库 + 三处口径更正（2026-10-03）[0m
+[38;5;245m11.1  12 个候选取版本 + MSRV + 依赖树 + 缓存实扫[0m
+[38;5;245m  ──────────────────────────────────────────────────────────────────────────[0m
+  对 §9.4 的 32 个缺口逐个问库。判定列是产物，版本号只是输入：
+    WebSocket+CloseEvent  tungstenite 0.30.0  MSRV 1.85   0.28 缓存   用（W3 一页）
+    WebAssembly           wasmi 2.0.0        MSRV 1.86   需 fetch    先量再选（P7）
+    structuredClone       无库                                      自建（W6）
+    Readable/Transform/WritableStream  无库                         自建协议（W7）
+    MessageChannel/Port   无新依赖       tokio mpsc + AsyncRuntime  不必引 channel 库
+    FormData              multipart 0.18.0 未声明 MSRV  需 fetch    只给 .formData() 解析
+    EventSource           eventsource-client 0.18.0 MSRV 1.95       不用，见 11.3
+    Crypto/CryptoKey      ring/aes-gcm/hkdf/pbkdf2/p256/rsa/subtle  先做构造器形状
+    Compression/Decompress brotli 9.0.0 + flate2 1.1.10            用（P6b）
+    URLPattern            urlpattern 0.6.0  需 fetch               0 引用，记候选
+
+[38;5;245m11.2  更正一 / 二：gc 与 reportError 不该装[0m
+[38;5;245m  ──────────────────────────────────────────────────────────────────────────[0m
+  两者 node v24.16.0 三种入口（CJS / ESM / -e）实测都是 undefined：
+      gc           只有 node --expose-gc 才有，是调试开关不是生态 API
+      reportError  WHATWG 独有（WindowOrWorkerGlobalScope），node 从未实现
+  计划 §5.24.8 / §5.29.6 只回答了「能不能做」（0.14 的 Ctx::run_gc 确实在），
+  没回答「该不该做」。装上它们得到的是与 node 默认全局面的一条新分歧，不是兼容。
+  语料复核：reportError 34 处全是本地函数名/属性（ajv、xmldom、ext-tasks）。
+
+[38;5;245m11.3  更正三：EventSource 的引用不是 0，是 40；但上游库不能用[0m
+[38;5;245m  ──────────────────────────────────────────────────────────────────────────[0m
+  eventsource-client 0.18.0 依赖 launchdarkly-sdk-transport -> 第二个 HTTP/SSE/TLS
+  传输栈，且 MSRV 1.95 高于 workspace 声明的 1.85。两条理由各自都能否掉它。
+  真调用只有 2 处，都指向宿主自己的 /events 端点（pi-web-access 与 host-html 模板）。
+  正确做法：宿主 http_server 自建 ~150 行 SSE 端点 + 已有 fetch 消费，而不是引链。
+
+[38;5;245m11.4  分母修正（第二十五轮）+ 分子上涨（第二十六轮）[0m
+[38;5;245m  ──────────────────────────────────────────────────────────────────────────[0m
+  tests/host_globals.rs 新增 NOT_IN_NODE（gc / reportError），从 PENDING 移出：
+      LANDED 42 / PENDING 18 / 共 60（+ NOT_IN_NODE 2 条带原因的「不安装」）
+  覆盖脚本 plan_list 分母 21,653 -> 21,439（-214 = gc 182 + reportError 32）
+      口径 D   node:* 96.4%  ·  Web 96.8%  ·  plan 96.9%  ·  合计 96.8%（§13.1）
+  这是「分母里本来就不该有」，不是「做完了」；NOT_IN_NODE 与 PENDING 一起被
+  every_pending_global_is_still_absent 断言必须缺席，装上就红。
+   口径 D 第二十七轮  node:* 96.4%  ·  Web 98.4%  ·  plan 98.0%  ·  合计 98.1%（§14.6）
+   口径 D 第二十八轮  node:* 96.4%  ·  Web 98.9%  ·  plan 98.4%  ·  合计 98.5%（§15.7）
+
+[38;5;245m11.5  新排期（§5.29.6 的 1-13 重排）[0m
+[38;5;245m  ──────────────────────────────────────────────────────────────────────────[0m
+     ⓪ 文档更正 + PENDING 两条移出      0 新依赖   先把分母摆正
+[38;5;245m     ① W5 尾 FormData                   [38;5;150m✔ 第二十六轮落地[38;5;245m  43 次引用（§13）[0m
+     ② W3 WebSocket + CloseEvent        ✔ 第二十七轮落地  tungstenite 0.30（§14）
+[38;5;245m     ③ W5 尾 .formData() multer       multer 3.1（原记 multipart 0.18，§13.3 改判）   语料仍 0 引用[0m
+     ④ P6a fs.watch                     ✔ 第二十九轮落地  notify 8.2（§16）
+     ⑤ P6b Brotli + CompressionStream   brotli 9.0 + flate2   14 次引用
+     ⑥ W-EventSource（新）              0 新 crate   http_server + fetch，40 次引用
+     ⑦ Crypto / CryptoKey 构造器形状    0 新 crate   node:crypto 已在 host.rs
+     ⑧ P5 差分门通用化                  similar 3.2   三路合并
+     ⑨ P2-G worker_threads              AsyncRuntime   0 新 crate
+     ⑩ W7 streams                       无库         72 + 10 + 11
+     ⑪ W6 structuredClone               ✔ 第二十八轮落地   88 次引用（§15）
+     ⑫ P7 WebAssembly                    wasmi 2.0 / wasmtime 22   172，先量再选
+
+[38;5;245m  库纪律（§2.22 / §5.30 沿用）：先问「有没有库」→ 再读依赖树 → 再看 MSRV[0m
+[38;5;245m  → 最后才看缓存。四关都过才写「用」；任何一关不过就写「不用」并给出失败模式。[0m
+
+[1m【12】第二十五轮：库视角分层图（缺口 → 库决策）[0m
+  rquickjs-core 0.14.0 (QuickJS-ng) · 2026-10-03 · 第二十五轮（缺口逐个问库）
+
+[38;5;150m┌─ L0 扩展源码侧（生态入口） ────────────────────────────────────────────────────────────────────────┐[0m
+[38;5;150m│ TS/TSX/JS/MJS/CJS/wasm  ·  .pi npm 语料 299 包 / 15,107 源文件  ·  import/require/import()         │[0m
+[38;5;150m│ 上游示例 79 个 ·  @earendil-works/* · @mariozechner/* · pi-tui · typebox                           │[0m
+[38;5;150m└────────────────────────────────────────────────────────────────────────────────────────────────────┘[0m
+[38;5;245m        │  import / require / import()[0m
+[38;5;150m┌─ L1 Rust ESM 装载层   src/runtime/ ────────────────────────────────────────────────────────────────┐[0m
+[38;5;150m│ scan.rs          单遍 tokenizer：顶层绑定 / import / require / import-type                         │[0m
+[38;5;150m│ compile.rs       swc_ts_fast_strip 擦除 + import.meta 注入（行号保真）                             │[0m
+[38;5;150m│ loader.rs        Module::declare + import.meta.url/dirname/filename                                │[0m
+[38;5;150m│ cjs.rs           CJS→ESM：循环依赖实时视图代理（Node 语义）                                        │[0m
+[38;5;150m│ package_resolver · extension_isolation · mask/prepare                                              │[0m
+[38;5;150m│ 链接契约：命名导入 gap → ERR_PI_SDK_UNIMPLEMENTED；未声明名 → no export                            │[0m
+[38;5;150m└────────────────────────────────────────────────────────────────────────────────────────────────────┘[0m
+[38;5;245m        │  虚拟模块[0m
+[38;5;150m┌─ L2 Rust 虚拟模块   src/runtime/builtins/   24 族（node:* 全部） ──────────────────────────────────┐[0m
+[38;5;150m│ path url os constants string_decoder net zlib buffer crypto util assert process                    │[0m
+[38;5;150m│ fs fs/promises child_process http(server) events stream readline module timers                     │[0m
+[38;5;150m│ timers/promises async_hooks typebox（+ 6 个 @earendil-works/* SDK 级别名）                         │[0m
+[38;5;150m│ 每族三层：Rust 行为(op 表) + install_script 模块对象 + Rust EXPORTS 导出清单                       │[0m
+[38;5;150m│ 库：regex encoding_rs base64 hex flate2 crc32fast zstd sha1 sha2 hmac md-5                         │[0m
+[38;5;150m│     ipnet nix sysinfo walkdir globset filetime tempfile reqwest tiny_http wasmtime                 │[0m
+[38;5;150m│     swc_ts_fast_strip icu_* unicode-width                                                          │[0m
+[38;5;150m└────────────────────────────────────────────────────────────────────────────────────────────────────┘[0m
+[38;5;245m        │  工作层[0m
+[38;5;150m┌─ L3 Web 平台面（W 批，缺口 32 个） ────────────────────────────────────────────────────────────────┐[0m
+[38;5;150m│ 已落地  Event EventTarget CustomEvent MessageEvent AbortController AbortSignal                     │[0m
+[38;5;150m│         Blob File Headers Request Response fetch atob btoa crypto DOMException                     │[0m
+[38;5;150m│         performance navigator setImmediate clearImmediate queueMicrotask                           │[0m
+[38;5;150m│ 待落地  见下方缺口表（按语料引用排序）                                                             │[0m
+[38;5;150m└────────────────────────────────────────────────────────────────────────────────────────────────────┘[0m
+[38;5;245m        │[0m
+[38;5;150m┌─ L4 pi API / ctx.ui / SDK / Intl（Rust 拥有的 JS 片段） ───────────────────────────────────────────┐[0m
+[38;5;150m│ prelude.mjs 8,456 行（起点 17,631，−52%） · 规则进 Rust、顺序留 JS                                 │[0m
+[38;5;150m│ SDK 模块本体 + autocomplete 链 + UI 组件类 + Intl 形状                                             │[0m
+[38;5;150m└────────────────────────────────────────────────────────────────────────────────────────────────────┘[0m
+[38;5;245m        │[0m
+[38;5;150m┌─ L5 引擎与桥 ──────────────────────────────────────────────────────────────────────────────────────┐[0m
+[38;5;150m│ rquickjs-core 0.14.0 (QuickJS-ng)   [futures parallel loader]                                      │[0m
+[38;5;150m│ pi-extensions-ffi  唯一 unsafe 孤岛：3 个安全函数（bytes 读取）                                    │[0m
+[38;5;150m│ host.rs 12,075 行  host_node_call / host_http_* / host_timer_* / host_child_*                      │[0m
+[38;5;150m│ 单桥 JSON envelope（NaN 在 JS 侧转换；Symbol / -0 / hole 过桥会丢）                                │[0m
+[38;5;150m└────────────────────────────────────────────────────────────────────────────────────────────────────┘[0m
+
+[1m【缺口 → 库决策】32 个缺口逐个问库 · 能复用就复用[0m
+  WebSocket + CloseEvent            204+23    tungstenite 0.30 (0.28 缓存)              [38;5;150m用[0m
+  WebAssembly                       172       wasmi 2.0 (MSRV 1.86) / wasmtime 22 (树)  [38;5;222m先量再选 P7[0m
+  structuredClone                   88        无库                                      [38;5;203m自建 W6[0m
+  Readable/Writable/TransformStream 72+10+11  无库（web-streams = WASM 绑定）           [38;5;203m自建 W7[0m
+  MessageChannel / MessagePort      48+6      tokio mpsc + AsyncRuntime                 [38;5;150m0 新 crate[0m
+  FormData                          43        multipart 0.18                            [38;5;150m用（仅解析）[0m
+  EventSource                       40        eventsource-client 0.18 (MSRV 1.95)       [38;5;203m不用，宿主编[0m
+  Crypto / CryptoKey                6+20      ring / aes-gcm / hkdf / pbkdf2 / p256 / rsa[38;5;150m  先做形状[0m
+  Compression / DecompressionStream 9+5       brotli 9.0 + flate2 1.1                   [38;5;150m用 P6b[0m
+  TextDecoderStream                 6         无库                                      [38;5;222m随 W7[0m
+  URLPattern / 其余 0 引用          0         urlpattern 0.6（候选）                    [38;5;222m不做[0m
+
+[38;5;245m  库纪律：问库 → 读依赖树 → 看 MSRV → 查缓存；四关全过才写「用」。[0m
+[38;5;245m  反例：eventsource-client 带 launchdarkly-sdk-transport（第二传输栈）+ MSRV 1.95。[0m
+
+[38;5;80m【13】第二十六轮：W5 收口 —— FormData 落地 + 十二个候选 crate（2026-10-03）[0m
+
+[38;5;245m13.1  落地：FormData 本体不需要库（0 新 crate）[0m
+[38;5;245m  ──────────────────────────────────────────────────────────────────────────[0m
+  43 次语料引用里 .formData() 是 0；真实用法只有 new FormData() + append + 当 fetch body。
+  所以本体走判据① —— 活值留 JS（对象身份可观测），字节进 Rust（被 wrap 的 Blob/File 走 webBinary.*）。
+      列表状态   JS   模块级 WeakMap（不是 Symbol 槽：node 实例 own symbols = []）
+      值转换     JS   USVString（String + toWellFormed）、instanceof Blob 前置检查
+      字节       Rust 被 wrap 的 File 走 webBinary.create（本轮 0 改动）
+      迭代器     JS   普通对象原型 {next, Symbol.toStringTag} -> 引擎 Iterator.prototype；活视图
+  新门 tests/form_data.rs + fixtures/form_data_probe.mjs + form_data_node.json（17 个顶层键）
+  唯一登记差异：/uncovered/formDataBodyOnFetch（.formData() 解析器未做）
+
+[38;5;245m13.2  六条实测（照 WebIDL 文本写全会错）[0m
+[38;5;245m  ──────────────────────────────────────────────────────────────────────────[0m
+  ① 十个原型方法 enumerable: true          -> class 体后 defineProperty 重描述十个
+  ② 方法 length 2/1/1/1/1/2/0/0/0/1        -> rest 参数给 0，需显式写回
+  ③ 实例 own keys / own symbols 都是 []    -> 模块级 WeakMap，不用 Symbol 槽
+  ④ File 身份保留；Blob 每次 append 新建   -> formDataEntry 分两支
+  ⑤ 三参 append/set 要求值是 Blob          -> convertFormDataValue 前置 instanceof
+  ⑥ 迭代器原型是普通对象，无 constructor   -> Object.create + setPrototypeOf(Iterator.prototype)
+  原型键序也对齐：inspect 符号在 Symbol.iterator 之前（插入顺序决定）。
+
+[38;5;245m13.3  候选更正：W5 尾用 multer，不用 multipart[0m
+[38;5;245m  ──────────────────────────────────────────────────────────────────────────[0m
+      multipart 0.18.0   2021 发布 · 带 hyper 0.x / iron / nickel / rocket 整代旧框架 · 本机无缓存  不用
+      multer 3.1.0       tokio 生态 · 依赖几乎全在树 · 本机已缓存                                候选
+  失败模式与 eventsource-client 同类：用一条不可审计的链换一段可审计的代码。
+  语料 .formData() 仍 0 引用 -> 排期不动，只换选型名字。
+
+[38;5;245m13.4  本轮十二个候选（判定列是产物）[0m
+[38;5;245m  ──────────────────────────────────────────────────────────────────────────[0m
+  WebSocket               tungstenite / tokio-tungstenite 0.30     用   0.28 缓存；lock 里现在无 tungstenite
+  W5 尾 multipart         multer 3.1                                候选
+  WebAssembly             wasmi 2.0 (MSRV 1.86)                     P7 先量再选
+  EventSource             reqwest-eventsource 0.6                  不用（第二传输栈）
+  fs.watch                notify 8.2 (MSRV 1.77)                   用   声明未进 lock
+  Brotli                  brotli 9.0 (MSRV 1.59)                   用
+  差分门通用化            similar 3.2 (MSRV 1.85，卡线)             用
+  Intl 剩余               icu_calendar 2.3 (MSRV 1.88)             暂不接（MSRV 越线）
+  structuredClone         simd-json / ruzstd / snap                 不用（serde 不碰活值图）
+  SDK 文本/高亮/查询      comrak / pulldown-cmark / syntect / tree-sitter / nucleo  暂不接
+
+[38;5;245m13.5  三条门禁同步（不做就会红）[0m
+[38;5;245m  ──────────────────────────────────────────────────────────────────────────[0m
+  ① tests/web_binary.rs  ACCEPTED 删 /uncovered/formDataUndefined（探针不再 undefined）
+  ② tests/web_platform.rs ACCEPTED 删同一条
+  ③ tests/host_globals.rs FormData PENDING -> LANDED（42/18），快照重跑 + 基线刷新
+    快照不刷新就是覆盖率不动的原因：脚本读快照的 308 -> 309 个名字。
+
+[38;5;245m13.6  验收：clippy 0（grep 无输出）· 测试 1,090 通过 / 0 失败 · --check ok — 96.8% combined[0m
+[38;5;80m【14】第二十七轮：W3 收口 —— WebSocket + CloseEvent 落地（2026-10-03）[0m
+
+[38;5;245m14.1  落地：tungstenite 0.30 + url 2.5.8（净增 9 包，无手写协议）[0m
+[38;5;245m  ──────────────────────────────────────────────────────────────────────────[0m
+  判据① 再切一刀：活值（事件对象、readyState 镜像、参数转换）留 JS；
+  协议与字节（握手 / 掩码 / 分片 / 关闭握手 / URL 规范化）进 Rust。
+  桥只有一条：同步 webSocket.* op + 异步 host_ws_next(handle) -> Promise<string>。
+
+┌─ WebSocket 分层（判据①：活值留 JS，协议与字节进 Rust） ─────────────────────────────┐
+│ L3'  JS  runtime/prelude.mjs · installWebSocketGlobals()（+560 行）                 │
+│   · WebSocket extends EventTarget · 状态存模块级 WeakMap · 实例 own keys = []       │
+│   · CloseEvent（moduloUint16 无 flag）· ErrorEvent 不挂 globalThis（node 也没有）   │
+│   · pump：await host_ws_next(handle) -> 派发 open / message / close / error         │
+│   · send 的 readyState 判断用 prelude 镜像（不读宿主计数器，与竞态无关）            │
+│   · toUSVString · websocketProtocols · clampUint16（close 的 Clamp）                │
+├─────────────────────────────────────────────────────────────────────────────────────┤
+│ L4'  Rust  src/web_socket.rs（815 行）· SocketStore（handle -> Arc<Socket>）        │
+│   · Command{Text,Binary,Close(Option<u16>,String),Abort}                            │
+│   · run_socket 线程：阻塞 tungstenite，5ms 读超时，先 drain 命令再 ws.read()        │
+│   · CLOSE_GRACE 5s；线程收尾统一 Error -> Close(1006)（node 语义）                  │
+│   · 握手响应头两条 undici 校验：未选子协议 / 选了未 offer 的 -> 构造失败            │
+│   · 库 tungstenite 0.30（handshake + rustls-tls-webpki-roots + url）                │
+│       url 2.5.8（http->ws、https->wss、fragment->"hash"；reqwest 同一 crate）       │
+├─────────────────────────────────────────────────────────────────────────────────────┤
+│ L4   宿主  src/host.rs                                                              │
+│   · 同步 op webSocket.{open,info,send,close,release}                                │
+│   · 异步 host_ws_next(handle) -> Promise<string>（Function::new(Async)，失败 none） │
+│   · op_capability: webSocket.* -> Capability::Http（唯一门禁是 webSocket.open）     │
+│   · Inner::drop -> SocketStore::abort_all()（退出不留活线程）                       │
+└─────────────────────────────────────────────────────────────────────────────────────┘
+
+[38;5;245m14.2  六条实测（照 node v24.16.0 录；照 WebIDL 文本写会错）[0m
+[38;5;245m  ──────────────────────────────────────────────────────────────────────────[0m
+  ① 客户端 offer 了子协议、服务端没选 -> 构造失败
+     "Server did not respond with sent protocols."
+  ② 服务端选了没 offer 过的（整头值比较）-> 构造失败
+     "Protocol was not set in the opening handshake."
+  ③ 子协议判重大小写不敏感 -> 同名不同大小写是 BadProtocol（SyntaxError / 12）
+  ④ close 的 code 走 Clamp 而不是 throw：只接受 1000 与 3000..=4999，其余 invalid code
+     （InvalidAccessError / 15）；close(null) 是空体关闭帧，close(undefined,"r") 仍是 1000
+  ⑤ reason > 123 字节才拒（消息写 "less than 123"，实测 123 字节通过）-> 12
+  ⑥ send：state==0 抛 InvalidStateError（"Sent before connected."，无 "only"）
+     文案，state!=1 静默 Ok(Null)；send 的转换（Blob/ArrayBuffer）在 readyState 检查之后跑
+  线程收尾：没收到 close frame 时统一 error -> close(1006)，与 node 一致。
+
+[38;5;245m14.3  能力缺口：permessage-deflate（RFC 7692）[0m
+  tungstenite 0.30.0 的 features 只有 handshake / native-tls / rustls-tls-* / url，
+  没有 deflate；它把扩展协商整块排除在外（RSV1 帧进 read 路径即 ProtocolError）。
+  全网复检找到 ws-pmd 0.1.0（MSRV 1.85，仓库 odedlaz/ws-pmd-rs，2026-08-28 发布）：
+  它是 RFC 7692 的协商 + 每连接 DEFLATE 状态，明确"不拥有 socket / 帧 / 掩码"。
+  也就是说它能做的正是钨丝网不暴露的那一层：要接它必须先自己拥有帧循环。
+  判定：记录为候选（等哪天真要自己写帧层时用），本轮不接，也不手写 RFC 7692。
+  后果：ws.extensions 对带压缩的对端可能为空串；对端若强制 deflate，连接会失败。
+
+[38;5;245m14.4  台账更正（不做这步覆盖率不会动）[0m
+[38;5;245m  ──────────────────────────────────────────────────────────────────────────[0m
+  ① EventSource 从 PENDING 移到 NOT_IN_NODE：node 也没有它（3 条：gc / reportError / EventSource）
+  ② WebSocket / CloseEvent 从 PENDING 移到 LANDED：44 在 / 16 缺（60 名 + 3 非 node）
+  ③ ACCEPTED 删 /uncovered/webSocketUndefined；快照重跑 309 -> 312 个名字
+  ④ --write-baseline 刷新（Web 分母 17,400 -> 17,360 / plan 21,439 -> 21,422，EventSource 移出所致）
+
+[38;5;245m14.5  差分门 + 活体往返（tests/web_socket.rs，5 用例）[0m
+[38;5;245m  ──────────────────────────────────────────────────────────────────────────[0m
+  探针 fixtures/web_socket_probe.mjs 构造期无网络（host_ws_next 缺失时 IIFE 直接 return），
+  录制 fixtures/web_socket_node.json 可跨机复跑；活体往返另起真 tungstenite 服务端。
+  门 1 差分（探针逐键比对 node 录制）· 门 2 录制完整性 · 门 3 活体 echo 往返
+  门 4 ArrayBuffer 二进制帧往返 · 门 5 服务端不选子协议 -> 构造失败
+
+[38;5;245m14.6  验收：clippy 0（grep 无输出）· 测试 1,098 通过 / 0 失败 / 60 suite · --check ok — 98.1% combined[0m
+
+[38;5;245m14.7  进度（本轮后）[0m
+[38;5;245m  ──────────────────────────────────────────────────────────────────────────[0m
+  口径 D 生态语料（唯一可复跑）  node:* 96.4%  ·  Web 98.4%  ·  plan 98.0%  ·  合计 98.1%
+  口径 A 阶段等权（P0..P5）      79%（P4 分母待重定，本轮不动）
+  口径 B 工作量加权              85%
+[38;5;150m  W3 WebSocket + CloseEvent      100% 落地（本轮）[0m
+  下一档缺口（按语料引用）       WebAssembly 172 · structuredClone 88 ·
+                                 streams 72+11+10+6 · Crypto/CryptoKey 6+20 · MessageChannel/Port 48+6
+
+
+[38;5;245m14.8  全网复检（crates.io API，2026-10-03；判定列是产物）[0m
+[38;5;245m  ──────────────────────────────────────────────────────────────────────────[0m
+  permessage-deflate  ws-pmd 0.1.0（独立编解码器，无帧层）                记录候选，不接
+  WebAssembly         wasmi 2.0.0（MSRV 1.86）· wasmtime 仍在 lock       P7 先量再选
+  Web streams         web-streams 0.1.3 仍是 wasm-bindgen 绑定           无可用库，自建（W7）
+  structuredClone     无（clone_dyn 是 derive，不碰活值图）              自建（W6）
+  SubtleCrypto        wasm_web_crypto 是 wasm-bindgen；ring 系为原语     自建构造器形状
+  MessageChannel      无（tokio mpsc 已在树）                            不必引库（P2-G）
+  EventSource         eventsource-client 0.18.0（MSRV 1.95，第二传输栈） 自建 SSE 端点
+  fs.watch            notify 8.2.0 稳定（9.0.0-rc.5 未发布）             用（P6a）
+  W5 尾 .formData()   multer 3.1.0（tokio 生态，依赖多在树）             候选
+  Intl 剩余           icu_collator 2.3.1 / icu_calendar 2.3（MSRV 1.88） 暂不接（越线）
+[38;5;80m【15】第二十八轮：W6 落地 —— structuredClone（2026-10-03）[0m
+
+[38;5;245m15.1  落地：算法在 Rust，构造原语在 prelude（0 新依赖）[0m
+[38;5;245m  ──────────────────────────────────────────────────────────────────────────[0m
+  判据① 的第三刀：structuredClone 是「活值图遍历 + 身份 memo + transfer + 字节拷贝」，
+  四件事都是宿主本来就会的，也不该在 JS 里存在第二遍 —— 所以算法全在 Rust。
+  剩一个绕不过的点：rquickjs 0.14 没有 new_instance，Constructor 的 Function 字段
+  是 pub(crate)，Rust 造不出任何引擎内建（Map / Set / Date / RegExp / Blob /
+  DOMException / Error / WeakMap）。解法：prelude 发布冻结表 __pi_clone_support，
+  每项是一行的构造调用（() => new Map()），Rust 再用 prototype_method 取
+  Map.prototype.set 这类方法并显式给 this。构造调用是引擎原语，和
+  Object.prototype.toString 同一类；算法一行都不在那侧。
+
+┌─ structuredClone 分层（判据①：活值图遍历 + 拷贝进 Rust，构造原语留 JS） ────────────┐
+│ L3'  JS  runtime/prelude.mjs · installCloneSupport()（+336 行）                     │
+│   · __pi_clone_support：冻结表，24 项一行的构造调用                                 │
+│   · token()：V8 Object::NoSideEffectsToMaybeString 的 JS 等价物                     │
+│   · error()：七个标准名 -> 构造器，其余 Error；stack/message/cause 自有不可枚举     │
+│   · detached()：ArrayBuffer.prototype.detached，唯一能区分 detach 与空 buffer       │
+│   · __pi_binary_support：复用 Blob/File 的私有 slot，字节走 webBinary.*             │
+├─────────────────────────────────────────────────────────────────────────────────────┤
+│ L4'  Rust  src/structured_clone.rs（857 行）                                        │
+│   · clone_root / clone_value / clone_object：按 Object.prototype.toString 分派      │
+│   · Cloner{memo, transferred, transfers}：两个 WeakMap 管身份与 transfer 去重       │
+│   · 每类一个 clone_*：array/plain/map/set/date/regexp/arraybuffer/view/error/...    │
+│   · read_options：node 的三条错误顺序（先 options，再 sequence，再元素）            │
+│   · 字节：pi_extensions_ffi::array_buffer_bytes / typed_array_bytes                 │
+│   · MAX_DEPTH = 256：Rust 栈安全上限（偏差记 §5.33.6）                              │
+├─────────────────────────────────────────────────────────────────────────────────────┤
+│ L4   宿主  src/host.rs                                                              │
+│   · Function::new(ctx, structured_clone::call) + with_name/with_length(2)           │
+│   · Rest<Value> 而非两个定型参数：缺参(ERR_MISSING_ARGS) 与显式 undefined 不同      │
+│   · 描述符与 node 一致：writable/enumerable/configurable 全 true                    │
+└─────────────────────────────────────────────────────────────────────────────────────┘
+
+[38;5;245m15.2  八条实测（照 node v24.16.0 录；照 WebIDL 文本写会错）[0m
+[38;5;245m  ──────────────────────────────────────────────────────────────────────────[0m
+  ① structuredClone() 无参 -> TypeError / ERR_MISSING_ARGS，消息把句子嵌了两遍：
+     The "The value argument must be specified" argument must be specified
+     而 structuredClone(undefined) 合法，克隆 undefined —— 定型参数分不出这两者。
+  ② options 可为 null；options.transfer 不可为 null：只有 undefined 表示「没有 transfer」
+  ③ transfer 走 WebIDL 的 sequence 转换：字符串 / 数字 / {} / null 拒，Map / Set 过
+  ④ transfer 元素非对象 -> TypeError "Value is not an object"；
+     SharedArrayBuffer -> DataCloneError 25 "Found invalid value in transferList."
+     （引擎的 Object::is_array_buffer 对 SAB 也答 true，所以这里按 tag 判定）
+  ⑤ transfer 先校验再克隆（坏 transfer + 环 -> 报 transfer 错）；即使不在图里也 detach
+     原 buffer；已 detach 的 buffer 再克隆 -> "An ArrayBuffer is detached and ..."
+  ⑥ 类实例克隆成普通对象：丢原型、instanceof 变 false；原型上的 getter 不读，
+     自有 accessor 读成 data 属性（getter 抛错会传播）；不可枚举与 symbol 键丢弃
+  ⑦ Proxy 一律不可克隆，消息里的词是 V8 的 NoSideEffectsToMaybeString：
+     Map / Set / WeakMap / Promise / {} -> #<Map> 之类；数组 -> [object Array]；
+     Date -> [object Date]；错误 -> "TypeError: x"。不是 String(v)，也不是
+     Object.prototype.toString.call(v)（两者都只答对一部分）
+  ⑧ typed array / DataView 克隆整个 backing buffer 再按同 offset / length 重建视图，
+     同一 buffer 的两个视图在克隆里仍是同一个 buffer；sparse 数组保留洞
+
+[38;5;245m15.3  引擎边界实测（rquickjs 0.14）[0m
+  ✔ Value::type_of / is_proxy / is_error / Object::{get,set,props,own_keys} ·
+    Array / TypedArray / ArrayBuffer::{detach,as_array_buffer} · Args::{this,apply} ·
+    Function::new / with_name / with_length · Ctx::throw
+  ✘ 没有 new_instance；Constructor 的 Function 字段 pub(crate) —— 造不出任何引擎内建
+  ✘ 没有 Object::define_property（自有不可枚举字段由 prelude 的 helper 定义）
+  ✘ Array::set 的入参是 usize（Object::set 的键版本被 inherent 方法挡住）
+  ⚠ Object::is_array_buffer 内部走 JS_GetArrayBuffer：对 SAB 答 true，对已 detach 的
+    buffer 会顺手抛一个待决 TypeError —— 两处都必须绕开，见 15.2 ④ / ⑤
+
+[38;5;245m15.4  台账更正（不做这步覆盖率不会动）[0m
+[38;5;245m  ──────────────────────────────────────────────────────────────────────────[0m
+  ① structuredClone 从 PENDING 移到 LANDED：45 在 / 15 缺（60 名 + NOT_IN_NODE 3）
+  ② ACCEPTED 删 /uncovered/structuredCloneUndefined（web_binary.rs 与 web_platform.rs）
+  ③ 快照重跑 312 -> 314 个名字（+structuredClone +__pi_clone_support）
+  ④ --write-baseline 刷新：Web 17,077 -> 17,165（98.4% -> 98.9%）·
+     plan 21,000 -> 21,088（98.0% -> 98.4%）· 合计 19,913 -> 20,001（98.1% -> 98.5%）
+  ⑤ Headers / Request / Response 补 Symbol.toStringTag（node 三个都有）：否则
+     Object.prototype.toString.call(new Headers()) 是 [object Object]，克隆会把它
+     当普通对象吞掉，而不是报 "Cannot clone object of unsupported type."
+
+[38;5;245m15.5  差分门（tests/structured_clone.rs，2 用例）[0m
+  探针 fixtures/structured_clone_probe.mjs 构造期纯计算（无网络、无宿主回调），
+  录制 fixtures/structured_clone_node.json 可跨机复跑；逐键比对，偏差点名到路径。
+  门 1 差分（探针逐键比对 node 录制）· 门 2 录制完整性（20 个顶层观测点）
+  ACCEPTED 一条：/buffers/sharedArrayBuffer/aliasesSource（node 共享内存，本宿拷贝字节）
+
+[38;5;150m15.6  验收：clippy 0（grep 无输出）· 测试 1,102 通过 / 0 失败 / 61 suite · --check ok — 98.5% combined[0m
+
+[38;5;245m15.7  进度（本轮后）[0m
+[38;5;245m  ──────────────────────────────────────────────────────────────────────────[0m
+  口径 D 生态语料（唯一可复跑）  node:* 96.4%  ·  Web 98.9%  ·  plan 98.4%  ·  合计 98.5%
+  口径 A 阶段等权（P0..P5）      79%（P4 分母待重定，本轮不动）
+  口径 B 工作量加权              85%
+[38;5;150m  W6 structuredClone             100% 落地（本轮）[0m
+  下一档缺口（按语料引用）       WebAssembly 172 · ReadableStream 72 ·
+                                 MessageChannel 48 · CryptoKey 20 · streams 11+10+6
+
+[38;5;245m15.8  已知偏差（记在 PLAN §5.33.6）[0m
+  ① SharedArrayBuffer 克隆是拷贝字节，不是共享同一段内存（node 共享）；失败形态
+     不涉及，字节值一致，只有写穿 clone 是否可见于原对象这一点不同
+  ② 深度上限 256（node 的引擎栈约 2,000~2,500）。失败形态一致：RangeError
+     "Maximum call stack size exceeded"。Rust 栈溢出会 abort 进程而不是抛错，
+     所以上限按实测的安全值定，宁严不崩
+  ③ 代理函数的消息走本引擎的 Function.prototype.toString -> "[native code]"，
+     node 给的是目标函数的源码；JS 侧取不到代理的目标
+  ④ quickjs 的 Date.prototype / RegExp.prototype 没有 Symbol.toStringTag 数据属性，
+     token() 的兜底用 instanceof 识别（node 走数据属性，两者结果相同）
+
+[38;5;80m【16】第二十九轮：P6a fs.watch 落地 —— notify 8.2（2026-10-03）[0m
+
+[38;5;245m16.1  库检索（第二十一次）：先问 crates.io，再写一行[0m
+  本轮唯一新增的依赖是 `notify 8.2.0`：2026-08-30 更新，1.63 亿下载，MSRV 1.77，
+  五个依赖（`libc` / `log` / `notify-types` / `walkdir` + 平台后端 `fsevent-sys`、
+  `kqueue`+`mio`、`inotify`），全部离线可取。选中它的理由是它把「能不能监听」
+  整件事变成一行 `recommended_watcher(handler)`：inotify、FSEvents、
+  `ReadDirectoryChangesW` 各自的 unsafe 内核胶水都在它的后面，而本 crate 是
+  `#![forbid(unsafe_code)]`——自己写 kqueue / FSEvents 恰好是这条禁令要挡的事。
+
+  同轮重问的其余候选（[1m不下单[0m，排期未到或版本代不符）：
+
+[38;5;245m    缺口 / 场景        候选              版本         本轮查到的状态[0m
+    W7 streams        —（无库）          —             WHATWG 算法没有 Rust 实现，仍然自建
+    P7 WebAssembly    wasmi / wasmtime  2.0.0 / 49.0.2  wasmi MSRV 1.86；树里已有 wasmtime 22
+    P6b Brotli        brotli + flate2   9.0.0 / 1.1.10  两者都已在离线缓存，改动小，P6b 原排期
+    W5 尾 .formData() multer            3.1.0          2024-05-04 后未更新；语料仍 0 引用
+    P5 差分门通用化   similar           3.2.0          MSRV 1.85 卡在 workspace 声明上
+    P2-G worker       rquickjs AsyncRuntime—            0 新 crate，引擎自带
+    Crypto/CryptoKey  p256/rsa/aes-gcm  0.14/0.9.10/0.11.1  都是 0.11 代大跳，树里是 0.10 代
+
+  顺带扫过、[1m本项目还没问过[0m的生态候选（留档，省得下一轮重搜）：
+  `tar 0.4.46` · `zip 8.6.0` · `rusqlite 0.40.2` · `quick-xml 0.42.0` ·
+  `pulldown-cmark 0.13.4` · `comrak 0.55.0` · `gix 0.88.0` · `image 0.25.10` ·
+  `portable-pty 0.9.0` · `encoding_rs 0.8.42` · `futures-util 0.3.34` ·
+  `tokio-util 0.7.19` · `base64 0.23.1` · `data-encoding 2.11.1` ·
+  `urlencoding 2.1.3` · `percent-encoding 2.3.2` · `serde_yml 0.0.13`。
+  判定一条都不接：语料里这些面目前是 0 引用或已被树内 crate 覆盖，
+  而「能用库就别自己写」的前提是[1m那个面已经被排期[0m——提前接进来只是多一棵
+  要审的依赖树，不是少一行自己写的代码。
+
+[38;5;245m16.2  分层图：这一轮新增的行[0m
+┌L1'  JS  runtime/fs-module.js · +252 行（node:fs 片段） ─────────────────────────────
+│ · watch() 校验顺序：options 类型 → encoding → signal → path → listener              
+│ · FSWatcher：node 的四个原型方法是可枚举、匿名、零参的，class 造不出来，            
+│   所以整个原型用 Object.defineProperty 拼；另有 Symbol(kFSWatchStart)               
+│ · pumpWatch()：每个 watcher 一个 await host_fs_watch_next 循环                      
+│ · encoding 决定 filename 是字符串还是 Buffer（字节走 base64，不先有损）             
+└──────────────────────────────────────────────────────────────────────────────────────
+
+┌L4'  Rust  src/fs_watch.rs · 6 个单元测试 ───────────────────────────────────────────
+│ · WatchStore = AtomicU64 + parking_lot::Mutex<HashMap<u64, Arc<Watch>>>             
+│ · 一个 watcher 一个线程，线程只拥有 notify::RecommendedWatcher 并停在命令通道上；   
+│   平台后端在它自己的线程上回调，直接推进 tokio 无界队列                             
+│ · event_type()：Create / Remove / Modify(Name) → "rename"，其余 Modify →            
+│   "change"，Access 丢弃（node 只有两个事件类型）                                    
+│ · filename()：非递归 = 基名（被监听目录自身也算），递归 = 相对路径                  
+└──────────────────────────────────────────────────────────────────────────────────────
+
+┌host 接线（src/host.rs） ────────────────────────────────────────────────────────────
+│ · Inner.watches + Inner::drop 里的 abort_all()（线程与内核流不能活过宿主）          
+│ · NodeCallDeps.watches；op_capability 三行：fs.watch → FsRead，close / release → None
+│ · fs_watch_call()：开 watcher 走 node_arg_path()（file:// URL 与字符串同一条路），  
+│   errno 失败带 code / syscall / path 三元组回去                                     
+│ · host_fs_watch_next(handle) → Promise<JSON>，与 host_ws_next 同一形状              
+└──────────────────────────────────────────────────────────────────────────────────────
+
+[38;5;245m16.3  三条是 node 的规则，不是 notify 的[0m
+  ① 事件类型只有两个。`notify` 的 `Create` / `Remove` / `Modify(Name)` 是
+     「名字出现 / 消失 / 移动」→ `rename`；`Modify(Data|Metadata|Any)` → `change`；
+     `Access` 在 node 里没有拼法，[1m丢弃[0m而不是折成 `change`——多造一个第三种
+     答案比少一个更糟。
+  ② filename 的相对性。非递归报基名、递归报相对路径，[1m实测于 node v24.16.0[0m：
+     `{recursive:true}` 下 `sub/c.txt` 原样上报，关闭时只报 `sub`。
+     FSEvents 后端监听的是整棵树，node 的契约就是那个过滤器。
+  ③ 校验顺序。见 §5.34.4 的六条反例——`fs.watch(123, {encoding:"bogus"})` 报的是
+     encoding，`fs.watch(123, {}, 5)` 报的是 path。读规范会把这两条写反。
+
+[38;5;245m16.4  差分门：录得了的一半，和录不了的一半[0m
+  `tests/fs_watch.rs` 三个用例：
+   · 门 1 差分：`fixtures/fs_watch_probe.mjs` 逐键比对 node v24.16.0 的录制
+     （6 个顶层键：api / instance / closeLifecycle / errors / acceptedOptions /
+     shorthand），ACCEPTED 双向断言。
+   · 门 2 录制完整性：11 条拒绝 + 原型键序 `constructor, start, close, ref, unref`。
+   · 门 3 [1m实时投递[0m（不能录的那一半）：非递归点名 `a.json`、递归点名
+     `sub/b.json`、`encoding:"buffer"` 交回 Buffer、close 之后不再有事件。
+
+  为什么事件流不录：node 与本宿主落在[1m同一个内核事件源[0m上，都在合并。
+  node v24.16.0 / macOS 实测——一次 `writeFileSync` 连续报出三条 `rename a.txt`，
+  被监听目录自己的名字还会在下一次写文件时冒成一条 `change`。录下来等于把
+  调度器录进基线。语义门只断言「至少一个事件、且点名该文件」，这两条是契约；
+  「一共几条、什么类型」是平台的选择，记在 §5.34.5 偏差表第一条。
+
+[38;5;245m16.5  已知偏差（记在 PLAN §5.34.5，不是遗漏）[0m
+  ① 一次写入的事件类型：macOS 上本宿主报 `change`，node 报 `rename`。同一份
+     FSEvents 合并，差别在读法：libuv 看事件标志位（created → UV_RENAME），
+     notify 把同一条事件归成 `Modify(Data)`，本宿主照 `Modify` 折成 `change`。
+     Linux/inotify 上 node 同样报 `change`，两边一致——所以这是[1m平台[0m的分歧
+     而不是规则的。语料里的两个消费者（`pi-subagents` 的结果目录、chokidar）
+     都只看文件名，不看 eventType。
+  ② 11 条拒绝里有 2 条（`listenerNotFunction` / `missingPath`）在 node 上会把一个
+     `FSWatcher` 留在 `process._getActiveHandles()` 里——它们在 `FSWatcher` 已经建好
+     之后才抛。本宿主先校验后开、一个都不漏。只有那一个 API 看得见，语料与扩展都
+     不看，所以记而不改。
+  ③ 实例自有键 / 符号名不同——ACCEPTED 两条。node 的 `_handle` / `_ignoreMatcher` /
+     `Symbol(shapeMode)` / `Symbol(kCapture)` 是它自己的私有槽，本宿主的
+     `EventEmitter` 换了一套存储名（`node:events` 门里已经记过同一条）。
+  ④ `Buffer` 形态的路径走 `String(path)` 的 utf8 往返，node 用的是原始字节。
+     语料里 `fs.watch` 的路径参数都是字符串。
+
+[38;5;245m16.6  验收与进度[0m
+  clippy -p pi-extensions --all-targets --offline … 0
+  cargo test -p pi-extensions --offline   1,111 通过 / 0 失败 / 62 suite
+  extension_ecosystem_coverage.py --check ok — 98.5% combined（[1m本轮不动[0m）
+  node --input-type=module --check < 拼接后的 node-errors.js + fs-module.js  ok
+  根 Cargo.toml:236 的 `notify = "8.2"` 顺手改成 `=8.2.0`（直接依赖钉死版本）
+
+[38;5;245m16.7  顺带查出来的一处口径盲区[0m
+  本轮[1m没有[0m让任何一条覆盖率轴动，原因是口径而不是停滞：
+   · `node:fs` 这个 specifier 早就 100%（它数的是语料里的 "node:fs" 字符串，
+     不是成员名），所以落地 `fs.watch` 对 `node: specifier` 轴不可见；
+   · `web globals` / `plan list` 两轴数的是 `globalThis` 名字，`fs.watch` 不是全局。
+  也就是说：工具的「已覆盖集合」只读 `globalThis` 名字与 specifier 字符串，
+  [1m读不到 `node:*` 的成员表[0m，于是每一轮 `node:*` 的活都只能靠各自的差分门
+  证明，覆盖率图上看不见。这是下一步要补的第四个轴（成员级），已写进 §5.34.7。
+
+  ✔ 第三十轮已补上（§5.35）。该轴第一次运行就把 fs 描述符族顶到缺口表头部
+    并改写了 P6 排期，P6c 落地后 96.1% → 97.6%。盲区关闭。
+
+[38;5;80m【17】第三十轮：P6c fs 描述符族 + path.win32 —— 成员轴从 96.1% 到 98.3%（2026-10-03）[0m
+
+[38;5;245m17.1  这一轮的两步，和它们共同的东西：一个从未计过的轴[0m
+  本轮先做了工具（§5.35 成员级覆盖率轴），工具第一次运行就把排期改写了：
+  头部缺口是 fs 描述符族，不是原计划里的 Brotli。于是排期变成
+
+    ① P6c  fs.open/readSync 之外的描述符族 12 个成员   → §5.36
+    ② path.win32（语料 87 次引用，缺口表第一位）        → §5.37
+
+  两步的共同点值得记一笔：[1m它们都不新增任何依赖[0m。①用 `std::fs::OpenOptions`
+  和 `File::sync_all` / `set_len`——`fsync(2)` 是 libc，`#![forbid(unsafe_code)]`
+  的 crate 不该自己发 syscall；②用 `Vec<char>` 索引加 `String` 拼接，
+  `unicode-segmentation` 在这里没有用武之地，因为 node 自己也是按 UTF-16 码元
+  索引而不是按 grapheme。「能用库就别自己写」的前提是[1m那个面在排期里[0m，
+  而这两个面要么标准库已经给了，要么语义与本机平台正交。
+
+[38;5;245m17.2  path.win32：库检索给的是「没有」，而且四个候选四种拒法[0m
+  `path.win32` 是纯字符串运算、不碰文件系统，所以库检索的门槛比 fs / net 低得多，
+  不存在「平台语义不可移植」这种现成借口，必须逐个查证：
+
+[38;5;245m    候选                 版本      本轮查到的状态                              判定[0m
+    nodejs_path           0.0.8     描述逐字是「Port path module of nodejs to rust」  内容残废
+                                      11,824 下载 · 2022-02-07 · 0.0.9 已 yank
+                                      下载源码逐行看：posix.rs 658 行 / win32.rs 49 行
+                                      win32 只有 sep / delimiter / is_absolute
+    normalizefs-win       0.0.1     647 下载 · 依赖 windows ^0.52                    平台限定
+    sugar_path            3.0.0     125 万下载 · 描述逐字是「Host-native lexical     语义正交
+                                      path manipulation」——走 std::path::Path，
+                                      在 posix 上不认反斜杠
+    path-slash            0.2.1     3,839 万下载 · 2022-08-06                        范围不对
+                                      只做正斜杠形式互转，不含路径算法
+
+  `nodejs_path` 那条是最值得记的：名字完美、描述就是我们要的东西、内容却缺了
+  语料要用的九个函数。它的 `is_absolute` 与本移植逐字一致，恰好说明这份代码可信——
+  但[1m可信不等于够用[0m，而差的那部分正好是全部工作量。
+  crates.io 上 `win32 path` 检索的 15 条里其余全部无关（ntfs-reader / win-open /
+  wholock）。判据四条，命中其一即拒：平台限定 / MSRV > 1.85 / 语义不可移植 / 内容残缺。
+
+[38;5;245m17.3  为什么是 1,383 行而不是 300 行：node 自己也没有共享工厂[0m
+  node v24 的 `lib/path.js` 里 `win32` 是 184–1222 行的[1m独立对象字面量[0m，
+  `posix` 是 1239–1704 行的另一个，中间不共享函数体。更要紧的是四个 root matcher
+  互不相同，差异是承重的：
+
+[38;5;245m    函数        设备根识别            保留名分支   裸 UNC              提前退出[0m
+    resolve     仅 X:                    [1m无[0m        无                  无
+    normalize   X: 或保留名             [1m有[0m        直接 return 补尾 \\  len === 1
+    dirname     仅 X:                    无            return path 原样     len === 1
+    parse       仅 X:                    无            rootEnd = j（不 +1）  len<=2 / len===3
+
+  上一版把四个合并成一个 `match_root(chars, for_normalize)`，正是这一条把它做坏了：
+  `resolve` 因此拿到了它没有的保留名分支（`resolve("COM1:x")` 会被改写）。
+  已按 node 的原样拆回四个独立转写。[1m把 node 写两遍的地方也写两遍[0m，
+  它的重复里通常藏着一条只有一半成立的规则。
+
+[38;5;245m17.4  三处反直觉语义，都是抄下来的不是推断出来的[0m
+  ① normalize 结尾的 -1 冒号下标：node 最后一行是
+    `isWindowsReservedName(path, indexOf(path, ':'))`，无冒号时下标 -1，
+    而 `slice(path, 0, -1)` [1m去掉末位[0m。于是 `normalize("CONx")` 答 `.\CONx`
+    （去掉末位是 CON，是设备名），`normalize("xCOM1")` 答 `xCOM1`。
+    已在 node v24.16.0 上实测确认。
+  ② resolve 快路径里的 `!isWindows` 翻转：传空参且 cwd 以分隔符开头时，node 把
+    `/` 全翻成 `\` 返回——[1m正因为宿主不是 Windows[0m（问的是 win32 对象，那个守卫
+    才成立）。macOS 上答 `\private\tmp`，Windows 上答 `C:\private\tmp`。
+    本移植不引入 `is_windows` 参数，翻转留在 resolve 内部，两边自动一致。
+  ③ normalize_string 的 `code` 必须跨迭代存活：node 的 `let code = 0` 在循环[1m外[0m，
+    `i === len` 分支读的是上一轮的值。挪进循环体，每个字符串都会多一个尾分隔符。
+    单测专门钉这一条。
+
+[38;5;245m17.5  差分门：92 路径 × 6 函数逐字节 0 差异，另录三样可观察的东西[0m
+  `tests/path_win32.rs` replay `fixtures/path_win32_node24.json`（node v24.16.0 实录），
+  [1m无 accepted-divergence 列表[0m。语料按四个 root matcher 设计而非按普通路径设计——
+  合成一个 matcher 的实现能过所有普通路径，只在这些上失败。另外录了：
+   · 身份关系：`path.win32.posix === path.posix`、`path.win32.win32 === path.win32`、
+     `win32._makeLong === win32.toNamespacedPath`。包会 === 比较，交叉后 sep 答错
+     分隔符是静默故障。install script 因此必须建[1m两个互相引用的对象[0m，
+     不能做成两个虚拟模块。
+   · Function.length 全部十一个函数。join / resolve 是 0（rest 参数），
+     改成固定元数就静默改变它。
+   · resolve 快路径三条。
+
+[38;5;245m17.6  探针里[1m删掉[0m的一处机制，以及为什么删得对[0m
+  POSIX 探针有一个 `{ups, tail}` 形状编码「一路 .. 回到根」的 relative 结果——
+  它的长度依赖工作目录深度，两次运行的暂存目录深度不同。win32 探针[1m不需要[0m它，
+  而且这不是抄近路，是那条路对 win32 在 POSIX 宿主上[1m不可达[0m：
+  cwd 的 Windows 形式是[1m无盘根[0m绝对路径（/var/folders/... → \var\folders\...，
+  既无盘符也无 UNC 共享），能与它共享前缀的另一个参数必须以同样的无盘根文本开头，
+  也就是调用方得先知道本机目录布局。任何可移植的混合参数对都撞上 relative 的
+  提前返回、答绝对参数原样，或答工作目录本身（带 <CWD> 标记）。两种都逐字节可比。
+
+  这是实测撞出来的，不是设计出来的：第一版照抄 POSIX 的 {ups, tail}，
+  `relative("a","C:\\b")` 在 node 侧录成 ups: -3、宿主侧 -7——差值正好是两次
+  运行 cwd 深度之差（/private/tmp/pwgen 3 层 vs macOS TMPDIR 7 层），
+  而这个 case 的答案 `C:\b` 其实[1m与 cwd 无关[0m，被无端减掉了深度。
+
+[38;5;245m17.7  验收与进度[0m
+  clippy -p pi-extensions --all-targets --offline … [1m0[0m
+  cargo test -p pi-extensions --offline   [1m1,138[0m 通过 / 0 失败 / [1m64[0m suite
+  path.win32 差分                       92 路径 × 5 函数 + 6 组矩阵，[1m逐字节 0 差异[0m
+  extension_ecosystem_coverage.py --check ok — [1m98.4% combined[0m
+     （member 轴 96.1% → 97.6% → [1m98.3%[0m；path.win32.* 全部从缺口表消失）
+  node --check < 抽出的 INSTALL_SCRIPT  ok
+  新增依赖 [1m0[0m
+
+  ⚠ 成员轴有一条记账特性值得记：path.win32 一次关掉的是 [1m87 次引用、1 个成员名[0m
+    （语料写 `path.win32.normalize` 这一整串，轴按 specifier 后的第一段记成员）。
+    所以「缺口 58 → 57」看着只动一格，覆盖数却从 12,424 跳到 12,511。
+    [1m不要用成员数估工作量[0m，也不要用引用数估行数。
+
+
+[38;5;80m【18】第三十一轮：P6d 描述符读写族 + 把自建的 base64 / hex 退给 crate（2026-10-03）[0m
+
+[38;5;245m18.1  四个 op，55 次语料引用，零新增依赖、零新增宿主 import[0m
+  缺口表第二位是描述符读写族：readSync 44 · writeSync 7 · read 2 · write 2。
+  本轮的做法和上一轮 path.win32 相反——不是"库里没有"，而是"库早就在树里了"：
+
+    ① 不新增引擎 API。rquickjs 0.14 的 TypedArray::as_raw 是 safe fn，契约是
+       「valid until next JS run」。全链路上唯一的 unsafe 是
+       NonNull<[u8]> → &mut [u8]，落在 pi-extensions-ffi，和 P6d 之前的
+       typed_array_bytes_mut 同一个岛、同一条理由。
+    ② 不新增宿主 import。四个 op 走现有 host_node_call 的第三个参数，因此
+       共享 admit / op_capability / 归属检查 / 风险计费 / 错误渲染。
+    ③ NodePayload 改成双向：bytes 是 import 方向，storage 是回调方向，
+       方向由 fills_payload(op) 决定，两个分支在 import 闭包里互斥。
+
+  ②里有一处不显眼但决定了成败的改动：import 闭包的 payload 参数从
+  Opt<TypedArray<u8>> 改成 Opt<Value>。原因是 TypedArray::<u8>::from_object
+  走 is_typed_array::<u8>()（元素类型比较），会在[1m参数绑定阶段[0m就拒掉
+  Int8Array / Float64Array / DataView——那三个在 node 侧是能过类型门、
+  只是后面被 op 判掉的，宿主必须能先把它们接住再抛 ERR_INVALID_ARG_TYPE。
+
+[38;5;245m18.2  五条与直觉相反的实测语义（每条都是踩出来的，不是设计出来的）[0m
+  带 position 的读      是 pread(2)，不移动文件偏移。seek + read 再 position:null
+                        会把后续读移到 5，node 仍在 0 —— 第一版用 seek+read，
+                        是真实的语义错误，现在走 FileExt::read_at / write_at
+  offset 为 null        是「整个 buffer」，并且丢弃显式 length
+                        writeSync(fd, b4, null, 1) 写 4 字节
+  length 为 null        读取 0，写取剩余全长。读写的 null 语义不同：
+                        readSync(fd, b8, 0, null) 返回 0
+  writeSync 的第二参数  按类型重载（string / Buffer / TypedArray），未知编码
+                        回落 utf8 且不抛：writeSync(fd,"ab",null,"bogus-enc") 写 6162
+  窗口越界              只对非空窗口抛。len 0 @ offset 9 → 0；len 1 → must be <= -4
+
+  arity 也是实测出来的，第一版摘要猜错过：readSync 5 / writeSync 5 / read 6 / write 6。
+  read 与 write 的回调都是三个参数 (err, bytesWritten, data)，失败路径仍传 data 和 0；
+  write 的回调可以落在四个不同位置上（fs.write(fd,"ZZ",cb) 是 node-pty 用的三参简写）。
+
+[38;5;245m18.3  自建的 base64 / hex 退给 crate，以及一句被本仓自己推翻的注释[0m
+  host.rs 原有 57 行手写 base64（字母表常量 + 3 字节分组循环 + 位累加器），
+  生产代码 15 处调用；buffer.rs 另有 43 行 hex_encode / base64_encode(bytes,url)。
+  换成 base64 0.22（STANDARD + BASE64_LENIENT）与 hex：
+
+    host.rs     STANDARD + BASE64_LENIENT（DecodePaddingMode::Indifferent
+                + allow_trailing_bits(true)）+ 3 行 Cow 空白过滤      57 → 3
+    buffer.rs   hex::encode / STANDARD / URL_SAFE_NO_PAD                43 → 5
+
+  换的时候不能沿用默认配置，这一点比换本身更值得记：旧循环更宽容（跳空白、
+  容忍无填充），而 base64 0.22 的默认配置会把原本能跑的调用变成 EINVAL。
+  BASE64_LENIENT 的两个开关是逐条对着旧循环的行为配出来的，不是"宽松模式"这四个字。
+
+  host.rs 原来那句注释写的是「workspace has no base64 direct dependency」。
+  这句话被本仓自己的改动推翻了——同 crate 的 web_socket.rs / fs_watch.rs /
+  web_binary.rs 早就在用 base64。写注释时的仓库状态和读注释时的仓库状态不同，
+  而这类注释一旦被当成决策依据就会一直错下去（见 PLAN §5.38.4）。
+
+[38;5;245m18.4  明确保留的 40 行：crate 表达不了的方言[0m
+  buffer.rs 的 base64_decode / base64_digit / hex_digit 不退给 crate，因为 node
+  的容错方言不是「宽松」两个字能概括的：
+
+    非字母表字符  跳过，不是报错。"héllo wörld" → 865968c2b95d（11 字符取 8）
+    "="           终止流，不是补位。  "aG=xx" → 68
+    两套字母表    互认，URL_SAFE 不是另一个函数而是同一条流的另一种输入
+
+  这三条没有一条能写成 DecodePaddingMode 或 alphabet 的组合。这和 assert 的
+  Myers diff 是同一类东西（见下一块）：算法是现成的，方言不是。
+
+[38;5;80m【19】第三十二轮：两条「能用库 / 能用引擎就别自建」的实测否决（2026-10-03）[0m
+
+[38;5;245m19.1  ① assert 的 Myers diff：库可达、零依赖、MSRV 差 25 个版本——但不能用[0m
+  本仓的规则是「能用库就别自己实现」，而 assert::diff 里那份 myers_diff 是
+  目录里最后一个「看起来该退给 crate」的候选：它就是 Myers 的 O(ND) 最短编辑
+  脚本搜索，而 Myers 有 crate。上一轮记的否决理由是「similar 3.2 的 MSRV 1.85
+  卡线需 fetch」——[1m这条理由是错的[0m，本轮查证：
+
+    similar 2.7.0   已在离线缓存里（similar-2.7.0.crate）
+                    rust-version = "1.60"，比 workspace 的 1.85 低 25 个版本
+                    默认 feature 只有 text，required dependencies 为 0
+                    加进 workspace 后 cargo --offline 直接通过
+
+  也就是说上一轮是拿一个不存在的版本号否掉的。规则要求的是再查一次，于是查了，
+  装了，跑了一个差分实验——然后才是真正的否决理由：
+
+    两个搜索都是最小的（同 edit distance、同操作数），但它们在[1m多个最小脚本
+    之间挑哪一个[0m上不同，而这个挑选就是扩展会打印出来的 AssertionError 文本。
+    最小反例是 2 行对 4 行，只有一个字符出现两次：
+
+      actual   ["c", "a"]
+      expected ["b", "c", "b", "c"]
+
+    node v24.16.0 实跑（本机直接跑，不是推断）：
+
+        [
+      -   'b',
+          'c',
+      +   'a'
+      -   'b',
+      -   'c'
+        ]
+
+    similar 保留的是[1m第一个[0m 'c'，并且把 + 'a' 打在最前面。两者都是 1 插 3 删。
+    固定 LCG 扫 80,000 组小样本（7 个字符串的字母表，长度 0–6，逗号规则开与关
+    各一遍），两条操作流在 [1m13,382 组上不一致——16.7%[0m。扫描的第一个不匹配就是
+    上面这四行。
+
+    所以约束不是「Myers 难」，而是「Myers 的这个变体是一份输出契约」。这和
+    buffer 的 base64 容错是同一类：算法是现成的，方言不能外包。也没有开关可救
+    ——similar 没有任何配置项能选 node 的对角线偏好。依赖已完全回退，
+    Cargo.lock 里 0 处残留，并把这个四行反例钉成回归测试。
+
+[38;5;245m19.2  ② rquickjs 能不能给 Rust 值挂 JS 原型链：能，而且拦路虎不是引擎[0m
+  stream.rs / child_process.rs / http.rs / fs.rs 四个模块的文档都写着同一句话，
+  依据是 rquickjs [1m0.12.2[0m：没有 Class-free 的办法给 Rust 值一条 Node 形状的
+  原型链，所以这些类留在 JS 侧。本轮实测推翻了这条前提：
+
+    Class::instance_proto(value, proto)   proto 是[1m任意 live JS 对象[0m
+    ClassKind::Plain                      共用 runtime 的 plain class id，
+                                          不需要注册、不需要 new_class
+    探针实测（已固化成 pi-extensions-ffi 的一个测试，12 个单测全绿）：
+
+      __stream instanceof ReadStream    true
+      __stream instanceof EventEmitter   true      ← 继承链是 JS 自己的
+      __stream.extra                     from-js   ← 原型上的数据属性
+      typeof __stream.on                 function  ← 原型上的活方法
+      Rust 侧 instance.borrow().fd == 7            ← 数据仍归 Rust
+
+    也就是说 node:events 的监听器记账不需要重写，是被继承下来的。
+
+    真正的拦路虎是本仓自己的两行：
+
+      JsClass 的 supertrait 是 JsLifetime，而 JsLifetime 只能 unsafe impl
+        —— 这个 trait 存在的意义就是让一个类型声称「我的生命周期派生自某个
+           JS 值」，这个声称编译器无法检查
+      pi-extensions 是 #![forbid(unsafe_code)]
+
+    也就是说这不是引擎缺口，是[1m本 crate 的一条 lint[0m。答案和 TypedArray::as_raw
+    当初一样：unsafe 落在 pi-extensions-ffi，pi-extensions 拿回一个安全构造器。
+    代价是每个类一个 unsafe impl 加一个 new_instance(proto, data)，比它要删掉的
+    JavaScript 小得多。五处基于 0.12.2 的判断已按实测改写（fs.rs 的 as_date
+    那条也一并核过：0.14 仍然没有 as_date，而原型救不了它——Date 要被[1m构造[0m，
+    而从 Rust 构造引擎内建仍是 0.14 没有移动的那条线）。
+
+[38;5;245m19.3  验收[0m
+  clippy -p pi-extensions -p pi-extensions-ffi --all-targets --offline   0
+  cargo test -p pi-extensions -p pi-extensions-ffi --offline   1,157 通过 / 0 失败 / 67 suite
+  extension_ecosystem_coverage.py --check   ok — 98.6% combined（成员轴 98.7%）
+  新增依赖  0（similar 加进来只为做实验，实验做完连同 Cargo.lock 一起回退）
+
+[38;5;150m  ⚠ 这一轮没有让任何一个覆盖率数字变好，产出的是两条[1m否定结论[0m加一条被推翻的[0m
+[38;5;150m    前提。按"能用库就别自建"这条规则记账，一轮里否掉两个候选和接上两个依赖[0m
+[38;5;150m    是同一个动作的两面：否掉的那两个如果不测，就会一直留在"看起来该退给 crate"[0m
+[38;5;150m    的名单上，而下一次有人读到那条注释时，它会是错的。[0m
+
+[38;5;150m  下一档（PLAN §5.38.6）  fs/promises.open 21（FileHandle 类）· net.Socket 15 · url.URL 13 · net.createServer 8[0m
+[38;5;150m                                          · fs.linkSync 7 · fs.Stats 7 · zlib 流 9[0m
+[38;5;150m  ⚠ 本轮实测推翻了「rquickjs 给不了 Rust 值挂 JS 原型链」这条前提：Class::instance_proto 可以在[0m
+[38;5;150m    任意 live JS 对象上做原型，instanceof / 继承方法 / 真正的 node:events 记账都成立。真正的拦路虎[0m
+[38;5;150m    是 JsClass: JsLifetime 要 unsafe impl，撞上本 crate 的 forbid(unsafe_code) —— 落点仍是 ffi。[0m
+
+[38;5;150m  下一档缺口（按语料引用，与 §15.7 同源）  WebAssembly 172 · ReadableStream 72 ·[0m
+[38;5;150m                                     MessageChannel 48 · CryptoKey 20 · streams 11+10[0m
+[38;5;80m【20】第三十三轮：P6f `fs.Stats` 类 + symlink 族（2026-10-03）[0m
+
+[38;5;245m20.1  为什么先做 `Stats`，而不是缺口表第一的 `FileHandle`[0m
+  成员缺口表头部是 `fs/promises.open` 21，`fs.Stats` 只有 7，所以先做后者看起来是
+  挑了小的。理由是结构性的，不是排期上的：
+
+    `Stats` 是「node 形状的类」这个模式[1m最小且完整[0m的实例。落地它就把
+    「Rust 推导数据 / fragment 拥有形状 / 差分门钉两者」这个决策写死并付清一次，
+    之后 `FileHandle`(21) / `net.Socket`(15) / `ChildProcess` 是同一个决策的四次
+    应用，而不是四份平行论证。
+
+  它也是唯一能验这个决策对不对的类：`Stats` 的全部行为都能通过反射看见——两层原型
+  上的属性名与描述符、`Object.keys` 的顺序、`util.inspect` 打印什么。一个"基本能用"
+  的实现在这里是藏不住的。
+
+[38;5;245m20.2  旧实现的三处错误：前两处是形状，第三处是[1m说谎[0m[0m
+  ① 只有 6 个字段。`dev` / `nlink` / `uid` / `gid` / `rdev` / `blksize` / `ino` /
+     `blocks` 八个字段根本不存在。
+  ② 谓词是[1m实例上的箭头函数[0m。这把它们塞进了 `Object.keys`、`JSON.stringify`
+     和 `util.inspect`——node 三处都不放。另外四个谓词
+     （`isBlockDevice` / `isCharacterDevice` / `isFIFO` / `isSocket`）干脆没有。
+     根因是：谓词在 node 里是 [1m`StatsBase.prototype` 上的方法[0m，读 `mode`，
+     而本仓把它们做成了数据。
+  ③ `ctimeMs` 填的是 `meta.created()`。于是每个文件都满足
+     `ctimeMs === birthtimeMs`，而 `chmod` [1m只动 ctime[0m——也就是说
+     `chmod` 在这个宿主上完全不可见。旧代码把这一条注释成"最接近的可移植替身"，
+     于是它看起来像是一个有意的近似，而不是一个把 inode 变更时间答成创建时间的
+     bug。探针里专门有一段 `chmodMovesCtime` 盯这一条：它是全套断言里唯一一条
+     [1m看起来合理的数字也造不出来[0m的。
+
+  旧实现还没有 `Stats` 类：`fs.Stats` 是 `undefined`，`x instanceof fs.Stats` 是
+  `false`，返回值被冻结，而 node 的不是。
+
+[38;5;245m20.3  14 个字段，以及一个必须按 node 的顺序做的算术[0m
+  字段顺序：dev mode nlink uid gid rdev blksize ino size blocks atimeMs mtimeMs
+  ctimeMs birthtimeMs。`Object.keys` / `JSON.stringify` / `util.inspect` 都保序，
+  扩展三样都读，所以顺序是[1m契约[0m不是细节。
+
+  时间戳不是"毫秒数"，是一个[1m带小数[0m的 f64：node 的绑定算的是
+
+      seconds as f64 * 1000.0 + nanoseconds as f64 / 1e6
+
+  两个半边[1m不能先合并[0m。`SystemTime::as_secs_f64() * 1000.0` 是另一个 double：
+  它先把纳秒整体除以 1e9，舍入发生在不同的位置，末位一两位就不同。公式是用 node
+  自己的 `bigint: true`（`*Ns` 逐位）反推验证的。
+
+  数据与形状的分工是这一轮真正写死的东西：
+
+    src/fs_stats.rs（333 行）   14 个字段的推导。纯数据，进来一个 Metadata，
+                                出去一个 JSON 对象。文件里没有任何一处知道
+                                `Stats` 类存在。
+    runtime/fs-module.js         只决定拿这个对象怎么办：`Object.create(Stats.prototype)`
+                                + 按 `STAT_FIELDS` 逐个赋值。
+    两份名单（Rust `FIELD_NAMES` / JS `STAT_FIELDS`）在两个文件里，谁也不连接谁
+                                ——所以有 `the_field_order_is_written_down_once`
+                                把它们对着比。⚠ 方向是[1m单向[0m的：serde_json
+                                没开 `preserve_order`，对象到 fragment 时键已被
+                                字母序排好，[1m线上顺序完全由 fragment 的数组决定[0m。
+
+  `Stats` 在 node 里是一个 deprecation shim：`name === "deprecated"`、
+  `length === 14`、`getOwnPropertyNames` 恰好是 `[length, name, prototype]`，而
+  `x.constructor.name === "Stats"`。本仓照抄了这个形状（`function deprecated(14 个参数)`
+  + `deprecated.prototype = Stats.prototype`），因为有扩展在读它。
+
+  四个日期访问器是 [1m记忆化[0m的，而记忆化会改形状：getter 是
+  `this.atime = dateFromMs(this.atimeMs)`，setter 走
+  `Object.defineProperty(this,'atime',{value,writable:true})`，于是读过一次之后
+  自有属性描述符变成 `[-w-]`——`enumerable` 和 `configurable` 双双变 false，
+  这个字段就从 `for...in` 里消失了。第一版把 memoize 写成直接定义（保留
+  enumerable），差分门当场抓到。
+
+[38;5;245m20.4  为什么是「普通 Object + JS 原型链」，而不是 rquickjs 的 Class[0m
+  第二十九轮到第三十二轮那条被否掉两次的前提，在这一轮以另一个形式又被用到：
+  引擎确实能给值挂原型（`Class::instance_proto`，§19.2），但 `Stats` 用不上它，
+  因为 `Stats` 根本不需要一个 [1mRust 侧[0m的类——它需要的是一个 JS 类，而 JS 类
+  就是 JS 写的。这和 node 自己的实现一致（node 的 `Stats` 也在 JS 侧）。
+
+  顺带把 rquickjs 的一个限制记在这里，因为它决定了"一族类"不能一锅端：
+  `ClassKind::Plain` 在 0.14 共用 runtime 的 plain class id，不需要注册；
+  但 [1m`ClassKind::Exotic` 只有一个共享槽位[0m。exotic 不能作为一族类的通用方案。
+
+[38;5;245m20.5  差分门自己抓到的两件事，都不是宿主的行为[0m
+  ① 探针里有一条会[1m摇[0m的断言。原版写的是
+     `Math.abs(mtimeMs - date) <= 0.5`，注释说 `new Date(float)` 会四舍五入。
+     实测 `TimeClip` 走的是 `ToIntegerOrInfinity`——[1m截断[0m，不是四舍五入：
+     `new Date(1790989163273.646).getTime() === 1790989163273`，差 0.646。
+     于是那条断言成立与否取决于这次写入的亚毫秒尾数落在毫秒的前半还是后半，
+     是[1m抛硬币[0m，和宿主无关。改成断言真正成立的两件事：截断，以及尾数落在
+     [0, 1)。基线重录两次逐字节相同才采信。
+  ② 反向检查的[1m极性写反了[0m。`ACCEPTED` 表的反向断言写的是"这一行必须
+     [1m不[0m出现在差异里"，而失败信息写的是"这一行不再需要"——两句话互相矛盾。
+     于是每一行一旦如实描述它覆盖的东西，测试就失败。正确极性是"必须出现"：
+     一行豁免不再适用就该删掉。
+  两条都不是"实现有 bug"，是[1m门本身[0m不可信。门不可信的时候，绿色的门比
+  没有门更糟。
+
+[38;5;245m20.6  顺带查出来的一处族级缺口：相对路径永远到不了文件系统[0m
+  三个单测最初全挂在同一个错误上：路径 [1m连父目录都拿不到[0m。`fs.statSync("x.txt")`
+  送出去的是相对路径，而连接器为了做作用域检查会先 canonicalize 父目录——裸文件名的
+  父目录是 `""`，`""` 没有 canonical 形式，于是固定 `ENOENT`。
+
+  node 是在 syscall 里相对 `process.cwd()` 解析的；本仓没有那个 syscall 可依赖，
+  落点是 [1m`node_arg_path` 不带 cwd[0m（它是个自由函数），而 `_pi_cwd` 明明在
+  `ToolContext` 里。后果是[1m族级[0m的，不只 `Stats`：`path.resolve("src/x.ts")`
+  指向 A，`fs.readFileSync("src/x.ts")` 打开的是 B（宿主进程的真实 cwd），
+  而 `process.cwd()` 报的是 A。
+
+  这一轮没有顺手改：它动的是 [1m每一个[0m `fs.*` op 的路径解析，是另一件事的
+  量级，混进一个 `Stats` 轮次里会让这次差分门的结论不可归因。记为 [1mP6h[0m
+  （§6 第 9c 项），证据已经齐了：`node_arg_path` 加上 `NodeCallDeps` 里的 `cwd`，
+  在进连接器之前把相对路径锚到 `_pi_cwd`。
+
+  本轮三个单测绕开了它（在探针里用 scratch 绝对路径），并且在
+  `tests/fs_stats.rs` 的 `probe()` 上写明了这是绕开而不是依赖。
+
+[38;5;245m20.7  顺带修掉的一个真 bug：`String(path)`[0m
+  `statSync` / `lstatSync` 原来写的是 `String(path)`，一句话里藏着两个错：
+  描述符数字被变成路径 `"3"`，回来一个看起来很正常的 `ENOENT`，而 node 抛的是
+  `ERR_INVALID_ARG_TYPE`；`Buffer` 路径被当成它的 UTF-8 文本，只在 ASCII 路径上
+  恰好是对的。node 全部走同一个 `getValidatedPath`，而 fragment 里
+  `pathArgument` 就是它的等价物（symlink 族已经在用）。改成 `pathArgument` 之后，
+  `statSync` / `lstatSync` 及其 callback 形式、promise 形式[1m六条一起[0m都对上了，
+  因为后面四条是前两条的 `callbackify` / `promisify`。
+
+[38;5;245m20.8  验收[0m
+  clippy -p pi-extensions -p pi-extensions-ffi --all-targets --offline   0
+  cargo test -p pi-extensions -p pi-extensions-ffi --offline   1,166 通过 / 0 失败 / 68 suite
+  extension_ecosystem_coverage.py --check   ok — 98.6% combined（成员轴 [1m98.7% → 98.8%[0m）
+  成员轴 12,566 → [1m12,582[0m / 12,731，缺 53 → [1m48[0m
+  缺口表里消失的   fs.Stats 7 · symlinkSync 2 · readlinkSync 2 · promises.symlink 4 ·
+                   promises.readlink 1
+  连带退掉的豁免   tests/fs_descriptors.rs 的三行（`/fstat/ownKeys/length` 六字段、
+                   `/fstat/protoKeys/length` 冻结字面量、`/arity/Stats` 未导出）——
+                   [1m在源头修形状，三个入口一起好[0m；`fstatSync` 和 `statSync`
+                   返回同一个对象，所以它们不可能漂移
+  新增依赖  0
+
+[38;5;150m  ⚠ 这一轮真正的产出不是那 14 个字段，是三个被写下来的判断：`Stats` 为什么不排第一、[0m
+[38;5;150m    `serde_json` 没有 `preserve_order` 所以线上顺序归 fragment 管、以及 `TimeClip` 截断不四舍五入。[0m
+[38;5;150m    最后一条是差分门抓的——如果探针里那条断言还能摇，门就只是一次快照。[0m
+
+[38;5;150m  下一档（PLAN §5.40.7）  fs/promises.open 21（FileHandle 类）· net.Socket 15 · url.URL 13 ·[0m
+[38;5;150m                                          net.createServer 8 · fs.linkSync 7 · zlib 流 9[0m
+[38;5;150m  ⚠ 新增 P6h：fs 族的相对路径解析。这是族级的，本轮只取证未改，理由见 §20.6。[0m
+[38;5;150m  ⚠ 新增 P6g：BigIntStats。`bigint: true` 现在被接受并忽略，返回一个比 `Stats` 窄的 `Stats`；[0m
+[38;5;150m    它差的不只是类型宽度——`*Ns` 是精确纳秒数，而 `*Ms` 推导已经把秒和纳秒折进一个 f64，[0m
+[38;5;150m    折不回来，所以这是 op 通道上要开第二个信封，不是把两个字段加宽。[0m
+[38;5;80m【21】第三十四轮：P6h `fs` 族相对路径解析（族级缺口，零个成员在缺口表上）[0m
+
+[38;5;245m21.1  这一轮不动任何覆盖率数字，而它修的是[1m族级[0m的洞[0m
+  上一轮在写 P6f 的文档时，三个单测挂在同一个与 `Stats` 无关的错误上。把它查完
+  之后的结论是：`fs.statSync("x.txt")` 在[1m每一台机器、每一次运行[0m都失败。
+
+    原因   连接器为做作用域检查会 canonicalize 路径的[1m父目录[0m，而裸文件名的
+           父目录是 `""`，`""` 没有 canonical 形式
+    后果   `fs.readFileSync("x.txt")` → ENOENT，文件就在工作目录里
+    更糟的 `path.resolve("x.txt")` 和 `process.cwd()` 报的是[1m会话[0m目录，
+           而 `fs.*` 打开的是[1m宿主进程[0m目录。扩展可以 stat 一个文件、
+           再读另一个，而作用域检查看的是同一个错路径，所以[1m沙箱也不会发现[0m
+
+  缺口表上[1m一个成员都不占[0m——它不是一格，是每一格。上一轮为了不让 `Stats`
+  轮次的结论不可归因而只取证，这一轮把它做完。代价是覆盖率不动（见 §21.7），
+  收益是 `fs.*` 这一族从"基本不能用"变成"能用"。
+
+[38;5;245m21.2  一个类型，两种形态，一个规则[0m
+  一个路径参数要经过三步，每一步以前都是一个独立的决定，散在不同的调用点：
+
+    ① shim 把参数 `String(path)` 化    → `URL` 变成 `file://…` 字符串
+    ② `file:` URL 解码成路径
+    ③ [1m路径相对工作目录解析[0m       ← 这一步以前不存在
+
+  放在调用点做，就是 23 处各自记得锚定，而且[1m必须一起锚定的两处不在同一个
+  函数里[0m：连接器调用和按扩展的归属预检查。所以是[1m一个函数[0m，
+  放在 `src/fs_paths.rs`（高内聚）：
+
+    NodePath { spelled: "src/x.ts"                 ← 错误消息回显这个
+               resolved: "<cwd>/src/x.ts"           ← 连接器 / 作用域 / 归属检查用这个 }
+
+    NodePath [1mDeref[0m 到 resolved，于是二十多处 `fs.something(&path)` 一行没改。
+    两种形态必须都在，因为 node 的 `err.path` 报的是[1m调用方写的拼写[0m——
+    扩展拿 `err.path` 和自己传进去的比对，在 node 上对得上，这里如果先解析就对不上。
+
+  为什么在 Rust 而不是 fragment：shim 是[1m扩展可改的[0m，在那里做的转换是
+  作用域检查和归属检查看不见的路径，而归属检查正是拦住一个扩展读另一个扩展
+  声明目录的东西。锚定必须发生在检查所在的地方。
+
+[38;5;245m21.3  [1m不能用 path::resolve[0m：它会吃掉 `..`[0m
+  `crate::runtime::builtins::path::resolve` 就在旁边，已经过了差分门，是最顺的
+  复用对象。它是[1m错的函数[0m，理由只有读过它才知道：它会 normalize，
+  而 normalize 会折叠 `..`。
+
+      path::resolve(cwd, "allowed/../etc/passwd")  →  "<cwd>/etc/passwd"
+      交给连接器时已经没有 `..` 了 → contains_parent_dir 查不到 → [1m放行[0m
+
+  `FsConnector::resolve` 拒绝 `..` 是一条[1m有意的[0m作用域防线：它在解析
+  [1m之前[0m拒绝原始路径，而不是把 `..` 剥掉，因为剥掉会让
+  `allowed/../etc/passwd` 悄悄变成 `allowed/etc/passwd`——一个调用方没写过、
+  作用域检查没授权过的路径。先 normalize 就等于把证据销毁了。
+
+  所以锚定是[1m一次普通 join[0m。没有 `..` 的相对路径能到达文件系统（这就是
+  全部修复），带 `..` 的仍然被拒，一字未改。`..` 依然是与 node 的分歧，
+  而且依然是有意的分歧。这一条由
+  `a_parent_component_is_still_refused_after_anchoring` 钉住。
+
+[38;5;245m21.4  门抓到的三件事，两件是这一轮自己造出来的[0m
+  ① [1m`symlink` 的 `target` 被我锚定了。[0m 第一版对所有路径参数无差别锚定，
+     于是 `symlinkSync("target.txt", "/a/link")` 的 target 被改写成绝对路径。
+     这个链接[1m在它被创建的目录里照样能用[0m——本地测试全绿——但在别处指的
+     是另一个文件。能抓住它的不是"能不能读通"，是"target 还是不是相对路径"。
+  ② [1m`glob` 的字面量模式永远匹配不到自己。[0m `Path::join("")` 不是空操作，
+     它会补一个分隔符：`"notes.txt".join("")` = `"notes.txt/"`，于是模式匹配不上
+     它唯一命名的那个文件。相对 glob 模式以前根本走不到这里（这正是本轮修的），
+     所以这个洞一直藏着；带绝对路径的字面量模式其实也中招。
+  ③ [1m]`rm` 少了一个 syscall。[0m node 的 `rm` 先 `lstat` 再决定 unlink 还是
+     rmdir，所以缺失路径报 `ENOENT … lstat`；这里报 `rm`。
+
+  ①和②都是[1m"能跑、但意思变了"[0m的 bug。这类的共同点是：任何"读通了
+  就算过"的测试都会放它们过去，只有断言[1m性质[0m而不是断言[1m结果[0m
+  的测试才拦得住。
+
+[38;5;245m21.5  两处 fallback 够不到会话目录[0m
+  `globSync` 不带 `cwd` 选项、`mkdtempSync` 带裸前缀时，两处都把 `.` 解析到
+  宿主进程目录。它们[1m不经过路径参数[0m，所以锚定那一遍根本看不到它们，
+  必须单独修。任何一个只测 `statSync` 的门都看不见这两处——
+  `the_fallbacks_use_the_session_directory_too` 是为它们单写的。
+
+[38;5;245m21.6  归属预检查必须一起锚定，否则是[1m误拒[0m不是绕过[0m
+  `check_extension_fs_ownership` 在连接器[1m之前[0m跑，把路径和一组绝对根
+  前缀比对。给它拼写形态的 `"src/x.ts"`，它匹配不到任何东西，而匹配不到就返回
+  `EACCES`。
+
+  所以"锚定了连接器、忘了预检查"的失败模式[1m不是安全漏洞，是每一个带 scope
+  manifest 的扩展里每一条相对 `fs.*` 调用都被拒[0m。响亮的失败，反而好发现——
+  但前提是有人手上有带 scope 的 manifest 去试。
+  `a_relative_path_into_the_extensions_own_root_is_not_refused` 把它钉住，
+  并且同时断言"爬进[1m别人[0m根目录的相对路径仍然被拒"。
+
+[38;5;245m21.7  验收，以及一个必须说清楚的数字[0m
+  clippy -p pi-extensions -p pi-extensions-ffi --all-targets --offline   0
+  cargo test -p pi-extensions -p pi-extensions-ffi --offline   [1m1,180 通过 / 0 失败 / 69 suite[0m
+  （连续两次全量跑全绿，见下）
+  extension_ecosystem_coverage.py --check   ok — [1m98.6% combined，成员轴 98.8%，与上一轮一字未变[0m
+  新增依赖  0
+
+  ⚠ [1m覆盖率一个数都没动[0m，这是对的而不是遗漏。成员轴数的是"宿主 publishes
+    了多少个成员名"，而本轮修的是[1m一族成员全都指向错的地方[0m。第三十二轮
+    遇到过同一件事（产出是两条否决结论，数字持平），当时的记账是"否掉的不测就会
+    一直留在看起来该退给 crate 的名单上"。这一轮的对应记账是：[1m族级缺口不进
+    任何一条轴，所以它只能靠人读代码发现——而它是在写上一轮文档时发现的。
+    工具看不见的洞，工具的绿色也证明不了它不在。[0m
+
+  顺带修掉一个 flaky：`tests/fs_watch.rs` 的实时投递测试用宿主默认的 5 秒
+  deadline，而它等的是操作系统 watcher 的合并延迟。全量跑（60 多个二进制抢
+  同一批核）时偶发不够，单独跑三次全过——两次全量跑各挂一次，隔离跑 3/3 通过，
+  是负载相关的 deadline 而不是缺陷。改成 30 秒：真正坏掉的 pump [1m根本不会
+  投递[0m事件，30 秒照样响亮地失败，只是不再取决于机器当时有多忙。
+  [1m会随机变红的门，比没有门更糟——它让每一个报出来的数字都不可信。[0m
+
+[38;5;150m  ⚠ 这一轮的产出是一个新模块（`src/fs_paths.rs`，370 行）和三个被写下来的判断：为什么用 join 而不是[0m
+[38;5;150m    `path::resolve`、为什么 `symlink` 的 target 不锚定、为什么归属预检查必须一起锚定。[0m
+[38;5;150m    第一条是安全性质的边界，第二三条都是这一轮自己踩了才发现的。[0m
+
+[38;5;150m  ~~下一档~~（PLAN §5.42.7）  ~~fs/promises.open 21（FileHandle 类）~~ ✔【23】[0m
+[38;5;150m                             net.Socket 15 ← 新顶 · net.createServer 8 · fs.linkSync 7[0m
+[38;5;150m  ⚠ P6h ✔【21】· url.URL 13 ✔【22】· FileHandle + Dir ✔【23】；剩余 P6g（BigIntStats）· P6i（13 次引用）。[0m
+
+[38;5;80m【22】第三十五轮：689 行手写 WHATWG URL 退给 `url` crate（2026-10-03）[0m
+
+[38;5;245m22.1  同一份标准，本仓有两份实现[0m
+  这一轮是三十五轮里第一处[1m库已经在树里、缺口却开着[0m的情形。写上一轮文档时读
+  `runtime/util-module.js`，读出第 2882–3570 行共 [1m689 行[0m手写实现：
+
+    runtime/util-module.js  （删除）
+  ┌──────────────────────────────────────────────────────────────┐
+    │ parseUrlRecord · parseWithScheme · resolveRelative            │
+    │ parseAuthority · normalizePath · applyTail                    │
+    │ urlEncode · canonicalPort · isSpecialScheme                  │
+    │ URLPolyfill          10 getter + 9 setter + 2 static         │
+    │ URLSearchParamsPolyfill + 自写 percentEncode / percentDecode │
+  └──────────────────────────────────────────────────────────────┘
+                     × 同一个标准 ×
+    Cargo.toml  url = "=2.5.8"     （既有 workspace pin）
+    src/web_socket.rs:290   Url::parse   ← 全仓唯一的用处
+
+  不是「没找到库」，是[1m规范那份实现已经编译进二进制，手写那份只对作者测过的用例成立[0m。
+
+[38;5;245m22.2  为什么前 24 轮的判据都没抓到[0m
+  ┌─ 判据 ──────────────┬─ 漏在哪 ─────────────────────────────────────┐
+  │ 缺口表              │ `node:url` 85.6% 看着像「差 16 个成员」，实际是│
+  │                     │ `URL`/`URLSearchParams` 从没进过导出表——缺口记│
+  │                     │ 的是成员名 `node:url.URL`（13 次引用）          │
+  ├─────────────────────┼──────────────────────────────────────────────┤
+  │ 自建可换库清单      │ 清单扫 `src/**.rs`；这 689 行在 `runtime/*.js`，│
+  │                     │ 而该目录被当成「prelude 残留」整体跳过         │
+  ├─────────────────────┼──────────────────────────────────────────────┤
+  │ 离线 registry 检索  │ 问的是「有没有 crate 能做 X」，没人反问        │
+  │                     │ 「树里的 crate，API 面被用到了几成」           │
+  └─────────────────────┴──────────────────────────────────────────────┘
+
+  [1m判据要补的反向问句[0m：读 `Cargo.toml` 时把每行依赖当成一份[1m本机已可用的能力清单[0m。
+  `url` 是为了一行 `Url::parse` 引进来的，它的 `set_scheme` / `set_host` /
+  `set_port` / `origin` / `form_urlencoded` 一直在本机没人用。
+
+[38;5;245m22.3  边界：算法退给 crate，类留 JavaScript[0m
+  退给 crate                        留 JavaScript
+  ─────────────                     ─────────────
+  解析 / 序列化 / 相对解析           类身份
+  IDNA / 默认端口折叠                10 getter + 9 setter
+  scheme setter 状态机               searchParams 活视图
+  form-urlencoded 编解码
+
+  [1m类为什么必须留 JS[0m：rquickjs 0.14 注册 Rust 类需要 `unsafe`，而本 crate 是
+  `#![forbid(unsafe_code)]`。这不是「还没做」，是[1m做不了[0m——与 `buffer.rs` /
+  `events.rs` / `stream.rs` 同一条边界。
+
+    扩展源码
+       │
+       ▼
+  ┌─────────────────┐   class + getter + setter  ┌──────────────────┐
+  │ runtime/        │                             │ __pi_node_call   │
+  │  url-class.js   │ ───────────────────────────▶ │  四则 op         │
+  │  267 行         │                             └────────┬─────────┘
+  └─────────────────┘                                      │
+       ▲ 持有十字段 record                                 ▼
+       │  （href 就是全部真相）            ┌────────────────────────────┐
+       │                        ┌────────▶│ url_whatwg.rs              │
+       │                          │  record │  parse / set /             │
+       │      ┌─────────────────┴────────┤  paramsParse /             │
+       │        │ 一次 setter 换整份 record  │  paramsSerialize           │
+       │        └──────────────────────────┤                            │
+       │                                   │  ↑ 六条 url 不带的规则       │
+       │                                   ▼                            │
+       │                      ┌────────────────────────────┐          │
+       │                        │ url 2.5.8（WHATWG 参考实现）│          │
+       │                        │ + form_urlencoded（自带）   │          │
+       │                        └────────────────────────────┘          │
+       └────────────────────────────────────────────────────────────────┘
+
+  `A URL` 持有 [1mrecord[0m 而不是 `url::Url`：一次 setter 是「送 href 与字段、拿回 record」，
+  而 record 让 10 个 getter 不必各走一次桥。
+
+[38;5;245m22.4  `url` 2.5.8 不覆盖、要自己补的六条[0m
+  ┌─ # ─┬─ 规则 ────────────────────────┬─ url 的行为 ─────────┬─ 补法 ────────┐
+  │  1  │ `port` setter 取前导数字后即停 │ `set_port(Option<u16>)`│ take_while     │
+  │     │ `"8080abc"` → `:8080`         │ 结构上带不了         │ (is_ascii_digit)│
+  ├─────┼──────────────────────────────┼──────────────────────┼────────────────┤
+  │  2  │ `protocol = "file"` 只在有    │ 任何带 authority 的都 │ 复述规范三条   │
+  │     │ 凭据或非空端口时拒            │ 拒（`has_authority()` │ 否决 + 换 scheme│
+  │     │                              │ 读作「含 `://`」）    │ 重解析          │
+  ├─────┼──────────────────────────────┼──────────────────────┼────────────────┤
+  │  3  │ `hostname` setter 遇端口分隔符 │ 接受并静默丢端口      │ 先 split，出端 │
+  │     │ 即 no-op                      │                      │ 口即 no-op      │
+  ├─────┼──────────────────────────────┼──────────────────────┼────────────────┤
+  │  4  │ 空 query/fragment getter 报 "" │ 报 `"?"` / `"#"`     │ filter(非空)   │
+  ├─────┼──────────────────────────────┼──────────────────────┼────────────────┤
+  │  5  │ `pathname` 打在 cannot-be-a-  │ 往 path 里百分号编码  │ cannot_be_a_   │
+  │     │ base URL 上是 no-op           │                      │ base() 早退    │
+  ├─────┼──────────────────────────────┼──────────────────────┼────────────────┤
+  │  6  │ `pathname = ""` 打在无 host   │ 空 path → `non-spec:` │ 无 host 时写 "/"│
+  │     │ 非特殊 URL 上是 `"/"`         │                      │                │
+  └─────┴──────────────────────────────┴──────────────────────┴────────────────┘
+
+  第 1 条是[1m结构上带不了[0m，第 2、3 条是[1m比规范严格[0m——三处都是规范与 node 一致、
+  crate 不一致，所以补在 crate 之上而不是改 crate。
+
+[38;5;245m22.5  差分门抓到的第四类：门抓的是我自己[0m
+  门跑出 [1m172 条路径[0m的分歧，逐条收敛到 0。其中一条是[1m实现错[0m：
+
+    2023 年新增的 `delete(name, value)`，我按「删第一个匹配」写
+    node 记录的是 删掉所有 name 与 value 都匹配的项
+      new URLSearchParams("a=1&b=1&b=2&b=1").delete("b", "1")
+      我写 → "a=1&b=2&b=1"        node → "a=1&b=2"
+
+  探针的 list 特意放重复项就是为了让这个区别可见——没有重复项时两种读法结果一样。
+  [1m这就是不接受 divergence 清单的理由[0m：清单会把一个实现错误合法化成「已知分歧」。
+
+[38;5;245m22.6  顺带关闭的一条已登记分歧[0m
+  `pathToFileURL` 过去返回 `{href, toString, toJSON}`，就因为「本仓还没有 URL 类」。
+  现在返回真 `URL`，`tests/node_url.rs` 改成断言 `instanceof` / `pathname` / `origin`
+  ——旧字面量答不出这三个。`node:url` 的分歧从 2 条降到 1 条（只剩 `url.default === url`）。
+
+[38;5;245m22.7  数字，以及两个计数单位[0m
+  ┌─ 门 ─────────────────────────────────────────────────────────────────┐
+  │ clippy  -p pi-extensions -p pi-extensions-ffi --all-targets  →  0    │
+  │ cargo test  70 suite / 1,208 通过 / 0 失败                              │
+  │ extension_ecosystem_coverage.py --check  →  exit 0                     │
+  │ 新增依赖  0（`url` 早就在树里，`form_urlencoded` 由 `url` 自带）        │
+  └────────────────────────────────────────────────────────────────────────┘
+
+  库这一侧     −689 行自建 / +0 个新依赖
+  缺口这一侧   +13 成员（12,582 → 12,595，缺 48 → 47）
+  合计         98.6% → 98.7%，基线已 --write-baseline
+                `node:url` 从最差覆盖榜消失（85.6% → 不在榜）
+
+  [1m只报后者会让人以为这轮的工作是「写了个 URL 类」，那正好是本轮删掉的东西[0m。
+
+[38;5;150m  本轮产出  −689 行手写实现 · +13 成员 · 0 新依赖 · 1 条已登记分歧关闭
+[38;5;150m  下一档    ~~P6e FileHandle / net.Socket / fs.Dir~~  FileHandle + Dir ✔【23】[0m
+[38;5;150m             新顶 net.Socket 15 · net.createServer 8 · P6i 13 次引用 · P6g 0 次引用[0m
+
+[38;5;80m【23】第三十六轮：P6e `FileHandle` + `Dir`（缺口表第一位坐了二十五轮的那一格）[0m
+
+[38;5;245m23.1  为什么 P6c 之后它还排第一[0m
+  P6c 已经把 `fs.openSync` / `fs.closeSync` / `fs.fstatSync` 做成真描述符了。
+  `fs/promises.open` 却仍然开着，[1m而且是有意开着的[0m：node 上它解析成
+  一个 [1m`FileHandle` 对象[0m，不是描述符号 —— 所以 `promisify(openSync)` 只会得到
+  一个「每个 `FileHandle` 调用者都用不了的 promise」。和 `access` 只查存在性是同一类
+  判断：[1m在错误的高度上补齐，比不补更糟[0m。
+
+    语料：pi-web-access 一个扩展，21 次引用
+  ┌──────────────────────────────────────────────────────────────┐
+    │ 读文件   open → stat → readFile → close                      │
+    │ 走目录   opendir → for await (const e of dir)                │
+  └──────────────────────────────────────────────────────────────┘
+
+[38;5;245m23.2  库检索：三条能用，一条结构上不能用[0m
+  开工先做【22】新立的那道交叉 —— 把 `Cargo.toml` 当[1m能力清单[0m读一遍：
+
+    需求           树里已有                            结论
+    ─────────────  ──────────────────────────────────  ─────────────────────
+    fchown(2)      nix 0.29，未开 fs feature          ✅ 开 feature，+0 依赖
+    fchmod(2)      std::fs::Permissions::from_mode    ✅ 够，mode 掩 0o7777
+    futimes(2)     filetime（P2 为 utimesSync 引进）  ✅ set_file_handle_times
+    ReadDir        std::fs::read_dir                  ✅ 没有 crate 更快
+    类身份         ——                                ❌ 结构上不能换 → 23.3
+
+  `nix 0.29.0` [1m早已作为传递依赖在 Cargo.lock 里[0m，加的是一条 feature edge，
+  不是一个包。`nix::unistd::fchown` 收 `BorrowedFd`，而 `AsRawFd` 是安全 trait ——
+  这就是本 crate 一直在 `nix` 而不是 `libc` 的理由，`libc::fchown` 要一个 unsafe 块。
+  [1mCargo.lock 一个字节未动[0m。
+
+[38;5;245m23.3  边界：形状留 JavaScript，资源留 Rust[0m
+  【22】验证过前置（`Class::instance_proto` 能给 Rust 值挂任意 JS 原型），本轮的
+  实测结论是 [1m前置成立、仍然不能做[0m。两句话不矛盾，区别是：
+  [1m原型链能挂 ≠ 类能注册[0m —— `JsClass` 要求 `unsafe impl JsLifetime`，
+  撞 `#![forbid(unsafe_code)]`。
+
+  ┌─ forbid(unsafe_code) 下的唯一正确分工                                 ┐
+  │ 形状  FileHandle 18 个成员 / Dir 7 个成员                             │
+  │       └─→  runtime/fs-module.js          +1446 行                     │
+  │                                                                       │
+  │ 资源  std::fs::File                    已在 fs_descriptors.rs         │
+  │ 资源  std::fs::ReadDir                 fs_dir.rs  新增 423 行         │
+  └───────────────────────────────────────────────────────────────────────┘
+
+  与 `Stats` / `Dirent` / `URL` / 两个 stream 壳子同一条边界，这是三十五轮里第五次。
+  `DirStore` 与 `DescriptorStore` / `WatchStore` 同构：AtomicU64 计数器
+  [1m从 1 起[0m（0/1/2 在任何真实进程里都被占着，而本宿主没发过的号应当长得像
+  EBADF 而不是像打错的真实目标）→ (ReadDir, PathBuf)，由 host.rs 的 `Inner` 拥有、
+  被 op 表借用，宿主 `Drop` 里显式 clear()。
+
+  [1m`Dirent` 只建一次[0m：`readdirSync(withFileTypes)` 与 `opendir().read()` 在 node
+  上返回同一个类，而扩展比较两者就是在检查它们一致。两个手写 JSON 字面量会一直一致
+  到有人给其中一个加第八个谓词 —— 所以 `parentPath` 也只有一处（macOS 上
+  `opendir("./sub")` 必须报 `./sub`，不是内核走过的 `/private/var/...`）。
+
+[38;5;245m23.4  差分门抓到的是索引基准，不是行为[0m
+  ┌─ 抓到什么                  ┬─ 根因 → 修法                            ┐
+  │ (buf,0,6,0) 读出 0 字节    │ helper 的下标基准差了一格：             │
+  ├────────────────────────────┼─────────────────────────────────────────┤
+  │                            │ __pi_read_window 按 readSync(fd, buffer,│
+  ├────────────────────────────┼─────────────────────────────────────────┤
+  │                            │ …) 索引，buffer 在 [1]；而              │
+  ├────────────────────────────┼─────────────────────────────────────────┤
+  │                            │ FileHandle.read 的 buffer 在 [0]        │
+  ├────────────────────────────┼─────────────────────────────────────────┤
+  │                            │ 修：[undefined, ...arguments]           │
+  ├────────────────────────────┼─────────────────────────────────────────┤
+  │ void op 的 fixture 不同    │ 通道答 null，node 解析成 undefined；    │
+  ├────────────────────────────┼─────────────────────────────────────────┤
+  │                            │ JSON.stringify 丢 undefined、留 null    │
+  ├────────────────────────────┼─────────────────────────────────────────┤
+  │                            │ 修：voidOp()                            │
+  ├────────────────────────────┼─────────────────────────────────────────┤
+  │ 原型 19 个成员而非 18      │ __write / __close 写成了原型方法        │
+  ├────────────────────────────┼─────────────────────────────────────────┤
+  │                            │ 修：提为模块级 writeAt / closeHandle    │
+  └────────────────────────────┴─────────────────────────────────────────┘
+
+  第 1 条[1m不是错一个数而是错一个基准[0m：不带洞地传 `arguments`，
+  `(buffer, 0, 6, 0)` 会被读成 offset 6 / length 0。[1m只测「返回值是不是 Buffer」[0m
+  [1m的门完全看不见它[0m。第 3 条是[1m门在抓形状而不是抓行为[0m —— 18 来自 fixture 里的
+  `Object.getOwnPropertyNames(Object.getPrototypeOf(handle))`；同一条约束顺带定下描述符
+  必须存 WeakMap（node 自有名恰好四个，`this.fd` 会变五个）。
+
+[38;5;245m23.5  四条测出来的行为（都不是设计出来的）[0m
+  ┌─ 行为                       ┬─ 测量                                  ┐
+  │ readFile 从游标读           │ 11 字节吃完后再调是空 buffer           │
+  ├─────────────────────────────┼────────────────────────────────────────┤
+  │ 带 position 的读是 pread    │ 不移动游标 → 定位读回 6 字节           │
+  ├─────────────────────────────┼────────────────────────────────────────┤
+  │ close() 在两侧不对称        │ FileHandle 幂等；Dir 两次报错          │
+  ├─────────────────────────────┼────────────────────────────────────────┤
+  │ for await 关闭句柄          │ 显式 read 循环不关 → 再读也报错        │
+  └─────────────────────────────┴────────────────────────────────────────┘
+
+  `close` 的不对称是 node 自己的：`FileHandle` 包着引用计数的 `FileHandleRef`，
+  它的 close 是「放掉我的引用」；`Dir` 翻一个布尔，第二次是 use-after-close。把一个
+  复刻成另一个，要么是泄漏要么是多余的 reject。`readFile` 分块读而不是「stat + 定长读」
+  也是测出来的：一个 FileHandle 在 node 上可以是管道，而 stat 一个管道报 size 0。
+
+[38;5;245m23.6  两条已登记分歧 + 五个声明缺口[0m
+  分歧写成 `is_accepted_divergence` 谓词，并且测试[1m断言它们仍然发生[0m —— 一个
+  「修好」的补丁会先失败，直到有人删谓词并重新判断当初的理由还成不成立。
+
+  1. badFlagsNumber   node 把 1<<30 交给 open(2) → EACCES；本宿主
+                      ERR_INVALID_ARG_VALUE（OpenOptions 带不了任意 O_* 位）。
+                      [1m故意姿态[0m：不被兑现的位拒绝而不是丢弃。
+  2. fsync/message    node `handle.fsync is not a function`（V8 报接收者与属性名），
+                      QuickJS `not a function`。[1m加 fsync 才是错的[0m —— 那会让
+                      typeof fh.fsync === "function" 变 true，而 node 只有 datasync。
+
+  五个[1m声明缺口[0m是原型成员**缺席**而不是打桩：FileHandle 的 getAsyncId /
+  readableWebStream / sync，Dir 的 processReadResult / readSyncRecursive。fixture 记下
+  它们，`src/runtime/builtins/fs.rs` 的测试断言它们[1m仍然缺席[0m —— 比「登记一条分歧」
+  好，因为分歧清单会把实现错合法化（【22】E）。
+
+[38;5;245m23.7  顺带修的一个跨族 bug[0m
+  `runtime/events-module.js` 此前把监听器表叫 `_listeners`，而 node 的 `EventEmitter`
+  内部字段是 `_events` —— 所以 `emitter._events` 一直是 undefined。P6e 的类需要真实
+  EventEmitter 记账，这个 bug 就在差分门的路径上被踩到。改法：_listeners → _events +
+  新增 _eventsCount（`__pi_events_count` 维护），_warned 移进 WeakMap；`process.rs` 里
+  手搓的 ProcessPrototype 同步改名。
+
+  [1m这类 bug 只有跨族复用才会暴露[0m —— events 片段是第六轮写的，写的时候没有
+  一个需要读 `emitter._events` 的调用方。
+
+[38;5;245m23.8  验收[0m
+  ┌───────────────────────────────────────────────────────────────────────┐
+  │ clippy  -p pi-extensions -p pi-extensions-ffi --all-targets  →  0     │
+  │ cargo test  1,221 通过 / 71 suite / 0 失败                            │
+  │ extension_ecosystem_coverage.py --check  →  exit 0                    │
+  │ 新增依赖  0（nix 加 fs feature；Cargo.lock 未动）                     │
+  │ 2 条已登记分歧 · 5 个声明缺口                                         │
+  └───────────────────────────────────────────────────────────────────────┘
+
+  成员轴     12,595 → 12,619（+24，缺 47 → 44）· 99.1%
+  合计       98.7% 持平（specifier 早 100%、Web 一个没加，只有成员轴动）
+             `node:fs` 整族离开最差覆盖榜
+
+  [1m24 个成员 ≠ 24 次引用[0m：`fs.promises.open` 这个成员名被引 21 次，但成员轴按
+  「宿主 publishes 了多少个成员名」计，语料写 promises.open / opendir / fs.Dir 时记的
+  是[1m导出名本身[0m。这两个数不是同一件事的两种说法。
+
+[38;5;150m  本轮产出  +24 成员 · +0 依赖 · 2 条已登记分歧 · 5 个声明缺口 · 修 1 个跨族 bug
+[38;5;150m  边界      形状留 JS（forbid(unsafe_code)）· 资源留 Rust（新增 fs_dir.rs 423 行）[0m
+[38;5;150m  下一档    net.Socket 15 ← 新顶 · net.createServer 8 · P6i 13 次引用 · P6g 0 次引用[0m
+[38;5;150m  ⚠ net 比 FileHandle 多一维：FileHandle 状态由内核对象驱动，Rust 已拿下；[0m
+[38;5;150m    Socket 状态由活连接驱动 —— stream / child_process / http 三处[0m
+[38;5;150m    「原型链做不到」的注释仍然不能删。[0m
+
+[38;5;245m24.1  三个 op 的落点，以及判据的[1m第三类[0m[38;5;245m[0m
+  `link` / `truncate` / `fchmod` 三个都是 0 新依赖：`hard_link` 与
+  `OpenOptions::read+write` + `set_len` 就是 `std::fs` 的正路，而 `fchmod` 的 op
+  在 P6e 就[1m已经存在[0m了（`FileHandle.chmod` 在用），本轮补的只是[1m入口[0m。
+
+  `fs.cp` 的递归复制[1m否决了 fs_extra[0m——而否决的第一条不是「功能缺」，
+  是[1m安全[0m：
+
+  ┌───────────────────────────────────────────────────────────────────────┐
+  │ fs_extra::copy 收裸路径，中间没有 resolve，递归复制会走出 scope       │
+  │ 它的 filter 是它自己 walk 的回调，fs.cp 的 filter 是活 JS 谓词        │
+  │ 四个选项全缺：preserveTimestamps / dereference                        │
+  │   / verbatimSymlinks / errorOnExist                                   │
+  └───────────────────────────────────────────────────────────────────────┘
+
+  所以判据要补第三问：[1m这个库的边界和本仓的边界是不是同一条[0m。
+  前两问（「有没有库」「够不够得着」）各被否过一次，这是第三次，而且
+  是唯一一个[1m用了库反而更不安全[0m的。fs.cp 走 walkdir（已在树）
+  + filetime（已在树），每个条目过连接器检查，filter 走 host import 反问 JS。
+
+[38;5;245m24.2  本轮真正的产出：全族错误消息[0m
+
+  `fs_error` 用 `io::Error::new(kind, ..)` [1m重建[0m错误，两处后果都是全族的：
+
+  ┌───────────────────────────────────────────────────────────────────────┐
+  │ Error::new 丢掉 raw_os_error() → 无 ErrorKind 的 errno 全掉进 EIO     │
+  │   开目录是 errno 21 → fs.truncateSync(dir) 报 EIO，node 报 EISDIR     │
+  │ err.to_string() 是连接器自己的诊断文本，被当成 message 报出去         │
+  └───────────────────────────────────────────────────────────────────────┘
+
+  修之前：
+    ENOENT: host_fs_read: open `/private/var/.../x`: No such file or
+             directory (os error 2), open '/var/.../x'
+  修之后：
+    ENOENT: no such file or directory, open '/var/.../x'
+
+  一句关于本宿主内部结构的话、带着调用方从没写过的 canonicalize 路径，
+  出现在扩展作者唯一会去看自己路径的那个位置。[1merrno_message[0m 给一张
+  libuv uv_strerror 的小写散文表，link 是唯一渲染两个路径的 syscall。
+
+[38;5;245m24.3  为什么它活了二十九轮[0m
+
+  此前没有任何一个 fs 差分门比较过错误的 message 字段——它们比的是
+  code / syscall / path，而这三个恰好都是对的。
+
+  [1m一个只覆盖新代码的差分门，会把旧代码的错误一起判成通过。[0m
+  本轮的 probe 是按「对整族跑一次」写的。
+
+[38;5;245m24.4  第二个跨族 bug：全族 cb 规则[0m
+
+  node v24.16.0 实测 27 个 callback 入口全部要求 callback，只有 close / rm
+  例外。本仓的 callbackify 原来在[1m没有 callback 时回落同步形式[0m——
+  fs.stat(path) 静默跑同步版并返回一个 Stats。
+
+  更细的一条规则：node 描述的是[1m声明形参槽[0m里的值，不是最后一个实参。
+  fs.read(fd, buf, 0, 1, 0) → Received undefined（声明 6 只给 5，槽是空的）。
+
+  ┌───────────────────────────────────────────────────────────────────────┐
+  │ 唯一例外 fs.open：node 函数体里 arguments.length < 3 就重排           │
+  │   fs.open(path, "r") → Received type string ('r')                     │
+  │   fs.open(path, "r", 0o600) → Received undefined                      │
+  └───────────────────────────────────────────────────────────────────────┘
+
+  这条不能从 arity 推出来（fs.stat.length 是 2 而它声明 3 个形参），
+  所以 callbackify 多一个 declared 参数，26 个调用点逐个写明。
+
+[38;5;245m24.5  验收[0m
+  ┌───────────────────────────────────────────────────────────────────────┐
+  │ clippy  -p pi-extensions -p pi-extensions-ffi --all-targets  →  0     │
+  │ cargo test  1,225 通过 / 72 suite / 0 失败                            │
+  │ extension_ecosystem_coverage.py --check  →  exit 0                    │
+  │ 新增依赖  0（Cargo.lock 未动）· 2 条已登记分歧                        │
+  │ 修 2 个跨全族 bug（错误消息 / cb 规则）                               │
+  └───────────────────────────────────────────────────────────────────────┘
+
+  成员轴     12,619 → 12,631（+24，缺 44 → 40）· 99.1% → 99.2%
+  合计       98.7% → 98.8%
+
+  [1m成员 +24 而导出只加了 6 个名字[0m（node:fs 68 → 74）。成员轴按「宿主
+  publishes 了多少个成员名」计，fsp.link(...) / fsp.truncate(...) 在语料里
+  各记成一个独立成员名。[1m成员名与导出名不是一一对应的[0m。
+
+  [1m覆盖率不度量「对不对」，只度量「有没有」[0m：本轮改的代码远多于
+  加的成员，而全族错误消息的修复在 D 口径上一个计数单位都不动。
+
+[38;5;150m  本轮产出  +24 成员 · +6 导出 · +0 依赖 · 2 条已登记分歧 · 修 2 个跨全族 bug[0m
+[38;5;150m  边界      系统调用留 std/nix（能用库就不自建）· 遍历库已在树（walkdir/filetime）[0m
+[38;5;150m  下一档    net.Socket 15 ← 新顶 · net.createServer 8 · fs.cp 1 · P6g 0 次引用[0m
+[38;5;150m  ⚠ fs.cp 是 1 次引用但不是一天的活：filter 是活 JS 谓词，过不了 JSON 桥，[0m
+[38;5;150m    要 host_fs_cp_filter 反问 JS，且每个条目都得过作用域检查。[0m
+[38;5;150m  ⚠ net 比 FileHandle 多一维这条没有因为本轮而变 —— Socket 状态由活连接[0m
+[38;5;150m    驱动，stream / child_process / http 三处「原型链做不到」仍不能删。[0m
+
+[38;5;245m25.1  开工第一件事：把构建修回来
+
+  HEAD 编译不过。上一轮把 fs_cp.rs 和一段 host 脚手架一起提交了，
+  脚手架引用两个不存在的函数、留一段死代码：8 个错误。
+
+  [1m一个编译不过的树里，任何覆盖率数字和进度百分比都是假的。[0m
+  先修构建，再谈别的 —— 这一轮的顺序是被这件事改的。
+
+[38;5;245m25.2  计划预测的接缝形状是错的
+
+  §5.44.7 写的是 host_fs_cp_filter(id, src, dst) -> Promise<bool>，
+  宿主存一张表，遍历用 id 反问 JS。
+
+  id 那一层只做一件事：把调用方本来就有的函数原样还回去。
+  换来的是一张表 + 它的生命周期 + 它和 runtime / 并发 / 卸载的耦合。
+
+  rquickjs 一次调用里就能持有活 Function，
+  [1m而且 Function::ctx() 是引擎自带的 —— 所以 import 不需要 Ctx 参数。[0m
+
+┌───────────────────────────────────────────────────────────────────────┐
+│ 带 Ctx<'_> 和 Function<'_> 两个参数的闭包会被推成两个独立生命周期，   │
+│ 而两者对 'js 都是 invariant（不变）的，SyncFilter 要求它们相同：      │
+│                                                                       │
+│   E0599  lifetime may not live long enough                            │
+│                                                                       │
+│ 去掉 Ctx 参数，冲突消失 —— function.ctx().clone() 已经在适配器里了。  │
+└───────────────────────────────────────────────────────────────────────┘
+
+[38;5;245m25.3  真正需要显式写出来的是高阶生命周期
+
+  行内闭包写不出 for<'a>（每个 '_ 都是新的推断变量），
+  所以异步 import 必须由一个函数返回，for<'a> 写在返回类型里。
+
+┌───────────────────────────────────────────────────────────────────────┐
+│ fn fs_cp_async_import(inner: Arc<Inner>)                              │
+│   -> impl for<'a> Fn(String, String, String, Opt<Function<'a>>)       │
+│                 -> crate::fs_cp::Boxed<'a, Result<String>>            │
+│                                                                       │
+│ Boxed 是 LocalBoxFuture，不是 BoxFuture ——                            │
+│ 后者要求 Send，而引擎里的 Ctx 含 *mut c_void，永远不会是 Send。       │
+└───────────────────────────────────────────────────────────────────────┘
+
+[38;5;245m25.4  实测推翻的四条草稿假设
+
+┌───────────────────────────────────────────────────────────────────────┐
+│ 草稿 filter 必须返回 boolean      实测 真值判断                       │
+│ 草稿 消息写死 an instance ...     实测 写构造器名                     │
+│ 草稿 根 filter false → ENOENT      实测 静默 no-op                    │
+│ 草稿 node 只有一套 fs.cp           实测 两套                          │
+└───────────────────────────────────────────────────────────────────────┘
+
+  第三条最贵：已提交的代码把「根 filter 拒绝」写成了
+  ENOENT / scandir，理由是「node 会去读一个它没建的目录」。
+  node 不会 —— 它在遍历开始前就返回了。
+
+  [1m这条错会把最普通的一种用法报成文件系统失败：[0m
+  filter: (s) => !s.includes("node_modules")，而源目录
+  恰好就是 node_modules。
+
+[38;5;245m25.5  第四条影响最大：同一个拒绝，两套句子
+
+┌───────────────────────────────────────────────────────────────────────┐
+│ fs.cpSync(src, src)                                                   │
+│   Error      src and dest cannot be the same /s                       │
+│                                                                       │
+│ await fsp.cp(src, src)                                                │
+│   NodeError  Invalid src or dest: cp returned EINVAL                  │
+│              (src and dest cannot be the same) /s                     │
+└───────────────────────────────────────────────────────────────────────┘
+
+  两种都复现。挑一个「更整齐」的说法，会同时在两个方向上分歧。
+  真实 ENOENT / ENOTDIR 两种形态完全一致 —— 那是内核的，不该分叉。
+
+[38;5;245m25.6  本轮唯一的自建：js_truthy
+
+  rquickjs 0.14 没有 Value::is_truthy，引擎的 JS_ToBool 是裸 FFI，
+  #![forbid(unsafe_code)] 用不了。
+
+  所以只能按 ECMAScript 假值集合写一遍：
+  undefined / null / false / 0 / NaN / 0n / ""
+
+  [1m这是定义，不是库的替代品 —— 而且是全仓唯一一处。[0m
+  其余每个成员的真值判断都在 JS 侧，因为 op 通道回来的已经是布尔。
+
+[38;5;245m25.7  门
+
+┌───────────────────────────────────────────────────────────────────────┐
+│ cargo test  1234 通过 / 73 suite / 0 失败  (P6i: 1225 / 72)           │
+│ clippy      0                              (pi-extensions + ffi)      │
+│ coverage    exit 0 · 成员轴 99.1% → 99.2%  缺口 40 → 39               │
+└───────────────────────────────────────────────────────────────────────┘
+
+  ⚠ [38;5;245m顺带：HEAD 的 clippy 本来就不是 0。[0m
+  NodeError::io_ref 的 second 参数文档悬在函数体之后，是个不挂任何
+  东西的 doc 注释。「上一轮四门全绿」这个前提当时就不成立。
+
+  [38;5;245m下一档  net.Socket 15 ← 新顶 · net.createServer 8 · zlib.createGunzip 5[0m
+  [38;5;245mfs_cp::Filter 就是为它准备的接缝：fs_cp.rs 里没有一行 use rquickjs。[0m
+
+[38;5;80m【26】第四十一轮：P6k node:net socket 半部接上 §5.46.1 的答案（2026-10-03）[0m
+  std::net + socket2 + rquickjs::Ctx::spawn · 0 个新依赖 · 出站 + 入站 + AF_UNIX
+
+  缺口表上坐了很久的一格：net.Socket 15 次引用 + net.createServer 8 次。
+  §5.46.1 选了 (c) 活 Function + ctx.spawn；这一轮把它写完，并实测推翻草稿五条。
+
+[38;5;245m26.1  六条 host import，以及它们之间那道接缝[0m
+
+┌───────────────────────────────────────────────────────────────────────┐
+│ runtime/net-module.js  class Socket extends <node:stream>.Duplex      │
+│                         class Server extends EventEmitter             │
+│ host_net_connect(opts,onEvent)  →  (handle, receiver)  立即返回       │
+│ host_net_listen(opts,onEvent)   →  (serverId, port)                   │
+│ host_net_socket(h,op,arg)      →  write/end/pause/resume/set*/destroy │
+│ host_net_info(h)                →  同步 getter 背后的那份快照         │
+│ host_net_server(id, op)         →  address / connections / close      │
+│ host_net_attach(h, onEvent)     →  accepted 连接事件交给其 Socket     │
+└───────────────────────────────────────────────────────────────────────┘
+
+  connect 必须在返回前不连接。node 的 connect 交回一个还在 opening 的 Socket，
+  而这不是时序细节：net.connect(...) 之后立刻读，readyState==="opening"、
+  pending===true、无 local/remote 地址 —— 三项都在 connect 事件到达时才变。
+  同一趟调用还会把 getaddrinfo 和 SYN 放在引擎自己的线程上，一个要解析一秒
+  的名字会把进程里所有别的扩展卡一秒。所以句柄先回，OPENING 且 pending，
+  落定的 Connected / Error 像别的每一个一样当事件来。
+
+  accepted 连接为什么需要自己的通道。出站和入站的构造顺序是相反的：
+  出站的 dispatcher 在 socket 之前就有（host_net_connect 手里已经握着那个
+  Function）；入站的是反过来 —— Socket 是在 JavaScript 收到 Accepted 之后才
+  构造的，它的事件不能骑在 listener 的通道上，否则 listener 会把它们送给一个
+  没有 Socket 槽位的 Server，字节永远到不了那个 socket。所以通道随连接一起
+  建好并缓冲，直到 host_net_attach 来认领，保留的是传输看到的顺序，
+  而不是 JavaScript 恰好就绪的顺序。
+
+[38;5;245m26.2  实测推翻草稿里的五条[0m
+
+┌───────────────────────────────────────────────────────────────────────┐
+│ 草稿                              实测 node v24.16.0                  │
+│ ─────────────────────────────     ─────────────────────────────       │
+│ connect 返回时已连上              返回时 opening/pending/无地址       │
+│ accepted 事件走 listener 通道     结构性缺陷 —— 加了 host_net_attach  │
+│ end() 之后立刻发 close          等对端 FIN；v1 抢发，参数 undefined   │
+│ push(null) 会发出 end             v1 无限递归；QuickJS 抛栈溢出被吞   │
+│ 线程退出时减 getConnections       竞态 —— 改为在 Close 事件前减       │
+└───────────────────────────────────────────────────────────────────────┘
+
+  第 3、4 条的根都不在 net，在 runtime/stream-module.js —— 是 Duplex 的两个真
+  bug，被 net 的差分门顺带照出来：
+
+  · push(null) 无限递归（if (chunk === null) this.push(null)）。改为置
+    state.ended 并交给 __drain 发 end。
+  · close 的归属错了。close 是 destroy 的事件、autoDestroy 的判定，不是
+    end() 或读侧 drain 的事件。Stream.prototype.destroy 成了唯一的 close 出口，
+    并按 node 的顺序发 error → close（v1 是 close → error）。Socket 经
+    __pi_emit_close / __pi_on_destroy 两个下划线钩子接进流，所以
+    Socket.prototype 仍只有 node 的 27 个 public 名字（destroy 继承自 Duplex）。
+  · Writable[Symbol.hasInstance]：Duplex extends Readable，Writable 不在可见
+    原型链上，但 node 上 socket instanceof Writable 为 true —— 补上。
+
+[38;5;245m26.3  本轮复用了什么，以及唯一必须自写的一处[0m
+
+┌───────────────────────────────────────────────────────────────────────┐
+│ 需要            用的是                              不是              │
+│ ────────────    ──────────────────────────────    ─────────────────── │
+│ DNS             ToSocketAddrs（std=getaddrinfo）  解析器 crate        │
+│ 连接/监听        TcpStream / TcpListener（std）      async-net        │
+│ AF_UNIX 管道    UnixStream / UnixListener（std）    nix               │
+│ 两个 socket op  socket2（SockRef 走 AsFd，两族通用） 裸 setsockopt    │
+│ 回调进 JS       rquickjs Function::ctx()+Ctx::spawn  自建 trampoline  │
+└───────────────────────────────────────────────────────────────────────┘
+
+  支持管道不是第二套实现：Stream / Bound 是两个枚举（TCP/Unix 两个变体），
+  socket2::SockRef 的 AsFd 让 set_no_delay / set_keepalive 对两族都成立。
+
+  唯一必须自写：读 / 命令单循环。std 没有 poll，所以「一边读 socket 一边收
+  write/destroy/pause」只能手写 —— set_read_timeout(READ_TICK) 把阻塞读变成
+  带超时的非阻塞读，每轮先 try_recv 排空命令队列再读一次。没有它，一个
+  destroy() 要等对端的下一个字节才生效。
+
+  net_tcp.rs 里没有一行 use rquickjs，和 fs_cp.rs 一样。
+
+[38;5;245m26.4  门[0m
+
+┌───────────────────────────────────────────────────────────────────────┐
+│ cargo test  1237 通过 / 74 suite / 0 失败   (P6j: 1234 / 73)          │
+│ clippy      0                               (pi-ext --all-targets)    │
+│ coverage    exit 0 · 成员轴 99.2% → 99.4%  12,632 → 12,655 (+23)      │
+│ fmt         本轮动的文件干净 · 新增依赖 0                             │
+└───────────────────────────────────────────────────────────────────────┘
+
+  ⚠ [38;5;245mhost.rs 的 import 区有既有 fmt diff（不在本轮改动行内），未动。[0m
+
+[38;5;150m  缺口表上不再有 net.Socket / net.createServer。[0m
+[38;5;150m  下一档  zlib.createGunzip 5 ← 新顶 · fs.watch 事件源已在树[0m
+[38;5;150m  边界  形状留 JS（forbid(unsafe_code)）· 资源留 Rust（net_tcp.rs 1,600 行）[0m

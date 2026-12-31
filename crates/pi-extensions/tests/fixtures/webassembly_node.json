@@ -1,0 +1,321 @@
+{
+  "namespace": {
+    "type": "object",
+    "tag": "[object WebAssembly]",
+    "protoIsObjectPrototype": true,
+    "ownKeys": [
+      "CompileError",
+      "Exception",
+      "Global",
+      "Instance",
+      "JSTag",
+      "LinkError",
+      "Memory",
+      "Module",
+      "RuntimeError",
+      "Symbol(Symbol.toStringTag)",
+      "Table",
+      "Tag",
+      "compile",
+      "compileStreaming",
+      "instantiate",
+      "instantiateStreaming",
+      "validate"
+    ],
+    "isFrozen": false,
+    "globalDescriptor": {
+      "hasGet": false,
+      "hasSet": false,
+      "hasValue": true,
+      "enumerable": false
+    }
+  },
+  "members": {
+    "Module": {
+      "present": true,
+      "type": "function",
+      "length": 1,
+      "protoIsFunctionPrototype": false
+    },
+    "Instance": {
+      "present": true,
+      "type": "function",
+      "length": 1,
+      "protoIsFunctionPrototype": true
+    },
+    "Memory": {
+      "present": true,
+      "type": "function",
+      "length": 1,
+      "protoIsFunctionPrototype": true
+    },
+    "Table": {
+      "present": true,
+      "type": "function",
+      "length": 1,
+      "protoIsFunctionPrototype": true
+    },
+    "Global": {
+      "present": true,
+      "type": "function",
+      "length": 1,
+      "protoIsFunctionPrototype": true
+    },
+    "Function": {
+      "present": false,
+      "type": "undefined",
+      "length": null,
+      "protoIsFunctionPrototype": null,
+      "proposalOnly": "TypeError"
+    },
+    "CompileError": {
+      "present": true,
+      "type": "function",
+      "length": 1,
+      "protoIsFunctionPrototype": false
+    },
+    "LinkError": {
+      "present": true,
+      "type": "function",
+      "length": 1,
+      "protoIsFunctionPrototype": false
+    },
+    "RuntimeError": {
+      "present": true,
+      "type": "function",
+      "length": 1,
+      "protoIsFunctionPrototype": false
+    },
+    "instantiate": {
+      "present": true,
+      "type": "function",
+      "length": 1,
+      "protoIsFunctionPrototype": true
+    },
+    "instantiateStreaming": {
+      "present": true,
+      "type": "function",
+      "length": 1,
+      "protoIsFunctionPrototype": true
+    },
+    "compile": {
+      "present": true,
+      "type": "function",
+      "length": 1,
+      "protoIsFunctionPrototype": true
+    },
+    "validate": {
+      "present": true,
+      "type": "function",
+      "length": 1,
+      "protoIsFunctionPrototype": true
+    },
+    "tag": {
+      "present": false,
+      "type": "undefined",
+      "length": null,
+      "protoIsFunctionPrototype": null
+    }
+  },
+  "errors": {
+    "hierarchy": {
+      "compileErrorIsError": true,
+      "linkErrorIsError": true,
+      "runtimeErrorIsError": true,
+      "compileParentIsError": true,
+      "linkParentIsError": true,
+      "runtimeParentIsError": true
+    },
+    "ownNames": {
+      "compile": "CompileError",
+      "link": "LinkError",
+      "runtime": "RuntimeError"
+    },
+    "messages": {
+      "compile": "",
+      "link": "",
+      "runtime": ""
+    },
+    "constructible": {
+      "CompileError": {
+        "ok": true,
+        "name": "CompileError",
+        "message": "probe",
+        "isError": true
+      },
+      "LinkError": {
+        "ok": true,
+        "name": "LinkError",
+        "message": "probe",
+        "isError": true
+      },
+      "RuntimeError": {
+        "ok": true,
+        "name": "RuntimeError",
+        "message": "probe",
+        "isError": true
+      }
+    }
+  },
+  "validate": {
+    "good": true,
+    "badMagic": false,
+    "empty": false,
+    "bufferIsAccepted": true,
+    "dataViewThrows": true
+  },
+  "module": {
+    "tag": "[object WebAssembly.Module]",
+    "ctorName": "Module",
+    "instanceofModule": true,
+    "protoChain": [
+      "Module",
+      "AbstractModuleSource",
+      "Object"
+    ],
+    "byteLength": false,
+    "byteLengthIsAccessor": false,
+    "ownEnumerableKeys": []
+  },
+  "moduleExports": [
+    {
+      "name": "add",
+      "kind": "function"
+    }
+  ],
+  "moduleImports": [],
+  "customSections": {
+    "isFunction": true,
+    "length": 2,
+    "forKnown": [],
+    "forUnknown": []
+  },
+  "instantiateBytes": {
+    "ownKeys": [
+      "instance",
+      "module"
+    ],
+    "moduleIsModule": true,
+    "instanceIsInstance": true,
+    "addIsFunction": true,
+    "addTwoThree": true
+  },
+  "instantiateModule": {
+    "isInstance": true,
+    "hasExports": true,
+    "addTwoThree": true
+  },
+  "instance": {
+    "tag": "[object WebAssembly.Instance]",
+    "ctorName": "Instance",
+    "ownEnumerableKeys": [],
+    "exportsTag": "[object Object]",
+    "exportsIsNullProto": true,
+    "exportsOwnKeys": [
+      "add"
+    ]
+  },
+  "exportedFunction": {
+    "typeIsFunction": true,
+    "protoIsFunctionPrototype": true,
+    "tag": "[object Function]",
+    "nameIsIndex": true,
+    "lengthIsArity": true,
+    "toString": "function 0() { [native code] }",
+    "extraArgumentIgnored": true,
+    "floatTruncatesTowardZero": true,
+    "missingArgumentIsZero": true,
+    "nonNumericArgumentIsZero": true
+  },
+  "linking": {
+    "missingModuleIsTypeError": {
+      "name": "TypeError",
+      "isTypeError": true,
+      "isLinkError": false
+    },
+    "missingMemberIsLinkError": {
+      "name": "LinkError",
+      "isTypeError": false,
+      "isLinkError": true
+    },
+    "wrongMemberTypeIsLinkError": {
+      "name": "LinkError",
+      "isTypeError": false,
+      "isLinkError": true
+    },
+    "satisfiedImportCallsThrough": {
+      "hasExports": false,
+      "keys": []
+    }
+  },
+  "trap": {
+    "threw": {
+      "isRuntimeError": true,
+      "name": "RuntimeError",
+      "messageIsString": true
+    }
+  },
+  "i64": {
+    "typeOfResult": "bigint",
+    "equalsTwoPow53PlusOne": true
+  },
+  "availability": {
+    "memory": "function",
+    "table": "function",
+    "global": "function"
+  },
+  "memory": {
+    "tag": "[object WebAssembly.Memory]",
+    "instanceofMemory": true,
+    "ctorName": "Memory",
+    "bufferIsArrayBuffer": true,
+    "bufferByteLengthIsPageMultiple": true,
+    "pages": 1,
+    "bufferIsAccessor": true,
+    "viewsShareBytes": true,
+    "growDetachesOldBuffer": true,
+    "pagesAfterGrow": 2,
+    "growZeroReturnsCurrentPages": true,
+    "growPastMaximumThrowsRangeError": true
+  },
+  "table": {
+    "tag": "[object WebAssembly.Table]",
+    "instanceofTable": true,
+    "lengthIsInitial": true,
+    "getOnEmptyIsNull": true,
+    "setThenGetRoundTrips": true,
+    "growReturnsPreviousLength": true,
+    "lengthAfterGrow": true,
+    "setNonFunctionThrowsTypeError": true
+  },
+  "global": {
+    "tag": "[object WebAssembly.Global]",
+    "instanceofGlobal": true,
+    "ctorName": "Global",
+    "initialValueIsZero": true,
+    "setThenRead": true,
+    "setBigIntThrowsTypeError": true,
+    "immutableSetThrowsTypeError": true,
+    "valueIsAccessor": true
+  },
+  "streaming": {
+    "typeIsFunction": true,
+    "length": 1,
+    "plainResponseIsRejected": "resolved",
+    "nonResponseThrowsTypeError": "TypeError"
+  },
+  "importCallbacks": {
+    "answerIsUsed": 21,
+    "argumentIsForwarded": [
+      11
+    ],
+    "receiverIsUndefined": 105,
+    "throwPropagatesTheImportError": {
+      "name": "TypeError",
+      "message": "threw on purpose",
+      "isTypeError": true,
+      "isRuntimeError": false
+    },
+    "startFunctionCallingAnImport": "resolved"
+  }
+}

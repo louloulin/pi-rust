@@ -1,0 +1,48 @@
+[package]
+name = "pi-evals"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Offline-first evaluation harness and suites for the Pi Rust port."
+# Not published to crates.io: every crate here is wired to its siblings by
+# `path` dependency, and a path dependency has to be downloadable before it
+# can be vendored. `cargo publish` would therefore fail on the first
+# workspace crate, so the intent is recorded instead of left implicit.
+# Distribution is `cargo install --path crates/pi-coding-agent --bin pi`.
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+pi-protocol = { path = "../pi-protocol" }
+pi-ai = { path = "../pi-ai" }
+pi-agent-core = { path = "../pi-agent-core" }
+pi-coding-agent = { path = "../pi-coding-agent" }
+pi-extensions = { path = "../pi-extensions" }
+
+async-trait.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+chrono.workspace = true
+tokio-util.workspace = true
+sha2.workspace = true
+hex.workspace = true
+uuid.workspace = true
+walkdir.workspace = true
+
+# `tokio` is target-conditional in the sibling crates; the eval harness is
+# native-only (it needs the filesystem and loopback fixtures), so the full
+# workspace feature set is fine here.
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+tokio = { workspace = true, features = ["full"] }
+
+[dev-dependencies]
+tempfile.workspace = true
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
+
+[[bin]]
+name = "pi-evals"
+path = "src/main.rs"

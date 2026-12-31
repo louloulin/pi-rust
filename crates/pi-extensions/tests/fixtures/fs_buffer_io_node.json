@@ -1,0 +1,220 @@
+{
+  "arity": {
+    "readSync": 5,
+    "writeSync": 5,
+    "read": 6,
+    "write": 6
+  },
+  "readBasic": {
+    "count": 5,
+    "hex": "4142434445"
+  },
+  "readCursor": {
+    "first": 3,
+    "firstHex": "414243"
+  },
+  "readSeeked": {
+    "count": 3,
+    "hex": "414243"
+  },
+  "readMinusOne": {
+    "count": 3
+  },
+  "readBeyondEof": {
+    "count": 0
+  },
+  "readViews": {
+    "uint8": "41424344",
+    "int8": "41424344",
+    "float64": "4142434400000000000000000000000000000000000000000000000000000000",
+    "dataView": "41424344"
+  },
+  "readWindowedView": "0000000041420000",
+  "readRejects": {
+    "string": {
+      "ok": false,
+      "code": "ERR_INVALID_ARG_TYPE",
+      "name": "TypeError"
+    },
+    "arrayBuffer": {
+      "ok": false,
+      "code": "ERR_INVALID_ARG_TYPE",
+      "name": "TypeError"
+    },
+    "plainObject": {
+      "ok": false,
+      "code": "ERR_INVALID_ARG_TYPE",
+      "name": "TypeError"
+    }
+  },
+  "readRanges": {
+    "offsetFractional": {
+      "ok": false,
+      "code": "ERR_OUT_OF_RANGE",
+      "name": "RangeError"
+    },
+    "offsetNegative": {
+      "ok": false,
+      "code": "ERR_OUT_OF_RANGE",
+      "name": "RangeError"
+    },
+    "lengthFractional": {
+      "ok": true,
+      "value": 2
+    },
+    "lengthNegative": {
+      "ok": false,
+      "code": "ERR_OUT_OF_RANGE",
+      "name": "RangeError"
+    },
+    "positionFractional": {
+      "ok": false,
+      "code": "ERR_OUT_OF_RANGE",
+      "name": "RangeError"
+    },
+    "positionNegative": {
+      "ok": false,
+      "code": "ERR_OUT_OF_RANGE",
+      "name": "RangeError"
+    }
+  },
+  "readWindow": {
+    "zeroAtNine": {
+      "ok": true,
+      "value": 0
+    },
+    "oneAtNine": {
+      "ok": false,
+      "code": "ERR_OUT_OF_RANGE",
+      "name": "RangeError"
+    }
+  },
+  "readOptionsForm": {
+    "withOptions": 4,
+    "hex": "41424344",
+    "withNumber": {
+      "ok": false,
+      "code": "ERR_INVALID_ARG_TYPE",
+      "name": "TypeError"
+    }
+  },
+  "readBadFd": {
+    "ok": false,
+    "code": "EBADF",
+    "name": "Error"
+  },
+  "writeString": {
+    "count": 1,
+    "hex": "5a"
+  },
+  "writeStringAtZero": {
+    "count": 1,
+    "hex": "5a"
+  },
+  "writeStringAtThree": {
+    "count": 1,
+    "hex": "0000005a"
+  },
+  "writeHex": {
+    "count": 1,
+    "hex": "ab"
+  },
+  "writeBase64": {
+    "count": 3,
+    "hex": "616263"
+  },
+  "writeUnknownEncoding": {
+    "count": 2,
+    "hex": "6162"
+  },
+  "writeUtf16le": {
+    "count": 4,
+    "hex": "61006200"
+  },
+  "writeLatin1": {
+    "count": 1,
+    "hex": "e9"
+  },
+  "writeExtraArgs": {
+    "count": 2,
+    "hex": "6162"
+  },
+  "writeBuffer": {
+    "count": 2,
+    "hex": "595a"
+  },
+  "writeBufferFrom": {
+    "count": 1,
+    "hex": "59"
+  },
+  "writeBufferWhole": {
+    "count": 2,
+    "hex": "5859"
+  },
+  "writeBufferNullOffset": {
+    "count": 2,
+    "hex": "5859"
+  },
+  "writeBufferZeroLength": {
+    "count": 0,
+    "hex": ""
+  },
+  "writeBufferAt": {
+    "count": 1,
+    "hex": "51"
+  },
+  "writeRejects": {
+    "number": {
+      "ok": false,
+      "code": "ERR_INVALID_ARG_TYPE",
+      "name": "TypeError"
+    },
+    "object": {
+      "ok": false,
+      "code": "ERR_INVALID_ARG_TYPE",
+      "name": "TypeError"
+    },
+    "offsetNegative": {
+      "ok": false,
+      "code": "ERR_OUT_OF_RANGE",
+      "name": "RangeError"
+    },
+    "lengthNegative": {
+      "ok": false,
+      "code": "ERR_OUT_OF_RANGE",
+      "name": "RangeError"
+    }
+  },
+  "writeReadOnlyFd": {
+    "ok": false,
+    "code": "EBADF",
+    "name": "Error"
+  },
+  "writeBadFd": {
+    "ok": false,
+    "code": "EBADF",
+    "name": "Error"
+  },
+  "callbacks": {
+    "read": {
+      "arity": 3,
+      "error": null,
+      "bytesRead": 4,
+      "sameBuffer": true,
+      "hex": "41424344"
+    },
+    "writeShorthand": {
+      "arity": 3,
+      "error": "EBADF",
+      "written": 0,
+      "sameData": true
+    },
+    "writeFull": {
+      "arity": 3,
+      "error": null,
+      "written": 2,
+      "sameData": true,
+      "hex": "5151"
+    }
+  }
+}
