@@ -379,10 +379,19 @@ pub fn run(
         if status.is_some() && ended[0] && ended[1] {
             break;
         }
-        if idle_until.is_some_and(|idle| now >= idle) {
-            // A descendant may hold the pipes open after the process exited; stop waiting for it.
-            break;
-        }
+        // A descendant may hold the pipes open after the process exited; stop
+        // waiting for it -- but not before taking what has already arrived.
+        //
+        // The grace is an idle timer, and node's is too: every chunk that
+        // arrives re-arms it, and it only ends the wait. Node has no race to
+        // lose here, because a chunk that reached the pipe is already in the
+        // stream. Here it can be sitting in the channel while the timer
+        // expires, and breaking on the timer would drop it: a descendant
+        // that wrote *inside* the window would lose its output. The wait
+        // below is therefore zero once the idle deadline has passed, so the
+        // queued chunks are taken first and the wait ends only when the
+        // channel has nothing left.
+        let idle_expired = idle_until.is_some_and(|idle| now >= idle);
         if let Some(pending) = &mut pending
             && !pending.is_empty()
             && now >= pending.next_send()
@@ -391,10 +400,15 @@ pub fn run(
             deliver(pending);
         }
         let mut wait = Duration::from_secs(3600);
+        if idle_expired {
+            wait = Duration::ZERO;
+        }
         if let Some(deadline) = deadline.filter(|_| !timed_out) {
             wait = wait.min(deadline.saturating_duration_since(now));
         }
-        if let Some(idle) = idle_until {
+        if let Some(idle) = idle_until
+            && !idle_expired
+        {
             wait = wait.min(idle.saturating_duration_since(now));
         }
         if let Some(pending) = pending.as_ref().filter(|pending| !pending.is_empty()) {
@@ -431,7 +445,14 @@ pub fn run(
                 kill(&mut killed);
             }
             Ok(Message::Kill) => kill(&mut killed),
-            Err(RecvTimeoutError::Timeout) => {}
+            Err(RecvTimeoutError::Timeout) => {
+                if idle_expired {
+                    // Nothing is left in the channel: a descendant may hold the
+                    // pipes open after the process exited, and it is not going
+                    // to say anything more. Stop waiting for it.
+                    break;
+                }
+            }
             Err(RecvTimeoutError::Disconnected) => break,
         }
     }

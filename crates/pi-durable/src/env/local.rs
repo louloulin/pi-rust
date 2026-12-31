@@ -910,9 +910,26 @@ impl LocalEnv {
                     exit = Some(status.map_err(|error| ExecutionError::new(ExecutionErrorCode::SpawnError, error.to_string()))?);
                     grace = Some(tokio::time::Instant::now() + EXIT_STDIO_GRACE);
                 }
-                _ = grace_sleep, if grace.is_some() => {
-                    break;
-                }
+                // The read branches come before the grace branch, and that
+                // order is the whole point of `biased`.
+                //
+                // The grace is an idle timer: it says "stop waiting for a
+                // descendant that has gone quiet", not "throw away what the
+                // descendant already wrote". Node's own rule is the same --
+                // every chunk that arrives re-arms the timer, and the timer
+                // only ends the wait -- but node has no race to lose: a chunk
+                // that reached the pipe is already in the stream, and the
+                // 'data' event that delivers it has fired before the timer
+                // callback that finalizes the streams.
+                //
+                // Here the chunk can be in the pipe while the runtime is
+                // still busy, and the timer can expire in the meantime. With
+                // the grace branch first, `select!` would take the expired
+                // timer, leave the chunk in the pipe and drop it: a
+                // descendant that wrote *inside* the window would lose its
+                // output. Reading first means a chunk that is already there
+                // is always taken, and the grace re-arms on it below -- the
+                // same thing node does.
                 result = stdout.read(&mut out_buf), if !out_done => {
                     match result {
                         Ok(0) | Err(_) => out_done = true,
@@ -924,6 +941,9 @@ impl LocalEnv {
                         Ok(0) | Err(_) => err_done = true,
                         Ok(n) => read = Some((OutputStream::Stderr, err_buf[..n].to_vec())),
                     }
+                }
+                _ = grace_sleep, if grace.is_some() => {
+                    break;
                 }
             }
             let Some((stream, chunk)) = read else {

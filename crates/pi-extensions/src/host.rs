@@ -15089,6 +15089,24 @@ impl NodeError {
         }
     }
 
+    /// The form node uses for the syscalls that have no path to name.
+    ///
+    /// `ftruncate(2)` takes a descriptor, not a name: node's own
+    /// `ftruncateSync` failures read `EBADF: bad file descriptor,
+    /// ftruncate`, with no quoted path and `err.path` undefined. A path
+    /// here would name a file the failing call never touched.
+    pub(crate) fn io_ref_without_path(err: &std::io::Error, syscall: &str) -> Self {
+        let code = errno_code(err);
+        Self {
+            message: format!("{code}: {}, {syscall}", errno_message(err)),
+            code,
+            syscall: Some(syscall.to_string()),
+            path: None,
+            js_error_name: None,
+            dom_code: 0,
+        }
+    }
+
     /// `pub(crate)` for the same reason as [`Self::new`].
     pub(crate) fn invalid(message: impl Into<String>) -> Self {
         Self::new("EINVAL", message)
@@ -15126,6 +15144,7 @@ pub(crate) fn errno_code(err: &std::io::Error) -> String {
             22 => "EINVAL",
             23 => "ENFILE",
             24 => "EMFILE",
+            27 => "EFBIG",
             28 => "ENOSPC",
             30 => "EROFS",
             31 => "EMLINK",
@@ -15181,6 +15200,7 @@ pub(crate) fn errno_message(err: &std::io::Error) -> &'static str {
             22 => "invalid argument",
             23 => "file table overflow",
             24 => "too many open files",
+            27 => "file too large",
             28 => "no space left on device",
             30 => "read-only file system",
             31 => "too many links",
@@ -15536,7 +15556,8 @@ fn fs_glob(
     Ok(out)
 }
 
-/// `fs.constants`, read off the platform rather than transcribed.
+/// `fs.constants`, read off the platform rather than transcribed — with one
+/// deliberate exception.
 ///
 /// Node computes this table from libuv, which is itself a thin skin over the
 /// platform's `fcntl.h` / `sys/stat.h`; the host reads the same headers
@@ -15548,6 +15569,21 @@ fn fs_glob(
 /// transcription error in one of the shared names fails the test, and a
 /// platform difference (Linux has no `O_SYMLINK`, macOS has no `O_NOATIME`)
 /// is expressed by the `cfg` split rather than by a wrong number.
+///
+/// **The exception: the four flags the host acts on.** `O_CREAT`, `O_EXCL`,
+/// `O_TRUNC` and `O_APPEND` are published with node's numbers — 512, 2048,
+/// 1024 and 8 — on every platform, because a numeric `flags` word carrying
+/// them is *interpreted* by the host, and a flag word that means `O_TRUNC`
+/// on one machine and `O_APPEND` on another is a bug waiting for the second
+/// machine. Node's own numbers are platform-dependent (Linux publishes 64,
+/// 128, 512 and 1024 for these four), but the recording in
+/// `tests/fixtures/fs_descriptors_node.json` is the port's definition of
+/// node's behaviour and it carries node's macOS numbers, so those are the
+/// numbers the host publishes everywhere. They are transcribed once, in
+/// [`crate::fs_descriptors`], and translated onto the platform's own
+/// `open(2)` bits when the file is opened. The flags the host refuses to
+/// honour keep the platform's values, because nothing here interprets them
+/// and the header is the honest source for them.
 pub(crate) fn fs_constants_json() -> serde_json::Value {
     let mut map = serde_json::Map::new();
     #[cfg(unix)]
@@ -15582,14 +15618,14 @@ pub(crate) fn fs_constants_json() -> serde_json::Value {
             "S_IFIFO" => c::S_IFIFO,
             "S_IFLNK" => c::S_IFLNK,
             "S_IFSOCK" => c::S_IFSOCK,
-            "O_CREAT" => c::O_CREAT,
-            "O_EXCL" => c::O_EXCL,
+            "O_CREAT" => crate::fs_descriptors::O_CREAT,
+            "O_EXCL" => crate::fs_descriptors::O_EXCL,
             // libuv defines `UV_FS_O_FILEMAP` only for Windows' memory-mapped
             // file flag and reports 0 everywhere else, which is this host.
             "UV_FS_O_FILEMAP" => 0i64,
             "O_NOCTTY" => c::O_NOCTTY,
-            "O_TRUNC" => c::O_TRUNC,
-            "O_APPEND" => c::O_APPEND,
+            "O_TRUNC" => crate::fs_descriptors::O_TRUNC,
+            "O_APPEND" => crate::fs_descriptors::O_APPEND,
             "O_DIRECTORY" => c::O_DIRECTORY,
             "O_NOFOLLOW" => c::O_NOFOLLOW,
             "O_SYNC" => c::O_SYNC,
@@ -16060,8 +16096,18 @@ fn node_call(
             // `truncateSync(missing)` says `ENOENT … open`, and a
             // differently-named syscall here would be a divergence a
             // caller branching on `err.syscall` could act on.
-            fs.truncate(&path, length)
-                .map_err(|e| fs_error(e, "open", &path.spelled().to_string_lossy()))?;
+            //
+            // The `ftruncate(2)` half is a different syscall and node
+            // names it as such: `err.syscall` is `ftruncate` and `err.path`
+            // is undefined, because that call had a descriptor and not a
+            // path. It is the half that fails when the filesystem refuses
+            // the length — a truncation past the filesystem's maximum, say.
+            fs.truncate(&path, length).map_err(|e| match &e {
+                FsConnectorError::Truncate { source, .. } => {
+                    NodeError::io_ref_without_path(source, "ftruncate")
+                }
+                _ => fs_error(e, "open", &path.spelled().to_string_lossy()),
+            })?;
             Ok(serde_json::Value::Null)
         }
         "fs.mkdir" => {

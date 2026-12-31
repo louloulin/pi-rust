@@ -258,21 +258,33 @@ pub(crate) fn parse_flags(flags: &str) -> Option<OpenMode> {
 /// flag do something else — so a numeric flags value carrying a bit that
 /// is not here is refused rather than approximated.
 ///
-/// The values are node's, read off `fs.constants` on v24.16.0, not the
-/// ones a POSIX header suggests: `O_CREAT` is `0o1000` and `O_TRUNC` is
-/// `0o2000` on the platforms this host targets, which is the opposite
-/// order to the textbook listing and is exactly the kind of constant that
-/// is worth transcribing rather than deriving.
+/// The values are node's, transcribed from the `fs.constants` node
+/// publishes, and the host publishes the same numbers on every platform:
+/// `O_CREAT` is `0o1000` (512), `O_EXCL` is `0o4000` (2048), `O_TRUNC` is
+/// `0o2000` (1024) and `O_APPEND` is `0o10` (8).
+///
+/// They are deliberately *not* this platform's libc numbers. Node's own
+/// numbers are platform-dependent -- macOS publishes the four above, Linux
+/// publishes `O_CREAT` 64, `O_EXCL` 128, `O_TRUNC` 512 and `O_APPEND` 1024
+/// -- and a host that answered with the platform's numbers would give the
+/// same extension code two meanings on two machines, and would refuse the
+/// flags node itself hands out: `parse_flags_number` would see a bit it
+/// does not know and return `None` for a call node happily accepts. The
+/// recording in `tests/fixtures/fs_descriptors_node.json` carries node's
+/// numbers and is replayed on Linux as well as on macOS, so the numbers
+/// the host publishes have to be the recorded ones on both. They are
+/// transcribed here, once, and mapped onto the platform's own `open(2)`
+/// bits when the file is opened (`OpenMode` is that mapping).
 // On Windows the bits are the CRT's (`_O_APPEND` etc., what libuv publishes
 // as `UV_FS_O_*` and `node:fs`'s `constants` reports there).
 #[cfg(unix)]
-const O_APPEND: u32 = nix::libc::O_APPEND as u32;
+pub(crate) const O_APPEND: u32 = 0o10;
 #[cfg(unix)]
-const O_CREAT: u32 = nix::libc::O_CREAT as u32;
+pub(crate) const O_CREAT: u32 = 0o1000;
 #[cfg(unix)]
-const O_TRUNC: u32 = nix::libc::O_TRUNC as u32;
+pub(crate) const O_TRUNC: u32 = 0o2000;
 #[cfg(unix)]
-const O_EXCL: u32 = nix::libc::O_EXCL as u32;
+pub(crate) const O_EXCL: u32 = 0o4000;
 #[cfg(windows)]
 const O_APPEND: u32 = 0x0008;
 #[cfg(windows)]

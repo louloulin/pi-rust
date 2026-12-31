@@ -180,7 +180,7 @@ fn recorded() -> Value {
 const PLATFORM_DIVERGENCES: &[(&str, &str)] = &[
     (
         "/truncate/hugeLength/ok",
-        "the recording ran on macOS/APFS, where truncating to MAX_SAFE_INTEGER creates a sparse file. Linux filesystems bound file size, so the same ftruncate fails with EIO; the host reports the OS error instead of pretending the file grew",
+        "the recording ran on macOS/APFS, where truncating to MAX_SAFE_INTEGER creates a sparse file. Linux filesystems bound file size, so the same ftruncate fails with EFBIG; the host reports the OS error instead of pretending the file grew",
     ),
     (
         "/truncate/hugeLength/value",
@@ -192,15 +192,15 @@ const PLATFORM_DIVERGENCES: &[(&str, &str)] = &[
     ),
     (
         "/truncate/hugeLength/code",
-        "same platform boundary as `/truncate/hugeLength/ok`: the Linux kernel returns EIO",
+        "same platform boundary as `/truncate/hugeLength/ok`: the Linux kernel returns EFBIG",
     ),
     (
         "/truncate/hugeLength/syscall",
-        "same platform boundary as `/truncate/hugeLength/ok`: the failing call is open/truncate",
+        "same platform boundary as `/truncate/hugeLength/ok`: the failing call is ftruncate, which node also names",
     ),
     (
         "/truncate/hugeLength/path",
-        "same platform boundary as `/truncate/hugeLength/ok`: the host reports the path of the failing open",
+        "same platform boundary as `/truncate/hugeLength/ok`: node's ftruncate failure carries no path, and neither does the host's",
     ),
     (
         "/truncate/hugeLength/message",
@@ -231,9 +231,18 @@ const DIVERGENCES: &[(&str, &str)] = &[
 
 /// Both sides with the diverging leaves removed, so `collect_differences`
 /// sees only what is supposed to match.
+///
+/// A divergence's leaf does not have to exist on both sides — the node
+/// recording of a failed call carries only the keys node itself sets, and
+/// the host's answer to the same call carries the ones it sets — so a
+/// missing segment means *this* divergence has nothing to remove here, not
+/// that the whole pass has to be abandoned. Abandoning it was a real bug:
+/// the first divergence whose leaf the recording happens not to carry
+/// stopped every divergence after it from being applied, and the ones that
+/// were never applied then showed up as differences between the two sides.
 fn without_divergences(value: &Value) -> Value {
     let mut value = value.clone();
-    for (path, _) in DIVERGENCES.iter().chain(PLATFORM_DIVERGENCES) {
+    'divergence: for (path, _) in DIVERGENCES.iter().chain(PLATFORM_DIVERGENCES) {
         let mut cursor = &mut value;
         for segment in path.split('/').skip(1) {
             match cursor
@@ -241,7 +250,7 @@ fn without_divergences(value: &Value) -> Value {
                 .and_then(|object| object.get_mut(segment))
             {
                 Some(next) => cursor = next,
-                None => return value,
+                None => continue 'divergence,
             }
         }
         let parent_path = path.rsplit_once('/').map(|(head, _)| head).unwrap_or("");
@@ -253,7 +262,7 @@ fn without_divergences(value: &Value) -> Value {
                 .and_then(|object| object.get_mut(segment))
             {
                 Some(next) => cursor = next,
-                None => return value,
+                None => continue 'divergence,
             }
         }
         if let Some(object) = cursor.as_object_mut() {
