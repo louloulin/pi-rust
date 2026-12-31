@@ -34,8 +34,7 @@ pub type WorkerExited = Shared<BoxFuture<'static, ()>>;
 /// without starting a thread, or a release callback that is called once when thread creation
 /// fails or when the thread actually exits, not when the result resolves. The callback must not
 /// panic.
-pub type AcquireWorker =
-    Arc<dyn Fn() -> Result<Box<dyn FnOnce() + Send>, String> + Send + Sync>;
+pub type AcquireWorker = Arc<dyn Fn() -> Result<Box<dyn FnOnce() + Send>, String> + Send + Sync>;
 
 /// Called once for each thread started by `execute()` or `start()`. Use it to keep the thread
 /// counted against host concurrency limits until it exits. An `Err` fails the execution and

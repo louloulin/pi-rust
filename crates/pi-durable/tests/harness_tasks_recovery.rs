@@ -25,17 +25,19 @@ use std::sync::{Arc, OnceLock};
 use futures::future::BoxFuture;
 use futures::FutureExt;
 use harness_boundary_support::{aborted_next, completed_next};
-use harness_more_support::{noop_tool, add_tool, Latch};
+use harness_more_support::{add_tool, noop_tool, Latch};
 use harness_support::{install, setup, wait_for, Setup};
 use parking_lot::Mutex;
 use pi_chord::context::Context;
-use pi_durable::harness::{define_task, Extension, Harness, HarnessOptions, NextTaskState, Task, TaskRuntime};
+use pi_durable::harness::{
+    define_task, Extension, Harness, HarnessOptions, NextTaskState, Task, TaskRuntime,
+};
 use pi_durable::ids::TaskId;
 use pi_durable::session::Tx;
 use pi_durable::storage::sqlite::{open_sqlite_storage, NodeSqliteStorageOptions};
 use pi_durable::types::{
-    EntryDraft, Storage, StorageWrite, TaskOptions, TaskOutcome, TaskOwnership, TaskQuery, TaskRecord, TaskState,
-    TaskStatus,
+    EntryDraft, Storage, StorageWrite, TaskOptions, TaskOutcome, TaskOwnership, TaskQuery,
+    TaskRecord, TaskState, TaskStatus,
 };
 use pi_durable::{Error, Result};
 use serde_json::{json, Value};
@@ -60,7 +62,11 @@ fn temp_path() -> (tempfile::TempDir, PathBuf) {
 }
 
 async fn sqlite(path: &Path) -> Arc<dyn Storage> {
-    Arc::new(open_sqlite_storage(path, NodeSqliteStorageOptions::default()).await.expect("open sqlite"))
+    Arc::new(
+        open_sqlite_storage(path, NodeSqliteStorageOptions::default())
+            .await
+            .expect("open sqlite"),
+    )
 }
 
 /// A Harness over `storage` with `tasks` installed in a fresh registry; `now` replaces the clock.
@@ -77,29 +83,46 @@ async fn open_tasks(
     (harness, setup)
 }
 
-async fn open_over(storage: Arc<dyn Storage>, setup: &Setup, now: Option<Arc<dyn Fn() -> u64 + Send + Sync>>) -> Harness {
+async fn open_over(
+    storage: Arc<dyn Storage>,
+    setup: &Setup,
+    now: Option<Arc<dyn Fn() -> u64 + Send + Sync>>,
+) -> Harness {
     let settings = setup.settings.clone();
     let reports = setup.reports.clone();
     let mut options = HarnessOptions::new(setup.faux.clone(), setup.registry.clone());
     options.settings = Some(Arc::new(move || settings.lock().clone()));
-    options.on_report = Some(Arc::new(move |error: &Error| reports.lock().push(error.to_string())));
+    options.on_report = Some(Arc::new(move |error: &Error| {
+        reports.lock().push(error.to_string())
+    }));
     options.now = now;
-    Harness::open(storage, options, ctx()).await.expect("open harness")
+    Harness::open(storage, options, ctx())
+        .await
+        .expect("open harness")
 }
 
 fn add_task(setup: &Setup, task: &Task) {
-    install(&setup.registry, Extension::new(format!("task:{}", task.definition.name)).with_task(task.clone()));
+    install(
+        &setup.registry,
+        Extension::new(format!("task:{}", task.definition.name)).with_task(task.clone()),
+    );
 }
 
 fn remove_task(setup: &Setup, name: &str) {
-    setup.registry.uninstall(&format!("task:{name}")).expect("uninstall task");
+    setup
+        .registry
+        .uninstall(&format!("task:{name}"))
+        .expect("uninstall task");
 }
 
 async fn create_in(harness: &Harness, task: &Task, input: Value) -> TaskId {
     let root = harness.root(None, ctx()).await.expect("root");
     let task = task.clone();
     root.commit(
-        move |tx: Tx| async move { tx.create_task(&task, input, TaskOptions::new(TaskOwnership::Conversation)).await },
+        move |tx: Tx| async move {
+            tx.create_task(&task, input, TaskOptions::new(TaskOwnership::Conversation))
+                .await
+        },
         ctx(),
     )
     .await
@@ -107,7 +130,11 @@ async fn create_in(harness: &Harness, task: &Task, input: Value) -> TaskId {
 }
 
 async fn task_of(harness: &Harness, id: TaskId) -> TaskRecord {
-    harness.get_task(id, ctx()).await.expect("get task").expect("task exists")
+    harness
+        .get_task(id, ctx())
+        .await
+        .expect("get task")
+        .expect("task exists")
 }
 
 fn status_of(record: &TaskRecord) -> TaskStatus {
@@ -125,9 +152,20 @@ fn aborted_with(reason: &str) -> NextTaskState {
     aborted_next(Some(reason))
 }
 
-fn aborting_with(reason: &'static str) -> impl Fn(TaskRecord, TaskRuntime, Context) -> BoxFuture<'static, Result<()>> + Send + Sync + 'static {
+fn aborting_with(
+    reason: &'static str,
+) -> impl Fn(TaskRecord, TaskRuntime, Context) -> BoxFuture<'static, Result<()>> + Send + Sync + 'static
+{
     move |_task, runtime, context| {
-        async move { runtime.commit(move |_, _| async move { Ok(Some(aborted_with(reason))) }, &context).await }.boxed()
+        async move {
+            runtime
+                .commit(
+                    move |_, _| async move { Ok(Some(aborted_with(reason))) },
+                    &context,
+                )
+                .await
+        }
+        .boxed()
     }
 }
 
@@ -141,7 +179,10 @@ async fn wait_log(log: &Log, len: usize) {
 }
 
 fn aborted_outcome(reason: &str) -> TaskOutcome {
-    TaskOutcome::Aborted { reason: Some(reason.into()), result: None }
+    TaskOutcome::Aborted {
+        reason: Some(reason.into()),
+        result: None,
+    }
 }
 
 /// Fake external service whose operations are idempotent by request key.
@@ -152,12 +193,19 @@ struct TransferService {
 
 impl TransferService {
     fn new() -> Arc<TransferService> {
-        Arc::new(TransferService { applied: Mutex::new(HashMap::new()), calls: AtomicUsize::new(0) })
+        Arc::new(TransferService {
+            applied: Mutex::new(HashMap::new()),
+            calls: AtomicUsize::new(0),
+        })
     }
 
     fn apply(&self, key: &str, amount: u64) -> u64 {
         self.calls.fetch_add(1, Ordering::SeqCst);
-        *self.applied.lock().entry(key.to_owned()).or_insert(amount * 10)
+        *self
+            .applied
+            .lock()
+            .entry(key.to_owned())
+            .or_insert(amount * 10)
     }
 
     fn calls(&self) -> usize {
@@ -199,7 +247,10 @@ trait CheckpointKey {
 
 impl CheckpointKey for TaskRecord {
     fn state_key(&self) -> String {
-        pi_durable::harness::task::checkpoint_of(self)["key"].as_str().expect("checkpoint key").to_owned()
+        pi_durable::harness::task::checkpoint_of(self)["key"]
+            .as_str()
+            .expect("checkpoint key")
+            .to_owned()
     }
 }
 
@@ -213,12 +264,20 @@ fn versioned(
     result: &'static str,
     migrate: Option<Arc<dyn Fn(u32) -> Result<(Value, Value)> + Send + Sync>>,
 ) -> Task {
-    let builder = define_task("test.versioned", version, |_| Ok(phase_step()), aborting_with(result)).phase(
-        "run",
-        move |_task, runtime, context| async move {
-            runtime.commit(move |_, _| async move { Ok(Some(completed_next(json!(result)))) }, &context).await
-        },
-    );
+    let builder = define_task(
+        "test.versioned",
+        version,
+        |_| Ok(phase_step()),
+        aborting_with(result),
+    )
+    .phase("run", move |_task, runtime, context| async move {
+        runtime
+            .commit(
+                move |_, _| async move { Ok(Some(completed_next(json!(result)))) },
+                &context,
+            )
+            .await
+    });
     let builder = match migrate {
         Some(migrate) => builder.migrate(move |_input, _checkpoint, from| migrate(from)),
         None => builder,
@@ -227,11 +286,17 @@ fn versioned(
 }
 
 fn count_matching(setup: &Setup, needle: &str) -> usize {
-    setup.reports.lock().iter().filter(|report| report.contains(needle)).count()
+    setup
+        .reports
+        .lock()
+        .iter()
+        .filter(|report| report.contains(needle))
+        .count()
 }
 
 #[tokio::test]
-async fn resumes_an_intent_effect_outcome_task_interrupted_after_its_intent_across_close_and_reopen() {
+async fn resumes_an_intent_effect_outcome_task_interrupted_after_its_intent_across_close_and_reopen(
+) {
     let (_directory, path) = temp_path();
     let service = TransferService::new();
     let transfer = transfer_task(service.clone(), Arc::new(AtomicBool::new(true)));
@@ -253,12 +318,19 @@ async fn resumes_an_intent_effect_outcome_task_interrupted_after_its_intent_acro
     assert_eq!(reopened.memos.as_ref().unwrap()["requested"], json!(7));
     assert_eq!(
         reopened.state,
-        TaskState::Pending { checkpoint: json!({"phase": "apply", "key": format!("transfer-{id}")}) }
+        TaskState::Pending {
+            checkpoint: json!({"phase": "apply", "key": format!("transfer-{id}")})
+        }
     );
     assert_eq!(service.calls(), 1);
     second.resume().unwrap();
     let receipt = second.wait_for_task(id, ctx()).await.unwrap();
-    assert_eq!(outcome(&receipt), TaskOutcome::Completed { result: json!({"receipt": 70}) });
+    assert_eq!(
+        outcome(&receipt),
+        TaskOutcome::Completed {
+            result: json!({"receipt": 70})
+        }
+    );
     assert_eq!(service.calls(), 2);
     assert_eq!(service.applied.lock().len(), 1);
     second.close(ctx()).await.unwrap();
@@ -294,10 +366,16 @@ async fn keeps_a_tasks_started_at_across_close_and_reopen_and_stamps_ended_at_wh
     clock.store(9_000, Ordering::SeqCst);
     let (second, _) = open_tasks(sqlite(&path).await, &[transfer.clone()], Some(now)).await;
     let reopened = task_of(&second, id).await;
-    assert_eq!((status_of(&reopened), reopened.started_at, reopened.ended_at), (TaskStatus::Pending, Some(2_000), None));
+    assert_eq!(
+        (status_of(&reopened), reopened.started_at, reopened.ended_at),
+        (TaskStatus::Pending, Some(2_000), None)
+    );
     second.resume().unwrap();
     let receipt = second.wait_for_task(id, ctx()).await.unwrap();
-    assert_eq!((receipt.started_at, receipt.ended_at), (Some(2_000), Some(9_000)));
+    assert_eq!(
+        (receipt.started_at, receipt.ended_at),
+        (Some(2_000), Some(9_000))
+    );
     second.close(ctx()).await.unwrap();
 }
 
@@ -310,19 +388,31 @@ async fn resumes_abort_work_after_close_at_every_direct_task_abort_stage() {
     let run_release = Latch::new();
     let abortable = {
         let (log_run, run_release) = (log.clone(), run_release.clone());
-        let (log_abort, abort_block, abort_reached) = (log.clone(), abort_block.clone(), abort_reached.clone());
-        define_task("test.abortable", 1, |_| Ok(phase_step()), move |_task, runtime, context| {
-            let (log, abort_block, abort_reached) = (log_abort.clone(), abort_block.clone(), abort_reached.clone());
-            async move {
-                log.lock().push("abort".into());
-                if abort_block.load(Ordering::SeqCst) {
-                    abort_reached.set();
-                    runtime.signal().wait().await;
-                    return Err(Error::msg("aborted"));
+        let (log_abort, abort_block, abort_reached) =
+            (log.clone(), abort_block.clone(), abort_reached.clone());
+        define_task(
+            "test.abortable",
+            1,
+            |_| Ok(phase_step()),
+            move |_task, runtime, context| {
+                let (log, abort_block, abort_reached) = (
+                    log_abort.clone(),
+                    abort_block.clone(),
+                    abort_reached.clone(),
+                );
+                async move {
+                    log.lock().push("abort".into());
+                    if abort_block.load(Ordering::SeqCst) {
+                        abort_reached.set();
+                        runtime.signal().wait().await;
+                        return Err(Error::msg("aborted"));
+                    }
+                    runtime
+                        .commit(|_, _| async { Ok(Some(aborted_with("stop"))) }, &context)
+                        .await
                 }
-                runtime.commit(|_, _| async { Ok(Some(aborted_with("stop"))) }, &context).await
-            }
-        })
+            },
+        )
         .phase("run", move |_task, _runtime, _context| {
             let (log, run_release) = (log_run.clone(), run_release.clone());
             async move {
@@ -372,7 +462,10 @@ async fn resumes_abort_work_after_close_at_every_direct_task_abort_stage() {
     abort_block.store(false, Ordering::SeqCst);
     let (opened, _) = open_tasks(sqlite(&path).await, &[abortable.clone()], None).await;
     opened.resume().unwrap();
-    assert_eq!(outcome(&opened.wait_for_task(id, ctx()).await.unwrap()), aborted_outcome("stop"));
+    assert_eq!(
+        outcome(&opened.wait_for_task(id, ctx()).await.unwrap()),
+        aborted_outcome("stop")
+    );
     opened.close(ctx()).await.unwrap();
     assert_eq!(log_of(&log), ["run", "abort", "abort"]);
 
@@ -380,7 +473,10 @@ async fn resumes_abort_work_after_close_at_every_direct_task_abort_stage() {
     let (opened, _) = open_tasks(sqlite(&path).await, &[abortable.clone()], None).await;
     opened.resume().unwrap();
     flush().await;
-    assert_eq!(format!("{:?}", opened.abort_task(id, ctx()).await.unwrap()), "Terminal");
+    assert_eq!(
+        format!("{:?}", opened.abort_task(id, ctx()).await.unwrap()),
+        "Terminal"
+    );
     opened.close(ctx()).await.unwrap();
     assert_eq!(log_of(&log), ["run", "abort", "abort"]);
 }
@@ -391,16 +487,26 @@ mod crash {
     /// A task whose run ignores its signal and whose abort handler blocks while `block_abort` is set.
     pub fn crash_task(log: &Log, block_abort: bool) -> Task {
         let (log_run, log_abort) = (log.clone(), log.clone());
-        define_task("test.crash", 1, |_| Ok(phase_step()), move |_task, runtime, context| {
-            let log = log_abort.clone();
-            async move {
-                log.lock().push("abort".into());
-                if block_abort {
-                    std::future::pending::<()>().await;
+        define_task(
+            "test.crash",
+            1,
+            |_| Ok(phase_step()),
+            move |_task, runtime, context| {
+                let log = log_abort.clone();
+                async move {
+                    log.lock().push("abort".into());
+                    if block_abort {
+                        std::future::pending::<()>().await;
+                    }
+                    runtime
+                        .commit(
+                            |_, _| async { Ok(Some(aborted_with("recovered"))) },
+                            &context,
+                        )
+                        .await
                 }
-                runtime.commit(|_, _| async { Ok(Some(aborted_with("recovered"))) }, &context).await
-            }
-        })
+            },
+        )
         .phase("run", move |_task, _runtime, _context| {
             let log = log_run.clone();
             async move {
@@ -418,7 +524,17 @@ mod crash {
         let (harness, _) = open_tasks(dyn_storage, &[crash_task(log, false)], None).await;
         let page = harness
             .commit(
-                |tx| async move { tx.scan_tasks(&TaskQuery { kind: Some("test.crash".into()), ..Default::default() }, 1, None).await },
+                |tx| async move {
+                    tx.scan_tasks(
+                        &TaskQuery {
+                            kind: Some("test.crash".into()),
+                            ..Default::default()
+                        },
+                        1,
+                        None,
+                    )
+                    .await
+                },
                 ctx(),
             )
             .await
@@ -483,7 +599,10 @@ async fn crash_after_the_mark_before_the_run_joins_only_the_abort_handler_runs()
     assert!(record.abort_requested);
     assert_eq!(status_of(&record), TaskStatus::Pending);
     recovered.resume().unwrap();
-    assert_eq!(outcome(&recovered.wait_for_task(id, ctx()).await.unwrap()), aborted_outcome("recovered"));
+    assert_eq!(
+        outcome(&recovered.wait_for_task(id, ctx()).await.unwrap()),
+        aborted_outcome("recovered")
+    );
     assert_eq!(log_of(&log), ["run", "abort"]);
     recovered.close(ctx()).await.unwrap();
 }
@@ -503,7 +622,10 @@ async fn crash_while_the_abort_handler_runs_a_fresh_abort_invocation_settles_the
     assert_eq!(status_of(&task_of(&harness, id).await), TaskStatus::Running);
     let (recovered, _) = crash::recover(&storage, &log).await;
     recovered.resume().unwrap();
-    assert_eq!(outcome(&recovered.wait_for_task(id, ctx()).await.unwrap()), aborted_outcome("recovered"));
+    assert_eq!(
+        outcome(&recovered.wait_for_task(id, ctx()).await.unwrap()),
+        aborted_outcome("recovered")
+    );
     assert_eq!(log_of(&log), ["abort", "abort"]);
     recovered.close(ctx()).await.unwrap();
 }
@@ -517,15 +639,22 @@ async fn crash_while_the_abort_outcome_is_in_storage_the_abort_handler_runs_agai
     let proceed = Latch::new();
     let crash = {
         let (log, reached, proceed) = (log.clone(), reached.clone(), proceed.clone());
-        define_task("test.crash", 1, |_| Ok(phase_step()), move |_task, runtime, context| {
-            let (log, reached, proceed) = (log.clone(), reached.clone(), proceed.clone());
-            async move {
-                log.lock().push("abort".into());
-                reached.set();
-                proceed.wait().await;
-                runtime.commit(|_, _| async { Ok(Some(aborted_with("lost"))) }, &context).await
-            }
-        })
+        define_task(
+            "test.crash",
+            1,
+            |_| Ok(phase_step()),
+            move |_task, runtime, context| {
+                let (log, reached, proceed) = (log.clone(), reached.clone(), proceed.clone());
+                async move {
+                    log.lock().push("abort".into());
+                    reached.set();
+                    proceed.wait().await;
+                    runtime
+                        .commit(|_, _| async { Ok(Some(aborted_with("lost"))) }, &context)
+                        .await
+                }
+            },
+        )
         .phase("run", |_task, _runtime, _context| async { Ok(()) })
         .build()
     };
@@ -539,7 +668,10 @@ async fn crash_while_the_abort_outcome_is_in_storage_the_abort_handler_runs_agai
     held.entered().await;
     let (recovered, _) = crash::recover(&storage, &log).await;
     recovered.resume().unwrap();
-    assert_eq!(outcome(&recovered.wait_for_task(id, ctx()).await.unwrap()), aborted_outcome("recovered"));
+    assert_eq!(
+        outcome(&recovered.wait_for_task(id, ctx()).await.unwrap()),
+        aborted_outcome("recovered")
+    );
     assert_eq!(log_of(&log), ["abort", "abort"]);
     recovered.close(ctx()).await.unwrap();
 }
@@ -561,7 +693,9 @@ async fn crash_after_the_terminal_outcome_nothing_runs_again() {
     assert_eq!(log_of(&log), ["abort"]);
     assert_eq!(
         task_of(&recovered, id).await.state,
-        TaskState::Terminal { outcome: aborted_outcome("recovered") }
+        TaskState::Terminal {
+            outcome: aborted_outcome("recovered")
+        }
     );
     recovered.close(ctx()).await.unwrap();
 }
@@ -578,7 +712,10 @@ async fn crash_while_the_reservation_commit_is_in_storage_the_task_is_still_pend
     harness.resume().unwrap();
     held.entered().await;
     let (recovered, _) = crash::recover(&storage, &log).await;
-    assert_eq!(status_of(&task_of(&recovered, id).await), TaskStatus::Pending);
+    assert_eq!(
+        status_of(&task_of(&recovered, id).await),
+        TaskStatus::Pending
+    );
     assert!(log_of(&log).is_empty());
     recovered.abort_task(id, ctx()).await.unwrap();
     recovered.resume().unwrap();
@@ -593,9 +730,15 @@ mod blocked {
     use pi_durable::types::{DocumentSemantics, JsonObject};
 
     #[tokio::test]
-    async fn keeps_a_task_with_a_missing_definition_pending_and_live_for_idle_waits_until_registration() {
+    async fn keeps_a_task_with_a_missing_definition_pending_and_live_for_idle_waits_until_registration(
+    ) {
         let v1 = versioned(1, "v1", None);
-        let (harness, setup) = open_tasks(Arc::new(pi_durable::storage::MemoryStorage::new()), &[], None).await;
+        let (harness, setup) = open_tasks(
+            Arc::new(pi_durable::storage::MemoryStorage::new()),
+            &[],
+            None,
+        )
+        .await;
         let id = create_in(&harness, &v1, Value::Null).await;
         harness.resume().unwrap();
         flush().await;
@@ -609,15 +752,24 @@ mod blocked {
         idle.await.unwrap().unwrap();
         assert_eq!(
             task_of(&harness, id).await.state,
-            TaskState::Terminal { outcome: TaskOutcome::Completed { result: json!("v1") } }
+            TaskState::Terminal {
+                outcome: TaskOutcome::Completed {
+                    result: json!("v1")
+                }
+            }
         );
         harness.close(ctx()).await.unwrap();
     }
 
     #[tokio::test]
-    async fn keeps_a_task_stored_by_a_newer_version_pending_until_a_fitting_definition_is_registered() {
-        let (harness, setup) =
-            open_tasks(Arc::new(pi_durable::storage::MemoryStorage::new()), &[versioned(1, "old", None)], None).await;
+    async fn keeps_a_task_stored_by_a_newer_version_pending_until_a_fitting_definition_is_registered(
+    ) {
+        let (harness, setup) = open_tasks(
+            Arc::new(pi_durable::storage::MemoryStorage::new()),
+            &[versioned(1, "old", None)],
+            None,
+        )
+        .await;
         let id = create_in(&harness, &versioned(2, "new", None), Value::Null).await;
         harness.resume().unwrap();
         flush().await;
@@ -626,13 +778,16 @@ mod blocked {
         add_task(&setup, &versioned(2, "new", None));
         assert_eq!(
             outcome(&harness.wait_for_task(id, ctx()).await.unwrap()),
-            TaskOutcome::Completed { result: json!("new") }
+            TaskOutcome::Completed {
+                result: json!("new")
+            }
         );
         harness.close(ctx()).await.unwrap();
     }
 
     #[tokio::test]
-    async fn migrates_at_reservation_leaves_the_record_unchanged_when_migration_fails_and_retries_only_for_a_new_definition() {
+    async fn migrates_at_reservation_leaves_the_record_unchanged_when_migration_fails_and_retries_only_for_a_new_definition(
+    ) {
         let (_directory, path) = temp_path();
         let (opened, _) = open_tasks(sqlite(&path).await, &[], None).await;
         let id = create_in(&opened, &versioned(1, "v1", None), Value::Null).await;
@@ -662,10 +817,19 @@ mod blocked {
         flush().await;
         assert_eq!(failures.load(Ordering::SeqCst), 1);
         assert_eq!(setup.reports.lock().len(), 1);
-        assert!(setup.reports.lock()[0].contains("cannot migrate"), "{:?}", setup.reports.lock());
+        assert!(
+            setup.reports.lock()[0].contains("cannot migrate"),
+            "{:?}",
+            setup.reports.lock()
+        );
         let record = task_of(&opened, id).await;
         assert_eq!(record.version, 1);
-        assert_eq!(record.state, TaskState::Pending { checkpoint: phase_step() });
+        assert_eq!(
+            record.state,
+            TaskState::Pending {
+                checkpoint: phase_step()
+            }
+        );
 
         let migrations = Arc::new(Mutex::new(Vec::<u32>::new()));
         // The same extension name replaces the old one in place.
@@ -685,7 +849,12 @@ mod blocked {
         );
         let receipt = opened.wait_for_task(id, ctx()).await.unwrap();
         assert_eq!(receipt.version, 2);
-        assert_eq!(outcome(&receipt), TaskOutcome::Completed { result: json!("v2") });
+        assert_eq!(
+            outcome(&receipt),
+            TaskOutcome::Completed {
+                result: json!("v2")
+            }
+        );
         assert_eq!(*migrations.lock(), [1]);
         opened.close(ctx()).await.unwrap();
     }
@@ -696,14 +865,19 @@ mod blocked {
         let (opened, _) = open_tasks(sqlite(&path).await, &[], None).await;
         let id = create_in(&opened, &versioned(1, "v1", None), Value::Null).await;
         opened.close(ctx()).await.unwrap();
-        let (opened, setup) = open_tasks(sqlite(&path).await, &[versioned(2, "v2", None)], None).await;
+        let (opened, setup) =
+            open_tasks(sqlite(&path).await, &[versioned(2, "v2", None)], None).await;
         opened.resume().unwrap();
         wait_for(|| {
             let reports = setup.reports.clone();
             async move { reports.lock().len() == 1 }
         })
         .await;
-        assert!(setup.reports.lock()[0].contains("has no migration from 1"), "{:?}", setup.reports.lock());
+        assert!(
+            setup.reports.lock()[0].contains("has no migration from 1"),
+            "{:?}",
+            setup.reports.lock()
+        );
         let record = task_of(&opened, id).await;
         assert_eq!(record.version, 1);
         assert_eq!(status_of(&record), TaskStatus::Pending);
@@ -719,14 +893,25 @@ mod blocked {
         })
         .build()
         .unwrap();
-        let (harness, _) = open_tasks(Arc::new(pi_durable::storage::MemoryStorage::new()), &[], None).await;
+        let (harness, _) = open_tasks(
+            Arc::new(pi_durable::storage::MemoryStorage::new()),
+            &[],
+            None,
+        )
+        .await;
         let root = harness.root(None, ctx()).await.unwrap();
         let task = versioned(1, "x", None);
         let id = {
             let scratch = scratch.clone();
             root.commit(
                 move |tx: Tx| async move {
-                    let created = tx.create_task(&task, Value::Null, TaskOptions::new(TaskOwnership::Conversation)).await?;
+                    let created = tx
+                        .create_task(
+                            &task,
+                            Value::Null,
+                            TaskOptions::new(TaskOwnership::Conversation),
+                        )
+                        .await?;
                     let draft = tx.doc(&scratch, created).await?;
                     let mut object = draft.get()?;
                     object.insert("n".into(), json!(1));
@@ -739,12 +924,24 @@ mod blocked {
             .unwrap()
         };
         // Before resume: the marking commit settles the blocked task directly.
-        assert_eq!(format!("{:?}", harness.abort_task(id, ctx()).await.unwrap()), "Marked");
+        assert_eq!(
+            format!("{:?}", harness.abort_task(id, ctx()).await.unwrap()),
+            "Marked"
+        );
         assert_eq!(
             task_of(&harness, id).await.state,
-            TaskState::Terminal { outcome: TaskOutcome::Orphaned { reason: "missing_task".into() } }
+            TaskState::Terminal {
+                outcome: TaskOutcome::Orphaned {
+                    reason: "missing_task".into()
+                }
+            }
         );
-        assert!(harness.session().snapshot(&scratch, id, ctx()).await.unwrap().is_none());
+        assert!(harness
+            .session()
+            .snapshot(&scratch, id, ctx())
+            .await
+            .unwrap()
+            .is_none());
         harness.close(ctx()).await.unwrap();
     }
 
@@ -753,9 +950,12 @@ mod blocked {
         let reached = Latch::new();
         let running = {
             let reached = reached.clone();
-            define_task("test.vanishing", 1, |_| Ok(phase_step()), |_task, _runtime, _context| async {
-                Err(Error::msg("must not run"))
-            })
+            define_task(
+                "test.vanishing",
+                1,
+                |_| Ok(phase_step()),
+                |_task, _runtime, _context| async { Err(Error::msg("must not run")) },
+            )
             .phase("run", move |_task, runtime, _context| {
                 let reached = reached.clone();
                 async move {
@@ -766,17 +966,27 @@ mod blocked {
             })
             .build()
         };
-        let (harness, setup) = open_tasks(Arc::new(pi_durable::storage::MemoryStorage::new()), &[], None).await;
+        let (harness, setup) = open_tasks(
+            Arc::new(pi_durable::storage::MemoryStorage::new()),
+            &[],
+            None,
+        )
+        .await;
         add_task(&setup, &running);
         let id = create_in(&harness, &running, Value::Null).await;
         harness.resume().unwrap();
         reached.wait().await;
         remove_task(&setup, "test.vanishing");
         // An active run means the mark does not orphan directly; the scheduler orphans once the run has ended.
-        assert_eq!(format!("{:?}", harness.abort_task(id, ctx()).await.unwrap()), "Marked");
+        assert_eq!(
+            format!("{:?}", harness.abort_task(id, ctx()).await.unwrap()),
+            "Marked"
+        );
         assert_eq!(
             outcome(&harness.wait_for_task(id, ctx()).await.unwrap()),
-            TaskOutcome::Orphaned { reason: "missing_task".into() }
+            TaskOutcome::Orphaned {
+                reason: "missing_task".into()
+            }
         );
         harness.close(ctx()).await.unwrap();
     }
@@ -786,7 +996,10 @@ mod blocked {
         let (_directory, path) = temp_path();
         let (opened, _) = open_tasks(sqlite(&path).await, &[versioned(1, "x", None)], None).await;
         let id = create_in(&opened, &versioned(1, "x", None), Value::Null).await;
-        assert_eq!(format!("{:?}", opened.abort_task(id, ctx()).await.unwrap()), "Marked");
+        assert_eq!(
+            format!("{:?}", opened.abort_task(id, ctx()).await.unwrap()),
+            "Marked"
+        );
         opened.close(ctx()).await.unwrap();
 
         let (opened, _) = open_tasks(sqlite(&path).await, &[], None).await;
@@ -801,7 +1014,11 @@ mod blocked {
         idle.await.unwrap().unwrap();
         assert_eq!(
             task_of(&opened, id).await.state,
-            TaskState::Terminal { outcome: TaskOutcome::Orphaned { reason: "missing_task".into() } }
+            TaskState::Terminal {
+                outcome: TaskOutcome::Orphaned {
+                    reason: "missing_task".into()
+                }
+            }
         );
         opened.close(ctx()).await.unwrap();
     }
@@ -825,17 +1042,29 @@ mod handover {
         next: &'static str,
         log: Log,
         gates: Gates,
-    ) -> impl Fn(TaskRecord, TaskRuntime, Context) -> BoxFuture<'static, Result<()>> + Send + Sync + 'static {
+    ) -> impl Fn(TaskRecord, TaskRuntime, Context) -> BoxFuture<'static, Result<()>>
+           + Send
+           + Sync
+           + 'static {
         move |_task, runtime, context| {
             let (log, gates) = (log.clone(), gates.clone());
             async move {
                 log.lock().push(format!("{label}:{phase} start"));
-                let gate = if phase == "a" { gates.a.clone() } else { gates.b.clone() };
+                let gate = if phase == "a" {
+                    gates.a.clone()
+                } else {
+                    gates.b.clone()
+                };
                 if let Some(gate) = gate {
                     gate.wait().await;
                 }
                 runtime
-                    .commit(move |_, _| async move { Ok(Some(NextTaskState::running(&json!({"phase": next}))?)) }, &context)
+                    .commit(
+                        move |_, _| async move {
+                            Ok(Some(NextTaskState::running(&json!({"phase": next}))?))
+                        },
+                        &context,
+                    )
                     .await?;
                 // Leave room for a wrongly dispatched successor before this invocation ends.
                 flush().await;
@@ -849,23 +1078,44 @@ mod handover {
         }
     }
 
-    pub fn handover_task(label: &'static str, version: u32, log: &Log, gates: Gates, migrate: Option<MigrateFn>) -> Task {
+    pub fn handover_task(
+        label: &'static str,
+        version: u32,
+        log: &Log,
+        gates: Gates,
+        migrate: Option<MigrateFn>,
+    ) -> Task {
         let log_c = log.clone();
         let log_abort = log.clone();
-        let builder = define_task("test.handover", version, |_| Ok(json!({"phase": "a"})), move |_task, runtime, context| {
-            let log = log_abort.clone();
-            async move {
-                log.lock().push(format!("{label}:abort"));
-                runtime.commit(move |_, _| async move { Ok(Some(aborted_with(label))) }, &context).await
-            }
-        })
+        let builder = define_task(
+            "test.handover",
+            version,
+            |_| Ok(json!({"phase": "a"})),
+            move |_task, runtime, context| {
+                let log = log_abort.clone();
+                async move {
+                    log.lock().push(format!("{label}:abort"));
+                    runtime
+                        .commit(
+                            move |_, _| async move { Ok(Some(aborted_with(label))) },
+                            &context,
+                        )
+                        .await
+                }
+            },
+        )
         .phase("a", advance(label, "a", "b", log.clone(), gates.clone()))
         .phase("b", advance(label, "b", "c", log.clone(), gates))
         .phase("c", move |_task, runtime, context| {
             let log = log_c.clone();
             async move {
                 log.lock().push(format!("{label}:c"));
-                runtime.commit(|_, _| async { Ok(Some(completed_next(Value::Null))) }, &context).await
+                runtime
+                    .commit(
+                        |_, _| async { Ok(Some(completed_next(Value::Null))) },
+                        &context,
+                    )
+                    .await
             }
         });
         let builder = match migrate {
@@ -875,11 +1125,20 @@ mod handover {
         builder.build()
     }
 
-    async fn start_handover(log: &Log, gates: Gates, storage: Arc<dyn Storage>) -> (Harness, Setup, TaskId) {
+    async fn start_handover(
+        log: &Log,
+        gates: Gates,
+        storage: Arc<dyn Storage>,
+    ) -> (Harness, Setup, TaskId) {
         let setup = setup();
         add_task(&setup, &handover_task("old", 1, log, gates, None));
         let harness = open_over(storage, &setup, None).await;
-        let id = create_in(&harness, &handover_task("old", 1, log, Gates::default(), None), Value::Null).await;
+        let id = create_in(
+            &harness,
+            &handover_task("old", 1, log, Gates::default(), None),
+            Value::Null,
+        )
+        .await;
         harness.resume().unwrap();
         wait_log(log, 1).await;
         (harness, setup, id)
@@ -893,12 +1152,32 @@ mod handover {
     async fn hands_over_at_the_next_phase_boundary_to_a_same_version_replacement_without_overlap() {
         let log = new_log();
         let gate = Latch::new();
-        let (harness, setup, id) = start_handover(&log, Gates { a: Some(gate.clone()), ..Default::default() }, mem()).await;
+        let (harness, setup, id) = start_handover(
+            &log,
+            Gates {
+                a: Some(gate.clone()),
+                ..Default::default()
+            },
+            mem(),
+        )
+        .await;
         // The same extension name replaces the old one in place.
-        add_task(&setup, &handover_task("new", 1, &log, Gates::default(), None));
+        add_task(
+            &setup,
+            &handover_task("new", 1, &log, Gates::default(), None),
+        );
         gate.set();
         harness.wait_for_task(id, ctx()).await.unwrap();
-        assert_eq!(log_of(&log), ["old:a start", "old:a end", "new:b start", "new:b end", "new:c"]);
+        assert_eq!(
+            log_of(&log),
+            [
+                "old:a start",
+                "old:a end",
+                "new:b start",
+                "new:b end",
+                "new:c"
+            ]
+        );
         harness.close(ctx()).await.unwrap();
     }
 
@@ -909,31 +1188,51 @@ mod handover {
         let reached = Latch::new();
         let memo_task = |label: &'static str| {
             let (log, gate, reached) = (log.clone(), gate.clone(), reached.clone());
-            define_task("test.handover-memo", 1, |_| Ok(json!({"phase": "a"})), |_task, _runtime, _context| async { Ok(()) })
-                .phase("a", {
+            define_task(
+                "test.handover-memo",
+                1,
+                |_| Ok(json!({"phase": "a"})),
+                |_task, _runtime, _context| async { Ok(()) },
+            )
+            .phase("a", {
+                let (gate, reached) = (gate.clone(), reached.clone());
+                move |_task, runtime, context| {
                     let (gate, reached) = (gate.clone(), reached.clone());
-                    move |_task, runtime, context| {
-                        let (gate, reached) = (gate.clone(), reached.clone());
-                        async move {
-                            runtime.memo_or_set("picked", json!(label), &context).await?;
-                            reached.set();
-                            gate.wait().await;
-                            runtime
-                                .commit(|_, _| async { Ok(Some(NextTaskState::running(&json!({"phase": "b"}))?)) }, &context)
-                                .await
-                        }
-                    }
-                })
-                .phase("b", move |_task, runtime, context| {
-                    let log = log.clone();
                     async move {
-                        // The candidate loses to the memo the old definition stored.
-                        let picked = runtime.memo_or_set("picked", json!(label), &context).await?;
-                        log.lock().push(format!("{label}:b {}", picked.as_str().unwrap()));
-                        runtime.commit(move |_, _| async move { Ok(Some(completed_next(picked))) }, &context).await
+                        runtime
+                            .memo_or_set("picked", json!(label), &context)
+                            .await?;
+                        reached.set();
+                        gate.wait().await;
+                        runtime
+                            .commit(
+                                |_, _| async {
+                                    Ok(Some(NextTaskState::running(&json!({"phase": "b"}))?))
+                                },
+                                &context,
+                            )
+                            .await
                     }
-                })
-                .build()
+                }
+            })
+            .phase("b", move |_task, runtime, context| {
+                let log = log.clone();
+                async move {
+                    // The candidate loses to the memo the old definition stored.
+                    let picked = runtime
+                        .memo_or_set("picked", json!(label), &context)
+                        .await?;
+                    log.lock()
+                        .push(format!("{label}:b {}", picked.as_str().unwrap()));
+                    runtime
+                        .commit(
+                            move |_, _| async move { Ok(Some(completed_next(picked))) },
+                            &context,
+                        )
+                        .await
+                }
+            })
+            .build()
         };
         let setup = setup();
         add_task(&setup, &memo_task("old"));
@@ -944,7 +1243,12 @@ mod handover {
         add_task(&setup, &memo_task("new"));
         gate.set();
         let receipt = harness.wait_for_task(id, ctx()).await.unwrap();
-        assert_eq!(outcome(&receipt), TaskOutcome::Completed { result: json!("old") });
+        assert_eq!(
+            outcome(&receipt),
+            TaskOutcome::Completed {
+                result: json!("old")
+            }
+        );
         assert_eq!(log_of(&log), ["new:b old"]);
         harness.close(ctx()).await.unwrap();
     }
@@ -953,9 +1257,20 @@ mod handover {
     async fn hands_over_to_a_newer_version_with_a_migration() {
         let log = new_log();
         let gate = Latch::new();
-        let (harness, setup, id) = start_handover(&log, Gates { a: Some(gate.clone()), ..Default::default() }, mem()).await;
+        let (harness, setup, id) = start_handover(
+            &log,
+            Gates {
+                a: Some(gate.clone()),
+                ..Default::default()
+            },
+            mem(),
+        )
+        .await;
         let migrate: MigrateFn = Arc::new(|| Ok((Value::Null, json!({"phase": "c"}))));
-        add_task(&setup, &handover_task("v2", 2, &log, Gates::default(), Some(migrate)));
+        add_task(
+            &setup,
+            &handover_task("v2", 2, &log, Gates::default(), Some(migrate)),
+        );
         gate.set();
         let receipt = harness.wait_for_task(id, ctx()).await.unwrap();
         assert_eq!(receipt.version, 2);
@@ -967,9 +1282,20 @@ mod handover {
     async fn hands_over_to_a_newer_version_whose_migration_fails_and_leaves_the_task_blocked() {
         let log = new_log();
         let gate = Latch::new();
-        let (harness, setup, id) = start_handover(&log, Gates { a: Some(gate.clone()), ..Default::default() }, mem()).await;
+        let (harness, setup, id) = start_handover(
+            &log,
+            Gates {
+                a: Some(gate.clone()),
+                ..Default::default()
+            },
+            mem(),
+        )
+        .await;
         let migrate: MigrateFn = Arc::new(|| Err(Error::msg("broken migration")));
-        add_task(&setup, &handover_task("broken", 2, &log, Gates::default(), Some(migrate)));
+        add_task(
+            &setup,
+            &handover_task("broken", 2, &log, Gates::default(), Some(migrate)),
+        );
         gate.set();
         wait_for(|| {
             let reports = setup.reports.clone();
@@ -979,18 +1305,28 @@ mod handover {
         flush().await;
         let record = task_of(&harness, id).await;
         assert_eq!(record.version, 1);
-        assert_eq!(record.state, TaskState::Pending { checkpoint: json!({"phase": "b"}) });
+        assert_eq!(
+            record.state,
+            TaskState::Pending {
+                checkpoint: json!({"phase": "b"})
+            }
+        );
         assert_eq!(log_of(&log), ["old:a start", "old:a end"]);
         harness.close(ctx()).await.unwrap();
     }
 
     #[tokio::test]
-    async fn keeps_running_under_the_old_definition_when_the_replacement_is_missing_or_cannot_take_the_task() {
+    async fn keeps_running_under_the_old_definition_when_the_replacement_is_missing_or_cannot_take_the_task(
+    ) {
         let log = new_log();
         let (gate_a, gate_b) = (Latch::new(), Latch::new());
         let (harness, setup, id) = start_handover(
             &log,
-            Gates { a: Some(gate_a.clone()), b: Some(gate_b.clone()), ..Default::default() },
+            Gates {
+                a: Some(gate_a.clone()),
+                b: Some(gate_b.clone()),
+                ..Default::default()
+            },
             mem(),
         )
         .await;
@@ -1002,10 +1338,22 @@ mod handover {
         })
         .await;
         // A newer definition without a migration cannot take the task either.
-        add_task(&setup, &handover_task("incompatible", 2, &log, Gates::default(), None));
+        add_task(
+            &setup,
+            &handover_task("incompatible", 2, &log, Gates::default(), None),
+        );
         gate_b.set();
         harness.wait_for_task(id, ctx()).await.unwrap();
-        assert_eq!(log_of(&log), ["old:a start", "old:a end", "old:b start", "old:b end", "old:c"]);
+        assert_eq!(
+            log_of(&log),
+            [
+                "old:a start",
+                "old:a end",
+                "old:b start",
+                "old:b end",
+                "old:c"
+            ]
+        );
         let reports = setup.reports.lock().clone();
         assert_eq!(reports.len(), 2, "{reports:?}");
         assert!(reports[0].contains("(missing_task)"), "{reports:?}");
@@ -1023,36 +1371,60 @@ mod handover {
         let old_runtime: Arc<Mutex<Option<TaskRuntime>>> = Arc::default();
         let harness_ref: Arc<OnceLock<Harness>> = Arc::default();
         let old = {
-            let (gate, held, old_runtime, harness_ref, storage) =
-                (gate.clone(), held.clone(), old_runtime.clone(), harness_ref.clone(), storage.clone());
-            define_task("test.handover", 1, |_| Ok(json!({"phase": "a"})), |_task, _runtime, _context| async { Ok(()) })
-                .phase("a", move |task, runtime, context| {
-                    let (gate, held, old_runtime, harness_ref, storage) =
-                        (gate.clone(), held.clone(), old_runtime.clone(), harness_ref.clone(), storage.clone());
-                    async move {
-                        *old_runtime.lock() = Some(runtime.clone());
-                        gate.wait().await;
-                        runtime
-                            .commit(|_, _| async { Ok(Some(NextTaskState::running(&json!({"phase": "b"}))?)) }, &context)
-                            .await?;
-                        // Hold the line with an unrelated commit so the handover commit queues behind it.
-                        *held.lock() = Some(storage.hold_commits());
-                        let harness = harness_ref.get().expect("harness").clone();
-                        let conversation = task.conversation_id;
-                        tokio::spawn(async move {
-                            let _ = harness
-                                .commit(
-                                    move |tx| async move { tx.append_entry(conversation, EntryDraft::new("blocker")).await.map(|_| ()) },
-                                    ctx(),
-                                )
-                                .await;
-                        });
-                        Ok(())
-                    }
-                })
-                .phase("b", |_task, _runtime, _context| async { Ok(()) })
-                .phase("c", |_task, _runtime, _context| async { Ok(()) })
-                .build()
+            let (gate, held, old_runtime, harness_ref, storage) = (
+                gate.clone(),
+                held.clone(),
+                old_runtime.clone(),
+                harness_ref.clone(),
+                storage.clone(),
+            );
+            define_task(
+                "test.handover",
+                1,
+                |_| Ok(json!({"phase": "a"})),
+                |_task, _runtime, _context| async { Ok(()) },
+            )
+            .phase("a", move |task, runtime, context| {
+                let (gate, held, old_runtime, harness_ref, storage) = (
+                    gate.clone(),
+                    held.clone(),
+                    old_runtime.clone(),
+                    harness_ref.clone(),
+                    storage.clone(),
+                );
+                async move {
+                    *old_runtime.lock() = Some(runtime.clone());
+                    gate.wait().await;
+                    runtime
+                        .commit(
+                            |_, _| async {
+                                Ok(Some(NextTaskState::running(&json!({"phase": "b"}))?))
+                            },
+                            &context,
+                        )
+                        .await?;
+                    // Hold the line with an unrelated commit so the handover commit queues behind it.
+                    *held.lock() = Some(storage.hold_commits());
+                    let harness = harness_ref.get().expect("harness").clone();
+                    let conversation = task.conversation_id;
+                    tokio::spawn(async move {
+                        let _ = harness
+                            .commit(
+                                move |tx| async move {
+                                    tx.append_entry(conversation, EntryDraft::new("blocker"))
+                                        .await
+                                        .map(|_| ())
+                                },
+                                ctx(),
+                            )
+                            .await;
+                    });
+                    Ok(())
+                }
+            })
+            .phase("b", |_task, _runtime, _context| async { Ok(()) })
+            .phase("c", |_task, _runtime, _context| async { Ok(()) })
+            .build()
         };
         let setup = setup();
         add_task(&setup, &old);
@@ -1066,7 +1438,10 @@ mod handover {
         })
         .await;
         // The same extension name replaces the old one in place.
-        add_task(&setup, &handover_task("new", 1, &log, Gates::default(), None));
+        add_task(
+            &setup,
+            &handover_task("new", 1, &log, Gates::default(), None),
+        );
         gate.set();
         wait_for(|| {
             let held = held.clone();
@@ -1079,7 +1454,12 @@ mod handover {
         // Queued behind the handover commit while the invocation has not ended yet.
         let runtime = old_runtime.lock().clone().unwrap();
         let late = tokio::spawn(async move {
-            runtime.commit(|_, _| async { Ok(Some(completed_next(Value::Null))) }, ctx()).await
+            runtime
+                .commit(
+                    |_, _| async { Ok(Some(completed_next(Value::Null))) },
+                    ctx(),
+                )
+                .await
         });
         flush().await;
         gate_held.release();
@@ -1113,7 +1493,10 @@ mod handover {
         };
         let (harness, setup, id) = start_handover(&log, gates, dyn_storage).await;
         // The same extension name replaces the old one in place.
-        add_task(&setup, &handover_task("new", 1, &log, Gates::default(), None));
+        add_task(
+            &setup,
+            &handover_task("new", 1, &log, Gates::default(), None),
+        );
         gate.set();
         wait_for(|| {
             let held = held.clone();
@@ -1129,7 +1512,10 @@ mod handover {
         flush().await;
         gate_held.release();
         assert_eq!(format!("{:?}", aborting.await.unwrap().unwrap()), "Marked");
-        assert_eq!(outcome(&harness.wait_for_task(id, ctx()).await.unwrap()), aborted_outcome("new"));
+        assert_eq!(
+            outcome(&harness.wait_for_task(id, ctx()).await.unwrap()),
+            aborted_outcome("new")
+        );
         let states: Vec<String> = storage
             .commits
             .lock()
@@ -1147,7 +1533,15 @@ mod handover {
         // created, reserved, progress, handover, mark, abort reservation, aborted
         assert_eq!(
             states,
-            ["pending", "running", "running", "pending", "pending+mark", "running+mark", "terminal+mark"]
+            [
+                "pending",
+                "running",
+                "running",
+                "pending",
+                "pending+mark",
+                "running+mark",
+                "terminal+mark"
+            ]
         );
         assert_eq!(log_of(&log), ["old:a start", "old:a end", "new:abort"]);
         harness.close(ctx()).await.unwrap();
@@ -1161,17 +1555,20 @@ async fn harness_open_releases_its_registry_subscription_and_closes_the_session_
     let log = new_log();
     let stuck = {
         let log = log.clone();
-        define_task("test.stuck", 1, |_| Ok(phase_step()), |_task, _runtime, _context| async { Ok(()) }).phase(
-            "run",
-            move |_task, _runtime, _context| {
-                let log = log.clone();
-                async move {
-                    log.lock().push("run".into());
-                    std::future::pending::<()>().await;
-                    Ok(())
-                }
-            },
+        define_task(
+            "test.stuck",
+            1,
+            |_| Ok(phase_step()),
+            |_task, _runtime, _context| async { Ok(()) },
         )
+        .phase("run", move |_task, _runtime, _context| {
+            let log = log.clone();
+            async move {
+                log.lock().push("run".into());
+                std::future::pending::<()>().await;
+                Ok(())
+            }
+        })
         .build()
     };
     // Leave a running task behind so open has a reconciliation commit to fail.
@@ -1183,7 +1580,11 @@ async fn harness_open_releases_its_registry_subscription_and_closes_the_session_
     let reader = setup();
     storage.fail_next_commit(Error::msg("disk full"));
     let options = HarnessOptions::new(reader.faux.clone(), reader.registry.clone());
-    let error = Harness::open(dyn_storage.clone(), options, ctx()).await.map(|_| ()).unwrap_err().to_string();
+    let error = Harness::open(dyn_storage.clone(), options, ctx())
+        .await
+        .map(|_| ())
+        .unwrap_err()
+        .to_string();
     assert!(error.contains("disk full"), "{error}");
     assert_eq!(reader.registry.subscription_count(), 0);
     assert!(dyn_storage.task(TaskId(1), ctx()).await.is_err());

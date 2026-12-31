@@ -27,7 +27,10 @@ use crate::error::{Error, Result};
 use crate::ids::{ConversationId, TaskId};
 use crate::session::observation::WatchCore;
 use crate::session::CommittedWatch;
-use crate::types::{CommitChange, CommitPublication, DocumentCommitChange, TaskQuery, TaskRecord, TaskState, TaskStatus, WatchEnd};
+use crate::types::{
+    CommitChange, CommitPublication, DocumentCommitChange, TaskQuery, TaskRecord, TaskState,
+    TaskStatus, WatchEnd,
+};
 
 /// One agent event.
 pub type AgentEvent = Value;
@@ -43,10 +46,15 @@ impl AgentEventStream {
     /// Start delivering batches to `listener`, one at a time in commit order. A listener error ends the stream.
     pub fn start(
         &self,
-        listener: impl Fn(Vec<AgentEvent>, Context) -> BoxFuture<'static, Result<()>> + Send + Sync + 'static,
+        listener: impl Fn(Vec<AgentEvent>, Context) -> BoxFuture<'static, Result<()>>
+            + Send
+            + Sync
+            + 'static,
     ) -> Result<()> {
         self.watch.start(move |value, _ops, context| {
-            let events = value.and_then(|value| value.as_array().cloned()).unwrap_or_default();
+            let events = value
+                .and_then(|value| value.as_array().cloned())
+                .unwrap_or_default();
             listener(events, context)
         })
     }
@@ -81,9 +89,17 @@ impl ViewObserver for EventObserver {
         context: &Context,
     ) {
         *self.current.lock() = after.clone();
-        let events = translate(self.conversation_id, before, after, ops, publication, &mut self.held.lock());
+        let events = translate(
+            self.conversation_id,
+            before,
+            after,
+            ops,
+            publication,
+            &mut self.held.lock(),
+        );
         if !events.is_empty() {
-            self.core.advance(Some(Arc::new(Value::Array(events))), Vec::new(), context);
+            self.core
+                .advance(Some(Arc::new(Value::Array(events))), Vec::new(), context);
         }
     }
 
@@ -117,10 +133,17 @@ pub async fn watch_events(
                         let query = query.clone();
                         let line = line.clone();
                         let context = context.clone();
-                        async move { line.storage().scan_tasks(&query, 100, cursor.as_ref(), &context).await }
+                        async move {
+                            line.storage()
+                                .scan_tasks(&query, 100, cursor.as_ref(), &context)
+                                .await
+                        }
                     })
                     .await?;
-                    Ok(completing.into_iter().map(|record| record.id).collect::<HashSet<TaskId>>())
+                    Ok(completing
+                        .into_iter()
+                        .map(|record| record.id)
+                        .collect::<HashSet<TaskId>>())
                 }
                 .boxed()
             },
@@ -134,17 +157,28 @@ pub async fn watch_events(
                     Arc::new(move |error| report_views.report(error)),
                     // An overflow delivers a snapshot of the newest view instead of the undelivered batches.
                     Some(Arc::new(move || {
-                        Some(Arc::new(Value::Array(vec![snapshot_of(&replace_current.lock())])))
+                        Some(Arc::new(Value::Array(vec![snapshot_of(
+                            &replace_current.lock(),
+                        )])))
                     })),
                 );
-                EventObserver { conversation_id, core, held: Arc::new(Mutex::new(held)), current, snapshot }
+                EventObserver {
+                    conversation_id,
+                    core,
+                    held: Arc::new(Mutex::new(held)),
+                    current,
+                    snapshot,
+                }
             },
         )
         .await?;
     let watch = CommittedWatch::new(observer.core.clone());
     // Like a watch, the acquisition context governs the stream's lifetime.
     govern_watch(&watch, context)?;
-    Ok(AgentEventStream { snapshot: (*observer.snapshot).clone(), watch })
+    Ok(AgentEventStream {
+        snapshot: (*observer.snapshot).clone(),
+        watch,
+    })
 }
 
 /// The typed parts of a view the events read.
@@ -155,7 +189,8 @@ struct Parts<'a> {
     usage: Option<&'a Value>,
 }
 
-static EMPTY_OBJECT: std::sync::LazyLock<Value> = std::sync::LazyLock::new(|| Value::Object(Map::new()));
+static EMPTY_OBJECT: std::sync::LazyLock<Value> =
+    std::sync::LazyLock::new(|| Value::Object(Map::new()));
 
 fn parts(view: &Value) -> Parts<'_> {
     let docs = &view["docs"];
@@ -172,11 +207,20 @@ fn initial(token: &crate::documents::DocToken) -> Value {
 }
 
 fn array<'a>(value: &'a Value, key: &str) -> &'a [Value] {
-    value.get(key).and_then(Value::as_array).map(Vec::as_slice).unwrap_or(&[])
+    value
+        .get(key)
+        .and_then(Value::as_array)
+        .map(Vec::as_slice)
+        .unwrap_or(&[])
 }
 
 fn snapshot_of(view: &Value) -> Value {
-    let Parts { live, inbox, agent, usage } = parts(view);
+    let Parts {
+        live,
+        inbox,
+        agent,
+        usage,
+    } = parts(view);
     let mut snapshot = Map::new();
     snapshot.insert("type".into(), json!("snapshot"));
     snapshot.insert("entries".into(), view["entries"].clone());
@@ -187,14 +231,26 @@ fn snapshot_of(view: &Value) -> Value {
         snapshot.insert("generation".into(), generation.clone());
     }
     snapshot.insert("tools".into(), Value::Array(array(live, "tools").to_vec()));
-    snapshot.insert("nestedTools".into(), Value::Array(array(live, "nestedTools").to_vec()));
-    snapshot.insert("compactions".into(), Value::Array(array(live, "compactions").to_vec()));
+    snapshot.insert(
+        "nestedTools".into(),
+        Value::Array(array(live, "nestedTools").to_vec()),
+    );
+    snapshot.insert(
+        "compactions".into(),
+        Value::Array(array(live, "compactions").to_vec()),
+    );
     if let Some(failure) = live.get("compactionFailure") {
         snapshot.insert("compactionFailure".into(), failure.clone());
     }
     snapshot.insert("inbox".into(), queued(inbox));
-    snapshot.insert("agent".into(), agent.cloned().unwrap_or_else(|| initial(agent_doc())));
-    snapshot.insert("usage".into(), usage.cloned().unwrap_or_else(|| initial(usage_doc())));
+    snapshot.insert(
+        "agent".into(),
+        agent.cloned().unwrap_or_else(|| initial(agent_doc())),
+    );
+    snapshot.insert(
+        "usage".into(),
+        usage.cloned().unwrap_or_else(|| initial(usage_doc())),
+    );
     Value::Object(snapshot)
 }
 
@@ -213,7 +269,9 @@ fn queued(inbox: Option<&Value>) -> Value {
 fn result_of<'a>(entries: &[&'a Value], call_id: &str) -> Option<&'a Value> {
     entries.iter().copied().find(|entry| {
         let message = entry["model"].get(0);
-        message.is_some_and(|message| message["role"] == "toolResult" && message["toolCallId"] == call_id)
+        message.is_some_and(|message| {
+            message["role"] == "toolResult" && message["toolCallId"] == call_id
+        })
     })
 }
 
@@ -245,7 +303,10 @@ fn event(kind: &str, call: Map<String, Value>, fields: Map<String, Value>) -> Va
 }
 
 fn fields(pairs: impl IntoIterator<Item = (&'static str, Value)>) -> Map<String, Value> {
-    pairs.into_iter().map(|(key, value)| (key.to_owned(), value)).collect()
+    pairs
+        .into_iter()
+        .map(|(key, value)| (key.to_owned(), value))
+        .collect()
 }
 
 fn status_of(slot: &Value) -> &str {
@@ -275,9 +336,17 @@ fn translate(
     for change in &publication.changes {
         match change {
             CommitChange::Document(DocumentCommitChange::Document {
-                record, conversation_id: owner, value: Some(value), ..
-            }) if record.kind == nested_call_doc().definition.kind && *owner == Some(conversation_id) => {
-                if let (Some(task_id), Some(result)) = (value.get("taskId").and_then(task_id_of), value.get("result")) {
+                record,
+                conversation_id: owner,
+                value: Some(value),
+                ..
+            }) if record.kind == nested_call_doc().definition.kind
+                && *owner == Some(conversation_id) =>
+            {
+                if let (Some(task_id), Some(result)) = (
+                    value.get("taskId").and_then(task_id_of),
+                    value.get("result"),
+                ) {
                     nested_results.insert(task_id, result.clone());
                 }
             }
@@ -290,7 +359,9 @@ fn translate(
                     None => tasks.push((task.id, task)),
                 }
             }
-            CommitChange::Submission(record) if record.conversation_id == conversation_id => submissions.push(record),
+            CommitChange::Submission(record) if record.conversation_id == conversation_id => {
+                submissions.push(record)
+            }
             _ => {}
         }
     }
@@ -302,38 +373,71 @@ fn translate(
     let was = parts(before);
     let now = parts(after);
     let mut events: Vec<Value> = Vec::new();
-    let task_of = |id: TaskId| tasks.iter().find(|(candidate, _)| *candidate == id).map(|(_, task)| *task);
+    let task_of = |id: TaskId| {
+        tasks
+            .iter()
+            .find(|(candidate, _)| *candidate == id)
+            .map(|(_, task)| *task)
+    };
 
     // Progress: tool starts, the in-flight message, tool updates, retry and deferred state.
     let slots_before: Vec<&Value> = array(was.live, "tools").iter().collect();
     let slots: Vec<&Value> = array(now.live, "tools").iter().collect();
     let nested_before: Vec<&Value> = array(was.live, "nestedTools").iter().collect();
     let nested: Vec<&Value> = array(now.live, "nestedTools").iter().collect();
-    let slot_before = |slot: &Value| slots_before.iter().copied().find(|candidate| candidate["callId"] == slot["callId"]);
-    let nested_prev = |slot: &Value| nested_before.iter().copied().find(|candidate| candidate["taskId"] == slot["taskId"]);
+    let slot_before = |slot: &Value| {
+        slots_before
+            .iter()
+            .copied()
+            .find(|candidate| candidate["callId"] == slot["callId"])
+    };
+    let nested_prev = |slot: &Value| {
+        nested_before
+            .iter()
+            .copied()
+            .find(|candidate| candidate["taskId"] == slot["taskId"])
+    };
     for slot in slots.iter().chain(nested.iter()).copied() {
-        let previous = if is_nested(slot) { nested_prev(slot) } else { slot_before(slot) };
-        if status_of(slot) != "running" || previous.is_some_and(|previous| status_of(previous) == "running") {
+        let previous = if is_nested(slot) {
+            nested_prev(slot)
+        } else {
+            slot_before(slot)
+        };
+        if status_of(slot) != "running"
+            || previous.is_some_and(|previous| status_of(previous) == "running")
+        {
             continue;
         }
         // A nested slot carries the arguments the call runs with; a model-issued call's are in its intent checkpoint.
         let args = if is_nested(slot) {
             slot.get("arguments").cloned().unwrap_or(Value::Null)
         } else {
-            let checkpoint = slot.get("taskId").and_then(task_id_of).and_then(task_of).and_then(|task| match &task.state {
-                TaskState::Pending { checkpoint }
-                | TaskState::Running { checkpoint }
-                | TaskState::Waiting { checkpoint, .. } => Some(checkpoint),
-                _ => None,
-            });
-            checkpoint.and_then(|checkpoint| checkpoint.get("arguments").cloned()).unwrap_or_else(|| json!({}))
+            let checkpoint = slot
+                .get("taskId")
+                .and_then(task_id_of)
+                .and_then(task_of)
+                .and_then(|task| match &task.state {
+                    TaskState::Pending { checkpoint }
+                    | TaskState::Running { checkpoint }
+                    | TaskState::Waiting { checkpoint, .. } => Some(checkpoint),
+                    _ => None,
+                });
+            checkpoint
+                .and_then(|checkpoint| checkpoint.get("arguments").cloned())
+                .unwrap_or_else(|| json!({}))
         };
-        events.push(event("tool_execution_start", call_of(slot), fields([("args", args)])));
+        events.push(event(
+            "tool_execution_start",
+            call_of(slot),
+            fields([("args", args)]),
+        ));
     }
     let partial_before = was.live["generation"].get("message");
     let partial = now.live["generation"].get("message");
     match (partial, partial_before) {
-        (Some(partial), None) => events.push(json!({ "type": "message_start", "message": partial })),
+        (Some(partial), None) => {
+            events.push(json!({ "type": "message_start", "message": partial }))
+        }
         (Some(partial), Some(previous)) if partial != previous => events.push(json!({
             "type": "message_update",
             "usage": partial["usage"],
@@ -342,7 +446,9 @@ fn translate(
         _ => {}
     }
     for (index, slot) in slots.iter().copied().enumerate() {
-        let Some(previous) = slot_before(slot) else { continue };
+        let Some(previous) = slot_before(slot) else {
+            continue;
+        };
         if status_of(slot) != "running" || status_of(previous) != "running" {
             continue;
         }
@@ -351,7 +457,9 @@ fn translate(
         }
     }
     for (index, slot) in nested.iter().copied().enumerate() {
-        let Some(previous) = nested_prev(slot) else { continue };
+        let Some(previous) = nested_prev(slot) else {
+            continue;
+        };
         if status_of(slot) != "running" || status_of(previous) != "running" {
             continue;
         }
@@ -388,20 +496,39 @@ fn translate(
     let mut tool_ends: Vec<(Value, Option<u64>)> = Vec::new();
     let mut end_tool = |slot: &Value, entry_id: Option<u64>| {
         let mut fields = Map::new();
-        if let Some(entry) = entry_id.and_then(|id| entry_refs.iter().copied().find(|entry| entry["id"].as_u64() == Some(id))) {
+        if let Some(entry) = entry_id.and_then(|id| {
+            entry_refs
+                .iter()
+                .copied()
+                .find(|entry| entry["id"].as_u64() == Some(id))
+        }) {
             fields.insert("entry".into(), entry.clone());
         }
-        tool_ends.push((event("tool_execution_end", call_of(slot), fields), entry_id.filter(|id| entry_refs.iter().any(|entry| entry["id"].as_u64() == Some(*id)))));
+        tool_ends.push((
+            event("tool_execution_end", call_of(slot), fields),
+            entry_id.filter(|id| {
+                entry_refs
+                    .iter()
+                    .any(|entry| entry["id"].as_u64() == Some(*id))
+            }),
+        ));
     };
     for previous in &slots_before {
         if status_of(previous) == "done" {
             continue;
         }
-        match slots.iter().copied().find(|candidate| candidate["callId"] == previous["callId"]) {
+        match slots
+            .iter()
+            .copied()
+            .find(|candidate| candidate["callId"] == previous["callId"])
+        {
             Some(slot) if status_of(slot) == "done" => end_tool(slot, slot["entry"].as_u64()),
             // A slot whose run ended in this commit may have had its result appended with it, as for unstarted calls.
             None => {
-                let id = previous["callId"].as_str().and_then(|call_id| result_of(&entry_refs, call_id)).and_then(|entry| entry["id"].as_u64());
+                let id = previous["callId"]
+                    .as_str()
+                    .and_then(|call_id| result_of(&entry_refs, call_id))
+                    .and_then(|entry| entry["id"].as_u64());
                 end_tool(previous, id);
             }
             Some(_) => {}
@@ -416,7 +543,11 @@ fn translate(
     // parents first, so walk them backwards.
     let end_nested = |events: &mut Vec<Value>, slot: &Value| {
         let mut fields = Map::new();
-        if let Some(result) = slot.get("taskId").and_then(task_id_of).and_then(|id| nested_results.get(&id)) {
+        if let Some(result) = slot
+            .get("taskId")
+            .and_then(task_id_of)
+            .and_then(|id| nested_results.get(&id))
+        {
             fields.insert("result".into(), result.clone());
         }
         events.push(event("tool_execution_end", call_of(slot), fields));
@@ -425,7 +556,10 @@ fn translate(
         if status_of(previous) == "done" {
             continue;
         }
-        let slot = nested.iter().copied().find(|candidate| candidate["taskId"] == previous["taskId"]);
+        let slot = nested
+            .iter()
+            .copied()
+            .find(|candidate| candidate["taskId"] == previous["taskId"]);
         match slot {
             Some(slot) if status_of(slot) == "done" => end_nested(&mut events, slot),
             None => end_nested(&mut events, previous),
@@ -473,7 +607,10 @@ fn translate(
     let compactions = array(now.live, "compactions");
     let failure = now.live.get("compactionFailure");
     for status in compactions_before {
-        if !compactions.iter().any(|candidate| candidate["taskId"] == status["taskId"]) {
+        if !compactions
+            .iter()
+            .any(|candidate| candidate["taskId"] == status["taskId"])
+        {
             let mut end = json!({ "type": "compaction_end", "taskId": status["taskId"], "reason": status["reason"] });
             if let Some(failure) = failure.filter(|failure| failure["taskId"] == status["taskId"]) {
                 end["error"] = failure["error"].clone();
@@ -486,11 +623,16 @@ fn translate(
     let mut turn_ended = false;
     for (_, task) in &tasks {
         let status = task.state.status();
-        if task.kind == "pi.generation" && status == TaskStatus::Completing && !held.contains(&task.id) {
+        if task.kind == "pi.generation"
+            && status == TaskStatus::Completing
+            && !held.contains(&task.id)
+        {
             held.insert(task.id);
             turn_ended = true;
         }
-        let TaskState::Terminal { outcome } = &task.state else { continue };
+        let TaskState::Terminal { outcome } = &task.state else {
+            continue;
+        };
         if task.kind == "pi.generation" && !held.remove(&task.id) {
             turn_ended = true;
         }
@@ -509,7 +651,8 @@ fn translate(
     }
     let run = now.live.get("run");
     let run_before = was.live.get("run");
-    let run_changed = run.and_then(|run| run["inputs"].get(0)) != run_before.and_then(|run| run["inputs"].get(0));
+    let run_changed =
+        run.and_then(|run| run["inputs"].get(0)) != run_before.and_then(|run| run["inputs"].get(0));
     if let (Some(run_before), true) = (run_before, run_changed) {
         events.push(json!({ "type": "run_end", "inputs": run_before["inputs"] }));
     }
@@ -529,7 +672,10 @@ fn translate(
         events.push(json!({ "type": "usage_changed", "usage": now.usage.cloned().unwrap_or_else(|| initial(usage_doc())) }));
     }
     for status in compactions {
-        if !compactions_before.iter().any(|candidate| candidate["taskId"] == status["taskId"]) {
+        if !compactions_before
+            .iter()
+            .any(|candidate| candidate["taskId"] == status["taskId"])
+        {
             events.push(json!({
                 "type": "compaction_start",
                 "taskId": status["taskId"],
@@ -544,7 +690,9 @@ fn translate(
     if let Some(run) = run {
         let run_task = run["taskId"].as_u64().map(TaskId);
         if run["taskId"] != run_before.map_or(Value::Null, |before| before["taskId"].clone())
-            && run_task.and_then(task_of).is_some_and(|task| task.kind == "pi.generation")
+            && run_task
+                .and_then(task_of)
+                .is_some_and(|task| task.kind == "pi.generation")
         {
             events.push(json!({ "type": "turn_start" }));
         }
@@ -555,7 +703,9 @@ fn translate(
 fn op_path(op: &Op) -> Vec<Seg> {
     match op {
         Op::Replace(_) => Vec::new(),
-        Op::Set(path, _) | Op::Delete(path) | Op::Append(path, _) | Op::Truncate(path, _) => path.to_path(),
+        Op::Set(path, _) | Op::Delete(path) | Op::Append(path, _) | Op::Truncate(path, _) => {
+            path.to_path()
+        }
         Op::Patch { path, .. } | Op::Reorder { path, .. } => path.clone(),
     }
 }
@@ -592,7 +742,13 @@ fn message_changes(view_ops: &[Op], message: &Value) -> Value {
             return whole_message();
         }
         if rest.len() == 1 {
-            let Op::Patch { index, remove: 0, items, .. } = op else {
+            let Op::Patch {
+                index,
+                remove: 0,
+                items,
+                ..
+            } = op
+            else {
                 return whole_message();
             };
             for (offset, block) in items.iter().enumerate() {
@@ -601,7 +757,9 @@ fn message_changes(view_ops: &[Op], message: &Value) -> Value {
                     Some("thinking") => "thinking_start",
                     _ => "toolcall_start",
                 };
-                changes.push(json!({ "type": kind, "contentIndex": index + offset as u64, "block": block }));
+                changes.push(
+                    json!({ "type": kind, "contentIndex": index + offset as u64, "block": block }),
+                );
             }
             continue;
         }
@@ -611,9 +769,16 @@ fn message_changes(view_ops: &[Op], message: &Value) -> Value {
             continue;
         }
         match op {
-            Op::Append(_, delta) if rest.len() == 3 && matches!(field, Some("text") | Some("thinking")) => {
-                let kind = if field == Some("text") { "text_delta" } else { "thinking_delta" };
-                changes.push(json!({ "type": kind, "contentIndex": content_index, "delta": delta }));
+            Op::Append(_, delta)
+                if rest.len() == 3 && matches!(field, Some("text") | Some("thinking")) =>
+            {
+                let kind = if field == Some("text") {
+                    "text_delta"
+                } else {
+                    "thinking_delta"
+                };
+                changes
+                    .push(json!({ "type": kind, "contentIndex": content_index, "delta": delta }));
             }
             Op::Append(_, delta) if field == Some("arguments") => {
                 let sub: Vec<Value> = rest[3..].iter().map(Seg::to_json).collect();
@@ -633,7 +798,13 @@ fn message_changes(view_ops: &[Op], message: &Value) -> Value {
 }
 
 /// Output, details, and diagnostics changes of a running slot at `at` in `pi.live`, from the view operations on it.
-fn tool_update(view_ops: &[Op], list: &str, index: usize, slot: &Value, previous: &Value) -> Option<Map<String, Value>> {
+fn tool_update(
+    view_ops: &[Op],
+    list: &str,
+    index: usize,
+    slot: &Value,
+    previous: &Value,
+) -> Option<Map<String, Value>> {
     let mut output_path = key_path(&["docs", "pi.live", list]);
     output_path.push(Seg::index(index as u64));
     output_path.push(Seg::key("output"));
@@ -651,7 +822,8 @@ fn tool_update(view_ops: &[Op], list: &str, index: usize, slot: &Value, previous
         }
     }
     let mut update = Map::new();
-    if set || (slot.get("output") != previous.get("output") && trim_start == 0 && append.is_empty()) {
+    if set || (slot.get("output") != previous.get("output") && trim_start == 0 && append.is_empty())
+    {
         let text = slot.get("output").cloned().unwrap_or_else(|| json!(""));
         update.insert("output".into(), json!({ "set": text }));
     } else if trim_start > 0 || !append.is_empty() {
@@ -666,10 +838,18 @@ fn tool_update(view_ops: &[Op], list: &str, index: usize, slot: &Value, previous
     }
     // A safe replay clears a running slot's progress: removed details send `null`, removed diagnostics `[]`.
     if slot.get("details") != previous.get("details") {
-        update.insert("details".into(), slot.get("details").cloned().unwrap_or(Value::Null));
+        update.insert(
+            "details".into(),
+            slot.get("details").cloned().unwrap_or(Value::Null),
+        );
     }
     if slot.get("diagnostics") != previous.get("diagnostics") {
-        update.insert("diagnostics".into(), slot.get("diagnostics").cloned().unwrap_or_else(|| json!([])));
+        update.insert(
+            "diagnostics".into(),
+            slot.get("diagnostics")
+                .cloned()
+                .unwrap_or_else(|| json!([])),
+        );
     }
     if update.is_empty() {
         None

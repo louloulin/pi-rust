@@ -35,7 +35,11 @@ pub(crate) struct Phase {
 
 impl Phase {
     pub(crate) fn new(snapshot: RegistrySnapshot, task: Task) -> Self {
-        Phase { snapshot: Mutex::new(snapshot), task: Mutex::new(task), agent: Mutex::new(None) }
+        Phase {
+            snapshot: Mutex::new(snapshot),
+            task: Mutex::new(task),
+            agent: Mutex::new(None),
+        }
     }
 
     pub(crate) fn snapshot(&self) -> RegistrySnapshot {
@@ -64,8 +68,16 @@ pub struct TaskRuntime {
 }
 
 impl TaskRuntime {
-    pub(crate) fn new(sched: TaskScheduler, invocation: Arc<Invocation>, phase: Arc<Phase>) -> Self {
-        TaskRuntime { sched, invocation, phase }
+    pub(crate) fn new(
+        sched: TaskScheduler,
+        invocation: Arc<Invocation>,
+        phase: Arc<Phase>,
+    ) -> Self {
+        TaskRuntime {
+            sched,
+            invocation,
+            phase,
+        }
     }
 
     /// The task.
@@ -135,7 +147,9 @@ impl TaskRuntime {
                 }
             }
         };
-        await_with_context(shared, context).await.map_err(Error::Aborted)?
+        await_with_context(shared, context)
+            .await
+            .map_err(Error::Aborted)?
     }
 
     /// Calls `HarnessOptions::env` for the task's conversation.
@@ -205,13 +219,19 @@ impl TaskRuntime {
     }
 
     /// Store `candidate` unless a memo already exists; return the durable winner.
-    pub async fn memo_or_set(&self, name: &str, candidate: Value, context: &Context) -> Result<Value> {
+    pub async fn memo_or_set(
+        &self,
+        name: &str,
+        candidate: Value,
+        context: &Context,
+    ) -> Result<Value> {
         let name = name.to_owned();
         self.sched
             .gated(
                 &self.invocation,
                 move |tx, current| async move {
-                    if let Some(winner) = current.memos.as_ref().and_then(|memos| memos.get(&name)) {
+                    if let Some(winner) = current.memos.as_ref().and_then(|memos| memos.get(&name))
+                    {
                         return Ok(winner.clone());
                     }
                     let mut next = current.clone();
@@ -230,7 +250,13 @@ impl TaskRuntime {
     pub async fn get_task(&self, id: TaskId, context: &Context) -> Result<Option<TaskRecord>> {
         self.invocation.check()?;
         let context = context.clone();
-        self.sched.inner.session.read_on_line(move |line| async move { line.storage().task(id, &context).await }.boxed()).await
+        self.sched
+            .inner
+            .session
+            .read_on_line(move |line| {
+                async move { line.storage().task(id, &context).await }.boxed()
+            })
+            .await
     }
 
     /// Resolve with the task's terminal receipt; fails when the invocation ends.
@@ -247,7 +273,10 @@ impl TaskRuntime {
         let bound = with_abort_signal(self.signal(), context);
         let record = self.get_task(id, &bound).await?;
         if record.as_ref().and_then(|record| record.owner) != Some(self.invocation.task_id) {
-            return Err(Error::msg(format!("Task {id} is not owned by task {}", self.invocation.task_id)));
+            return Err(Error::msg(format!(
+                "Task {id} is not owned by task {}",
+                self.invocation.task_id
+            )));
         }
         if record.is_some_and(|record| record.state.status() == TaskStatus::Terminal) {
             return Ok(());
@@ -294,7 +323,12 @@ impl TaskRuntime {
                 async move {
                     let mut outcomes = Vec::new();
                     for id in ids {
-                        match line.storage().task(id, &context).await?.map(|record| record.state) {
+                        match line
+                            .storage()
+                            .task(id, &context)
+                            .await?
+                            .map(|record| record.state)
+                        {
                             Some(TaskState::Terminal { outcome }) => outcomes.push(outcome),
                             _ => return Err(Error::msg(format!("Task {id} is not terminal"))),
                         }
@@ -307,10 +341,17 @@ impl TaskRuntime {
     }
 
     /// Invocation-bound handle of an existing conversation; `None` when absent.
-    pub async fn conversation(&self, id: ConversationId, context: &Context) -> Result<Option<ConversationHandle>> {
+    pub async fn conversation(
+        &self,
+        id: ConversationId,
+        context: &Context,
+    ) -> Result<Option<ConversationHandle>> {
         self.invocation.check()?;
         let invocation = self.invocation.clone();
-        let binding = InvocationBinding { signal: self.signal(), check: Arc::new(move || invocation.check()) };
+        let binding = InvocationBinding {
+            signal: self.signal(),
+            check: Arc::new(move || invocation.check()),
+        };
         (self.sched.inner.conversation)(id, binding, context.clone()).await
     }
 
@@ -323,24 +364,51 @@ impl TaskRuntime {
             .inner
             .session
             .read_on_line(move |line| {
-                async move { Ok(line.storage().visible_entry(conversation_id, id, &context).await?.map(|found| found.entry)) }.boxed()
+                async move {
+                    Ok(line
+                        .storage()
+                        .visible_entry(conversation_id, id, &context)
+                        .await?
+                        .map(|found| found.entry))
+                }
+                .boxed()
             })
             .await
     }
 
     /// An entry of `kind`; `None` when absent, not visible, or of another kind.
-    pub async fn entry_of(&self, kind: &str, id: EntryId, context: &Context) -> Result<Option<EntryRecord>> {
-        Ok(self.entry(id, context).await?.filter(|entry| entry.kind == kind))
+    pub async fn entry_of(
+        &self,
+        kind: &str,
+        id: EntryId,
+        context: &Context,
+    ) -> Result<Option<EntryRecord>> {
+        Ok(self
+            .entry(id, context)
+            .await?
+            .filter(|entry| entry.kind == kind))
     }
 
     /// Committed raw active transcript and model context, optionally cut off at the visible entry `at`.
-    pub async fn context(&self, conversation_id: ConversationId, context: &Context, at: Option<EntryId>) -> Result<ContextView> {
+    pub async fn context(
+        &self,
+        conversation_id: ConversationId,
+        context: &Context,
+        at: Option<EntryId>,
+    ) -> Result<ContextView> {
         self.invocation.check()?;
         let previous = self.sched.kept_context(conversation_id);
-        let (view, range) =
-            read_context_from(&self.sched.inner.session, conversation_id, context, at, previous.as_ref()).await?;
+        let (view, range) = read_context_from(
+            &self.sched.inner.session,
+            conversation_id,
+            context,
+            at,
+            previous.as_ref(),
+        )
+        .await?;
         if let Some(range) = range {
-            self.sched.keep_context(conversation_id, range, &self.invocation);
+            self.sched
+                .keep_context(conversation_id, range, &self.invocation);
         }
         Ok(view)
     }
@@ -370,9 +438,18 @@ impl TaskRuntime {
     }
 
     /// The committed value of a singleton document.
-    pub async fn snapshot(&self, token: &DocToken, owner: impl Into<DocOwner>, context: &Context) -> Result<Option<Arc<Value>>> {
+    pub async fn snapshot(
+        &self,
+        token: &DocToken,
+        owner: impl Into<DocOwner>,
+        context: &Context,
+    ) -> Result<Option<Arc<Value>>> {
         self.invocation.check()?;
-        self.sched.inner.session.snapshot(token, owner, context).await
+        self.sched
+            .inner
+            .session
+            .snapshot(token, owner, context)
+            .await
     }
 
     /// [`TaskRuntime::snapshot`] deserialized.
@@ -383,7 +460,11 @@ impl TaskRuntime {
         context: &Context,
     ) -> Result<Option<T>> {
         self.invocation.check()?;
-        self.sched.inner.session.snapshot_as(token, owner, context).await
+        self.sched
+            .inner
+            .session
+            .snapshot_as(token, owner, context)
+            .await
     }
 
     /// The committed value of one family member.
@@ -395,6 +476,10 @@ impl TaskRuntime {
         context: &Context,
     ) -> Result<Option<Arc<Value>>> {
         self.invocation.check()?;
-        self.sched.inner.session.snapshot_family(token, owner, key, context).await
+        self.sched
+            .inner
+            .session
+            .snapshot_family(token, owner, key, context)
+            .await
     }
 }

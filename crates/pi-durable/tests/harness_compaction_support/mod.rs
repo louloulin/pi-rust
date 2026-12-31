@@ -12,14 +12,15 @@ use futures::FutureExt;
 use parking_lot::Mutex;
 use pi_durable::harness::live::{live_doc, LiveState};
 use pi_durable::harness::{
-    AgentChange, Change, CompactionHooks, CompactionPlan, Conversation, Extension, Harness, HarnessModels, HarnessOptions,
-    HarnessSettings, HookApi, ModelInfo, ModelRef, Models, NamesChange, PartialCompactionPolicy, PartialRetryPolicy, Registry,
-    StreamOptions, SubmissionDraft,
+    AgentChange, Change, CompactionHooks, CompactionPlan, Conversation, Extension, Harness,
+    HarnessModels, HarnessOptions, HarnessSettings, HookApi, ModelInfo, ModelRef, Models,
+    NamesChange, PartialCompactionPolicy, PartialRetryPolicy, Registry, StreamOptions,
+    SubmissionDraft,
 };
 use pi_durable::ids::TaskId;
 use pi_durable::storage::MemoryStorage;
 use pi_durable::types::{
-    EntryRecord, SubmissionRecord, SubmissionStatus, TaskOutcome, TaskRecord, TaskState, Storage,
+    EntryRecord, Storage, SubmissionRecord, SubmissionStatus, TaskOutcome, TaskRecord, TaskState,
 };
 use pi_durable::{Error, Result};
 use serde_json::{json, Map, Value};
@@ -29,7 +30,10 @@ use crate::harness_support::*;
 
 /// Text of about `tokens` estimated tokens, starting with `label`.
 pub fn text(label: &str, tokens: usize) -> String {
-    format!("{label} {}", "x".repeat((tokens * 4).saturating_sub(label.len() + 1)))
+    format!(
+        "{label} {}",
+        "x".repeat((tokens * 4).saturating_sub(label.len() + 1))
+    )
 }
 
 /// What the faux model sees of one request.
@@ -110,7 +114,9 @@ pub struct Script {
 fn is_summary_request(messages: &[Value]) -> bool {
     messages.first().is_some_and(|first| {
         first["role"] == "system"
-            && first["content"].as_str().is_some_and(|content| content.starts_with("You are a context summarization assistant"))
+            && first["content"].as_str().is_some_and(|content| {
+                content.starts_with("You are a context summarization assistant")
+            })
     })
 }
 
@@ -119,7 +125,11 @@ fn message_text(message: &Value) -> String {
         "system" => {
             let mut parts = vec![message["content"].as_str().unwrap_or("").to_owned()];
             if let Some(sections) = message["sections"].as_object() {
-                parts.extend(sections.values().filter_map(|value| value.as_str().map(str::to_owned)));
+                parts.extend(
+                    sections
+                        .values()
+                        .filter_map(|value| value.as_str().map(str::to_owned)),
+                );
             }
             parts.join("\n")
         }
@@ -181,13 +191,16 @@ impl HarnessModels for Script {
         if !*self.present.lock() || provider != "faux" {
             return None;
         }
-        self.models.iter().find(|model| model.id == model_id).map(|model| ModelInfo {
-            provider: "faux".into(),
-            id: model.id.into(),
-            api: "faux".into(),
-            context_window: model.context_window,
-            max_tokens: model.max_tokens,
-        })
+        self.models
+            .iter()
+            .find(|model| model.id == model_id)
+            .map(|model| ModelInfo {
+                provider: "faux".into(),
+                id: model.id.into(),
+                api: "faux".into(),
+                context_window: model.context_window,
+                max_tokens: model.max_tokens,
+            })
     }
 
     async fn stream(
@@ -198,8 +211,16 @@ impl HarnessModels for Script {
         _on_partial: pi_durable::harness::models::PartialSink<'_>,
     ) -> Result<Value> {
         let summary = is_summary_request(messages);
-        let request = Request { messages: messages.to_vec(), options: options.clone(), model: model.id.clone() };
-        let (requests, queue) = if summary { (&self.summary_requests, &self.summaries) } else { (&self.agent_requests, &self.agent) };
+        let request = Request {
+            messages: messages.to_vec(),
+            options: options.clone(),
+            model: model.id.clone(),
+        };
+        let (requests, queue) = if summary {
+            (&self.summary_requests, &self.summaries)
+        } else {
+            (&self.agent_requests, &self.agent)
+        };
         requests.lock().push(request.clone());
         if summary {
             if let Some(error) = self.fail_stream.lock().take() {
@@ -208,11 +229,18 @@ impl HarnessModels for Script {
         }
         let step = queue.lock().pop_front();
         let Some(step) = step else {
-            return Err(Error::msg(format!("No scripted {} response", if summary { "summary" } else { "agent" })));
+            return Err(Error::msg(format!(
+                "No scripted {} response",
+                if summary { "summary" } else { "agent" }
+            )));
         };
         let mut message = step(request).await?;
         // The faux provider's usage estimate: prompt characters over 4, output characters over 4.
-        let prompt = messages.iter().map(|m| format!("{}:{}", m["role"].as_str().unwrap_or(""), message_text(m))).collect::<Vec<_>>().join("\n\n");
+        let prompt = messages
+            .iter()
+            .map(|m| format!("{}:{}", m["role"].as_str().unwrap_or(""), message_text(m)))
+            .collect::<Vec<_>>()
+            .join("\n\n");
         let input = (prompt.chars().count() as u64).div_ceil(4);
         let output = (text_of(&message).chars().count() as u64).div_ceil(4);
         message["usage"] = json!({
@@ -226,7 +254,12 @@ impl HarnessModels for Script {
 
 /// Small thresholds: no automatic compaction unless a test enables it.
 pub fn manual() -> PartialCompactionPolicy {
-    PartialCompactionPolicy { enabled: Some(false), reserve_tokens: Some(1000), keep_recent_tokens: Some(150), background_tokens: Some(0) }
+    PartialCompactionPolicy {
+        enabled: Some(false),
+        reserve_tokens: Some(1000),
+        keep_recent_tokens: Some(150),
+        background_tokens: Some(0),
+    }
 }
 
 pub fn policy(enabled: bool, reserve: u64, keep: u64, background: u64) -> PartialCompactionPolicy {
@@ -263,7 +296,11 @@ impl OpenOptions {
     pub fn with_window(window: u64) -> OpenOptions {
         OpenOptions {
             policy: manual(),
-            models: vec![ModelSpec { id: "faux-1", context_window: window, max_tokens: 900 }],
+            models: vec![ModelSpec {
+                id: "faux-1",
+                context_window: window,
+                max_tokens: 900,
+            }],
             storage: memory(),
             fixed_clock: None,
         }
@@ -279,7 +316,9 @@ pub async fn fresh_window(window: u64) -> Chat {
 }
 
 pub fn preamble(registry: &Registry) {
-    let mut part = pi_durable::harness::section("preamble", |_, _| async { Ok(Some("You are helpful.".to_owned())) });
+    let mut part = pi_durable::harness::section("preamble", |_, _| async {
+        Ok(Some("You are helpful.".to_owned()))
+    });
     part.tag = Some(false);
     install(registry, Extension::new("preamble").with_section(part));
 }
@@ -288,7 +327,15 @@ pub async fn fresh_with(options: OpenOptions) -> Chat {
     let registry = Registry::new();
     let faux = Script::new(options.models);
     preamble(&registry);
-    let chat = start(registry, faux, options.storage, options.policy, options.fixed_clock, None).await;
+    let chat = start(
+        registry,
+        faux,
+        options.storage,
+        options.policy,
+        options.fixed_clock,
+        None,
+    )
+    .await;
     chat
 }
 
@@ -302,9 +349,19 @@ pub async fn start(
     clock: Option<Arc<Mutex<Option<u64>>>>,
 ) -> Chat {
     let settings = Arc::new(Mutex::new(HarnessSettings {
-        stream: Some(json!({"cacheRetention": "none"}).as_object().unwrap().clone()),
+        stream: Some(
+            json!({"cacheRetention": "none"})
+                .as_object()
+                .unwrap()
+                .clone(),
+        ),
         compaction: policy,
-        retry: PartialRetryPolicy { enabled: Some(true), max_retries: Some(2), base_delay_ms: Some(1), max_agent_delay_ms: None },
+        retry: PartialRetryPolicy {
+            enabled: Some(true),
+            max_retries: Some(2),
+            base_delay_ms: Some(1),
+            max_agent_delay_ms: None,
+        },
         ..Default::default()
     }));
     let reports = Arc::new(Mutex::new(Vec::new()));
@@ -317,23 +374,44 @@ pub async fn start(
     }
     {
         let reports = reports.clone();
-        harness_options.on_report = Some(Arc::new(move |error: &Error| reports.lock().push(error.to_string())));
+        harness_options.on_report = Some(Arc::new(move |error: &Error| {
+            reports.lock().push(error.to_string())
+        }));
     }
     {
         let now = now.clone();
         harness_options.now = Some(Arc::new(move || {
             (*now.lock()).unwrap_or_else(|| {
-                std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
+                std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map(|d| d.as_millis() as u64)
+                    .unwrap_or(0)
             })
         }));
     }
-    let harness = Harness::open(storage, harness_options, ctx()).await.expect("open harness");
+    let harness = Harness::open(storage, harness_options, ctx())
+        .await
+        .expect("open harness");
     let root = harness
-        .root(Some(AgentChange { model: Change::Set(ModelRef::new("faux", "faux-1")), ..Default::default() }), ctx())
+        .root(
+            Some(AgentChange {
+                model: Change::Set(ModelRef::new("faux", "faux-1")),
+                ..Default::default()
+            }),
+            ctx(),
+        )
         .await
         .expect("root");
     harness.resume().unwrap();
-    Chat { harness, root, registry, settings, reports, faux, now }
+    Chat {
+        harness,
+        root,
+        registry,
+        settings,
+        reports,
+        faux,
+        now,
+    }
 }
 
 impl Chat {
@@ -346,14 +424,26 @@ impl Chat {
     }
 
     pub fn set_retry(&self, max_retries: u32, base_delay_ms: u64) {
-        self.settings.lock().retry =
-            PartialRetryPolicy { enabled: Some(true), max_retries: Some(max_retries), base_delay_ms: Some(base_delay_ms), max_agent_delay_ms: None };
+        self.settings.lock().retry = PartialRetryPolicy {
+            enabled: Some(true),
+            max_retries: Some(max_retries),
+            base_delay_ms: Some(base_delay_ms),
+            max_agent_delay_ms: None,
+        };
     }
 
     /// Reopen the same storage with the same registry, script and settings (a process restart).
     pub async fn reopen(self, storage: Arc<dyn Storage>) -> Chat {
         let policy = self.settings.lock().compaction.clone();
-        let chat = start(self.registry.clone(), self.faux.clone(), storage, policy, None, Some(self.now.clone())).await;
+        let chat = start(
+            self.registry.clone(),
+            self.faux.clone(),
+            storage,
+            policy,
+            None,
+            Some(self.now.clone()),
+        )
+        .await;
         *chat.settings.lock() = self.settings.lock().clone();
         chat
     }
@@ -361,8 +451,15 @@ impl Chat {
     /// Run one turn: `user` answered by `reply`.
     pub async fn turn(&self, user: &str, reply: &str) {
         self.faux.agent_msg(answer(reply));
-        let submission = self.root.submit(SubmissionDraft::input(user), ctx()).await.unwrap();
-        assert_eq!(submission.wait(ctx()).await.unwrap().status, SubmissionStatus::Done);
+        let submission = self
+            .root
+            .submit(SubmissionDraft::input(user), ctx())
+            .await
+            .unwrap();
+        assert_eq!(
+            submission.wait(ctx()).await.unwrap().status,
+            SubmissionStatus::Done
+        );
     }
 
     /// Three turns of about 100-token messages.
@@ -383,11 +480,16 @@ impl Chat {
     pub async fn placed(&self, id: TaskId) -> pi_durable::harness::Submission {
         let submission_id = match self.outcome(id).await {
             TaskOutcome::Completed { result } => {
-                serde_json::from_value(result["submissionId"].clone()).expect("a submission id in the result")
+                serde_json::from_value(result["submissionId"].clone())
+                    .expect("a submission id in the result")
             }
             other => panic!("compaction did not complete: {other:?}"),
         };
-        self.harness.submission(submission_id, ctx()).await.unwrap().expect("submission")
+        self.harness
+            .submission(submission_id, ctx())
+            .await
+            .unwrap()
+            .expect("submission")
     }
 
     pub async fn result_json(&self, id: TaskId) -> Value {
@@ -402,7 +504,12 @@ impl Chat {
     }
 
     pub async fn live(&self) -> LiveState {
-        self.harness.session().snapshot_as::<LiveState>(live_doc(), self.root.id, ctx()).await.expect("live").unwrap_or_default()
+        self.harness
+            .session()
+            .snapshot_as::<LiveState>(live_doc(), self.root.id, ctx())
+            .await
+            .expect("live")
+            .unwrap_or_default()
     }
 
     pub async fn messages(&self) -> Vec<Value> {
@@ -416,7 +523,12 @@ impl Chat {
     /// Compaction tasks that are live in the harness.
     pub async fn compaction_tasks(&self) -> Vec<TaskRecord> {
         let inspection = self.harness.inspect(ctx()).await.unwrap();
-        inspection.tasks.into_iter().map(|task| task.record).filter(|record| record.kind == "pi.compaction").collect()
+        inspection
+            .tasks
+            .into_iter()
+            .map(|task| task.record)
+            .filter(|record| record.kind == "pi.compaction")
+            .collect()
     }
 
     /// Ledger of the faux model.
@@ -424,7 +536,11 @@ impl Chat {
         let state = self
             .harness
             .session()
-            .snapshot_as::<pi_durable::harness::usage::UsageState>(pi_durable::harness::usage::usage_doc(), self.root.id, ctx())
+            .snapshot_as::<pi_durable::harness::usage::UsageState>(
+                pi_durable::harness::usage::usage_doc(),
+                self.root.id,
+                ctx(),
+            )
             .await
             .unwrap()
             .expect("usage");
@@ -442,11 +558,18 @@ pub fn user_text(message: &Value) -> String {
 
 /// Text of the first user message; a leading baseline system message comes before it.
 pub fn first_user_text(messages: &[Value]) -> String {
-    messages.iter().find(|message| message["role"] == "user").map(user_text).unwrap_or_default()
+    messages
+        .iter()
+        .find(|message| message["role"] == "user")
+        .map(user_text)
+        .unwrap_or_default()
 }
 
 pub fn roles(messages: &[Value]) -> Vec<String> {
-    messages.iter().map(|message| message["role"].as_str().unwrap_or("").to_owned()).collect()
+    messages
+        .iter()
+        .map(|message| message["role"].as_str().unwrap_or("").to_owned())
+        .collect()
 }
 
 pub fn status_of(record: &SubmissionRecord) -> SubmissionStatus {
@@ -456,7 +579,12 @@ pub fn status_of(record: &SubmissionRecord) -> SubmissionStatus {
 /// A hook of `pi.compaction` made of one closure.
 pub struct FnCompactionHook {
     decide: Box<
-        dyn Fn(&CompactionPlan, &HookApi, &pi_chord::context::Context) -> BoxFuture<'static, Result<Option<pi_durable::harness::CompactionDecision>>>
+        dyn Fn(
+                &CompactionPlan,
+                &HookApi,
+                &pi_chord::context::Context,
+            )
+                -> BoxFuture<'static, Result<Option<pi_durable::harness::CompactionDecision>>>
             + Send
             + Sync,
     >,
@@ -465,17 +593,27 @@ pub struct FnCompactionHook {
 pub fn compaction_hook<F, Fut>(decide: F) -> FnCompactionHook
 where
     F: Fn(CompactionPlan, HookApi) -> Fut + Send + Sync + 'static,
-    Fut: std::future::Future<Output = Result<Option<pi_durable::harness::CompactionDecision>>> + Send + 'static,
+    Fut: std::future::Future<Output = Result<Option<pi_durable::harness::CompactionDecision>>>
+        + Send
+        + 'static,
 {
-    FnCompactionHook { decide: Box::new(move |plan, api, _| decide(plan.clone(), api.clone()).boxed()) }
+    FnCompactionHook {
+        decide: Box::new(move |plan, api, _| decide(plan.clone(), api.clone()).boxed()),
+    }
 }
 
 pub fn compaction_hook_with_context<F, Fut>(decide: F) -> FnCompactionHook
 where
     F: Fn(CompactionPlan, HookApi, pi_chord::context::Context) -> Fut + Send + Sync + 'static,
-    Fut: std::future::Future<Output = Result<Option<pi_durable::harness::CompactionDecision>>> + Send + 'static,
+    Fut: std::future::Future<Output = Result<Option<pi_durable::harness::CompactionDecision>>>
+        + Send
+        + 'static,
 {
-    FnCompactionHook { decide: Box::new(move |plan, api, context| decide(plan.clone(), api.clone(), context.clone()).boxed()) }
+    FnCompactionHook {
+        decide: Box::new(move |plan, api, context| {
+            decide(plan.clone(), api.clone(), context.clone()).boxed()
+        }),
+    }
 }
 
 #[async_trait]
@@ -493,23 +631,41 @@ impl CompactionHooks for FnCompactionHook {
 static HOOKS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 
 pub fn add_compaction_hook(registry: &Registry, hook: FnCompactionHook) {
-    let name = format!("compaction-hooks:{}", HOOKS.fetch_add(1, std::sync::atomic::Ordering::SeqCst));
-    install(registry, Extension::new(name).with_hook(pi_durable::harness::compaction_hook(hook)));
+    let name = format!(
+        "compaction-hooks:{}",
+        HOOKS.fetch_add(1, std::sync::atomic::Ordering::SeqCst)
+    );
+    install(
+        registry,
+        Extension::new(name).with_hook(pi_durable::harness::compaction_hook(hook)),
+    );
 }
 
 pub fn decline_hook(registry: &Registry) {
-    add_compaction_hook(registry, compaction_hook(|_, _| async { Ok(Some(pi_durable::harness::CompactionDecision::Decline)) }));
+    add_compaction_hook(
+        registry,
+        compaction_hook(|_, _| async {
+            Ok(Some(pi_durable::harness::CompactionDecision::Decline))
+        }),
+    );
 }
 
 pub fn tools_named(names: &[&str]) -> AgentChange {
     AgentChange {
-        tools: Change::Set(NamesChange::List(names.iter().map(|name| (*name).to_owned()).collect())),
+        tools: Change::Set(NamesChange::List(
+            names.iter().map(|name| (*name).to_owned()).collect(),
+        )),
         ..Default::default()
     }
 }
 
 pub fn entry_user_text(record: &EntryRecord) -> String {
-    record.model.as_ref().and_then(|model| model.first()).map(user_text).unwrap_or_default()
+    record
+        .model
+        .as_ref()
+        .and_then(|model| model.first())
+        .map(user_text)
+        .unwrap_or_default()
 }
 
 pub fn empty_object() -> Map<String, Value> {
@@ -532,7 +688,10 @@ pub struct Events {
 
 impl Events {
     pub async fn watch(conversation: &Conversation) -> Events {
-        let stream = conversation.watch_events(ctx()).await.expect("watch events");
+        let stream = conversation
+            .watch_events(ctx())
+            .await
+            .expect("watch events");
         let batches: Arc<Mutex<Vec<Vec<Value>>>> = Arc::new(Mutex::new(Vec::new()));
         let sink = batches.clone();
         stream
@@ -553,13 +712,20 @@ impl Events {
     }
 
     pub fn types(&self) -> Vec<String> {
-        self.all().iter().map(|event| event["type"].as_str().unwrap_or("").to_owned()).collect()
+        self.all()
+            .iter()
+            .map(|event| event["type"].as_str().unwrap_or("").to_owned())
+            .collect()
     }
 
     pub async fn wait_for(&self, kind: &'static str) {
         let batches = self.batches.clone();
         wait_for(|| {
-            let found = batches.lock().iter().flatten().any(|event| event["type"] == kind);
+            let found = batches
+                .lock()
+                .iter()
+                .flatten()
+                .any(|event| event["type"] == kind);
             async move { found }
         })
         .await;
@@ -579,7 +745,10 @@ where
     if !tag {
         part.tag = Some(false);
     }
-    install(registry, Extension::new(format!("section:{key}")).with_section(part));
+    install(
+        registry,
+        Extension::new(format!("section:{key}")).with_section(part),
+    );
 }
 
 impl Chat {
@@ -587,7 +756,11 @@ impl Chat {
         let state = self
             .harness
             .session()
-            .snapshot_as::<pi_durable::harness::usage::UsageState>(pi_durable::harness::usage::usage_doc(), self.root.id, ctx())
+            .snapshot_as::<pi_durable::harness::usage::UsageState>(
+                pi_durable::harness::usage::usage_doc(),
+                self.root.id,
+                ctx(),
+            )
             .await
             .unwrap()
             .expect("usage");

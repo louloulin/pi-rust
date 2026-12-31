@@ -67,7 +67,10 @@ pub enum FailureTag {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum RemoteMessage {
-    Failure { r#type: FailureTag, error: CodemodeError },
+    Failure {
+        r#type: FailureTag,
+        error: CodemodeError,
+    },
     Vm(VmToHost),
 }
 
@@ -126,8 +129,9 @@ impl<'de> Deserialize<'de> for RemoteReply {
 }
 
 /// An `Err` means the transport failed.
-pub type RemoteExchange =
-    Arc<dyn Fn(Vec<RemoteMessage>) -> BoxFuture<'static, Result<RemoteReply, String>> + Send + Sync>;
+pub type RemoteExchange = Arc<
+    dyn Fn(Vec<RemoteMessage>) -> BoxFuture<'static, Result<RemoteReply, String>> + Send + Sync,
+>;
 
 /// The remote end, usually a stub for a process that runs [`serve_codemode_remote`]. Anything
 /// with this method works, for example an in-process object in tests.
@@ -190,9 +194,17 @@ pub fn serve_codemode_remote(
     exchange: RemoteExchange,
     options: ServeOptions,
 ) -> BoxFuture<'static, ()> {
-    let max_budget = options.max_interrupt_budget.unwrap_or(DEFAULT_INTERRUPT_BUDGET);
-    let budget = request.interrupt_budget.unwrap_or(max_budget).min(max_budget);
-    let memory_limit_bytes = match (request.data.memory_limit_bytes, options.max_memory_limit_bytes) {
+    let max_budget = options
+        .max_interrupt_budget
+        .unwrap_or(DEFAULT_INTERRUPT_BUDGET);
+    let budget = request
+        .interrupt_budget
+        .unwrap_or(max_budget)
+        .min(max_budget);
+    let memory_limit_bytes = match (
+        request.data.memory_limit_bytes,
+        options.max_memory_limit_bytes,
+    ) {
         (None, max) => max,
         (requested, None) => requested,
         (Some(requested), Some(max)) => Some(requested.min(max)),
@@ -219,10 +231,8 @@ pub fn serve_codemode_remote(
         let channel = match launched {
             Ok(channel) => channel,
             Err(message) => {
-                let terminal = RemoteMessage::failure(CodemodeError::new(
-                    CodemodeErrorKind::Sandbox,
-                    message,
-                ));
+                let terminal =
+                    RemoteMessage::failure(CodemodeError::new(CodemodeErrorKind::Sandbox, message));
                 let _ = exchange(vec![terminal]).await;
                 return;
             }
@@ -359,11 +369,19 @@ impl VmLauncher for RemoteLauncher {
             let waiting: Arc<Mutex<HashMap<u64, oneshot::Sender<RemoteReply>>>> = Arc::default();
 
             let exchange: RemoteExchange = {
-                let (stopped, settled, waiting, events) =
-                    (stopped.clone(), settled.clone(), waiting.clone(), events.clone());
+                let (stopped, settled, waiting, events) = (
+                    stopped.clone(),
+                    settled.clone(),
+                    waiting.clone(),
+                    events.clone(),
+                );
                 Arc::new(move |messages: Vec<RemoteMessage>| {
-                    let (stopped, settled, waiting, events) =
-                        (stopped.clone(), settled.clone(), waiting.clone(), events.clone());
+                    let (stopped, settled, waiting, events) = (
+                        stopped.clone(),
+                        settled.clone(),
+                        waiting.clone(),
+                        events.clone(),
+                    );
                     Box::pin(async move {
                         if stopped.load(Ordering::SeqCst) {
                             return Ok(RemoteReply::Stop);

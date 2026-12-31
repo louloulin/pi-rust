@@ -20,12 +20,13 @@ use harness_support::*;
 use parking_lot::Mutex;
 use pi_chord::context::Context;
 use pi_durable::harness::{
-    define_task, Conversation, ConversationCreateOptions, ContextView, Extension, Harness, NextTaskState, TaskRuntime,
+    define_task, ContextView, Conversation, ConversationCreateOptions, Extension, Harness,
+    NextTaskState, TaskRuntime,
 };
 use pi_durable::ids::EntryId;
 use pi_durable::types::{
-    ContextEdit, ContextEditAction, ConversationOwnership, DraftHead, EntryDraft, EntryRecord, TaskOptions, TaskOutcome,
-    TaskOwnership, TaskState,
+    ContextEdit, ContextEditAction, ConversationOwnership, DraftHead, EntryDraft, EntryRecord,
+    TaskOptions, TaskOutcome, TaskOwnership, TaskState,
 };
 use pi_durable::Result;
 use serde_json::{json, Value};
@@ -38,7 +39,9 @@ fn user(text: &str) -> Value {
 fn assistant_msg(text: &str, calls: &[&str], stop_reason: Option<&str>) -> Value {
     let mut content = vec![json!({"type": "text", "text": text})];
     for id in calls {
-        content.push(json!({"type": "toolCall", "id": id, "name": format!("tool-{id}"), "arguments": {}}));
+        content.push(
+            json!({"type": "toolCall", "id": id, "name": format!("tool-{id}"), "arguments": {}}),
+        );
     }
     json!({
         "role": "assistant", "content": content, "api": "faux", "provider": "faux", "model": "faux",
@@ -58,8 +61,15 @@ fn tool_result(id: &str) -> Value {
 
 /// A system message; `None` removes a section.
 fn system(sections: &[(&str, Option<&str>)]) -> Value {
-    let map: serde_json::Map<String, Value> =
-        sections.iter().map(|(key, value)| (key.to_string(), value.map(|v| json!(v)).unwrap_or(Value::Null))).collect();
+    let map: serde_json::Map<String, Value> = sections
+        .iter()
+        .map(|(key, value)| {
+            (
+                key.to_string(),
+                value.map(|v| json!(v)).unwrap_or(Value::Null),
+            )
+        })
+        .collect();
     json!({"role": "system", "content": "", "sections": map, "timestamp": 4})
 }
 
@@ -68,12 +78,23 @@ fn describe_message(message: &Value) -> String {
         "user" => format!("user:{}", message["content"].as_str().unwrap_or("")),
         "assistant" => format!("assistant:{}", text_of(message)),
         "toolResult" => {
-            let shown = if message["isError"] == true { "error".to_owned() } else { text_of(message) };
-            format!("result:{}:{}", message["toolCallId"].as_str().unwrap_or(""), shown)
+            let shown = if message["isError"] == true {
+                "error".to_owned()
+            } else {
+                text_of(message)
+            };
+            format!(
+                "result:{}:{}",
+                message["toolCallId"].as_str().unwrap_or(""),
+                shown
+            )
         }
         "system" => format!(
             "system:{}",
-            message["sections"].as_object().map(|s| s.keys().cloned().collect::<Vec<_>>().join(",")).unwrap_or_default()
+            message["sections"]
+                .as_object()
+                .map(|s| s.keys().cloned().collect::<Vec<_>>().join(","))
+                .unwrap_or_default()
         ),
         other => other.to_owned(),
     }
@@ -95,11 +116,19 @@ fn assert_same_view(a: &ContextView, b: &ContextView) {
 }
 
 fn omit(target: EntryId) -> ContextEdit {
-    ContextEdit { target, action: ContextEditAction::Omit, messages: None }
+    ContextEdit {
+        target,
+        action: ContextEditAction::Omit,
+        messages: None,
+    }
 }
 
 fn replace(target: EntryId, messages: Vec<Value>) -> ContextEdit {
-    ContextEdit { target, action: ContextEditAction::Replace, messages: Some(messages) }
+    ContextEdit {
+        target,
+        action: ContextEditAction::Replace,
+        messages: Some(messages),
+    }
 }
 
 struct Chat {
@@ -134,13 +163,26 @@ impl Chat {
     }
 
     async fn fork(&self, at: EntryId) -> Conversation {
-        self.root.fork(at, ConversationCreateOptions::new(ConversationOwnership::Ownerless), ctx()).await.unwrap()
+        self.root
+            .fork(
+                at,
+                ConversationCreateOptions::new(ConversationOwnership::Ownerless),
+                ctx(),
+            )
+            .await
+            .unwrap()
     }
 }
 
 async fn append_to(conversation: &Conversation, draft: EntryDraft) -> EntryRecord {
     let id = conversation.id;
-    conversation.commit(move |tx| async move { tx.append_entry(id, draft).await }, ctx()).await.unwrap()
+    conversation
+        .commit(
+            move |tx| async move { tx.append_entry(id, draft).await },
+            ctx(),
+        )
+        .await
+        .unwrap()
 }
 
 fn edit_draft(edits: Vec<ContextEdit>) -> EntryDraft {
@@ -157,7 +199,8 @@ fn head_draft(kind: &str, head: DraftHead, model: Option<Value>) -> EntryDraft {
 }
 
 #[tokio::test]
-async fn returns_the_whole_transcript_without_a_head_and_excludes_model_less_entries_from_messages() {
+async fn returns_the_whole_transcript_without_a_head_and_excludes_model_less_entries_from_messages()
+{
     let chat = Chat::new().await;
     let first = chat.msg(user("hi")).await;
     let mut note = EntryDraft::new("note");
@@ -174,9 +217,12 @@ async fn returns_the_whole_transcript_without_a_head_and_excludes_model_less_ent
 async fn excludes_aborted_error_and_deferred_assistant_messages_but_keeps_their_raw_entries() {
     let chat = Chat::new().await;
     chat.msg(user("q")).await;
-    let aborted = chat.msg(assistant_msg("partial", &[], Some("aborted"))).await;
+    let aborted = chat
+        .msg(assistant_msg("partial", &[], Some("aborted")))
+        .await;
     chat.msg(assistant_msg("failed", &[], Some("error"))).await;
-    chat.msg(assistant_msg("later", &[], Some("deferred"))).await;
+    chat.msg(assistant_msg("later", &[], Some("deferred")))
+        .await;
     chat.msg(assistant_msg("done", &[], Some("length"))).await;
     let view = chat.view().await;
     assert_eq!(view.entries.len(), 5);
@@ -188,21 +234,39 @@ async fn excludes_aborted_error_and_deferred_assistant_messages_but_keeps_their_
 async fn resolves_self_heads_and_uses_the_newest_head_marker() {
     let chat = Chat::new().await;
     chat.msg(user("old")).await;
-    let reset = chat.append(head_draft("reset", DraftHead::SelfEntry, Some(user("fresh start")))).await;
+    let reset = chat
+        .append(head_draft(
+            "reset",
+            DraftHead::SelfEntry,
+            Some(user("fresh start")),
+        ))
+        .await;
     assert_eq!(reset.head, Some(reset.id));
     let after = chat.msg(assistant_msg("after reset", &[], None)).await;
     let view = chat.view().await;
     assert_eq!(view.head.as_ref().map(|h| h.id), Some(reset.id));
     assert_eq!(ids(&view.entries), [reset.id, after.id]);
-    assert_eq!(described(&view.messages), ["user:fresh start", "assistant:after reset"]);
+    assert_eq!(
+        described(&view.messages),
+        ["user:fresh start", "assistant:after reset"]
+    );
 
     // A compaction summary heads an earlier kept entry; older head markers in range drop out.
-    let summary = chat.append(head_draft("summary", DraftHead::Entry(after.id), Some(user("summary")))).await;
+    let summary = chat
+        .append(head_draft(
+            "summary",
+            DraftHead::Entry(after.id),
+            Some(user("summary")),
+        ))
+        .await;
     let tail = chat.msg(user("next")).await;
     let view = chat.view().await;
     assert_eq!(view.head.as_ref().map(|h| h.id), Some(summary.id));
     assert_eq!(ids(&view.entries), [summary.id, after.id, tail.id]);
-    assert_eq!(described(&view.messages), ["user:summary", "assistant:after reset", "user:next"]);
+    assert_eq!(
+        described(&view.messages),
+        ["user:summary", "assistant:after reset", "user:next"]
+    );
 }
 
 #[tokio::test]
@@ -210,26 +274,35 @@ async fn applies_the_newest_edit_per_target_within_the_active_range() {
     let chat = Chat::new().await;
     let first = chat.msg(user("first")).await;
     let second = chat.msg(user("second")).await;
-    chat.append(edit_draft(vec![replace(first.id, vec![user("first v2")])])).await;
-    chat.append(edit_draft(vec![replace(first.id, vec![user("first v3")])])).await;
+    chat.append(edit_draft(vec![replace(first.id, vec![user("first v2")])]))
+        .await;
+    chat.append(edit_draft(vec![replace(first.id, vec![user("first v3")])]))
+        .await;
     chat.append(edit_draft(vec![omit(second.id)])).await;
     let view = chat.view().await;
     assert_eq!(view.entries.len(), 5);
     assert_eq!(described(&view.messages), ["user:first v3"]);
 
     // Edits before the active range no longer apply.
-    let reset = chat.append(head_draft("reset", DraftHead::Entry(second.id), None)).await;
+    let reset = chat
+        .append(head_draft("reset", DraftHead::Entry(second.id), None))
+        .await;
     let view = chat.view().await;
     assert_eq!(view.head.as_ref().map(|h| h.id), Some(reset.id));
     assert!(described(&view.messages).is_empty());
-    chat.append(edit_draft(vec![replace(second.id, vec![user("second v2")])])).await;
+    chat.append(edit_draft(vec![replace(
+        second.id,
+        vec![user("second v2")],
+    )]))
+    .await;
     assert_eq!(described(&chat.view().await.messages), ["user:second v2"]);
 }
 
 #[tokio::test]
 async fn keeps_positional_system_messages_and_orders_tool_results_by_call_order() {
     let chat = Chat::new().await;
-    chat.message(system(&[("preamble", Some("You help."))]), "pi.system").await;
+    chat.message(system(&[("preamble", Some("You help."))]), "pi.system")
+        .await;
     chat.msg(user("run tools")).await;
     chat.msg(assistant_msg("calling", &["b", "a"], None)).await;
     chat.msg(tool_result("a")).await;
@@ -256,27 +329,49 @@ async fn keeps_positional_system_messages_and_orders_tool_results_by_call_order(
 
 // #10542
 #[tokio::test]
-async fn leads_with_a_system_message_that_only_user_messages_precede_and_keeps_later_ones_in_place() {
+async fn leads_with_a_system_message_that_only_user_messages_precede_and_keeps_later_ones_in_place()
+{
     let chat = Chat::new().await;
     chat.msg(user("first")).await;
     chat.msg(user("steered")).await;
-    chat.message(system(&[("preamble", Some("You help."))]), "pi.system").await;
+    chat.message(system(&[("preamble", Some("You help."))]), "pi.system")
+        .await;
     chat.msg(assistant_msg("answer", &[], None)).await;
     chat.msg(user("next")).await;
-    chat.message(system(&[("cwd", Some("/repo"))]), "pi.system").await;
+    chat.message(system(&[("cwd", Some("/repo"))]), "pi.system")
+        .await;
     let view = chat.view().await;
     assert_eq!(
         described(&view.messages),
-        ["system:preamble", "user:first", "user:steered", "assistant:answer", "user:next", "system:cwd"]
+        [
+            "system:preamble",
+            "user:first",
+            "user:steered",
+            "assistant:answer",
+            "user:next",
+            "system:cwd"
+        ]
     );
     // Stored order and contributions stay as committed.
     let flat: Vec<Value> = view.contributions.iter().flatten().cloned().collect();
-    assert_eq!(described(&flat)[..3], ["user:first", "user:steered", "system:preamble"]);
+    assert_eq!(
+        described(&flat)[..3],
+        ["user:first", "user:steered", "system:preamble"]
+    );
 
     // After a reset, the baseline written after the handoff leads too.
-    chat.append(head_draft("reset", DraftHead::SelfEntry, Some(user("handoff")))).await;
-    chat.message(system(&[("preamble", Some("Baseline."))]), "pi.system").await;
-    assert_eq!(described(&chat.view().await.messages), ["system:preamble", "user:handoff"]);
+    chat.append(head_draft(
+        "reset",
+        DraftHead::SelfEntry,
+        Some(user("handoff")),
+    ))
+    .await;
+    chat.message(system(&[("preamble", Some("Baseline."))]), "pi.system")
+        .await;
+    assert_eq!(
+        described(&chat.view().await.messages),
+        ["system:preamble", "user:handoff"]
+    );
 }
 
 // #10904
@@ -288,9 +383,15 @@ async fn leads_with_the_baseline_after_a_compaction_that_keeps_assistant_message
     chat.msg(assistant_msg("calling", &["a"], None)).await;
     chat.msg(tool_result("a")).await;
     chat.msg(assistant_msg("answer", &[], None)).await;
-    chat.append(head_draft("summary", DraftHead::Entry(kept.id), Some(user("summary")))).await;
+    chat.append(head_draft(
+        "summary",
+        DraftHead::Entry(kept.id),
+        Some(user("summary")),
+    ))
+    .await;
     chat.msg(user("next")).await;
-    chat.message(system(&[("preamble", Some("Baseline."))]), "pi.system").await;
+    chat.message(system(&[("preamble", Some("Baseline."))]), "pi.system")
+        .await;
     let view = chat.view().await;
     assert_eq!(
         described(&view.messages),
@@ -307,7 +408,8 @@ async fn leads_with_the_baseline_after_a_compaction_that_keeps_assistant_message
 
     // Later system messages stay in place.
     chat.msg(assistant_msg("done", &[], None)).await;
-    chat.message(system(&[("cwd", Some("/repo"))]), "pi.system").await;
+    chat.message(system(&[("cwd", Some("/repo"))]), "pi.system")
+        .await;
     let all = described(&chat.view().await.messages);
     assert_eq!(all[..2], ["system:preamble", "user:summary"]);
     assert_eq!(all[all.len() - 2..], ["assistant:done", "system:cwd"]);
@@ -315,12 +417,15 @@ async fn leads_with_the_baseline_after_a_compaction_that_keeps_assistant_message
 
 // #10904
 #[tokio::test]
-async fn leads_with_a_baseline_written_after_the_first_answers_when_the_agent_had_no_section_or_tool_before() {
+async fn leads_with_a_baseline_written_after_the_first_answers_when_the_agent_had_no_section_or_tool_before(
+) {
     let chat = Chat::new().await;
     chat.message(user("first"), "pi.user").await;
-    chat.message(assistant_msg("answer", &[], None), "pi.assistant").await;
+    chat.message(assistant_msg("answer", &[], None), "pi.assistant")
+        .await;
     chat.message(user("next"), "pi.user").await;
-    chat.message(system(&[("plan", Some("Plan."))]), "pi.system").await;
+    chat.message(system(&[("plan", Some("Plan."))]), "pi.system")
+        .await;
     assert_eq!(
         described(&chat.view().await.messages),
         ["system:plan", "user:first", "assistant:answer", "user:next"]
@@ -329,51 +434,92 @@ async fn leads_with_a_baseline_written_after_the_first_answers_when_the_agent_ha
 
 // #10904
 #[tokio::test]
-async fn keeps_system_messages_other_than_the_baseline_in_place_once_an_assistant_message_precedes_them() {
+async fn keeps_system_messages_other_than_the_baseline_in_place_once_an_assistant_message_precedes_them(
+) {
     let chat = Chat::new().await;
     chat.msg(user("first")).await;
     chat.msg(assistant_msg("answer", &[], None)).await;
     // Another kind's system message is positional; the baseline after it is not the first system message.
-    chat.message(system(&[("note", Some("From here on."))]), "host.note").await;
-    chat.message(system(&[("preamble", Some("Baseline."))]), "pi.system").await;
+    chat.message(system(&[("note", Some("From here on."))]), "host.note")
+        .await;
+    chat.message(system(&[("preamble", Some("Baseline."))]), "pi.system")
+        .await;
     assert_eq!(
         described(&chat.view().await.messages),
-        ["user:first", "assistant:answer", "system:note", "system:preamble"]
+        [
+            "user:first",
+            "assistant:answer",
+            "system:note",
+            "system:preamble"
+        ]
     );
 
     // After a compaction that keeps the other kind's system message, the new baseline does not move ahead of it.
     let kept = chat.msg(user("kept")).await;
     chat.msg(assistant_msg("kept answer", &[], None)).await;
-    chat.message(system(&[("mode", Some("plan"))]), "host.note").await;
-    chat.append(head_draft("summary", DraftHead::Entry(kept.id), Some(user("summary")))).await;
+    chat.message(system(&[("mode", Some("plan"))]), "host.note")
+        .await;
+    chat.append(head_draft(
+        "summary",
+        DraftHead::Entry(kept.id),
+        Some(user("summary")),
+    ))
+    .await;
     chat.msg(user("next")).await;
-    chat.message(system(&[("preamble", Some("Baseline."))]), "pi.system").await;
+    chat.message(system(&[("preamble", Some("Baseline."))]), "pi.system")
+        .await;
     assert_eq!(
         described(&chat.view().await.messages),
-        ["user:summary", "user:kept", "assistant:kept answer", "system:mode", "user:next", "system:preamble"]
+        [
+            "user:summary",
+            "user:kept",
+            "assistant:kept answer",
+            "system:mode",
+            "user:next",
+            "system:preamble"
+        ]
     );
 }
 
 // #10904
 #[tokio::test]
-async fn does_not_lead_with_a_first_system_entry_written_after_another_system_message_even_once_that_is_omitted() {
+async fn does_not_lead_with_a_first_system_entry_written_after_another_system_message_even_once_that_is_omitted(
+) {
     let chat = Chat::new().await;
-    let host = chat.message(system(&[("legacy", Some("Use the legacy format."))]), "host.system").await;
+    let host = chat
+        .message(
+            system(&[("legacy", Some("Use the legacy format."))]),
+            "host.system",
+        )
+        .await;
     chat.msg(user("first")).await;
     chat.msg(assistant_msg("answer", &[], None)).await;
     // Generation wrote this entry against the host's message: it only removes a section, so it is no baseline.
     chat.message(system(&[("legacy", None)]), "pi.system").await;
     chat.append(edit_draft(vec![omit(host.id)])).await;
-    assert_eq!(described(&chat.view().await.messages), ["user:first", "assistant:answer", "system:legacy"]);
+    assert_eq!(
+        described(&chat.view().await.messages),
+        ["user:first", "assistant:answer", "system:legacy"]
+    );
 
     // The same holds for a system message an edit put before it.
     let other = Chat::new().await;
     let first = other.msg(user("first")).await;
-    other.append(edit_draft(vec![replace(first.id, vec![user("first"), system(&[("note", Some("Note."))])])])).await;
+    other
+        .append(edit_draft(vec![replace(
+            first.id,
+            vec![user("first"), system(&[("note", Some("Note."))])],
+        )]))
+        .await;
     other.msg(assistant_msg("answer", &[], None)).await;
     other.message(system(&[("note", None)]), "pi.system").await;
-    other.append(edit_draft(vec![replace(first.id, vec![user("first")])])).await;
-    assert_eq!(described(&other.view().await.messages), ["user:first", "assistant:answer", "system:note"]);
+    other
+        .append(edit_draft(vec![replace(first.id, vec![user("first")])]))
+        .await;
+    assert_eq!(
+        described(&other.view().await.messages),
+        ["user:first", "assistant:answer", "system:note"]
+    );
 }
 
 // #10904
@@ -382,13 +528,26 @@ async fn does_not_lead_with_a_retained_edited_or_later_system_entry_in_place_of_
     let chat = Chat::new().await;
     let kept = chat.msg(user("kept")).await;
     chat.msg(assistant_msg("answer", &[], None)).await;
-    let retained = chat.message(system(&[("cwd", Some("/repo"))]), "pi.system").await;
+    let retained = chat
+        .message(system(&[("cwd", Some("/repo"))]), "pi.system")
+        .await;
     // Before generation writes the baseline after the head marker, a retained system entry stays in place.
-    chat.append(head_draft("summary", DraftHead::Entry(kept.id), Some(user("summary")))).await;
+    chat.append(head_draft(
+        "summary",
+        DraftHead::Entry(kept.id),
+        Some(user("summary")),
+    ))
+    .await;
     chat.msg(user("next")).await;
     assert_eq!(
         described(&chat.view().await.messages),
-        ["user:summary", "user:kept", "assistant:answer", "system:cwd", "user:next"]
+        [
+            "user:summary",
+            "user:kept",
+            "assistant:answer",
+            "system:cwd",
+            "user:next"
+        ]
     );
 
     // The baseline omits the retained entry, as generation writes it, and leads.
@@ -397,7 +556,8 @@ async fn does_not_lead_with_a_retained_edited_or_later_system_entry_in_place_of_
     baseline.edits = Some(vec![omit(retained.id)]);
     let baseline = chat.append(baseline).await;
     chat.msg(assistant_msg("done", &[], None)).await;
-    chat.message(system(&[("preamble", None)]), "pi.system").await;
+    chat.message(system(&[("preamble", None)]), "pi.system")
+        .await;
     assert_eq!(
         described(&chat.view().await.messages),
         [
@@ -415,11 +575,22 @@ async fn does_not_lead_with_a_retained_edited_or_later_system_entry_in_place_of_
     chat.append(edit_draft(vec![omit(baseline.id)])).await;
     assert_eq!(
         described(&chat.view().await.messages),
-        ["user:summary", "user:kept", "assistant:answer", "user:next", "assistant:done", "system:preamble"]
+        [
+            "user:summary",
+            "user:kept",
+            "assistant:answer",
+            "user:next",
+            "assistant:done",
+            "system:preamble"
+        ]
     );
 
     // A replacement of the baseline is not one either.
-    chat.append(edit_draft(vec![replace(baseline.id, vec![system(&[("other", Some("Other."))])])])).await;
+    chat.append(edit_draft(vec![replace(
+        baseline.id,
+        vec![system(&[("other", Some("Other."))])],
+    )]))
+    .await;
     assert_eq!(
         described(&chat.view().await.messages),
         [
@@ -445,7 +616,12 @@ async fn synthesizes_missing_tool_results_after_a_fork_and_drops_results_cut_fro
     let child_view = child.context(ctx(), None).await.unwrap();
     assert_eq!(
         described(&child_view.messages),
-        ["user:go", "assistant:calling", "result:x:error", "result:y:error"]
+        [
+            "user:go",
+            "assistant:calling",
+            "result:x:error",
+            "result:y:error"
+        ]
     );
     let missing = &child_view.messages[2];
     assert_eq!(missing["role"], "toolResult");
@@ -453,10 +629,18 @@ async fn synthesizes_missing_tool_results_after_a_fork_and_drops_results_cut_fro
     assert_eq!(missing["details"], json!({"reason": "missing_result"}));
 
     // A head between a call and its results leaves stray results that are not sent.
-    chat.append(head_draft("reset", DraftHead::Entry(second.id), None)).await;
+    chat.append(head_draft("reset", DraftHead::Entry(second.id), None))
+        .await;
     let parent_view = chat.view().await;
     assert!(described(&parent_view.messages).is_empty());
-    assert_eq!(parent_view.entries.iter().map(|entry| entry.kind.as_str()).collect::<Vec<_>>(), ["reset", "message"]);
+    assert_eq!(
+        parent_view
+            .entries
+            .iter()
+            .map(|entry| entry.kind.as_str())
+            .collect::<Vec<_>>(),
+        ["reset", "message"]
+    );
 }
 
 // #10512
@@ -467,8 +651,16 @@ async fn reads_the_context_as_of_an_earlier_entry_as_a_fork_at_that_entry_starts
     let call = chat.msg(assistant_msg("calling", &["x", "y"], None)).await;
     let result = chat.msg(tool_result("x")).await;
     chat.msg(tool_result("y")).await;
-    let edit = chat.append(edit_draft(vec![replace(first.id, vec![user("first v2")])])).await;
-    let reset = chat.append(head_draft("reset", DraftHead::SelfEntry, Some(user("fresh start")))).await;
+    let edit = chat
+        .append(edit_draft(vec![replace(first.id, vec![user("first v2")])]))
+        .await;
+    let reset = chat
+        .append(head_draft(
+            "reset",
+            DraftHead::SelfEntry,
+            Some(user("fresh start")),
+        ))
+        .await;
     let tail = chat.msg(assistant_msg("after reset", &[], None)).await;
 
     for at in [&first, &call, &result, &edit, &reset, &tail] {
@@ -481,16 +673,26 @@ async fn reads_the_context_as_of_an_earlier_entry_as_a_fork_at_that_entry_starts
     let stepped = chat.root.context(ctx(), Some(call.id)).await.unwrap();
     assert_eq!(
         described(&stepped.messages),
-        ["user:first", "assistant:calling", "result:x:error", "result:y:error"]
+        [
+            "user:first",
+            "assistant:calling",
+            "result:x:error",
+            "result:y:error"
+        ]
     );
-    assert_same_view(&chat.root.context(ctx(), Some(tail.id)).await.unwrap(), &chat.view().await);
+    assert_same_view(
+        &chat.root.context(ctx(), Some(tail.id)).await.unwrap(),
+        &chat.view().await,
+    );
 
     let other = chat.fork(first.id).await;
     let error = other.context(ctx(), Some(tail.id)).await.unwrap_err();
     assert!(error.to_string().contains("is not visible"), "{error}");
 }
 
-type Body = Arc<dyn Fn(TaskRuntime, Context) -> Pin<Box<dyn Future<Output = Result<()>> + Send>> + Send + Sync>;
+type Body = Arc<
+    dyn Fn(TaskRuntime, Context) -> Pin<Box<dyn Future<Output = Result<()>> + Send>> + Send + Sync,
+>;
 
 /// Run `body` inside a task of `chat.root` and fail the test with its error.
 async fn in_task(chat: &Chat, name: &str, body: Body) {
@@ -499,7 +701,14 @@ async fn in_task(chat: &Chat, name: &str, body: Body) {
         name,
         1,
         |_| Ok(json!({"phase": "run"})),
-        |_task, runtime, context| async move { runtime.commit(|_, _| async { Ok(Some(NextTaskState::aborted(None))) }, &context).await },
+        |_task, runtime, context| async move {
+            runtime
+                .commit(
+                    |_, _| async { Ok(Some(NextTaskState::aborted(None))) },
+                    &context,
+                )
+                .await
+        },
     )
     .phase("run", {
         let failure = failure.clone();
@@ -509,24 +718,45 @@ async fn in_task(chat: &Chat, name: &str, body: Body) {
                 if let Err(error) = body(runtime.clone(), context.clone()).await {
                     *failure.lock() = Some(error.to_string());
                 }
-                runtime.commit(|_, _| async { Ok(Some(NextTaskState::completed(&json!(null))?)) }, &context).await
+                runtime
+                    .commit(
+                        |_, _| async { Ok(Some(NextTaskState::completed(&json!(null))?)) },
+                        &context,
+                    )
+                    .await
             }
         }
     })
     .build();
     let setup_registry = chat.harness.registry().clone();
-    setup_registry.install(Extension::new(format!("task:{name}")).with_task(task.clone())).unwrap();
+    setup_registry
+        .install(Extension::new(format!("task:{name}")).with_task(task.clone()))
+        .unwrap();
     let id = chat
         .root
         .commit(
-            move |tx| async move { tx.create_task(&task, json!({}), TaskOptions::new(TaskOwnership::Conversation)).await },
+            move |tx| async move {
+                tx.create_task(
+                    &task,
+                    json!({}),
+                    TaskOptions::new(TaskOwnership::Conversation),
+                )
+                .await
+            },
             ctx(),
         )
         .await
         .unwrap();
     chat.harness.resume().unwrap();
     let settled = chat.harness.wait_for_task(id, ctx()).await.unwrap();
-    assert_eq!(settled.state, TaskState::Terminal { outcome: TaskOutcome::Completed { result: json!(null) } });
+    assert_eq!(
+        settled.state,
+        TaskState::Terminal {
+            outcome: TaskOutcome::Completed {
+                result: json!(null)
+            }
+        }
+    );
     let failed = failure.lock().take();
     if let Some(message) = failed {
         panic!("task body failed: {message}");
@@ -547,7 +777,12 @@ macro_rules! ensure {
     };
 }
 
-async fn write_in_task(runtime: &TaskRuntime, context: &Context, conversation: pi_durable::ids::ConversationId, draft: EntryDraft) -> Result<EntryRecord> {
+async fn write_in_task(
+    runtime: &TaskRuntime,
+    context: &Context,
+    conversation: pi_durable::ids::ConversationId,
+    draft: EntryDraft,
+) -> Result<EntryRecord> {
     let written = Arc::new(Mutex::new(None));
     let slot = written.clone();
     runtime
@@ -563,11 +798,22 @@ async fn write_in_task(runtime: &TaskRuntime, context: &Context, conversation: p
     Ok(record)
 }
 
-async fn same_as_whole(runtime: &TaskRuntime, context: &Context, conversation: &Conversation, at: Option<EntryId>) -> Result<ContextView> {
+async fn same_as_whole(
+    runtime: &TaskRuntime,
+    context: &Context,
+    conversation: &Conversation,
+    at: Option<EntryId>,
+) -> Result<ContextView> {
     let extended = runtime.context(conversation.id, context, at).await?;
     let whole = conversation.context(context, at).await?;
-    ensure!(extended.head == whole.head && extended.entries == whole.entries, "entries differ");
-    ensure!(extended.contributions == whole.contributions && extended.messages == whole.messages, "messages differ");
+    ensure!(
+        extended.head == whole.head && extended.entries == whole.entries,
+        "entries differ"
+    );
+    ensure!(
+        extended.contributions == whole.contributions && extended.messages == whole.messages,
+        "messages differ"
+    );
     Ok(extended)
 }
 
@@ -576,7 +822,8 @@ async fn transcript() -> (Chat, EntryRecord) {
     let chat = Chat::new().await;
     let first = chat.msg(user("first")).await;
     for index in 0..20 {
-        chat.msg(assistant_msg(&format!("old {index}"), &[], None)).await;
+        chat.msg(assistant_msg(&format!("old {index}"), &[], None))
+            .await;
     }
     (chat, first)
 }
@@ -606,16 +853,34 @@ async fn a_task_context_read_extends_with_newer_entries_and_matches_the_whole_re
                 let extended = same_as_whole(&runtime, &context, &root, None).await?;
 
                 // A newer edit of an older entry applies to the extended range.
-                write_in_task(&runtime, &context, root_id, edit_draft(vec![omit(first_id)])).await?;
+                write_in_task(
+                    &runtime,
+                    &context,
+                    root_id,
+                    edit_draft(vec![omit(first_id)]),
+                )
+                .await?;
                 let edited = same_as_whole(&runtime, &context, &root, None).await?;
                 ensure!(!described(&edited.messages).contains(&"user:first".to_owned()));
 
                 // An earlier cutoff reuses the range.
-                let cutoff = same_as_whole(&runtime, &context, &root, Some(extended.entries.last().unwrap().id)).await?;
+                let cutoff = same_as_whole(
+                    &runtime,
+                    &context,
+                    &root,
+                    Some(extended.entries.last().unwrap().id),
+                )
+                .await?;
                 ensure!(cutoff.entries == extended.entries && cutoff.messages == extended.messages);
 
                 // A new head marker changes the range: read it whole.
-                write_in_task(&runtime, &context, root_id, head_draft("reset", DraftHead::SelfEntry, Some(user("fresh")))).await?;
+                write_in_task(
+                    &runtime,
+                    &context,
+                    root_id,
+                    head_draft("reset", DraftHead::SelfEntry, Some(user("fresh"))),
+                )
+                .await?;
                 let reset = same_as_whole(&runtime, &context, &root, None).await?;
                 ensure!(described(&reset.messages) == ["user:fresh"]);
                 Ok(())
@@ -646,47 +911,129 @@ async fn extended_reads_find_the_baseline_among_the_entries_they_add() {
                 };
                 let fork_of = |conversation: Conversation| async move {
                     conversation
-                        .fork(first_id, ConversationCreateOptions::new(ConversationOwnership::Ownerless), ctx())
+                        .fork(
+                            first_id,
+                            ConversationCreateOptions::new(ConversationOwnership::Ownerless),
+                            ctx(),
+                        )
                         .await
                 };
 
                 // The cached range has answers and no system message; the baseline arrives in a later read.
                 let view = same_as_whole(&runtime, &context, &root, None).await?;
                 ensure!(describe_message(&view.messages[0]) == "user:first");
-                write_in_task(&runtime, &context, root_id, draft("pi.system", Some(system(&[("plan", Some("Plan."))])))).await?;
+                write_in_task(
+                    &runtime,
+                    &context,
+                    root_id,
+                    draft("pi.system", Some(system(&[("plan", Some("Plan."))]))),
+                )
+                .await?;
                 let view = same_as_whole(&runtime, &context, &root, None).await?;
-                ensure!(described(&view.messages)[..3] == ["system:plan", "user:first", "assistant:old 0"]);
+                ensure!(
+                    described(&view.messages)[..3]
+                        == ["system:plan", "user:first", "assistant:old 0"]
+                );
 
                 // A system message the cached range already has keeps a later first `pi.system` entry in place.
                 let fork = fork_of(root.clone()).await?;
-                write_in_task(&runtime, &context, fork.id, draft("message", Some(assistant_msg("answer", &[], None)))).await?;
-                write_in_task(&runtime, &context, fork.id, draft("host.system", Some(system(&[("note", Some("Note."))])))).await?;
+                write_in_task(
+                    &runtime,
+                    &context,
+                    fork.id,
+                    draft("message", Some(assistant_msg("answer", &[], None))),
+                )
+                .await?;
+                write_in_task(
+                    &runtime,
+                    &context,
+                    fork.id,
+                    draft("host.system", Some(system(&[("note", Some("Note."))]))),
+                )
+                .await?;
                 let view = same_as_whole(&runtime, &context, &fork, None).await?;
-                ensure!(described(&view.messages) == ["user:first", "assistant:answer", "system:note"]);
-                write_in_task(&runtime, &context, fork.id, draft("pi.system", Some(system(&[("note", None)])))).await?;
+                ensure!(
+                    described(&view.messages) == ["user:first", "assistant:answer", "system:note"]
+                );
+                write_in_task(
+                    &runtime,
+                    &context,
+                    fork.id,
+                    draft("pi.system", Some(system(&[("note", None)]))),
+                )
+                .await?;
                 let view = same_as_whole(&runtime, &context, &fork, None).await?;
-                ensure!(described(&view.messages) == ["user:first", "assistant:answer", "system:note", "system:note"]);
+                ensure!(
+                    described(&view.messages)
+                        == [
+                            "user:first",
+                            "assistant:answer",
+                            "system:note",
+                            "system:note"
+                        ]
+                );
 
                 // An omitted system message still rules out a later baseline; the extended read keeps that.
                 let omitted = fork_of(root.clone()).await?;
-                write_in_task(&runtime, &context, omitted.id, draft("message", Some(assistant_msg("answer", &[], None)))).await?;
-                let host = write_in_task(&runtime, &context, omitted.id, draft("host.system", Some(system(&[("legacy", Some("Legacy."))])))).await?;
-                write_in_task(&runtime, &context, omitted.id, edit_draft(vec![omit(host.id)])).await?;
+                write_in_task(
+                    &runtime,
+                    &context,
+                    omitted.id,
+                    draft("message", Some(assistant_msg("answer", &[], None))),
+                )
+                .await?;
+                let host = write_in_task(
+                    &runtime,
+                    &context,
+                    omitted.id,
+                    draft("host.system", Some(system(&[("legacy", Some("Legacy."))]))),
+                )
+                .await?;
+                write_in_task(
+                    &runtime,
+                    &context,
+                    omitted.id,
+                    edit_draft(vec![omit(host.id)]),
+                )
+                .await?;
                 let view = same_as_whole(&runtime, &context, &omitted, None).await?;
                 ensure!(described(&view.messages) == ["user:first", "assistant:answer"]);
-                write_in_task(&runtime, &context, omitted.id, draft("pi.system", Some(system(&[("legacy", None)])))).await?;
+                write_in_task(
+                    &runtime,
+                    &context,
+                    omitted.id,
+                    draft("pi.system", Some(system(&[("legacy", None)]))),
+                )
+                .await?;
                 let view = same_as_whole(&runtime, &context, &omitted, None).await?;
-                ensure!(described(&view.messages) == ["user:first", "assistant:answer", "system:legacy"]);
+                ensure!(
+                    described(&view.messages)
+                        == ["user:first", "assistant:answer", "system:legacy"]
+                );
 
                 // A first `pi.system` entry without a system message leaves no baseline for a later one to take.
                 let empty = fork_of(root.clone()).await?;
                 write_in_task(&runtime, &context, empty.id, draft("pi.system", None)).await?;
-                write_in_task(&runtime, &context, empty.id, draft("message", Some(assistant_msg("answer", &[], None)))).await?;
+                write_in_task(
+                    &runtime,
+                    &context,
+                    empty.id,
+                    draft("message", Some(assistant_msg("answer", &[], None))),
+                )
+                .await?;
                 let view = same_as_whole(&runtime, &context, &empty, None).await?;
                 ensure!(described(&view.messages) == ["user:first", "assistant:answer"]);
-                write_in_task(&runtime, &context, empty.id, draft("pi.system", Some(system(&[("s", Some("Delta."))])))).await?;
+                write_in_task(
+                    &runtime,
+                    &context,
+                    empty.id,
+                    draft("pi.system", Some(system(&[("s", Some("Delta."))]))),
+                )
+                .await?;
                 let view = same_as_whole(&runtime, &context, &empty, None).await?;
-                ensure!(described(&view.messages) == ["user:first", "assistant:answer", "system:s"]);
+                ensure!(
+                    described(&view.messages) == ["user:first", "assistant:answer", "system:s"]
+                );
                 Ok(())
             })
         }),
@@ -706,7 +1053,10 @@ struct Script {
 
 impl Script {
     fn random(&mut self, n: usize) -> usize {
-        self.seed = self.seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        self.seed = self
+            .seed
+            .wrapping_mul(1_664_525)
+            .wrapping_add(1_013_904_223);
         ((self.seed as f64 / 4_294_967_296.0) * n as f64).floor() as usize
     }
 
@@ -741,12 +1091,25 @@ impl Script {
             let length = self.random(3);
             let ids: Vec<String> = (0..length).map(|_| self.id("c")).collect();
             self.calls.extend(ids.iter().cloned());
-            let stop = [Some("aborted"), Some("error"), Some("deferred"), None, None, None, None, None, None][self.random(9)];
-            self.count(stop.map(|s| match s {
-                "aborted" => "aborted",
-                "error" => "error",
-                _ => "deferred",
-            }).unwrap_or("assistant"));
+            let stop = [
+                Some("aborted"),
+                Some("error"),
+                Some("deferred"),
+                None,
+                None,
+                None,
+                None,
+                None,
+                None,
+            ][self.random(9)];
+            self.count(
+                stop.map(|s| match s {
+                    "aborted" => "aborted",
+                    "error" => "error",
+                    _ => "deferred",
+                })
+                .unwrap_or("assistant"),
+            );
             let text = self.id("a");
             let refs: Vec<&str> = ids.iter().map(String::as_str).collect();
             return message("message", assistant_msg(&text, &refs, stop));
@@ -766,10 +1129,17 @@ impl Script {
         if pick < 9 {
             // `pi.system` entries can be the baseline that leads the context (#10904).
             let baseline = self.random(2) == 0;
-            self.count(if baseline { "baseline system" } else { "system" });
+            self.count(if baseline {
+                "baseline system"
+            } else {
+                "system"
+            });
             let value = format!("v{}", self.next);
             self.next += 1;
-            return message(if baseline { "pi.system" } else { "message" }, system(&[("s", Some(&value))]));
+            return message(
+                if baseline { "pi.system" } else { "message" },
+                system(&[("s", Some(&value))]),
+            );
         }
         if pick < 10 {
             self.count("note");
@@ -778,7 +1148,11 @@ impl Script {
             self.next += 1;
             return draft;
         }
-        let target = if self.written.is_empty() { None } else { Some(self.pick_written()) };
+        let target = if self.written.is_empty() {
+            None
+        } else {
+            Some(self.pick_written())
+        };
         if let (true, Some(target)) = (pick < 12, target) {
             let omitted = self.random(2) == 0;
             self.count(if omitted { "omit" } else { "replace" });
@@ -826,7 +1200,13 @@ async fn append_random(
 async fn derives_the_same_view_from_extended_reads_as_from_whole_reads() {
     let (chat, _) = transcript().await;
     let root = chat.root.clone();
-    let script = Arc::new(Mutex::new(Script { seed: 7, written: Vec::new(), calls: Vec::new(), next: 0, seen: HashMap::new() }));
+    let script = Arc::new(Mutex::new(Script {
+        seed: 7,
+        written: Vec::new(),
+        calls: Vec::new(),
+        next: 0,
+        seen: HashMap::new(),
+    }));
     let shared = script.clone();
     in_task(
         &chat,
@@ -837,11 +1217,14 @@ async fn derives_the_same_view_from_extended_reads_as_from_whole_reads() {
                 for step in 0..150 {
                     append_random(&script, &runtime, &context, root.id).await?;
                     let whole = same_as_whole(&runtime, &context, &root, None).await?;
-                    let contributed: Vec<Value> = whole.contributions.iter().flatten().cloned().collect();
+                    let contributed: Vec<Value> =
+                        whole.contributions.iter().flatten().cloned().collect();
                     if let Some(first) = contributed.iter().position(|m| m["role"] == "system") {
                         if first > 0
                             && whole.messages[0] == contributed[first]
-                            && contributed[..first].iter().any(|m| m["role"] == "assistant")
+                            && contributed[..first]
+                                .iter()
+                                .any(|m| m["role"] == "assistant")
                         {
                             script.lock().count("baseline past assistant");
                         }
@@ -855,7 +1238,13 @@ async fn derives_the_same_view_from_extended_reads_as_from_whole_reads() {
                 }
                 // A fork sees its parent's entries through the fork point and extends with its own.
                 let at = script.lock().pick_written();
-                let fork = root.fork(at, ConversationCreateOptions::new(ConversationOwnership::Ownerless), &context).await?;
+                let fork = root
+                    .fork(
+                        at,
+                        ConversationCreateOptions::new(ConversationOwnership::Ownerless),
+                        &context,
+                    )
+                    .await?;
                 for _ in 0..20 {
                     same_as_whole(&runtime, &context, &fork, None).await?;
                     append_random(&script, &runtime, &context, fork.id).await?;
@@ -882,7 +1271,10 @@ async fn derives_the_same_view_from_extended_reads_as_from_whole_reads() {
         "replace",
         "head",
     ] {
-        assert!(seen.get(category).copied().unwrap_or(0) > 0, "category {category} never generated: {seen:?}");
+        assert!(
+            seen.get(category).copied().unwrap_or(0) > 0,
+            "category {category} never generated: {seen:?}"
+        );
     }
     chat.harness.close(ctx()).await.unwrap();
 }

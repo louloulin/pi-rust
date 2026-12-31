@@ -122,7 +122,12 @@ impl StateCore {
                 continue;
             }
             *self.value.lock() = value.clone();
-            let listeners: Vec<StateListener> = self.subscribers.lock().iter().map(|(_, l)| l.clone()).collect();
+            let listeners: Vec<StateListener> = self
+                .subscribers
+                .lock()
+                .iter()
+                .map(|(_, l)| l.clone())
+                .collect();
             let delivery = StateDelivery {
                 kind: DeliveryKind::Update,
                 sequence,
@@ -194,7 +199,11 @@ impl DocumentState {
             },
         );
         let core = self.core.clone();
-        Box::new(move || core.subscribers.lock().retain(|(candidate, _)| *candidate != id))
+        Box::new(move || {
+            core.subscribers
+                .lock()
+                .retain(|(candidate, _)| *candidate != id)
+        })
     }
 
     /// Idempotently release the Session attachment. The last published value remains readable.
@@ -211,7 +220,8 @@ struct WatchFrame {
 
 /// Asynchronous listener of a [`CommittedWatch`]: receives the exact immutable value and operations of one
 /// committed frame; an error ends the watch with [`WatchEnd::ListenerError`].
-pub type WatchListener = Arc<dyn Fn(ObservedValue, Vec<Op>, Context) -> BoxFuture<'static, Result<()>> + Send + Sync>;
+pub type WatchListener =
+    Arc<dyn Fn(ObservedValue, Vec<Op>, Context) -> BoxFuture<'static, Result<()>> + Send + Sync>;
 
 struct WatchState {
     value: ObservedValue,
@@ -279,8 +289,13 @@ impl WatchCore {
             }
             if state.pending.len() >= MAX_PENDING_WATCH_FRAMES {
                 state.pending.clear();
-                let replacement = self.replace.as_ref().map_or_else(|| value.clone(), |replace| replace());
-                let root = replacement.as_ref().map_or(Value::Null, |value| (**value).clone());
+                let replacement = self
+                    .replace
+                    .as_ref()
+                    .map_or_else(|| value.clone(), |replace| replace());
+                let root = replacement
+                    .as_ref()
+                    .map_or(Value::Null, |value| (**value).clone());
                 state.pending.push_back(WatchFrame {
                     value: replacement,
                     ops: vec![Op::Replace(root)],
@@ -333,7 +348,13 @@ impl WatchCore {
                     break;
                 };
                 state.value = frame.value.clone();
-                (frame, state.listener.clone().expect("started watch has a listener"))
+                (
+                    frame,
+                    state
+                        .listener
+                        .clone()
+                        .expect("started watch has a listener"),
+                )
             };
             let delivery_context = without_abort_signal(&frame.context);
             let retired = frame.value.is_none();
@@ -396,7 +417,13 @@ impl CommittedWatch {
     }
 
     /// Install the sole asynchronous listener. Never invokes it inline.
-    pub fn start(&self, listener: impl Fn(ObservedValue, Vec<Op>, Context) -> BoxFuture<'static, Result<()>> + Send + Sync + 'static) -> Result<()> {
+    pub fn start(
+        &self,
+        listener: impl Fn(ObservedValue, Vec<Op>, Context) -> BoxFuture<'static, Result<()>>
+            + Send
+            + Sync
+            + 'static,
+    ) -> Result<()> {
         let schedule = {
             let mut state = self.core.state.lock();
             if state.started {

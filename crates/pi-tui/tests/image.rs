@@ -10,10 +10,10 @@
 use pi_tui::hyperlink::strip_ansi;
 use pi_tui::styled::{plain_text, themed_text};
 use pi_tui::{
-    builtin_theme, calculate_image_cell_size, calculate_image_cell_size_with, close_hyperlink, hyperlink, open_hyperlink,
-    set_capabilities, set_cell_dimensions, truncate_to_width, visible_width, CellDimensions,
-    ColorMode, Component, Image, ImageDimensions, ImageOptions, ImageProtocol, ImageTheme,
-    SpanStyle, TerminalCapabilities, ThemeColor,
+    builtin_theme, calculate_image_cell_size, calculate_image_cell_size_with, close_hyperlink,
+    hyperlink, open_hyperlink, set_capabilities, set_cell_dimensions, truncate_to_width,
+    visible_width, CellDimensions, ColorMode, Component, Image, ImageDimensions, ImageOptions,
+    ImageProtocol, ImageTheme, SpanStyle, TerminalCapabilities, ThemeColor,
 };
 
 /// PNG header carrying 320x240 (see `terminal_image_render.rs`).

@@ -1774,7 +1774,11 @@ impl UiCustomPosition {
     pub fn from_json(value: &serde_json::Value) -> Option<Self> {
         match value {
             serde_json::Value::Number(number) => number.as_f64().map(|value| {
-                Self::Abs(value.round().clamp(f64::from(i16::MIN), f64::from(i16::MAX)) as i16)
+                Self::Abs(
+                    value
+                        .round()
+                        .clamp(f64::from(i16::MIN), f64::from(i16::MAX)) as i16,
+                )
             }),
             serde_json::Value::String(text) => {
                 let percent: f64 = text.trim().strip_suffix('%')?.parse().ok()?;
@@ -3194,12 +3198,14 @@ fn handle_region_call(
                     .get("offsetX")
                     .and_then(|value| value.as_i64())
                     .unwrap_or(0)
-                    .clamp(i64::from(i16::MIN), i64::from(i16::MAX)) as i16,
+                    .clamp(i64::from(i16::MIN), i64::from(i16::MAX))
+                    as i16,
                 offset_y: payload
                     .get("offsetY")
                     .and_then(|value| value.as_i64())
                     .unwrap_or(0)
-                    .clamp(i64::from(i16::MIN), i64::from(i16::MAX)) as i16,
+                    .clamp(i64::from(i16::MIN), i64::from(i16::MAX))
+                    as i16,
                 min_width: payload
                     .get("minWidth")
                     .and_then(|value| value.as_u64())
@@ -6670,10 +6676,7 @@ impl JsExtensionHost {
                 let where_ = format!("tool `{name}`");
                 let failure = format!("{where_}: {what}");
                 drop(what);
-                let call: Function = ctx
-                    .globals()
-                    .get(global)
-                    .map_err(ExtensionError::from)?;
+                let call: Function = ctx.globals().get(global).map_err(ExtensionError::from)?;
                 let raw_promise: MaybePromise = call
                     .call::<_, MaybePromise>((name, payload))
                     .catch(&ctx)
@@ -7047,8 +7050,8 @@ impl JsExtensionHost {
             let raw: String = func
                 .call::<_, String>((provider,))
                 .map_err(ExtensionError::from)?;
-            let apis =
-                serde_json::from_str::<RegisteredProviderApis>(&raw).map_err(ExtensionError::from)?;
+            let apis = serde_json::from_str::<RegisteredProviderApis>(&raw)
+                .map_err(ExtensionError::from)?;
             Ok::<_, ExtensionError>(apis)
         })
         .await
@@ -8231,42 +8234,18 @@ fn parse_signal(name: &str) -> Option<i32> {
     }
 }
 
-/// Why the kernel did not accept a signal.
-///
-/// Every refusal this host can produce is an `Errno`: the platforms it
-/// builds for all have `kill(2)`, so there is no "no such call" answer to
-/// keep distinct from a live target the extension may not touch. Collapsing
-/// the two would turn a missing feature into a permission report, which is
-/// why the enum is a single variant rather than a bare `i32` — a second
-/// platform without `kill(2)` belongs here, not in a stringly-typed error.
-#[derive(Debug, Clone, PartialEq, Eq)]
-enum SignalRefusal {
-    Errno(i32),
-}
-
-impl std::fmt::Display for SignalRefusal {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            // `from_raw_os_error` is the one renderer that is right on every
-            // platform, including the ones that never see a nix `Errno`.
-            Self::Errno(errno) => {
-                write!(formatter, "{}", std::io::Error::from_raw_os_error(*errno))
-            }
-        }
-    }
-}
-
-/// Outcome of asking the kernel about a process or process group.
-///
-/// `NoSuchTarget` is separated from `Refused` because they are opposite
-/// answers and every caller in the corpus branches on them: a liveness
-/// probe treats `ESRCH` as "gone, safe to forget" and `EPERM` as
-/// "conservatively still alive".
+/// Outcome of asking the kernel about a process or process group. A
+/// liveness probe distinguishes a missing process from a refusal.
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum SignalOutcome {
+    #[cfg(unix)]
     Delivered,
+    #[cfg(unix)]
     NoSuchTarget,
-    Refused(SignalRefusal),
+    #[cfg(unix)]
+    Refused(i32),
+    #[cfg(not(unix))]
+    Unsupported,
 }
 
 /// Send `signal` to `target`, where a negative `target` names a process
@@ -8288,12 +8267,12 @@ fn deliver_signal(target: i32, signal: i32) -> SignalOutcome {
     // pid -1 means "everything I may signal"; neither names a single
     // spawn, so they are refused rather than forwarded.
     if target == 0 || target == -1 {
-        return SignalOutcome::Refused(SignalRefusal::Errno(Errno::EINVAL as i32));
+        return SignalOutcome::Refused(Errno::EINVAL as i32);
     }
     match kill(Pid::from_raw(target), signal) {
         Ok(()) => SignalOutcome::Delivered,
         Err(Errno::ESRCH) => SignalOutcome::NoSuchTarget,
-        Err(errno) => SignalOutcome::Refused(SignalRefusal::Errno(errno as i32)),
+        Err(errno) => SignalOutcome::Refused(errno as i32),
     }
 }
 
@@ -8304,9 +8283,7 @@ fn deliver_signal(_target: i32, _signal: i32) -> SignalOutcome {
     // through `Child::start_kill` in `wait_child`, which is where the
     // `Child` handle lives — so the refusal here is only ever about
     // `process.kill`.
-    SignalOutcome::Refused(SignalRefusal::Unsupported(
-        "process.kill and POSIX process groups are not available on this platform",
-    ))
+    SignalOutcome::Unsupported
 }
 
 /// Terminate a child **this host owns**, from the one place that holds the
@@ -8622,19 +8599,25 @@ fn process_kill_call(
         },
         requested,
     ) {
+        #[cfg(unix)]
         SignalOutcome::Delivered => Ok(serde_json::json!(true)),
+        #[cfg(unix)]
         SignalOutcome::NoSuchTarget if requested == 0 => Ok(serde_json::json!(false)),
+        #[cfg(unix)]
         SignalOutcome::NoSuchTarget => Err(NodeError::new(
             "ESRCH",
             format!("kill {pid}: no such process"),
         )),
-        // Every refusal is `EPERM`: a live target this extension may not
-        // touch. `ENOSYS` — "this platform has no `kill`" — has no producer
-        // on any platform this host builds for, and inventing one would
-        // report a missing feature as a permission problem.
-        SignalOutcome::Refused(error) => {
-            Err(NodeError::new("EPERM", format!("kill {pid}: {error}")))
-        }
+        #[cfg(unix)]
+        SignalOutcome::Refused(errno) => Err(NodeError::new(
+            "EPERM",
+            format!("kill {pid}: {}", std::io::Error::from_raw_os_error(errno)),
+        )),
+        #[cfg(not(unix))]
+        SignalOutcome::Unsupported => Err(NodeError::new(
+            "ENOTSUP",
+            format!("kill {pid}: process.kill is unavailable on this platform"),
+        )),
     }
 }
 
@@ -9706,15 +9689,23 @@ pub(crate) fn install_imports(ctx: &Ctx<'_>, inner: &Arc<Inner>) -> rquickjs_cor
                     serde_json::json!({"ok": true, "result": result}).to_string()
                 }
                 "classify" | "generateImages" => {
-                    let field = |name: &str| payload.get(name).cloned().unwrap_or(serde_json::Value::Null);
-                    let (model, context, options) = (field("model"), field("context"), field("options"));
+                    let field = |name: &str| {
+                        payload
+                            .get(name)
+                            .cloned()
+                            .unwrap_or(serde_json::Value::Null)
+                    };
+                    let (model, context, options) =
+                        (field("model"), field("context"), field("options"));
                     let result = if op == "classify" {
                         port.classify(model, context, options).await
                     } else {
                         port.generate_images(model, context, options).await
                     };
                     match result {
-                        Some(result) => serde_json::json!({"ok": true, "result": result}).to_string(),
+                        Some(result) => {
+                            serde_json::json!({"ok": true, "result": result}).to_string()
+                        }
                         None => model_registry_unavailable(&op),
                     }
                 }
@@ -13580,7 +13571,16 @@ fn web_platform_call(
         if let Some(err) = check_capability(policy, rollout, Capability::Env, actor) {
             return Err(err);
         }
-        return Ok(serde_json::json!(num_cpus::get()));
+        // `num_cpus` is a unix-only dependency (see Cargo.toml); Windows
+        // answers the same question — how many cores may this process use —
+        // from the standard library.
+        #[cfg(unix)]
+        let cores = num_cpus::get();
+        #[cfg(not(unix))]
+        let cores = std::thread::available_parallelism()
+            .map(|count| count.get())
+            .unwrap_or(1);
+        return Ok(serde_json::json!(cores));
     }
     if op == "navigator.facts" {
         return Ok(crate::web_platform::navigator_facts());
@@ -15671,8 +15671,8 @@ pub(crate) fn fs_constants_json() -> serde_json::Value {
             "O_APPEND" => 0x8i64,
             "O_DIRECTORY" => 0i64,
             "O_NOFOLLOW" => 0i64,
-            "O_SYNC" => 0i64,
-            "O_DSYNC" => 0i64,
+            "O_SYNC" => 0x08000000i64,
+            "O_DSYNC" => 0x04000000i64,
             "O_NONBLOCK" => 0i64,
             "S_IRWXU" => 0o700i64,
             "S_IRUSR" => 0o400i64,
@@ -16349,14 +16349,26 @@ fn node_call(
         // `getuid`'s family, which `process.getuid` already publishes, and
         // the two strings are the environment's own account variables.
         "os.userInfo" => {
-            let username = std::env::var("USER")
-                .or_else(|_| std::env::var("LOGNAME"))
-                .unwrap_or_default();
-            let shell = std::env::var("SHELL").ok();
+            #[cfg(unix)]
+            let (username, uid, gid, shell) = (
+                std::env::var("USER")
+                    .or_else(|_| std::env::var("LOGNAME"))
+                    .unwrap_or_default(),
+                i64::from(nix::unistd::getuid().as_raw()),
+                i64::from(nix::unistd::getgid().as_raw()),
+                std::env::var("SHELL").ok(),
+            );
+            #[cfg(not(unix))]
+            let (username, uid, gid, shell) = (
+                std::env::var("USERNAME").unwrap_or_default(),
+                -1i64,
+                -1i64,
+                None::<String>,
+            );
             Ok(serde_json::json!({
                 "username": username,
-                "uid": nix::unistd::getuid().as_raw(),
-                "gid": nix::unistd::getgid().as_raw(),
+                "uid": uid,
+                "gid": gid,
                 "shell": shell,
                 "homedir": home_dir(),
             }))
@@ -16366,9 +16378,7 @@ fn node_call(
         "os.arch" => Ok(serde_json::json!(std::env::consts::ARCH)),
         "os.type" => Ok(serde_json::json!(host_os_type())),
         "os.eol" => Ok(serde_json::json!(host_eol())),
-        "os.hostname" => Ok(serde_json::json!(std::fs::read_to_string("/etc/hostname")
-            .map(|name| name.trim().to_string())
-            .unwrap_or_else(|_| "localhost".to_string()))),
+        "os.hostname" => Ok(serde_json::json!(host_name())),
         "os.release" => Ok(serde_json::json!(uname_release())),
         "os.version" => Ok(serde_json::json!(uname_version())),
         // Machine facts an extension reads to size its own work: how much
@@ -17848,10 +17858,25 @@ fn os_available_parallelism() -> usize {
 /// silicon, `x86_64` on Intel. Distinct from `os.arch()`, which reports the
 /// same string here but is documented as the Node build target; the two are
 /// separate names in Node and extensions read both.
+#[cfg(unix)]
 fn os_machine() -> String {
     nix::sys::utsname::uname()
         .map(|uts| uts.machine().to_string_lossy().into_owned())
         .unwrap_or_else(|_| std::env::consts::ARCH.to_string())
+}
+
+/// `os.machine()` on Windows.
+///
+/// There is no `uname(2)` to ask, but the answer is the same string
+/// Windows itself publishes for the machine: `PROCESSOR_ARCHITECTURE` is
+/// `AMD64` on Intel and `ARM64` on the ARM build, which is what Node
+/// reports there as well.
+#[cfg(not(unix))]
+fn os_machine() -> String {
+    std::env::var("PROCESSOR_ARCHITECTURE")
+        .ok()
+        .filter(|name| !name.is_empty())
+        .unwrap_or_else(|| std::env::consts::ARCH.to_string())
 }
 
 /// `os.release()` — the kernel release string, from `uname(2)`.
@@ -17862,10 +17887,22 @@ fn os_machine() -> String {
 /// `os.release()` answered `"unknown"` on every machine that was actually
 /// being tested. `uname(2)` is the call the value comes from in the first
 /// place and is the one both platforms implement.
+#[cfg(unix)]
 fn uname_release() -> String {
     nix::sys::utsname::uname()
         .map(|uts| uts.release().to_string_lossy().into_owned())
         .unwrap_or_else(|_| "unknown".to_string())
+}
+
+/// `os.release()` on Windows.
+///
+/// Windows has no `uname(2)`, but it does have a kernel version, and
+/// `sysinfo` reads it without an `unsafe` block — which is what keeps
+/// this crate's `#![forbid(unsafe_code)]` intact. The value is the same
+/// one Node publishes on Windows: `10.0.19045` and the like.
+#[cfg(not(unix))]
+fn uname_release() -> String {
+    sysinfo::System::kernel_version().unwrap_or_else(|| "unknown".to_string())
 }
 
 /// `os.version()` — the kernel's own version string, also from `uname(2)`.
@@ -17878,21 +17915,61 @@ fn uname_release() -> String {
 /// banner" is a different disclosure from "the kernel version number" only
 /// in that the former is longer — which is not a distinction worth
 /// pretending to.
+#[cfg(unix)]
 fn uname_version() -> String {
     nix::sys::utsname::uname()
         .map(|uts| uts.version().to_string_lossy().into_owned())
         .unwrap_or_else(|_| "unknown".to_string())
 }
 
+/// `os.version()` on Windows: the kernel banner, the way Node spells it
+/// there (`Windows 10.0.19045`). Read through `sysinfo` for the same
+/// reason as [`uname_release`]: no `unsafe` block is allowed here.
+#[cfg(not(unix))]
+fn uname_version() -> String {
+    sysinfo::System::long_os_version().unwrap_or_else(|| "unknown".to_string())
+}
+
+/// `os.hostname()` — the machine's own name.
+#[cfg(unix)]
+fn host_name() -> String {
+    std::fs::read_to_string("/etc/hostname")
+        .map(|name| name.trim().to_string())
+        .unwrap_or_else(|_| "localhost".to_string())
+}
+
+#[cfg(not(unix))]
+fn host_name() -> String {
+    sysinfo::System::host_name().unwrap_or_else(|| "localhost".to_string())
+}
+
 /// Fill `out` from the OS entropy pool. `/dev/urandom` is the portable
 /// Linux source and the only one this host needs; there is no fallback
 /// PRNG on purpose — a weak `randomUUID` would be worse than an error.
+#[cfg(unix)]
 fn getrandom_fill(out: &mut [u8]) -> Result<(), NodeError> {
     use std::io::Read;
     let mut file = std::fs::File::open("/dev/urandom")
         .map_err(|e| NodeError::io(e, "open", "/dev/urandom"))?;
     file.read_exact(out)
         .map_err(|e| NodeError::io(e, "read", "/dev/urandom"))
+}
+
+/// Fill `out` from the OS entropy pool, on a platform without
+/// `/dev/urandom`.
+///
+/// Windows' entropy source is `BCryptGenRandom`, and `getrandom` is the
+/// safe wrapper around it — no `unsafe` block, which is what this crate's
+/// `#![forbid(unsafe_code)]` requires. There is still no fallback PRNG on
+/// purpose: a weak `randomUUID` would be worse than an error.
+#[cfg(not(unix))]
+fn getrandom_fill(out: &mut [u8]) -> Result<(), NodeError> {
+    getrandom::fill(out).map_err(|error| {
+        NodeError::new(
+            "ERR_PI_GETRANDOM",
+            format!("could not read the OS entropy pool: {error}"),
+        )
+    })
 }
 
 /// The decode engine [`base64_decode`] uses: the same `STANDARD` alphabet,

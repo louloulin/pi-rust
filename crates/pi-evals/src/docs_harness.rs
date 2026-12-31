@@ -89,11 +89,15 @@ pub fn apply_isolated_environment(home: &Path, agent_dir: &Path) -> EnvironmentG
 }
 
 /// Parse `PI_EVAL_VARIANT`.
-pub fn resolve_documentation_variant(value: Option<&str>) -> Result<DocumentationVariant, RunnerError> {
+pub fn resolve_documentation_variant(
+    value: Option<&str>,
+) -> Result<DocumentationVariant, RunnerError> {
     match value {
         Some("without_docs") => Ok(DocumentationVariant::WithoutDocs),
         Some("with_docs") => Ok(DocumentationVariant::WithDocs),
-        _ => Err(RunnerError::new("PI_EVAL_VARIANT must be \"without_docs\" or \"with_docs\".")),
+        _ => Err(RunnerError::new(
+            "PI_EVAL_VARIANT must be \"without_docs\" or \"with_docs\".",
+        )),
     }
 }
 
@@ -102,18 +106,28 @@ pub fn resolve_documentation_variant(value: Option<&str>) -> Result<Documentatio
 pub fn exclude_pi_documentation(default_prompt: &str) -> Result<String, RunnerError> {
     const START: &str = "\n<docs>\n";
     const END: &str = "\n</docs>";
-    let start = default_prompt
-        .find(START)
-        .ok_or_else(|| RunnerError::new("Default Pi system prompt has no Pi documentation section."))?;
+    let start = default_prompt.find(START).ok_or_else(|| {
+        RunnerError::new("Default Pi system prompt has no Pi documentation section.")
+    })?;
     let end = default_prompt[start..]
         .find(END)
         .map(|offset| start + offset)
-        .ok_or_else(|| RunnerError::new("Default Pi system prompt has no complete Pi documentation section."))?;
+        .ok_or_else(|| {
+            RunnerError::new("Default Pi system prompt has no complete Pi documentation section.")
+        })?;
     match default_prompt.rfind("\n<cwd>\n") {
         Some(cwd) if cwd >= end => {}
-        _ => return Err(RunnerError::new("Default Pi system prompt has no working-directory section.")),
+        _ => {
+            return Err(RunnerError::new(
+                "Default Pi system prompt has no working-directory section.",
+            ))
+        }
     }
-    Ok(format!("{}{}", &default_prompt[..start], &default_prompt[end + END.len()..]))
+    Ok(format!(
+        "{}{}",
+        &default_prompt[..start],
+        &default_prompt[end + END.len()..]
+    ))
 }
 
 /// Check that the prompt that was sent matches the variant. A `None`
@@ -127,21 +141,30 @@ pub fn verify_system_prompt<'a>(
         return Ok(system_prompt);
     };
     if !system_prompt.contains("\n<rules>\n") {
-        return Err(RunnerError::new(format!("Pi system prompt lost its rules in the {name} eval variant.")));
+        return Err(RunnerError::new(format!(
+            "Pi system prompt lost its rules in the {name} eval variant."
+        )));
     }
     let has_documentation = system_prompt.contains("\n<docs>\nPi documentation (read only");
     if has_documentation != expected {
-        return Err(RunnerError::new(format!("Pi system prompt does not match the {name} eval variant.")));
+        return Err(RunnerError::new(format!(
+            "Pi system prompt does not match the {name} eval variant."
+        )));
     }
     Ok(system_prompt)
 }
 
-fn parse_sandbox_id(environment: &dyn Fn(&str) -> Option<String>, name: &str) -> Result<Option<u32>, RunnerError> {
+fn parse_sandbox_id(
+    environment: &dyn Fn(&str) -> Option<String>,
+    name: &str,
+) -> Result<Option<u32>, RunnerError> {
     match environment(name) {
         None => Ok(None),
         Some(value) => match value.parse::<u32>() {
             Ok(id) if id >= 1 => Ok(Some(id)),
-            _ => Err(RunnerError::new(format!("{name} must be a positive integer."))),
+            _ => Err(RunnerError::new(format!(
+                "{name} must be a positive integer."
+            ))),
         },
     }
 }
@@ -155,14 +178,22 @@ pub fn resolve_sandbox_identity(
     match (uid, gid) {
         (None, None) => Ok(None),
         (Some(uid), Some(gid)) => Ok(Some((uid, gid))),
-        _ => Err(RunnerError::new("Set both PI_EVAL_SANDBOX_UID and PI_EVAL_SANDBOX_GID, or neither.")),
+        _ => Err(RunnerError::new(
+            "Set both PI_EVAL_SANDBOX_UID and PI_EVAL_SANDBOX_GID, or neither.",
+        )),
     }
 }
 
 /// Documentation harnesses only run inside the container sandbox.
-pub fn require_container_sandbox(environment: &dyn Fn(&str) -> Option<String>) -> Result<(), RunnerError> {
-    if environment("PI_EVAL_CONTAINER").as_deref() != Some("1") || resolve_sandbox_identity(environment)?.is_none() {
-        return Err(RunnerError::new("Documentation evals must run in the isolated container sandbox."));
+pub fn require_container_sandbox(
+    environment: &dyn Fn(&str) -> Option<String>,
+) -> Result<(), RunnerError> {
+    if environment("PI_EVAL_CONTAINER").as_deref() != Some("1")
+        || resolve_sandbox_identity(environment)?.is_none()
+    {
+        return Err(RunnerError::new(
+            "Documentation evals must run in the isolated container sandbox.",
+        ));
     }
     Ok(())
 }
@@ -172,7 +203,9 @@ pub fn seed_workspace(workspace: &Path, files: &[(&str, &str)]) -> Result<(), Ru
     for (name, content) in files {
         let relative = Path::new(name);
         if name.is_empty() || relative.is_absolute() {
-            return Err(RunnerError::new(format!("Invalid workspace fixture path: {name}")));
+            return Err(RunnerError::new(format!(
+                "Invalid workspace fixture path: {name}"
+            )));
         }
         let mut depth = 0i32;
         for component in relative.components() {
@@ -182,7 +215,9 @@ pub fn seed_workspace(workspace: &Path, files: &[(&str, &str)]) -> Result<(), Ru
                 _ => {}
             }
             if depth < 0 {
-                return Err(RunnerError::new(format!("Workspace fixture escapes the workspace: {name}")));
+                return Err(RunnerError::new(format!(
+                    "Workspace fixture escapes the workspace: {name}"
+                )));
             }
         }
         let path: PathBuf = workspace.join(relative);
@@ -206,17 +241,28 @@ mod tests {
     static ENVIRONMENT: Mutex<()> = Mutex::new(());
 
     fn env_of(pairs: &'static [(&'static str, &'static str)]) -> impl Fn(&str) -> Option<String> {
-        move |name| pairs.iter().find(|(key, _)| *key == name).map(|(_, value)| value.to_string())
+        move |name| {
+            pairs
+                .iter()
+                .find(|(key, _)| *key == name)
+                .map(|(_, value)| value.to_string())
+        }
     }
 
     fn selection(provider: &str, id: &str) -> ModelSelection {
-        ModelSelection { provider: provider.into(), id: id.into() }
+        ModelSelection {
+            provider: provider.into(),
+            id: id.into(),
+        }
     }
 
     fn default_prompt() -> String {
         build_system_prompt(&SystemPromptOptions {
             cwd: PathBuf::from("/workspace"),
-            selected_tools: DOCUMENTATION_EVAL_TOOLS.iter().map(|tool| tool.to_string()).collect(),
+            selected_tools: DOCUMENTATION_EVAL_TOOLS
+                .iter()
+                .map(|tool| tool.to_string())
+                .collect(),
             docs: Some(PiDocs {
                 readme: PathBuf::from("/pi/README.md"),
                 docs: PathBuf::from("/pi/docs"),
@@ -230,9 +276,18 @@ mod tests {
     fn model_selection_prefers_explicit_then_trimmed_environment() {
         let env = env_of(&[("PI_PROVIDER", "openai-codex"), ("PI_MODEL", "gpt-5.6-sol")]);
         let explicit = selection("anthropic", "claude-opus-4-6");
-        assert_eq!(resolve_model_selection(Some(&explicit), &env).unwrap(), explicit);
-        let padded = env_of(&[("PI_PROVIDER", " openai-codex "), ("PI_MODEL", " gpt-5.6-sol ")]);
-        assert_eq!(resolve_model_selection(None, &padded).unwrap(), selection("openai-codex", "gpt-5.6-sol"));
+        assert_eq!(
+            resolve_model_selection(Some(&explicit), &env).unwrap(),
+            explicit
+        );
+        let padded = env_of(&[
+            ("PI_PROVIDER", " openai-codex "),
+            ("PI_MODEL", " gpt-5.6-sol "),
+        ]);
+        assert_eq!(
+            resolve_model_selection(None, &padded).unwrap(),
+            selection("openai-codex", "gpt-5.6-sol")
+        );
     }
 
     #[test]
@@ -249,15 +304,23 @@ mod tests {
 
     #[test]
     fn isolated_environment_removes_runner_metadata_and_restores() {
-        let _lock = ENVIRONMENT.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        let _lock = ENVIRONMENT
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         std::env::set_var("PI_EVAL_VARIANT", "with_docs");
         std::env::set_var("PI_EVAL_ARTIFACT_DIR", "/tmp/artifacts");
         let old_home = std::env::var("HOME").ok();
         {
-            let _guard = apply_isolated_environment(Path::new("/tmp/eval-home"), Path::new("/tmp/eval-agent"));
+            let _guard = apply_isolated_environment(
+                Path::new("/tmp/eval-home"),
+                Path::new("/tmp/eval-agent"),
+            );
             assert_eq!(std::env::var("HOME").unwrap(), "/tmp/eval-home");
             assert_eq!(std::env::var("USERPROFILE").unwrap(), "/tmp/eval-home");
-            assert_eq!(std::env::var("PI_CODING_AGENT_DIR").unwrap(), "/tmp/eval-agent");
+            assert_eq!(
+                std::env::var("PI_CODING_AGENT_DIR").unwrap(),
+                "/tmp/eval-agent"
+            );
             assert!(std::env::var("PI_EVAL_VARIANT").is_err());
             assert!(std::env::var("PI_EVAL_ARTIFACT_DIR").is_err());
         }
@@ -269,10 +332,19 @@ mod tests {
 
     #[test]
     fn documentation_variant_is_parsed_strictly() {
-        assert_eq!(resolve_documentation_variant(Some("without_docs")).unwrap(), DocumentationVariant::WithoutDocs);
-        assert_eq!(resolve_documentation_variant(Some("with_docs")).unwrap(), DocumentationVariant::WithDocs);
+        assert_eq!(
+            resolve_documentation_variant(Some("without_docs")).unwrap(),
+            DocumentationVariant::WithoutDocs
+        );
+        assert_eq!(
+            resolve_documentation_variant(Some("with_docs")).unwrap(),
+            DocumentationVariant::WithDocs
+        );
         for value in [None, Some(""), Some("other")] {
-            assert!(resolve_documentation_variant(value).unwrap_err().0.contains("PI_EVAL_VARIANT"));
+            assert!(resolve_documentation_variant(value)
+                .unwrap_err()
+                .0
+                .contains("PI_EVAL_VARIANT"));
         }
     }
 
@@ -299,12 +371,24 @@ mod tests {
     fn verifies_the_prompt_that_was_sent() {
         let prompt = default_prompt();
         let stripped = exclude_pi_documentation(&prompt).unwrap();
-        assert_eq!(verify_system_prompt(&stripped, "without_docs", Some(false)).unwrap(), stripped);
-        assert_eq!(verify_system_prompt(&prompt, "with_docs", Some(true)).unwrap(), prompt);
+        assert_eq!(
+            verify_system_prompt(&stripped, "without_docs", Some(false)).unwrap(),
+            stripped
+        );
+        assert_eq!(
+            verify_system_prompt(&prompt, "with_docs", Some(true)).unwrap(),
+            prompt
+        );
         let error = verify_system_prompt(&prompt, "without_docs", Some(false)).unwrap_err();
         assert!(error.0.contains("does not match"));
-        assert_eq!(verify_system_prompt("anything", "x", None).unwrap(), "anything");
-        assert!(verify_system_prompt("no rules", "x", Some(true)).unwrap_err().0.contains("lost its rules"));
+        assert_eq!(
+            verify_system_prompt("anything", "x", None).unwrap(),
+            "anything"
+        );
+        assert!(verify_system_prompt("no rules", "x", Some(true))
+            .unwrap_err()
+            .0
+            .contains("lost its rules"));
     }
 
     #[test]
@@ -338,15 +422,28 @@ mod tests {
         assert_eq!(resolve_sandbox_identity(&both).unwrap(), Some((1, 2)));
         assert!(resolve_sandbox_identity(&env_of(&[("PI_EVAL_SANDBOX_UID", "1")])).is_err());
         let zero = env_of(&[("PI_EVAL_SANDBOX_UID", "0"), ("PI_EVAL_SANDBOX_GID", "2")]);
-        assert!(resolve_sandbox_identity(&zero).unwrap_err().0.contains("positive integer"));
+        assert!(resolve_sandbox_identity(&zero)
+            .unwrap_err()
+            .0
+            .contains("positive integer"));
     }
 
     #[test]
     fn seeds_workspace_files_and_rejects_escapes() {
         let directory = tempfile::tempdir().unwrap();
-        seed_workspace(directory.path(), &[("fixtures/api.json", "{}"), ("a/../b.txt", "b")]).unwrap();
-        assert_eq!(fs::read_to_string(directory.path().join("fixtures/api.json")).unwrap(), "{}");
-        assert_eq!(fs::read_to_string(directory.path().join("b.txt")).unwrap(), "b");
+        seed_workspace(
+            directory.path(),
+            &[("fixtures/api.json", "{}"), ("a/../b.txt", "b")],
+        )
+        .unwrap();
+        assert_eq!(
+            fs::read_to_string(directory.path().join("fixtures/api.json")).unwrap(),
+            "{}"
+        );
+        assert_eq!(
+            fs::read_to_string(directory.path().join("b.txt")).unwrap(),
+            "b"
+        );
         assert!(seed_workspace(directory.path(), &[("/etc/passwd", "x")]).is_err());
         assert!(seed_workspace(directory.path(), &[("", "x")]).is_err());
         let error = seed_workspace(directory.path(), &[("../escape", "x")]).unwrap_err();

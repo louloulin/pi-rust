@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use pi_chord::context::{background_context, with_abort_signal, AbortController, Context};
+use pi_chord::context::{AbortController, Context, background_context, with_abort_signal};
 use pi_env::{Connection, RemoteExecutionEnv, RemoteExecutionEnvOptions, RemoteWatchOptions};
 use tempfile::TempDir;
 
@@ -16,7 +16,10 @@ pub fn context() -> &'static Context {
 
 pub fn aborted_context() -> (Context, AbortController) {
     let controller = AbortController::new();
-    (with_abort_signal(controller.signal(), background_context()), controller)
+    (
+        with_abort_signal(controller.signal(), background_context()),
+        controller,
+    )
 }
 
 pub struct Fixture {
@@ -40,15 +43,28 @@ pub fn fixture() -> Fixture {
         cwd: dir.path().to_string_lossy().into_owned(),
         shell_path: None,
         shell_env: Default::default(),
-        watch: RemoteWatchOptions { poll_interval_ms: Some(100), ..Default::default() },
+        watch: RemoteWatchOptions {
+            poll_interval_ms: Some(100),
+            ..Default::default()
+        },
     });
-    Fixture { env, connection, dir }
+    Fixture {
+        env,
+        connection,
+        dir,
+    }
 }
 
 /// `examples/old_daemon` next to the test executable's `deps` directory.
 pub fn old_daemon() -> String {
     let exe = std::env::current_exe().unwrap();
-    let examples = exe.parent().unwrap().parent().unwrap().join("examples").join("old_daemon");
+    let examples = exe
+        .parent()
+        .unwrap()
+        .parent()
+        .unwrap()
+        .join("examples")
+        .join("old_daemon");
     assert!(examples.exists(), "missing {}", examples.display());
     examples.to_string_lossy().into_owned()
 }

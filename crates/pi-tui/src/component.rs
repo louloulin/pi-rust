@@ -760,7 +760,8 @@ mod tests {
     fn custom_handle_visibility_and_result_channel() {
         let visible = Arc::new(AtomicBool::new(true));
         let (tx, rx) = std::sync::mpsc::channel();
-        let mut handle = CustomHandle::new(7, visible.clone(), Arc::new(OverlayShared::default()), rx);
+        let mut handle =
+            CustomHandle::new(7, visible.clone(), Arc::new(OverlayShared::default()), rx);
         assert_eq!(handle.id(), 7);
         assert!(handle.is_visible());
 

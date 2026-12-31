@@ -27,7 +27,7 @@ use std::rc::{Rc, Weak};
 use futures::future::LocalBoxFuture;
 use serde_json::Value;
 
-use super::cell::{Cell, Derived, DeriveFn, SourceOptions, WriteGuard};
+use super::cell::{Cell, DeriveFn, Derived, SourceOptions, WriteGuard};
 use super::contract::{
     bind, takes_no_args, Adapter, Contract, MemberDescription, Scope, LOCAL_VARIANT,
 };
@@ -42,8 +42,8 @@ use super::registry::{Registration, Registry};
 use super::sched::{race_cancel, CancelToken, Inflight, InflightGuard, Outcome, Remove, Settle};
 use super::schema::{assert_valid, clean_value};
 use super::service::{
-    member_schemas, validate_implementation, Created, Decls, ImplMember,
-    Implementation, InitFn, Installed, MigrateFn, Run, Service, TaskFn,
+    member_schemas, validate_implementation, Created, Decls, ImplMember, Implementation, InitFn,
+    Installed, MigrateFn, Run, Service, TaskFn,
 };
 use super::types::{
     not_ready, EventListener, GetOptions, Hydration, Readable, RefStatus, Shape, Shared,
@@ -73,7 +73,10 @@ pub async fn run_all(
                 format!("{message}: {count} errors"),
             );
             error.details = Some(Value::Array(
-                errors.iter().map(|e| Value::String(e.to_string())).collect(),
+                errors
+                    .iter()
+                    .map(|e| Value::String(e.to_string()))
+                    .collect(),
             ));
             Err(error)
         }
@@ -242,7 +245,9 @@ impl Ctx {
                 .ok_or_else(|| invalid("foreign_ctx", "ctx belongs to no host", None))?;
             ctx.check(host.id())?;
             let mut options = options.unwrap_or_default();
-            options.principal.get_or_insert_with(|| ctx.0.principal.clone());
+            options
+                .principal
+                .get_or_insert_with(|| ctx.0.principal.clone());
             let reference =
                 host.acquire(&contract, input, Some(options), RefOwner::Call, None, false)?;
             ctx.0.refs.borrow_mut().push(Rc::clone(&reference));
@@ -383,7 +388,11 @@ impl ResourceImpl {
                 ChordErrorCode::Unavailable,
                 format!("resource {} could not be restored", self.key),
             )),
-            ResourceState::Open => Ok(self.value.borrow().clone().expect("open resource has a value")),
+            ResourceState::Open => Ok(self
+                .value
+                .borrow()
+                .clone()
+                .expect("open resource has a value")),
             _ => Err(not_ready(&format!("resource {}", self.key))),
         }
     }
@@ -428,16 +437,17 @@ impl ResourceImpl {
     }
 
     /// Closes the resource.
-    pub async fn close(
-        self: &Rc<Self>,
-        order: &RefCell<Vec<ResourceHandle>>,
-    ) -> ChordResult<()> {
+    pub async fn close(self: &Rc<Self>, order: &RefCell<Vec<ResourceHandle>>) -> ChordResult<()> {
         if self.state.get() != ResourceState::Open {
             return Ok(());
         }
         self.state.set(ResourceState::Closed);
         order.borrow_mut().retain(|r| !Rc::ptr_eq(&r.imp, self));
-        let value = self.value.borrow_mut().take().expect("open resource has a value");
+        let value = self
+            .value
+            .borrow_mut()
+            .take()
+            .expect("open resource has a value");
         let close = self.spec.borrow().close.clone();
         match close {
             Some(close) => close(value).await,
@@ -488,8 +498,15 @@ impl ResourceHandle {
 
     /// The opened value; fails `not_ready` while any factory runs.
     pub fn value(&self) -> ChordResult<ResourceValue> {
-        if self.host.upgrade().is_some_and(|host| host.in_factory() > 0) {
-            return Err(not_ready(&format!("resource {} (inside a factory)", self.imp.key)));
+        if self
+            .host
+            .upgrade()
+            .is_some_and(|host| host.in_factory() > 0)
+        {
+            return Err(not_ready(&format!(
+                "resource {} (inside a factory)",
+                self.imp.key
+            )));
         }
         self.imp.value()
     }
@@ -665,7 +682,9 @@ impl MemberReadable {
     }
 
     fn reference(&self) -> Rc<RefImpl> {
-        self.reference.upgrade().expect("the reference outlives its members")
+        self.reference
+            .upgrade()
+            .expect("the reference outlives its members")
     }
 
     fn current(&self) -> Option<Rc<dyn Readable>> {
@@ -942,7 +961,9 @@ impl RefImpl {
         // Mirrors `object.ready.then(...)`: a gone or released reference fails.
         let target = Rc::downgrade(&reference);
         object.ready().on_settled(move |outcome| {
-            let Some(reference) = target.upgrade() else { return };
+            let Some(reference) = target.upgrade() else {
+                return;
+            };
             let result = match outcome {
                 Err(error) => Err(error.clone()),
                 Ok(()) => match reference.status.get() {
@@ -964,11 +985,15 @@ impl RefImpl {
     }
 
     fn rc(&self) -> Rc<RefImpl> {
-        self.weak.upgrade().expect("a reference is alive while it is used")
+        self.weak
+            .upgrade()
+            .expect("a reference is alive while it is used")
     }
 
     fn host(&self) -> Rc<HostImpl> {
-        self.object.host().expect("the host outlives its references")
+        self.object
+            .host()
+            .expect("the host outlives its references")
     }
 
     fn report(&self, error: ChordError) {
@@ -1245,9 +1270,9 @@ impl Reference for RefImpl {
                     let reference = Rc::clone(&this);
                     host.root(
                         move |root| {
-                            Box::pin(async move {
-                                object.call(&reference, &name, args, &root).await
-                            })
+                            Box::pin(
+                                async move { object.call(&reference, &name, args, &root).await },
+                            )
                         },
                         super::host::RootOptions {
                             signal,
@@ -1617,7 +1642,8 @@ impl ObjectImpl {
                 format!("{} abandoned", self.address),
             )
         };
-        self.open(&run.created.resources, &run.created.refs, signal).await?;
+        self.open(&run.created.resources, &run.created.refs, signal)
+            .await?;
         if signal.aborted() {
             return Err(abandoned());
         }
@@ -1752,7 +1778,9 @@ impl ObjectImpl {
                         match dep {
                             Dep::Ref(reference) => reference.ready().wait().await?,
                             Dep::Resource(dependency) => {
-                                if let Some(settle) = done.get(&(Rc::as_ptr(&dependency.imp) as usize)) {
+                                if let Some(settle) =
+                                    done.get(&(Rc::as_ptr(&dependency.imp) as usize))
+                                {
                                     settle.wait().await?;
                                 }
                             }
@@ -1785,12 +1813,13 @@ impl ObjectImpl {
                 .map(|r| r.address())
                 .collect()
         });
-        work.push(Box::pin(async move {
-            ready.await?
-        }));
+        work.push(Box::pin(async move { ready.await? }));
         let _ = (&host, &address);
         let results = futures::future::join_all(work).await;
-        results.into_iter().collect::<ChordResult<Vec<()>>>().map(|_| ())
+        results
+            .into_iter()
+            .collect::<ChordResult<Vec<()>>>()
+            .map(|_| ())
     }
 
     /// Waits until the state sources a run exposes or derives from have their
@@ -1980,7 +2009,12 @@ impl ObjectImpl {
     pub fn all_decls(&self) -> Vec<Rc<RefCell<Decls>>> {
         let mut result: Vec<Rc<RefCell<Decls>>> = vec![self.decls()];
         result.extend(self.pending.borrow().iter().cloned());
-        result.extend(self.implementations.borrow().values().map(|i| Rc::clone(&i.decls)));
+        result.extend(
+            self.implementations
+                .borrow()
+                .values()
+                .map(|i| Rc::clone(&i.decls)),
+        );
         let mut unique: Vec<Rc<RefCell<Decls>>> = Vec::new();
         for decls in result {
             if !unique.iter().any(|seen| Rc::ptr_eq(seen, &decls)) {
@@ -2055,9 +2089,11 @@ impl ObjectImpl {
         for (key, decl) in decls.listeners.iter() {
             let origin = Self::origin_of(decl);
             let select_id = decl.select.as_ref().map(|s| s.id.clone());
-            let previous_matches = self.subscriptions.borrow().iter().any(|(k, s)| {
-                k == key && s.origin == origin && s.select_id == select_id
-            });
+            let previous_matches = self
+                .subscriptions
+                .borrow()
+                .iter()
+                .any(|(k, s)| k == key && s.origin == origin && s.select_id == select_id);
             if previous_matches {
                 kept.insert(key.clone());
                 continue;
@@ -2312,7 +2348,10 @@ impl ObjectImpl {
             let Some(decl) = this.decls().borrow().listeners.get(&key).cloned() else {
                 return;
             };
-            if !matches!(this.status.get(), ObjectStatus::Live | ObjectStatus::Activating) {
+            if !matches!(
+                this.status.get(),
+                ObjectStatus::Live | ObjectStatus::Activating
+            ) {
                 return;
             }
             let host = this.h();
@@ -2490,7 +2529,11 @@ impl ObjectImpl {
         let variant = view.variant.clone();
         let remote = reference.contract.scope == Scope::Remote;
         let wanted = reference.describe(
-            if remote { variant.as_deref() } else { Some(LOCAL_VARIANT) },
+            if remote {
+                variant.as_deref()
+            } else {
+                Some(LOCAL_VARIANT)
+            },
             name,
         );
         let handler = match view.members.get(name) {
@@ -2631,7 +2674,10 @@ impl ObjectImpl {
     /// No references and no invocations: dispose (after `linger` for a live
     /// object).
     fn maybe_idle(self: &Rc<Self>) {
-        if !self.refs.borrow().is_empty() || !self.invocations.is_empty() || self.linger_active.get() {
+        if !self.refs.borrow().is_empty()
+            || !self.invocations.is_empty()
+            || self.linger_active.get()
+        {
             return;
         }
         match self.status.get() {
@@ -2713,7 +2759,10 @@ impl ObjectImpl {
         host.forget(self);
         self.cancel_linger();
         let error = reason.unwrap_or_else(|| {
-            ChordError::new(ChordErrorCode::Gone, format!("{} was disposed", self.address))
+            ChordError::new(
+                ChordErrorCode::Gone,
+                format!("{} was disposed", self.address),
+            )
         });
         if forced {
             let refs: Vec<_> = self.refs.borrow().clone();
@@ -2747,7 +2796,10 @@ impl ObjectImpl {
                 derived.detach();
             }
             for reference in set.borrow().refs.values() {
-                if !held.iter().any(|h| std::ptr::addr_eq(Rc::as_ptr(h), Rc::as_ptr(reference))) {
+                if !held
+                    .iter()
+                    .any(|h| std::ptr::addr_eq(Rc::as_ptr(h), Rc::as_ptr(reference)))
+                {
                     held.push(Rc::clone(reference));
                 }
             }
@@ -2979,11 +3031,13 @@ impl SelfDecl {
         name: &str,
         declaration: ResourceDeclaration,
     ) -> ChordResult<ResourceHandle> {
-        self.duplicate(self.decls.borrow().resources.contains_key(name), "resource", name)?;
+        self.duplicate(
+            self.decls.borrow().resources.contains_key(name),
+            "resource",
+            name,
+        )?;
         let same_dep = |a: &Dep, b: &Dep| match (a, b) {
-            (Dep::Ref(a), Dep::Ref(b)) => {
-                std::ptr::addr_eq(Rc::as_ptr(a), Rc::as_ptr(b))
-            }
+            (Dep::Ref(a), Dep::Ref(b)) => std::ptr::addr_eq(Rc::as_ptr(a), Rc::as_ptr(b)),
             (Dep::Resource(a), Dep::Resource(b)) => Rc::ptr_eq(&a.imp, &b.imp),
             _ => false,
         };
@@ -3040,7 +3094,11 @@ impl SelfDecl {
         select: Option<Select>,
         handler: ListenerFn,
     ) -> ChordResult<()> {
-        self.duplicate(self.decls.borrow().listeners.contains_key(name), "listener", name)?;
+        self.duplicate(
+            self.decls.borrow().listeners.contains_key(name),
+            "listener",
+            name,
+        )?;
         self.decls.borrow_mut().listeners.insert(
             name.to_owned(),
             ListenerDecl {
@@ -3076,7 +3134,10 @@ impl SelfDecl {
             },
         );
         self.created.derives.push(Rc::clone(&derived));
-        self.decls.borrow_mut().derives.insert(key, Rc::clone(&derived));
+        self.decls
+            .borrow_mut()
+            .derives
+            .insert(key, Rc::clone(&derived));
         derived
     }
 
@@ -3091,7 +3152,9 @@ impl SelfDecl {
             .values()
             .any(|r| Rc::ptr_eq(&r.imp, &resource.imp));
         if !known {
-            return Err(definition("expose takes a resource declared by this object"));
+            return Err(definition(
+                "expose takes a resource declared by this object",
+            ));
         }
         Ok(ImplMember::Exposed(resource.clone()))
     }
@@ -3114,7 +3177,11 @@ impl SelfDecl {
         }
         for (key, value) in entries {
             let id = format!("{}\u{0}{key}", registry.name);
-            self.duplicate(self.decls.borrow().registrations.contains_key(&id), "register", &id)?;
+            self.duplicate(
+                self.decls.borrow().registrations.contains_key(&id),
+                "register",
+                &id,
+            )?;
             self.decls.borrow_mut().registrations.insert(
                 id,
                 Registration {

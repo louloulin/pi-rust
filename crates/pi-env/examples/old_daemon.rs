@@ -4,7 +4,7 @@
 
 use std::io::{Read, Write};
 
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 fn send(kind: u8, id: u32, json: Value) {
     let body = serde_json::to_vec(&json).unwrap();
@@ -21,7 +21,11 @@ fn send(kind: u8, id: u32, json: Value) {
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
-    let token = args.iter().position(|arg| arg == "--token").and_then(|index| args.get(index + 1)).unwrap();
+    let token = args
+        .iter()
+        .position(|arg| arg == "--token")
+        .and_then(|index| args.get(index + 1))
+        .unwrap();
     println!("PI-ENV {token}");
     std::io::stdout().flush().unwrap();
     let mut stdin = std::io::stdin().lock();
@@ -51,7 +55,11 @@ fn main() {
                 }),
             );
         } else {
-            send(3, id, json!({ "code": "EINVAL", "message": format!("unknown operation {}", json["op"].as_str().unwrap_or("")) }));
+            send(
+                3,
+                id,
+                json!({ "code": "EINVAL", "message": format!("unknown operation {}", json["op"].as_str().unwrap_or("")) }),
+            );
         }
     }
 }

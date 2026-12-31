@@ -17,7 +17,9 @@ use std::time::Duration;
 use harness_support::*;
 use parking_lot::Mutex;
 use pi_chord::context::{with_abort_signal, AbortController, Context};
-use pi_durable::harness::{define_task, Conversation, Extension, Harness, HarnessOptions, NextTaskState, Task};
+use pi_durable::harness::{
+    define_task, Conversation, Extension, Harness, HarnessOptions, NextTaskState, Task,
+};
 use pi_durable::ids::{ConversationId, TaskId};
 use pi_durable::storage::MemoryStorage;
 use pi_durable::types::{
@@ -44,7 +46,12 @@ where
         let run = run.clone();
         async move {
             run().await;
-            runtime.commit(|_, _| async { Ok(Some(NextTaskState::completed(&Value::Null)?)) }, &context).await
+            runtime
+                .commit(
+                    |_, _| async { Ok(Some(NextTaskState::completed(&Value::Null)?)) },
+                    &context,
+                )
+                .await
         }
     })
     .build()
@@ -53,7 +60,17 @@ where
 async fn start(conversation: &Conversation, task: &Task) -> TaskId {
     let task = task.clone();
     conversation
-        .commit(move |tx| async move { tx.create_task(&task, Value::Null, TaskOptions::new(TaskOwnership::Conversation)).await }, ctx())
+        .commit(
+            move |tx| async move {
+                tx.create_task(
+                    &task,
+                    Value::Null,
+                    TaskOptions::new(TaskOwnership::Conversation),
+                )
+                .await
+            },
+            ctx(),
+        )
         .await
         .unwrap()
 }
@@ -64,19 +81,31 @@ async fn storage_open(storage: &Arc<dyn Storage>) -> bool {
 }
 
 async fn settled<F: std::future::Future>(future: &mut std::pin::Pin<Box<F>>) -> bool {
-    tokio::time::timeout(Duration::from_millis(50), future.as_mut()).await.is_ok()
+    tokio::time::timeout(Duration::from_millis(50), future.as_mut())
+        .await
+        .is_ok()
 }
 
 /// Commit a conversation with a `running` task, as a crash leaves it, so open has a reconciliation commit to fail.
 async fn seed_running_task(storage: &Arc<dyn Storage>) {
     let conversation = ConversationId(storage.mint_id().await.unwrap());
     let id = TaskId(storage.mint_id().await.unwrap());
-    let state = TaskState::Running { checkpoint: json!({"phase": "run"}) };
+    let state = TaskState::Running {
+        checkpoint: json!({"phase": "run"}),
+    };
     storage
         .commit(
             &[
-                StorageWrite::Conversation { value: ConversationRecord { id: conversation, parent: None, owner: None } },
-                StorageWrite::Task { value: task_record(id, conversation, "test.seeded", Value::Null, state) },
+                StorageWrite::Conversation {
+                    value: ConversationRecord {
+                        id: conversation,
+                        parent: None,
+                        owner: None,
+                    },
+                },
+                StorageWrite::Task {
+                    value: task_record(id, conversation, "test.seeded", Value::Null, state),
+                },
             ],
             ctx(),
         )
@@ -85,7 +114,8 @@ async fn seed_running_task(storage: &Arc<dyn Storage>) {
 }
 
 #[tokio::test]
-async fn closes_without_a_cancelled_caller_context_and_rethrows_the_original_error_when_open_fails() {
+async fn closes_without_a_cancelled_caller_context_and_rethrows_the_original_error_when_open_fails()
+{
     let storage = ControlledStorage::new();
     let dyn_storage: Arc<dyn Storage> = storage.clone();
     seed_running_task(&dyn_storage).await;
@@ -97,7 +127,11 @@ async fn closes_without_a_cancelled_caller_context_and_rethrows_the_original_err
     let opening = {
         let options = HarnessOptions::new(setup.faux.clone(), setup.registry.clone());
         let dyn_storage = dyn_storage.clone();
-        tokio::spawn(async move { Harness::open(dyn_storage, options, &context).await.map(|_| ()) })
+        tokio::spawn(async move {
+            Harness::open(dyn_storage, options, &context)
+                .await
+                .map(|_| ())
+        })
     };
     held.entered().await;
     controller.abort("caller gave up");
@@ -119,9 +153,15 @@ async fn rethrows_the_open_error_and_reports_it_once() {
     let mut options = HarnessOptions::new(setup.faux.clone(), setup.registry.clone());
     {
         let reports = reports.clone();
-        options.on_report = Some(Arc::new(move |error: &Error| reports.lock().push(error.to_string())));
+        options.on_report = Some(Arc::new(move |error: &Error| {
+            reports.lock().push(error.to_string())
+        }));
     }
-    let error = Harness::open(dyn_storage, options, ctx()).await.map(|_| ()).unwrap_err().to_string();
+    let error = Harness::open(dyn_storage, options, ctx())
+        .await
+        .map(|_| ())
+        .unwrap_err()
+        .to_string();
     assert!(error.contains("disk full"), "{error}");
     let reports = reports.lock().clone();
     assert_eq!(reports.len(), 1, "{reports:?}");
@@ -140,9 +180,15 @@ fn stubborn(storage: &Arc<dyn Storage>, name: &'static str) -> Stubborn {
     let (reached, gate) = (Arc::new(Notify::new()), Arc::new(Notify::new()));
     let read_after_release = Arc::new(Mutex::new(None));
     let task = {
-        let (reached, gate, read, storage) = (reached.clone(), gate.clone(), read_after_release.clone(), storage.clone());
+        let (reached, gate, read, storage) = (
+            reached.clone(),
+            gate.clone(),
+            read_after_release.clone(),
+            storage.clone(),
+        );
         one_step(name, move || {
-            let (reached, gate, read, storage) = (reached.clone(), gate.clone(), read.clone(), storage.clone());
+            let (reached, gate, read, storage) =
+                (reached.clone(), gate.clone(), read.clone(), storage.clone());
             async move {
                 reached.notify_one();
                 gate.notified().await;
@@ -151,8 +197,17 @@ fn stubborn(storage: &Arc<dyn Storage>, name: &'static str) -> Stubborn {
         })
     };
     let setup = setup();
-    install(&setup.registry, Extension::new("stubborn").with_task(task.clone()));
-    Stubborn { setup, task, reached, gate, read_after_release }
+    install(
+        &setup.registry,
+        Extension::new("stubborn").with_task(task.clone()),
+    );
+    Stubborn {
+        setup,
+        task,
+        reached,
+        gate,
+        read_after_release,
+    }
 }
 
 #[tokio::test]
@@ -194,7 +249,11 @@ async fn keeps_shutting_down_after_a_cancelled_close_and_a_second_close_awaits_t
     let error = cancelled.await.unwrap().unwrap_err().to_string();
     assert!(error.contains("stop waiting"), "{error}");
     // Admission stays sealed and the invocation still holds Storage open.
-    let rejected = harness.commit(|_| async { Ok(()) }, ctx()).await.unwrap_err().to_string();
+    let rejected = harness
+        .commit(|_| async { Ok(()) }, ctx())
+        .await
+        .unwrap_err()
+        .to_string();
     assert!(rejected.contains("closed"), "{rejected}");
     assert!(storage_open(&storage).await);
     let mut second = Box::pin({
@@ -220,20 +279,29 @@ async fn settles_durably_a_commit_whose_committer_was_cancelled_while_it_was_in_
     let committing = {
         let root = root.clone();
         tokio::spawn(async move {
-            root.commit(move |tx| async move { Ok(tx.append_entry(id, EntryDraft::new("note")).await?.id) }, &committer_context).await
+            root.commit(
+                move |tx| async move { Ok(tx.append_entry(id, EntryDraft::new("note")).await?.id) },
+                &committer_context,
+            )
+            .await
         })
     };
     held.entered().await;
     controller.abort("committer gave up");
     held.release();
     let entry = committing.await.unwrap().unwrap();
-    let ids: Vec<_> = all_entries(&root).await.into_iter().map(|entry| entry.id).collect();
+    let ids: Vec<_> = all_entries(&root)
+        .await
+        .into_iter()
+        .map(|entry| entry.id)
+        .collect();
     assert_eq!(ids, [entry]);
     harness.close(ctx()).await.unwrap();
 }
 
 #[tokio::test]
-async fn lets_a_new_harness_open_the_same_storage_once_close_resolved_and_no_old_invocation_code_runs() {
+async fn lets_a_new_harness_open_the_same_storage_once_close_resolved_and_no_old_invocation_code_runs(
+) {
     let memory = Arc::new(MemoryStorage::new());
     let storage: Arc<dyn Storage> = memory.clone();
     let log = Arc::new(Mutex::new(Vec::<String>::new()));
@@ -254,7 +322,10 @@ async fn lets_a_new_harness_open_the_same_storage_once_close_resolved_and_no_old
         })
     };
     let first = setup();
-    install(&first.registry, Extension::new("generations").with_task(task.clone()));
+    install(
+        &first.registry,
+        Extension::new("generations").with_task(task.clone()),
+    );
     let harness = open(storage.clone(), &first).await;
     let id = start(&harness.root(None, ctx()).await.unwrap(), &task).await;
     harness.resume().unwrap();
@@ -277,10 +348,16 @@ async fn lets_a_new_harness_open_the_same_storage_once_close_resolved_and_no_old
     generation.store(2, std::sync::atomic::Ordering::SeqCst);
     memory.reopen();
     let second = setup();
-    install(&second.registry, Extension::new("generations").with_task(task));
+    install(
+        &second.registry,
+        Extension::new("generations").with_task(task),
+    );
     let harness = open(storage, &second).await;
     harness.resume().unwrap();
     harness.wait_for_task(id, ctx()).await.unwrap();
-    assert_eq!(*log.lock(), ["start 1", "end 1", "closed", "start 2", "end 2"]);
+    assert_eq!(
+        *log.lock(),
+        ["start 1", "end 1", "closed", "start 2", "end 2"]
+    );
     harness.close(ctx()).await.unwrap();
 }

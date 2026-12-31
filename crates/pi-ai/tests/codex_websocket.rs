@@ -76,17 +76,20 @@ async fn websocket_streams_frames_through_the_responses_parser() {
     std::thread::spawn(move || {
         let (stream, _) = listener.accept().unwrap();
         let captured = server_seen.clone();
-        let mut socket = tungstenite::accept_hdr(stream, move |request: &Request, response: Response| {
-            let mut guard = captured.lock().unwrap();
-            guard.0 = request.uri().path().to_string();
-            guard.1 = request
-                .headers()
-                .iter()
-                .map(|(name, value)| (name.to_string(), value.to_str().unwrap_or("").to_string()))
-                .collect();
-            Ok(response)
-        })
-        .unwrap();
+        let mut socket =
+            tungstenite::accept_hdr(stream, move |request: &Request, response: Response| {
+                let mut guard = captured.lock().unwrap();
+                guard.0 = request.uri().path().to_string();
+                guard.1 = request
+                    .headers()
+                    .iter()
+                    .map(|(name, value)| {
+                        (name.to_string(), value.to_str().unwrap_or("").to_string())
+                    })
+                    .collect();
+                Ok(response)
+            })
+            .unwrap();
         let WsMessage::Text(frame) = socket.read().unwrap() else {
             panic!("expected a text frame");
         };
@@ -103,7 +106,8 @@ async fn websocket_streams_frames_through_the_responses_parser() {
         let _ = socket.close(None);
     });
 
-    let provider = OpenAiCodexResponsesProvider::with_base_url(token(), format!("http://127.0.0.1:{port}"));
+    let provider =
+        OpenAiCodexResponsesProvider::with_base_url(token(), format!("http://127.0.0.1:{port}"));
     let options = SimpleStreamOptions {
         transport: Some(Transport::Websocket),
         session_id: Some("sess-1".into()),
@@ -119,7 +123,10 @@ async fn websocket_streams_frames_through_the_responses_parser() {
             .find(|(key, _)| key.eq_ignore_ascii_case(name))
             .map(|(_, value)| value.clone())
     };
-    assert_eq!(header("openai-beta").as_deref(), Some("responses_websockets=2026-02-06"));
+    assert_eq!(
+        header("openai-beta").as_deref(),
+        Some("responses_websockets=2026-02-06")
+    );
     assert_eq!(header("chatgpt-account-id").as_deref(), Some("acct_1"));
     assert_eq!(header("originator").as_deref(), Some("pi"));
     assert_eq!(header("session-id").as_deref(), Some("sess-1"));
@@ -158,7 +165,10 @@ async fn a_failed_websocket_handshake_falls_back_to_sse_and_sticks() {
 
     let seen = seen.lock().unwrap();
     assert_eq!(seen.len(), 3, "one failed upgrade, then two SSE requests");
-    assert!(seen[0].headers.get("upgrade").is_some_and(|v| v.eq_ignore_ascii_case("websocket")));
+    assert!(seen[0]
+        .headers
+        .get("upgrade")
+        .is_some_and(|v| v.eq_ignore_ascii_case("websocket")));
     assert!(seen[1].headers.get("upgrade").is_none());
     assert!(seen[2].headers.get("upgrade").is_none());
     assert_eq!(seen[1].headers["accept"], "text/event-stream");

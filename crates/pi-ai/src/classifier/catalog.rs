@@ -71,7 +71,13 @@ impl ClassifierModelSpec {
     }
 
     /// Set the base rates (`input`, `output`, `cacheRead`, `cacheWrite`).
-    pub const fn with_rates(mut self, input: f64, output: f64, cache_read: f64, cache_write: f64) -> Self {
+    pub const fn with_rates(
+        mut self,
+        input: f64,
+        output: f64,
+        cache_read: f64,
+        cache_write: f64,
+    ) -> Self {
         self.rates = [input, output, cache_read, cache_write];
         self
     }

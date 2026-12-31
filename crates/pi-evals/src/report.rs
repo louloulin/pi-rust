@@ -75,28 +75,60 @@ impl From<&EvalTask> for EvalRunIdentity {
 #[serde(rename_all = "camelCase")]
 pub struct EvalMetrics {
     /// Input tokens.
-    #[serde(default, skip_serializing_if = "Option::is_none", serialize_with = "ser_opt_f64")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "ser_opt_f64"
+    )]
     pub input_tokens: Option<f64>,
     /// Output tokens.
-    #[serde(default, skip_serializing_if = "Option::is_none", serialize_with = "ser_opt_f64")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "ser_opt_f64"
+    )]
     pub output_tokens: Option<f64>,
     /// Cache read tokens.
-    #[serde(default, skip_serializing_if = "Option::is_none", serialize_with = "ser_opt_f64")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "ser_opt_f64"
+    )]
     pub cache_read_tokens: Option<f64>,
     /// Cache write tokens.
-    #[serde(default, skip_serializing_if = "Option::is_none", serialize_with = "ser_opt_f64")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "ser_opt_f64"
+    )]
     pub cache_write_tokens: Option<f64>,
     /// Total tokens.
-    #[serde(default, skip_serializing_if = "Option::is_none", serialize_with = "ser_opt_f64")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "ser_opt_f64"
+    )]
     pub total_tokens: Option<f64>,
     /// Tool calls.
-    #[serde(default, skip_serializing_if = "Option::is_none", serialize_with = "ser_opt_f64")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "ser_opt_f64"
+    )]
     pub tool_calls: Option<f64>,
     /// Wall-clock milliseconds.
-    #[serde(default, skip_serializing_if = "Option::is_none", serialize_with = "ser_opt_f64")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "ser_opt_f64"
+    )]
     pub total_ms: Option<f64>,
     /// Estimated cost in USD.
-    #[serde(default, skip_serializing_if = "Option::is_none", serialize_with = "ser_opt_f64")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "ser_opt_f64"
+    )]
     pub estimated_cost_usd: Option<f64>,
 }
 
@@ -139,7 +171,11 @@ pub struct EvalObservation {
     /// Outcome.
     pub outcome: Outcome,
     /// Score in `[0, 1]`; present only when `outcome` is `scored`.
-    #[serde(default, skip_serializing_if = "Option::is_none", serialize_with = "ser_opt_f64")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "ser_opt_f64"
+    )]
     pub score: Option<f64>,
     /// Metrics.
     #[serde(flatten)]
@@ -559,7 +595,10 @@ fn resolve_pair<'a>(group: &PairGroup<'a>) -> Result<Pair<'a>, BlockedPair> {
     let mut reasons = Vec::new();
     for variant in [CONTROL, TREATMENT] {
         let expected = group.expected.get(&variant).copied().unwrap_or(0);
-        let observed = group.observations.get(&variant).map_or(&[][..], Vec::as_slice);
+        let observed = group
+            .observations
+            .get(&variant)
+            .map_or(&[][..], Vec::as_slice);
         let name = variant.as_str();
         if expected != 1 {
             reasons.push(format!("{name}: design expected 1 run, found {expected}"));
@@ -625,7 +664,10 @@ fn operational_total(
     }
 }
 
-fn variant_totals(observations: &[EvalObservation], variant: DocumentationVariant) -> VariantTotals {
+fn variant_totals(
+    observations: &[EvalObservation],
+    variant: DocumentationVariant,
+) -> VariantTotals {
     let runs: Vec<&EvalObservation> = observations
         .iter()
         .filter(|observation| observation.identity.variant == variant)
@@ -671,7 +713,10 @@ fn comparison_flags(
             (pair.treatment, pair.treatment_score()),
         ] {
             outcomes
-                .entry((observation.identity.case_id.clone(), observation.identity.variant))
+                .entry((
+                    observation.identity.case_id.clone(),
+                    observation.identity.variant,
+                ))
                 .or_default()
                 .insert(score >= 1.0);
         }
@@ -695,7 +740,10 @@ pub fn summarize_eval_observations(
     for group in &groups {
         *totals_by_set.entry(group.eval_set.clone()).or_insert(0) += 1;
         match resolve_pair(group) {
-            Ok(pair) => pairs_by_set.entry(group.eval_set.clone()).or_default().push(pair),
+            Ok(pair) => pairs_by_set
+                .entry(group.eval_set.clone())
+                .or_default()
+                .push(pair),
             Err(blocked) => blocked_pairs.push(blocked),
         }
     }
@@ -706,8 +754,9 @@ pub fn summarize_eval_observations(
             let blocked = total_pairs - pairs.len();
             let publish_headline = blocked == 0 && !pairs.is_empty();
             let rate = |pass: &dyn Fn(&Pair<'_>) -> bool| {
-                publish_headline
-                    .then(|| pairs.iter().filter(|pair| pass(pair)).count() as f64 / pairs.len() as f64)
+                publish_headline.then(|| {
+                    pairs.iter().filter(|pair| pass(pair)).count() as f64 / pairs.len() as f64
+                })
             };
             let control_pass_rate = rate(&|pair| pair.control_score() >= 1.0);
             let treatment_pass_rate = rate(&|pair| pair.treatment_score() >= 1.0);
@@ -744,7 +793,10 @@ pub fn summarize_eval_observations(
 }
 
 fn percentage(value: Option<f64>) -> String {
-    value.map_or_else(|| "unavailable".into(), |value| format!("{:.1}%", value * 100.0))
+    value.map_or_else(
+        || "unavailable".into(),
+        |value| format!("{:.1}%", value * 100.0),
+    )
 }
 
 fn signed(value: f64, digits: usize) -> String {
@@ -961,9 +1013,7 @@ mod tests {
         let sessions = directory.join("without_docs").join("sessions");
         fs::read_dir(sessions)
             .unwrap()
-            .map(|entry| {
-                fs::read_to_string(entry.unwrap().path().join("session.jsonl")).unwrap()
-            })
+            .map(|entry| fs::read_to_string(entry.unwrap().path().join("session.jsonl")).unwrap())
             .collect()
     }
 
@@ -1031,32 +1081,56 @@ mod tests {
 
     #[test]
     fn treats_a_zero_score_as_scored_data() {
-        let meta = scored_meta(Meta { avg_score: json!(0), ..Meta::default() });
+        let meta = scored_meta(Meta {
+            avg_score: json!(0),
+            ..Meta::default()
+        });
         let (_, observation) = observe("passed", meta);
-        assert_eq!((observation.outcome, observation.score), (Outcome::Scored, Some(0.0)));
+        assert_eq!(
+            (observation.outcome, observation.score),
+            (Outcome::Scored, Some(0.0))
+        );
     }
 
     #[test]
     fn records_unscored_when_the_eval_has_no_score() {
-        let meta = scored_meta(Meta { avg_score: Value::Null, ..Meta::default() });
+        let meta = scored_meta(Meta {
+            avg_score: Value::Null,
+            ..Meta::default()
+        });
         assert_eq!(observe("passed", meta).1.outcome, Outcome::Unscored);
     }
 
     #[test]
     fn errors_on_model_mismatch_run_errors_and_invalid_scores() {
-        let wrong_model = scored_meta(Meta { model: "other", ..Meta::default() });
+        let wrong_model = scored_meta(Meta {
+            model: "other",
+            ..Meta::default()
+        });
         assert_eq!(observe("passed", wrong_model).1.outcome, Outcome::Errored);
-        let boom = scored_meta(Meta { errors: vec![json!({ "message": "boom" })], ..Meta::default() });
+        let boom = scored_meta(Meta {
+            errors: vec![json!({ "message": "boom" })],
+            ..Meta::default()
+        });
         assert_eq!(observe("passed", boom).1.outcome, Outcome::Errored);
-        let out_of_range = scored_meta(Meta { avg_score: json!(1.5), ..Meta::default() });
+        let out_of_range = scored_meta(Meta {
+            avg_score: json!(1.5),
+            ..Meta::default()
+        });
         assert_eq!(observe("passed", out_of_range).1.outcome, Outcome::Errored);
     }
 
     #[test]
     fn still_scores_when_the_session_artifact_is_missing() {
-        let meta = scored_meta(Meta { artifacts: json!({ "runId": "run-1" }), ..Meta::default() });
+        let meta = scored_meta(Meta {
+            artifacts: json!({ "runId": "run-1" }),
+            ..Meta::default()
+        });
         let (directory, observation) = observe("passed", meta);
-        assert_eq!((observation.outcome, observation.score), (Outcome::Scored, Some(0.5)));
+        assert_eq!(
+            (observation.outcome, observation.score),
+            (Outcome::Scored, Some(0.5))
+        );
         assert!(!directory.path().join("without_docs").exists());
     }
 
@@ -1106,12 +1180,19 @@ mod tests {
         }
     }
 
-    fn errored(variant: DocumentationVariant, run_number: u32, tokens: Option<f64>) -> EvalObservation {
+    fn errored(
+        variant: DocumentationVariant,
+        run_number: u32,
+        tokens: Option<f64>,
+    ) -> EvalObservation {
         EvalObservation {
             identity: identity(variant, run_number),
             outcome: Outcome::Errored,
             score: None,
-            metrics: EvalMetrics { total_tokens: tokens, ..EvalMetrics::default() },
+            metrics: EvalMetrics {
+                total_tokens: tokens,
+                ..EvalMetrics::default()
+            },
         }
     }
 
@@ -1119,8 +1200,11 @@ mod tests {
         run_numbers
             .iter()
             .flat_map(|&run| {
-                [DocumentationVariant::WithoutDocs, DocumentationVariant::WithDocs]
-                    .map(|variant| identity(variant, run))
+                [
+                    DocumentationVariant::WithoutDocs,
+                    DocumentationVariant::WithDocs,
+                ]
+                .map(|variant| identity(variant, run))
             })
             .collect()
     }
@@ -1147,7 +1231,14 @@ mod tests {
         assert_eq!(report.comparisons.len(), 1);
         let comparison = &report.comparisons[0];
         assert_eq!(comparison.eval_set, "tool access");
-        assert_eq!((comparison.total_pairs, comparison.eligible_pairs, comparison.blocked_pairs), (2, 2, 0));
+        assert_eq!(
+            (
+                comparison.total_pairs,
+                comparison.eligible_pairs,
+                comparison.blocked_pairs
+            ),
+            (2, 2, 0)
+        );
         assert_eq!(comparison.control_pass_rate, Some(0.5));
         assert_eq!(comparison.treatment_pass_rate, Some(1.0));
         assert_eq!(comparison.lift, Some(0.5));
@@ -1169,7 +1260,10 @@ mod tests {
                 mean_delta: Some(-0.5)
             }
         );
-        assert_eq!(comparison.flags, vec![ComparisonFlag::TreatmentSaturated, ComparisonFlag::Flaky]);
+        assert_eq!(
+            comparison.flags,
+            vec![ComparisonFlag::TreatmentSaturated, ComparisonFlag::Flaky]
+        );
     }
 
     #[test]
@@ -1182,7 +1276,12 @@ mod tests {
         let report = summarize_eval_observations("digest", &expected_for(&[1, 2]), &observations);
         let comparison = &report.comparisons[0];
         assert_eq!(
-            (comparison.total_pairs, comparison.eligible_pairs, comparison.blocked_pairs, comparison.lift),
+            (
+                comparison.total_pairs,
+                comparison.eligible_pairs,
+                comparison.blocked_pairs,
+                comparison.lift
+            ),
             (2, 0, 2, None)
         );
         assert_eq!(report.blocked_pairs.len(), 2);
@@ -1195,7 +1294,10 @@ mod tests {
         );
         assert_eq!(
             report.operational_totals[0].total_tokens,
-            OperationalMetricTotal { available_runs: 2, total: Some(300.0) }
+            OperationalMetricTotal {
+                available_runs: 2,
+                total: Some(300.0)
+            }
         );
     }
 
@@ -1214,17 +1316,26 @@ mod tests {
         );
         assert_eq!(
             report.operational_totals[0].total_tokens,
-            OperationalMetricTotal { available_runs: 0, total: None }
+            OperationalMetricTotal {
+                available_runs: 0,
+                total: None
+            }
         );
         assert_eq!(
             report.operational_totals[1].total_tokens,
-            OperationalMetricTotal { available_runs: 1, total: Some(0.0) }
+            OperationalMetricTotal {
+                available_runs: 1,
+                total: Some(0.0)
+            }
         );
     }
 
     #[test]
     fn formats_blocked_comparisons_and_operational_totals() {
-        let observations = vec![scored(WithoutDocs, 1, 1.0, |_| {}), scored(WithDocs, 1, 1.0, |_| {})];
+        let observations = vec![
+            scored(WithoutDocs, 1, 1.0, |_| {}),
+            scored(WithDocs, 1, 1.0, |_| {}),
+        ];
         let report = summarize_eval_observations("digest", &expected_for(&[1, 2]), &observations);
         let formatted = strip_ansi(&format_eval_comparison_report(&report));
         assert!(formatted.contains("Documentation Eval Comparisons"));
@@ -1241,10 +1352,19 @@ mod tests {
         ];
         let report = summarize_eval_observations("digest", &expected_for(&[1]), &observations);
         let formatted = strip_ansi(&format_eval_comparison_report(&report));
-        assert!(formatted.contains("Pass rate  +100.0 pp (with 100.0%, without 0.0%)"), "{formatted}");
-        assert!(formatted.contains("Tokens  +20.0 (with 120.0, without 100.0, 1 pairs)"), "{formatted}");
+        assert!(
+            formatted.contains("Pass rate  +100.0 pp (with 100.0%, without 0.0%)"),
+            "{formatted}"
+        );
+        assert!(
+            formatted.contains("Tokens  +20.0 (with 120.0, without 100.0, 1 pairs)"),
+            "{formatted}"
+        );
         assert!(formatted.contains("Est. cost  +$0.0000"), "{formatted}");
-        assert!(formatted.contains("with_docs: 1 runs, 120 tokens"), "{formatted}");
+        assert!(
+            formatted.contains("with_docs: 1 runs, 120 tokens"),
+            "{formatted}"
+        );
     }
 
     #[test]
@@ -1254,7 +1374,12 @@ mod tests {
         assert_eq!(json["schemaVersion"], 3);
         assert_eq!(json["control"], "without_docs");
         assert_eq!(json["treatment"], "with_docs");
-        assert_eq!(json["operationalTotals"][0]["totalTokens"], json!({ "availableRuns": 0, "total": null }));
-        assert!(format_eval_comparison_report(&summarize_eval_observations("d", &[], &[])).is_empty());
+        assert_eq!(
+            json["operationalTotals"][0]["totalTokens"],
+            json!({ "availableRuns": 0, "total": null })
+        );
+        assert!(
+            format_eval_comparison_report(&summarize_eval_observations("d", &[], &[])).is_empty()
+        );
     }
 }

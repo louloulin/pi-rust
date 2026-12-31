@@ -19,7 +19,11 @@ static QUEUES: LazyLock<Queues> = LazyLock::new(|| Mutex::new(HashMap::new()));
 
 async fn mutation_key(env: &dyn ExecutionEnv, path: &str, context: &Context) -> Result<String> {
     let absolute = env.absolute_path(path, context).await.map_err(throw)?;
-    Ok(format!("{}\0{}", env.id(), canonical(env, &absolute, context).await?))
+    Ok(format!(
+        "{}\0{}",
+        env.id(),
+        canonical(env, &absolute, context).await?
+    ))
 }
 
 fn is_separator(c: char) -> bool {
@@ -39,11 +43,15 @@ async fn canonical(env: &dyn ExecutionEnv, absolute: &str, context: &Context) ->
             Err(_) => {}
         }
         // The file system splits the path, so a name may contain characters that are separators elsewhere.
-        let parent = env.join_path(&[current.clone(), "..".to_owned()], context).await.map_err(throw)?;
+        let parent = env
+            .join_path(&[current.clone(), "..".to_owned()], context)
+            .await
+            .map_err(throw)?;
         if parent == current || !current.starts_with(&parent) {
             break current.clone();
         }
-        let skip = parent.len() + usize::from(!parent.chars().next_back().is_some_and(is_separator));
+        let skip =
+            parent.len() + usize::from(!parent.chars().next_back().is_some_and(is_separator));
         names.push(current.get(skip..).unwrap_or("").to_owned());
         current = parent;
     };
@@ -63,7 +71,10 @@ impl Drop for Slot {
     fn drop(&mut self) {
         let mut queues = QUEUES.lock();
         // The map and this slot hold one reference each; any more is a waiter.
-        if queues.get(&self.key).is_some_and(|entry| Arc::strong_count(entry) == 2) {
+        if queues
+            .get(&self.key)
+            .is_some_and(|entry| Arc::strong_count(entry) == 2)
+        {
             queues.remove(&self.key);
         }
     }

@@ -25,12 +25,15 @@ use serde_json::{json, Value};
 
 use super::StorageConformanceCase;
 use crate::error::Result;
-use crate::ids::{ConversationId, DocumentId, EntryId, RecordId, Seq, SubmissionId, TaskId, MAX_SAFE_INTEGER};
+use crate::ids::{
+    ConversationId, DocumentId, EntryId, RecordId, Seq, SubmissionId, TaskId, MAX_SAFE_INTEGER,
+};
 use crate::types::{
-    ConversationQuery, ConversationRecord, Cursor, DocumentAddress, DocumentContent, DocumentCopySource,
-    DocumentCreate, DocumentPoint, DocumentQuery, DocumentRecord, DocumentScope, EntryQuery, EntryRecord, ForkPolicy,
-    HistoryPolicy, JoinPolicy, JsonObject, ScanOrder, Storage, StorageWrite, StoredDocument, SubmissionKind,
-    SubmissionQuery, SubmissionRecord, SubmissionStatus, TaskOutcome, TaskOutcomeError, TaskQuery, TaskRecord,
+    ConversationQuery, ConversationRecord, Cursor, DocumentAddress, DocumentContent,
+    DocumentCopySource, DocumentCreate, DocumentPoint, DocumentQuery, DocumentRecord,
+    DocumentScope, EntryQuery, EntryRecord, ForkPolicy, HistoryPolicy, JoinPolicy, JsonObject,
+    ScanOrder, Storage, StorageWrite, StoredDocument, SubmissionKind, SubmissionQuery,
+    SubmissionRecord, SubmissionStatus, TaskOutcome, TaskOutcomeError, TaskQuery, TaskRecord,
     TaskState, TaskStatus, ROOT_CONVERSATION_ID,
 };
 
@@ -55,7 +58,10 @@ fn expect_err_contains<T: Debug>(result: Result<T>, needle: &str) {
         Ok(value) => panic!("expected an error containing {needle:?}, got Ok({value:?})"),
         Err(error) => {
             let text = error.to_string();
-            assert!(text.contains(needle), "expected error containing {needle:?}, got {text:?}");
+            assert!(
+                text.contains(needle),
+                "expected error containing {needle:?}, got {text:?}"
+            );
         }
     }
 }
@@ -110,7 +116,11 @@ fn w_submission(record: SubmissionRecord) -> StorageWrite {
 }
 
 async fn create_root(storage: &Store) -> ConversationId {
-    commit(storage, &[w_conversation(conversation(ROOT_CONVERSATION_ID))]).await;
+    commit(
+        storage,
+        &[w_conversation(conversation(ROOT_CONVERSATION_ID))],
+    )
+    .await;
     ROOT_CONVERSATION_ID
 }
 
@@ -183,8 +193,18 @@ fn submission(
     }
 }
 
-fn queued_input(id: SubmissionId, conversation_id: ConversationId, request_id: Option<&str>) -> SubmissionRecord {
-    submission(id, conversation_id, request_id, SubmissionKind::Input, SubmissionStatus::Queued)
+fn queued_input(
+    id: SubmissionId,
+    conversation_id: ConversationId,
+    request_id: Option<&str>,
+) -> SubmissionRecord {
+    submission(
+        id,
+        conversation_id,
+        request_id,
+        SubmissionKind::Input,
+        SubmissionStatus::Queued,
+    )
 }
 
 fn doc_create(
@@ -260,10 +280,16 @@ async fn document(storage: &Store, id: DocumentId, at: DocumentPoint) -> Option<
 }
 
 async fn current_value(storage: &Store, id: DocumentId) -> Option<JsonObject> {
-    document(storage, id, DocumentPoint::Current).await.map(|stored| stored.value)
+    document(storage, id, DocumentPoint::Current)
+        .await
+        .map(|stored| stored.value)
 }
 
-async fn find_document(storage: &Store, address: &DocumentAddress, at: DocumentPoint) -> Option<DocumentRecord> {
+async fn find_document(
+    storage: &Store,
+    address: &DocumentAddress,
+    at: DocumentPoint,
+) -> Option<DocumentRecord> {
     ok(storage.find_document(address, at, ctx()).await)
 }
 
@@ -430,7 +456,11 @@ async fn commits_mixed_writes_atomically(storage: Store) {
     };
     let initial_seq = commit(
         &storage,
-        &[w_entry(user_entry.clone()), w_task(task.clone()), w_submission(input.clone())],
+        &[
+            w_entry(user_entry.clone()),
+            w_task(task.clone()),
+            w_submission(input.clone()),
+        ],
     )
     .await;
 
@@ -438,7 +468,10 @@ async fn commits_mixed_writes_atomically(storage: Store) {
     assert_eq!(stored.entry, user_entry);
     assert_eq!(stored.commit_seq, initial_seq);
     assert_eq!(ok(storage.task(task_id, ctx()).await), Some(task.clone()));
-    assert_eq!(ok(storage.submission(submission_id, ctx()).await), Some(input.clone()));
+    assert_eq!(
+        ok(storage.submission(submission_id, ctx()).await),
+        Some(input.clone())
+    );
 
     let transient_entry_id = mint::<EntryId>(&storage).await;
     let running_task = TaskRecord {
@@ -468,10 +501,21 @@ async fn commits_mixed_writes_atomically(storage: Store) {
     );
 
     assert_eq!(ok(storage.task(task_id, ctx()).await), Some(task));
-    assert_eq!(ok(storage.submission(submission_id, ctx()).await), Some(input));
+    assert_eq!(
+        ok(storage.submission(submission_id, ctx()).await),
+        Some(input)
+    );
     assert_eq!(ok(storage.entry(transient_entry_id, ctx()).await), None);
     let next_entry = mint::<EntryId>(&storage).await;
-    let after_rollback_seq = commit(&storage, &[w_entry(entry_of_kind(next_entry, root_id, "after-rollback"))]).await;
+    let after_rollback_seq = commit(
+        &storage,
+        &[w_entry(entry_of_kind(
+            next_entry,
+            root_id,
+            "after-rollback",
+        ))],
+    )
+    .await;
     assert!(after_rollback_seq > initial_seq);
 }
 
@@ -501,16 +545,28 @@ async fn detaches_writes_and_reads(storage: Store) {
     };
     commit(
         &storage,
-        &[w_entry(stored_entry), w_task(stored_task), w_submission(stored_input)],
+        &[
+            w_entry(stored_entry),
+            w_task(stored_task),
+            w_submission(stored_input),
+        ],
     )
     .await;
 
     // The caller keeps ownership of what it committed: changing its copies must not reach storage.
-    entry_data["nested"].as_array_mut().expect("array").push(json!(3));
+    entry_data["nested"]
+        .as_array_mut()
+        .expect("array")
+        .push(json!(3));
     checkpoint["nested"]["count"] = json!(2);
-    detail["codes"].as_array_mut().expect("array").push(json!("mutated"));
+    detail["codes"]
+        .as_array_mut()
+        .expect("array")
+        .push(json!("mutated"));
     let check_unchanged = |storage: Store| async move {
-        let entry = ok(storage.entry(entry_id, ctx()).await).expect("entry").entry;
+        let entry = ok(storage.entry(entry_id, ctx()).await)
+            .expect("entry")
+            .entry;
         assert_eq!(entry.data, Some(json!({ "nested": [1, 2] })));
         let task = ok(storage.task(task_id, ctx()).await).expect("task");
         assert_eq!(
@@ -525,7 +581,9 @@ async fn detaches_writes_and_reads(storage: Store) {
     check_unchanged(storage.clone()).await;
 
     // Every returned record is an owned clone: changing it must not reach storage.
-    let mut read_entry = ok(storage.entry(entry_id, ctx()).await).expect("entry").entry;
+    let mut read_entry = ok(storage.entry(entry_id, ctx()).await)
+        .expect("entry")
+        .entry;
     read_entry.data.as_mut().expect("data")["nested"]
         .as_array_mut()
         .expect("array")
@@ -550,7 +608,8 @@ async fn detaches_writes_and_reads(storage: Store) {
 async fn detaches_prototype_like_keys(storage: Store) {
     let root_id = create_root(&storage).await;
     let entry_id = mint::<EntryId>(&storage).await;
-    let text = r#"{"__proto__":{"polluted":false},"constructor":{"label":"stored"},"toString":"value"}"#;
+    let text =
+        r#"{"__proto__":{"polluted":false},"constructor":{"label":"stored"},"toString":"value"}"#;
     let mut data: Value = serde_json::from_str(text).expect("valid JSON");
     commit(
         &storage,
@@ -563,7 +622,9 @@ async fn detaches_prototype_like_keys(storage: Store) {
 
     data["__proto__"]["polluted"] = json!(true);
     data["constructor"]["label"] = json!("mutated");
-    let first_read = ok(storage.entry(entry_id, ctx()).await).expect("entry").entry;
+    let first_read = ok(storage.entry(entry_id, ctx()).await)
+        .expect("entry")
+        .entry;
     let mut first_data = first_read.data.expect("data");
     let object = first_data.as_object().expect("object");
     assert!(object.contains_key("__proto__"));
@@ -572,7 +633,9 @@ async fn detaches_prototype_like_keys(storage: Store) {
     assert_eq!(object["toString"], json!("value"));
 
     first_data["__proto__"]["polluted"] = json!(true);
-    let second_read = ok(storage.entry(entry_id, ctx()).await).expect("entry").entry;
+    let second_read = ok(storage.entry(entry_id, ctx()).await)
+        .expect("entry")
+        .entry;
     let second_data = second_read.data.expect("data");
     assert_eq!(second_data["__proto__"], json!({ "polluted": false }));
     assert_eq!(second_data["constructor"], json!({ "label": "stored" }));
@@ -592,7 +655,10 @@ async fn indexes_entries_out_of_order(storage: Store) {
     .await;
 
     let page = scan_entries(&storage, &entry_query(root_id), 10, None).await;
-    assert_eq!(ids!(page.items), vec![EntryId(30), EntryId(20), EntryId(10)]);
+    assert_eq!(
+        ids!(page.items),
+        vec![EntryId(30), EntryId(20), EntryId(10)]
+    );
     let found = ok(storage.find_latest_head_marker(root_id, None, ctx()).await);
     assert_eq!(found.map(|record| record.id), Some(EntryId(20)));
 }
@@ -627,7 +693,10 @@ async fn paginates_conversations(storage: Store) {
     let third_id = mint::<ConversationId>(&storage).await;
     commit(
         &storage,
-        &[w_conversation(conversation(third_id)), w_conversation(conversation(second_id))],
+        &[
+            w_conversation(conversation(third_id)),
+            w_conversation(conversation(second_id)),
+        ],
     )
     .await;
 
@@ -636,7 +705,9 @@ async fn paginates_conversations(storage: Store) {
     assert_eq!(ids!(first.items), vec![root_id, second_id]);
     let next = first.next.as_ref().expect("a continuation");
     let round_tripped = round_trip(next);
-    let second = ok(storage.scan_conversations(&query, 2, Some(&round_tripped), ctx()).await);
+    let second = ok(storage
+        .scan_conversations(&query, 2, Some(&round_tripped), ctx())
+        .await);
     assert_eq!(ids!(second.items), vec![third_id]);
     assert!(second.next.is_none());
 }
@@ -676,7 +747,9 @@ async fn filters_conversations_by_owner(storage: Store) {
     let first = ok(storage.scan_conversations(&by_root, 1, None, ctx()).await);
     assert_eq!(ids!(first.items), vec![first_id]);
     assert!(first.next.is_some());
-    let second = ok(storage.scan_conversations(&by_root, 1, first.next.as_ref(), ctx()).await);
+    let second = ok(storage
+        .scan_conversations(&by_root, 1, first.next.as_ref(), ctx())
+        .await);
     assert_eq!(ids!(second.items), vec![second_id]);
     assert!(second.next.is_none());
 
@@ -712,11 +785,18 @@ async fn scans_deep_fork_history(storage: Store) {
     .await;
     let forked = |id, conversation_id, at| ConversationRecord {
         id,
-        parent: Some(ConversationParent { conversation_id, at }),
+        parent: Some(ConversationParent {
+            conversation_id,
+            at,
+        }),
         owner: None,
     };
     let child_id = mint::<ConversationId>(&storage).await;
-    commit(&storage, &[w_conversation(forked(child_id, root_id, root_fork_point))]).await;
+    commit(
+        &storage,
+        &[w_conversation(forked(child_id, root_id, root_fork_point))],
+    )
+    .await;
     let child_fork_point = mint::<EntryId>(&storage).await;
     let child_excluded = mint::<EntryId>(&storage).await;
     commit(
@@ -730,7 +810,15 @@ async fn scans_deep_fork_history(storage: Store) {
     let root_excluded_later = mint::<EntryId>(&storage).await;
     commit(&storage, &[w_entry(entry(root_excluded_later, root_id))]).await;
     let grandchild_id = mint::<ConversationId>(&storage).await;
-    commit(&storage, &[w_conversation(forked(grandchild_id, child_id, child_fork_point))]).await;
+    commit(
+        &storage,
+        &[w_conversation(forked(
+            grandchild_id,
+            child_id,
+            child_fork_point,
+        ))],
+    )
+    .await;
     let grandchild_head = mint::<EntryId>(&storage).await;
     let grandchild_tail = mint::<EntryId>(&storage).await;
     let grandchild_entries_seq = commit(
@@ -761,7 +849,10 @@ async fn scans_deep_fork_history(storage: Store) {
     let first_up = scan_entries(&storage, &ascending, 2, None).await;
     assert_eq!(ids!(first_up.items), vec![root_first, root_fork_point]);
     let second_up = scan_entries(&storage, &ascending, 2, first_up.next.as_ref()).await;
-    assert_eq!(ids!(second_up.items), vec![child_fork_point, grandchild_head]);
+    assert_eq!(
+        ids!(second_up.items),
+        vec![child_fork_point, grandchild_head]
+    );
     let third_up = scan_entries(&storage, &query, 2, second_up.next.as_ref()).await;
     assert_eq!(ids!(third_up.items), vec![grandchild_tail]);
     assert!(third_up.next.is_none());
@@ -777,11 +868,16 @@ async fn scans_deep_fork_history(storage: Store) {
         ..entry_query(grandchild_id)
     };
     expect_err_contains(
-        storage.scan_entries(&descending, 2, first_up.next.as_ref(), ctx()).await,
+        storage
+            .scan_entries(&descending, 2, first_up.next.as_ref(), ctx())
+            .await,
         "cursor",
     );
 
-    let current_marker = ok(storage.find_latest_head_marker(grandchild_id, None, ctx()).await).expect("marker");
+    let current_marker = ok(storage
+        .find_latest_head_marker(grandchild_id, None, ctx())
+        .await)
+    .expect("marker");
     assert_eq!(current_marker.id, grandchild_head);
     assert_eq!(current_marker.head, Some(grandchild_head));
     let historical_marker = ok(storage
@@ -812,7 +908,10 @@ async fn scans_deep_fork_history(storage: Store) {
         ..entry_query(grandchild_id)
     };
     let found = scan_entries(&storage, &historical, 10, None).await;
-    assert_eq!(ids!(found.items), vec![child_fork_point, root_fork_point, root_first]);
+    assert_eq!(
+        ids!(found.items),
+        vec![child_fork_point, root_fork_point, root_first]
+    );
 
     let stored = ok(storage.entry(root_first, ctx()).await).expect("entry");
     assert_eq!(stored.entry, entry(root_first, root_id));
@@ -839,14 +938,20 @@ async fn scans_deep_fork_history(storage: Store) {
     assert_eq!(stored.entry, entry(root_first, root_id));
     assert_eq!(stored.commit_seq, root_entries_seq);
     assert_eq!(
-        visible(grandchild_id, child_fork_point).await.map(|stored| stored.entry.conversation_id),
+        visible(grandchild_id, child_fork_point)
+            .await
+            .map(|stored| stored.entry.conversation_id),
         Some(child_id)
     );
     assert_eq!(
-        visible(grandchild_id, grandchild_tail).await.map(|stored| stored.commit_seq),
+        visible(grandchild_id, grandchild_tail)
+            .await
+            .map(|stored| stored.commit_seq),
         Some(grandchild_entries_seq)
     );
-    assert!(visible(grandchild_id, root_excluded_same_commit).await.is_none());
+    assert!(visible(grandchild_id, root_excluded_same_commit)
+        .await
+        .is_none());
     assert!(visible(grandchild_id, root_excluded_later).await.is_none());
     assert!(visible(grandchild_id, child_excluded).await.is_none());
     assert!(visible(grandchild_id, child_excluded_later).await.is_none());
@@ -911,7 +1016,8 @@ async fn scan_all(storage: &Store, table: Table, order: Option<ScanOrder>) -> Ve
     let (mut found, mut next) = ok(scan_table(storage, table, order, None).await);
     while let Some(cursor) = next {
         // A cursor carries its order; the query may omit it.
-        let (items, following) = ok(scan_table(storage, table, None, Some(&round_trip(&cursor))).await);
+        let (items, following) =
+            ok(scan_table(storage, table, None, Some(&round_trip(&cursor))).await);
         found.extend(items);
         next = following;
     }
@@ -948,15 +1054,38 @@ async fn scans_tables_in_either_order(storage: Store) {
     for (table, ids) in tables {
         let reversed: Vec<u64> = ids.iter().rev().copied().collect();
         assert_eq!(scan_all(&storage, table, None).await, ids);
-        assert_eq!(scan_all(&storage, table, Some(ScanOrder::Ascending)).await, ids);
-        assert_eq!(scan_all(&storage, table, Some(ScanOrder::Descending)).await, reversed);
-        let (_, descending_next) = ok(scan_table(&storage, table, Some(ScanOrder::Descending), None).await);
-        let (second, _) = ok(scan_table(&storage, table, Some(ScanOrder::Descending), descending_next.as_ref()).await);
+        assert_eq!(
+            scan_all(&storage, table, Some(ScanOrder::Ascending)).await,
+            ids
+        );
+        assert_eq!(
+            scan_all(&storage, table, Some(ScanOrder::Descending)).await,
+            reversed
+        );
+        let (_, descending_next) =
+            ok(scan_table(&storage, table, Some(ScanOrder::Descending), None).await);
+        let (second, _) = ok(scan_table(
+            &storage,
+            table,
+            Some(ScanOrder::Descending),
+            descending_next.as_ref(),
+        )
+        .await);
         // `slice(2, 4)` clamps to the length.
         assert_eq!(second, reversed[2..reversed.len().min(4)].to_vec());
-        match scan_table(&storage, table, Some(ScanOrder::Ascending), descending_next.as_ref()).await {
+        match scan_table(
+            &storage,
+            table,
+            Some(ScanOrder::Ascending),
+            descending_next.as_ref(),
+        )
+        .await
+        {
             Ok(_) => panic!("a descending cursor must reject an ascending query"),
-            Err(error) => assert!(error.to_string().contains("cursor"), "unexpected error: {error}"),
+            Err(error) => assert!(
+                error.to_string().contains("cursor"),
+                "unexpected error: {error}"
+            ),
         }
     }
 }
@@ -978,7 +1107,11 @@ async fn replaces_task_records(storage: Store) {
         abort_requested: true,
         ..pending_task(third_id, root_id)
     };
-    commit(&storage, &[w_task(first.clone()), w_task(second), w_task(third)]).await;
+    commit(
+        &storage,
+        &[w_task(first.clone()), w_task(second), w_task(third)],
+    )
+    .await;
 
     let running = TaskRecord {
         state: TaskState::Running {
@@ -1011,7 +1144,10 @@ async fn replaces_task_records(storage: Store) {
         memos: None,
     };
     commit(&storage, &[w_task(terminal.clone())]).await;
-    assert_eq!(ok(storage.task(first_id, ctx()).await), Some(terminal.clone()));
+    assert_eq!(
+        ok(storage.task(first_id, ctx()).await),
+        Some(terminal.clone())
+    );
 
     let pending = TaskQuery {
         status: Some(TaskStatus::Pending),
@@ -1020,7 +1156,9 @@ async fn replaces_task_records(storage: Store) {
     let pending_page = ok(storage.scan_tasks(&pending, 1, None, ctx()).await);
     assert_eq!(ids!(pending_page.items), vec![second_id]);
     assert!(pending_page.next.is_some());
-    let next_page = ok(storage.scan_tasks(&pending, 1, pending_page.next.as_ref(), ctx()).await);
+    let next_page = ok(storage
+        .scan_tasks(&pending, 1, pending_page.next.as_ref(), ctx())
+        .await);
     assert_eq!(ids!(next_page.items), vec![third_id]);
     let terminal_aborted = TaskQuery {
         status: Some(TaskStatus::Terminal),
@@ -1071,11 +1209,21 @@ async fn stores_task_owners_and_statuses(storage: Store) {
     };
     commit(
         &storage,
-        &[w_task(owner), w_task(waiting.clone()), w_task(completing.clone())],
+        &[
+            w_task(owner),
+            w_task(waiting.clone()),
+            w_task(completing.clone()),
+        ],
     )
     .await;
-    assert_eq!(ok(storage.task(waiting_id, ctx()).await), Some(waiting.clone()));
-    assert_eq!(ok(storage.task(completing_id, ctx()).await), Some(completing.clone()));
+    assert_eq!(
+        ok(storage.task(waiting_id, ctx()).await),
+        Some(waiting.clone())
+    );
+    assert_eq!(
+        ok(storage.task(completing_id, ctx()).await),
+        Some(completing.clone())
+    );
     let scan = |status: TaskStatus| {
         let storage = storage.clone();
         async move {
@@ -1101,13 +1249,18 @@ async fn stores_task_owners_and_statuses(storage: Store) {
 async fn indexes_request_ids(storage: Store) {
     let root_id = create_root(&storage).await;
     let second_conversation_id = mint::<ConversationId>(&storage).await;
-    commit(&storage, &[w_conversation(conversation(second_conversation_id))]).await;
+    commit(
+        &storage,
+        &[w_conversation(conversation(second_conversation_id))],
+    )
+    .await;
     let first_id = mint::<SubmissionId>(&storage).await;
     let second_id = mint::<SubmissionId>(&storage).await;
     let other_conversation_id = mint::<SubmissionId>(&storage).await;
     let first = queued_input(first_id, root_id, Some("same"));
     let second = queued_input(second_id, root_id, Some("other"));
-    let other_conversation = queued_input(other_conversation_id, second_conversation_id, Some("same"));
+    let other_conversation =
+        queued_input(other_conversation_id, second_conversation_id, Some("same"));
     commit(
         &storage,
         &[
@@ -1135,7 +1288,10 @@ async fn indexes_request_ids(storage: Store) {
         ..second
     };
     commit(&storage, &[w_submission(placed_second.clone())]).await;
-    assert_eq!(ok(storage.submission(second_id, ctx()).await), Some(placed_second.clone()));
+    assert_eq!(
+        ok(storage.submission(second_id, ctx()).await),
+        Some(placed_second.clone())
+    );
     assert_eq!(
         ok(storage.submission_by_request(root_id, "other", ctx()).await),
         Some(placed_second.clone())
@@ -1147,7 +1303,9 @@ async fn indexes_request_ids(storage: Store) {
             let mut found = Vec::new();
             let mut cursor: Option<Cursor> = None;
             loop {
-                let page = ok(storage.scan_submissions(&query, 1, cursor.as_ref(), ctx()).await);
+                let page = ok(storage
+                    .scan_submissions(&query, 1, cursor.as_ref(), ctx())
+                    .await);
                 found.extend(ids!(page.items));
                 cursor = page.next;
                 if cursor.is_none() {
@@ -1209,7 +1367,10 @@ async fn indexes_request_ids(storage: Store) {
         ..Default::default()
     };
     assert_eq!(
-        ok(storage.scan_submissions(&placed_query, 10, None, ctx()).await).items,
+        ok(storage
+            .scan_submissions(&placed_query, 10, None, ctx())
+            .await)
+        .items,
         vec![placed_second]
     );
 }
@@ -1219,13 +1380,22 @@ async fn stores_passive_write_submissions(storage: Store) {
     let done_id = mint::<SubmissionId>(&storage).await;
     let failed_id = mint::<SubmissionId>(&storage).await;
     let write = |id, request: &str| {
-        submission(id, root_id, Some(request), SubmissionKind::Write, SubmissionStatus::Queued)
+        submission(
+            id,
+            root_id,
+            Some(request),
+            SubmissionKind::Write,
+            SubmissionStatus::Queued,
+        )
     };
     let queued_done = write(done_id, "passive-done");
     let queued_failed = write(failed_id, "passive-failed");
     commit(
         &storage,
-        &[w_submission(queued_done.clone()), w_submission(queued_failed.clone())],
+        &[
+            w_submission(queued_done.clone()),
+            w_submission(queued_failed.clone()),
+        ],
     )
     .await;
 
@@ -1240,15 +1410,29 @@ async fn stores_passive_write_submissions(storage: Store) {
         detail: Some(json!({ "retryable": false })),
         ..queued_failed
     };
-    commit(&storage, &[w_submission(done.clone()), w_submission(unanswered.clone())]).await;
-    assert_eq!(ok(storage.submission(done_id, ctx()).await), Some(done.clone()));
+    commit(
+        &storage,
+        &[w_submission(done.clone()), w_submission(unanswered.clone())],
+    )
+    .await;
     assert_eq!(
-        ok(storage.submission_by_request(root_id, "passive-done", ctx()).await),
+        ok(storage.submission(done_id, ctx()).await),
+        Some(done.clone())
+    );
+    assert_eq!(
+        ok(storage
+            .submission_by_request(root_id, "passive-done", ctx())
+            .await),
         Some(done)
     );
-    assert_eq!(ok(storage.submission(failed_id, ctx()).await), Some(unanswered.clone()));
     assert_eq!(
-        ok(storage.submission_by_request(root_id, "passive-failed", ctx()).await),
+        ok(storage.submission(failed_id, ctx()).await),
+        Some(unanswered.clone())
+    );
+    assert_eq!(
+        ok(storage
+            .submission_by_request(root_id, "passive-failed", ctx())
+            .await),
         Some(unanswered)
     );
 }
@@ -1258,31 +1442,51 @@ async fn reconstructs_rewindable_documents(storage: Store) {
     let first_id = mint::<DocumentId>(&storage).await;
     let first_record = rewindable(first_id, "conversation.notes", root_id);
     let initial = json!({ "items": ["a"], "nested": { "count": 1 } });
-    let created_at = commit(&storage, &[w_create(first_record.clone(), base(1, initial.clone()))]).await;
+    let created_at = commit(
+        &storage,
+        &[w_create(first_record.clone(), base(1, initial.clone()))],
+    )
+    .await;
     let changed_at = commit(
         &storage,
         &[w_change(
             first_id,
-            delta(1, json!([["p", ["items"], 1, 0, ["b"]], ["s", ["nested", "count"], 2]])),
+            delta(
+                1,
+                json!([["p", ["items"], 1, 0, ["b"]], ["s", ["nested", "count"], 2]]),
+            ),
         )],
     )
     .await;
 
     // The committed values are cloned: a later change of the caller's copy changes nothing.
     let mut caller_copy = initial.clone();
-    caller_copy["items"].as_array_mut().expect("array").push(json!("caller mutation"));
-    let created = document(&storage, first_id, DocumentPoint::At(created_at)).await.expect("document");
+    caller_copy["items"]
+        .as_array_mut()
+        .expect("array")
+        .push(json!("caller mutation"));
+    let created = document(&storage, first_id, DocumentPoint::At(created_at))
+        .await
+        .expect("document");
     assert_eq!(created.version, 1);
-    assert_eq!(Value::Object(created.value), json!({ "items": ["a"], "nested": { "count": 1 } }));
+    assert_eq!(
+        Value::Object(created.value),
+        json!({ "items": ["a"], "nested": { "count": 1 } })
+    );
     assert_eq!(created.deltas_since_base, 0);
-    let changed = document(&storage, first_id, DocumentPoint::At(changed_at)).await.expect("document");
+    let changed = document(&storage, first_id, DocumentPoint::At(changed_at))
+        .await
+        .expect("document");
     assert_eq!(
         Value::Object(changed.value.clone()),
         json!({ "items": ["a", "b"], "nested": { "count": 2 } })
     );
     assert_eq!(changed.deltas_since_base, 1);
     let mut read_value = changed.value;
-    read_value["items"].as_array_mut().expect("array").push(json!("read mutation"));
+    read_value["items"]
+        .as_array_mut()
+        .expect("array")
+        .push(json!("read mutation"));
     assert_eq!(
         current_value(&storage, first_id).await.map(Value::Object),
         Some(json!({ "items": ["a", "b"], "nested": { "count": 2 } }))
@@ -1292,7 +1496,10 @@ async fn reconstructs_rewindable_documents(storage: Store) {
         &storage,
         &[w_change(
             first_id,
-            base(2, json!({ "items": ["checkpoint"], "nested": { "count": 3 } })),
+            base(
+                2,
+                json!({ "items": ["checkpoint"], "nested": { "count": 3 } }),
+            ),
         )],
     )
     .await;
@@ -1300,24 +1507,33 @@ async fn reconstructs_rewindable_documents(storage: Store) {
         &storage,
         &[w_change(
             first_id,
-            delta(2, json!([["r", { "items": ["replacement"], "nested": { "count": 4 } }]])),
+            delta(
+                2,
+                json!([["r", { "items": ["replacement"], "nested": { "count": 4 } }]]),
+            ),
         )],
     )
     .await;
-    let at_change = document(&storage, first_id, DocumentPoint::At(changed_at)).await.expect("document");
+    let at_change = document(&storage, first_id, DocumentPoint::At(changed_at))
+        .await
+        .expect("document");
     assert_eq!(at_change.version, 1);
     assert_eq!(
         Value::Object(at_change.value),
         json!({ "items": ["a", "b"], "nested": { "count": 2 } })
     );
-    let at_checkpoint = document(&storage, first_id, DocumentPoint::At(checkpoint_at)).await.expect("document");
+    let at_checkpoint = document(&storage, first_id, DocumentPoint::At(checkpoint_at))
+        .await
+        .expect("document");
     assert_eq!(at_checkpoint.version, 2);
     assert_eq!(
         Value::Object(at_checkpoint.value),
         json!({ "items": ["checkpoint"], "nested": { "count": 3 } })
     );
     assert_eq!(at_checkpoint.deltas_since_base, 0);
-    let at_replaced = document(&storage, first_id, DocumentPoint::At(replaced_at)).await.expect("document");
+    let at_replaced = document(&storage, first_id, DocumentPoint::At(replaced_at))
+        .await
+        .expect("document");
     assert_eq!(
         Value::Object(at_replaced.value),
         json!({ "items": ["replacement"], "nested": { "count": 4 } })
@@ -1349,10 +1565,14 @@ async fn reconstructs_rewindable_documents(storage: Store) {
     let scope = first_record.scope;
     let notes = address(&first_record.kind, scope, None);
     assert_eq!(
-        find_document(&storage, &notes, DocumentPoint::At(changed_at)).await.map(|record| record.id),
+        find_document(&storage, &notes, DocumentPoint::At(changed_at))
+            .await
+            .map(|record| record.id),
         Some(first_id)
     );
-    let replacement = find_document(&storage, &notes, DocumentPoint::At(retired_at)).await.expect("record");
+    let replacement = find_document(&storage, &notes, DocumentPoint::At(retired_at))
+        .await
+        .expect("record");
     assert_eq!(replacement.id, second_id);
     assert_eq!(replacement.created_at, retired_at);
     assert_eq!(
@@ -1363,7 +1583,9 @@ async fn reconstructs_rewindable_documents(storage: Store) {
         scan_document_ids(&storage, scope, DocumentPoint::At(retired_at), None).await,
         vec![second_id]
     );
-    assert!(document(&storage, first_id, DocumentPoint::At(retired_at)).await.is_none());
+    assert!(document(&storage, first_id, DocumentPoint::At(retired_at))
+        .await
+        .is_none());
     assert_eq!(
         current_value(&storage, second_id).await.map(Value::Object),
         Some(json!({ "items": ["new"] }))
@@ -1375,7 +1597,10 @@ fn row_value(value: i64, stable: String) -> Value {
 }
 
 fn set_row_ops(index: usize, revision: i64) -> Value {
-    json!([["s", ["rows", index, "value"], -revision], ["s", ["revision"], revision]])
+    json!([
+        ["s", ["rows", index, "value"], -revision],
+        ["s", ["revision"], revision]
+    ])
 }
 
 fn apply_row_change(document: &mut Value, index: usize, revision: i64) {
@@ -1388,7 +1613,9 @@ async fn streams_long_document_tails(storage: Store) {
     let id = mint::<DocumentId>(&storage).await;
     let record = rewindable(id, "conversation.long-tail", root_id);
     let rows = |offset: i64, prefix: &str| -> Vec<Value> {
-        (0..512).map(|value| row_value(offset + value, format!("{prefix}-{value}"))).collect()
+        (0..512)
+            .map(|value| row_value(offset + value, format!("{prefix}-{value}")))
+            .collect()
     };
     let initial = json!({ "revision": 0, "rows": rows(0, "row") });
     let created_at = commit(&storage, &[w_create(record, base(1, initial.clone()))]).await;
@@ -1397,7 +1624,11 @@ async fn streams_long_document_tails(storage: Store) {
     for revision in 1..=24_i64 {
         let index = (revision as usize * 17) % 512;
         apply_row_change(&mut before_replacement, index, revision);
-        before_replacement_at = commit(&storage, &[w_change(id, delta(1, set_row_ops(index, revision)))]).await;
+        before_replacement_at = commit(
+            &storage,
+            &[w_change(id, delta(1, set_row_ops(index, revision)))],
+        )
+        .await;
     }
 
     let mut replacement = json!({ "revision": 100, "rows": rows(10_000, "new") });
@@ -1413,12 +1644,20 @@ async fn streams_long_document_tails(storage: Store) {
     for revision in 101..=124_i64 {
         let index = (revision as usize * 19) % 512;
         apply_row_change(&mut current, index, revision);
-        commit(&storage, &[w_change(id, delta(1, set_row_ops(index, revision)))]).await;
+        commit(
+            &storage,
+            &[w_change(id, delta(1, set_row_ops(index, revision)))],
+        )
+        .await;
     }
 
     let value_at = |at: DocumentPoint| {
         let storage = storage.clone();
-        async move { document(&storage, id, at).await.map(|stored| Value::Object(stored.value)) }
+        async move {
+            document(&storage, id, at)
+                .await
+                .map(|stored| Value::Object(stored.value))
+        }
     };
     assert_eq!(value_at(DocumentPoint::At(created_at)).await, Some(initial));
     assert_eq!(
@@ -1429,7 +1668,10 @@ async fn streams_long_document_tails(storage: Store) {
         value_at(DocumentPoint::At(replacement_at)).await,
         Some(replacement_snapshot)
     );
-    let mut read = document(&storage, id, DocumentPoint::Current).await.expect("document").value;
+    let mut read = document(&storage, id, DocumentPoint::Current)
+        .await
+        .expect("document")
+        .value;
     assert_eq!(Value::Object(read.clone()), current);
     read["rows"][0]["value"] = json!(-1_000);
     assert_eq!(value_at(DocumentPoint::Current).await, Some(current));
@@ -1441,7 +1683,10 @@ async fn copies_document_bases(storage: Store) {
     let second_child_id = mint::<ConversationId>(&storage).await;
     commit(
         &storage,
-        &[w_conversation(conversation(child_id)), w_conversation(conversation(second_child_id))],
+        &[
+            w_conversation(conversation(child_id)),
+            w_conversation(conversation(second_child_id)),
+        ],
     )
     .await;
     let source_id = mint::<DocumentId>(&storage).await;
@@ -1458,7 +1703,10 @@ async fn copies_document_bases(storage: Store) {
         &storage,
         &[w_change(
             source_id,
-            delta(2, json!([["s", ["count"], 2], ["p", ["rows"], 1, 0, [{ "value": "current" }]]])),
+            delta(
+                2,
+                json!([["s", ["count"], 2], ["p", ["rows"], 1, 0, [{ "value": "current" }]]]),
+            ),
         )],
     )
     .await;
@@ -1473,24 +1721,43 @@ async fn copies_document_bases(storage: Store) {
     commit(
         &storage,
         &[
-            w_copy(child_record(historical_copy_id, child_id), source_id, DocumentPoint::At(created_at)),
-            w_copy(child_record(current_copy_id, second_child_id), source_id, DocumentPoint::Current),
-            w_copy(child_record(retired_copy_id, root_id), source_id, DocumentPoint::Current),
+            w_copy(
+                child_record(historical_copy_id, child_id),
+                source_id,
+                DocumentPoint::At(created_at),
+            ),
+            w_copy(
+                child_record(current_copy_id, second_child_id),
+                source_id,
+                DocumentPoint::Current,
+            ),
+            w_copy(
+                child_record(retired_copy_id, root_id),
+                source_id,
+                DocumentPoint::Current,
+            ),
             w_retire(retired_copy_id),
         ],
     )
     .await;
-    let historical = document(&storage, historical_copy_id, DocumentPoint::Current).await.expect("copy");
+    let historical = document(&storage, historical_copy_id, DocumentPoint::Current)
+        .await
+        .expect("copy");
     assert_eq!(historical.version, 2);
     assert_eq!(
         Value::Object(historical.value),
         json!({ "count": 1, "rows": [{ "value": "base" }] })
     );
-    let current = document(&storage, current_copy_id, DocumentPoint::Current).await.expect("copy");
+    let current = document(&storage, current_copy_id, DocumentPoint::Current)
+        .await
+        .expect("copy");
     assert_eq!(current.version, 2);
-    let copied_current = json!({ "count": 2, "rows": [{ "value": "base" }, { "value": "current" }] });
+    let copied_current =
+        json!({ "count": 2, "rows": [{ "value": "base" }, { "value": "current" }] });
     assert_eq!(Value::Object(current.value), copied_current);
-    assert!(document(&storage, retired_copy_id, DocumentPoint::Current).await.is_none());
+    assert!(document(&storage, retired_copy_id, DocumentPoint::Current)
+        .await
+        .is_none());
 
     commit(
         &storage,
@@ -1501,7 +1768,9 @@ async fn copies_document_bases(storage: Store) {
     )
     .await;
     assert_eq!(
-        current_value(&storage, current_copy_id).await.map(Value::Object),
+        current_value(&storage, current_copy_id)
+            .await
+            .map(Value::Object),
         Some(copied_current.clone())
     );
 
@@ -1518,7 +1787,10 @@ async fn copies_document_bases(storage: Store) {
     );
     commit(
         &storage,
-        &[w_create(latest_source.clone(), base(4, json!({ "retained": "copy" })))],
+        &[w_create(
+            latest_source.clone(),
+            base(4, json!({ "retained": "copy" })),
+        )],
     )
     .await;
     commit(
@@ -1539,21 +1811,33 @@ async fn copies_document_bases(storage: Store) {
     commit(
         &storage,
         &[
-            w_change(latest_source_id, base(4, json!({ "retained": "source-only" }))),
+            w_change(
+                latest_source_id,
+                base(4, json!({ "retained": "source-only" })),
+            ),
             w_retire(latest_source_id),
         ],
     )
     .await;
-    let latest_copy = document(&storage, latest_copy_id, DocumentPoint::Current).await.expect("copy");
+    let latest_copy = document(&storage, latest_copy_id, DocumentPoint::Current)
+        .await
+        .expect("copy");
     assert_eq!(latest_copy.version, 4);
-    assert_eq!(Value::Object(latest_copy.value), json!({ "retained": "copy" }));
+    assert_eq!(
+        Value::Object(latest_copy.value),
+        json!({ "retained": "copy" })
+    );
 
     // Copying a source that the same batch retires is ambiguous and rejected without effect.
     let conflict_id = mint::<DocumentId>(&storage).await;
     let conflict = storage
         .commit(
             &[
-                w_copy(child_record(conflict_id, child_id), current_copy_id, DocumentPoint::Current),
+                w_copy(
+                    child_record(conflict_id, child_id),
+                    current_copy_id,
+                    DocumentPoint::Current,
+                ),
                 w_retire(current_copy_id),
             ],
             ctx(),
@@ -1561,9 +1845,13 @@ async fn copies_document_bases(storage: Store) {
         .await;
     // Rejected without effect: the copy and the retirement in the same batch are both absent.
     assert!(conflict.is_err());
-    assert!(document(&storage, conflict_id, DocumentPoint::Current).await.is_none());
+    assert!(document(&storage, conflict_id, DocumentPoint::Current)
+        .await
+        .is_none());
     assert_eq!(
-        current_value(&storage, current_copy_id).await.map(Value::Object),
+        current_value(&storage, current_copy_id)
+            .await
+            .map(Value::Object),
         Some(copied_current)
     );
 
@@ -1582,27 +1870,44 @@ async fn copies_document_bases(storage: Store) {
         )
         .await;
     assert!(mismatch.is_err());
-    assert!(document(&storage, mismatch_id, DocumentPoint::Current).await.is_none());
+    assert!(document(&storage, mismatch_id, DocumentPoint::Current)
+        .await
+        .is_none());
 }
 
 async fn uses_bases_for_version_transitions(storage: Store) {
     create_root(&storage).await;
     let id = mint::<DocumentId>(&storage).await;
     let record = doc_create(id, "session.settings", DocumentScope::Session, None, None);
-    commit(&storage, &[w_create(record, base(1, json!({ "count": 1 })))]).await;
-    commit(&storage, &[w_change(id, delta(1, json!([["s", ["count"], 2]])))]).await;
+    commit(
+        &storage,
+        &[w_create(record, base(1, json!({ "count": 1 })))],
+    )
+    .await;
+    commit(
+        &storage,
+        &[w_change(id, delta(1, json!([["s", ["count"], 2]])))],
+    )
+    .await;
     let migrated_at = commit(&storage, &[w_change(id, base(2, json!({ "count": 3 })))]).await;
-    let current = document(&storage, id, DocumentPoint::Current).await.expect("document");
+    let current = document(&storage, id, DocumentPoint::Current)
+        .await
+        .expect("document");
     assert_eq!(current.version, 2);
     assert_eq!(Value::Object(current.value), json!({ "count": 3 }));
     expect_err_contains(
-        storage.document(id, DocumentPoint::At(migrated_at), ctx()).await,
+        storage
+            .document(id, DocumentPoint::At(migrated_at), ctx())
+            .await,
         "does not retain historical content",
     );
 
     expect_err_contains(
         storage
-            .commit(&[w_change(id, delta(1, json!([["s", ["count"], 4]])))], ctx())
+            .commit(
+                &[w_change(id, delta(1, json!([["s", ["count"], 4]])))],
+                ctx(),
+            )
             .await,
         "version transition requires a base",
     );
@@ -1611,7 +1916,9 @@ async fn uses_bases_for_version_transitions(storage: Store) {
         Some(json!({ "count": 3 }))
     );
     commit(&storage, &[w_retire(id)]).await;
-    assert!(document(&storage, id, DocumentPoint::Current).await.is_none());
+    assert!(document(&storage, id, DocumentPoint::Current)
+        .await
+        .is_none());
 }
 
 async fn indexes_logical_addresses(storage: Store) {
@@ -1655,7 +1962,13 @@ async fn indexes_logical_addresses(storage: Store) {
                 base(1, json!({ "owner": "singleton" })),
             ),
             w_create(
-                doc_create(task_family_id, "task.cache", task_scope, Some("member"), None),
+                doc_create(
+                    task_family_id,
+                    "task.cache",
+                    task_scope,
+                    Some("member"),
+                    None,
+                ),
                 base(1, json!({ "owner": "family" })),
             ),
             w_create(
@@ -1681,9 +1994,16 @@ async fn indexes_logical_addresses(storage: Store) {
         at: DocumentPoint::Current,
         kind: None,
     };
-    assert_eq!(ok(storage.scan_documents(&session_query, 1, None, ctx()).await).items.len(), 1);
+    assert_eq!(
+        ok(storage.scan_documents(&session_query, 1, None, ctx()).await)
+            .items
+            .len(),
+        1
+    );
     let first = ok(storage.scan_documents(&session_query, 1, None, ctx()).await);
-    let second = ok(storage.scan_documents(&session_query, 1, first.next.as_ref(), ctx()).await);
+    let second = ok(storage
+        .scan_documents(&session_query, 1, first.next.as_ref(), ctx())
+        .await);
     let mut found = ids!(first.items);
     found.extend(ids!(second.items));
     assert_eq!(found, vec![first_id, second_id]);
@@ -1692,9 +2012,13 @@ async fn indexes_logical_addresses(storage: Store) {
         vec![conversation_doc_id]
     );
     assert_eq!(
-        find_document(&storage, &address("task.cache", task_scope, None), DocumentPoint::Current)
-            .await
-            .map(|record| record.id),
+        find_document(
+            &storage,
+            &address("task.cache", task_scope, None),
+            DocumentPoint::Current
+        )
+        .await
+        .map(|record| record.id),
         Some(task_singleton_id)
     );
     assert_eq!(
@@ -1708,11 +2032,19 @@ async fn indexes_logical_addresses(storage: Store) {
         Some(task_family_id)
     );
     assert_eq!(
-        scan_document_ids(&storage, task_scope, DocumentPoint::Current, Some("task.cache")).await,
+        scan_document_ids(
+            &storage,
+            task_scope,
+            DocumentPoint::Current,
+            Some("task.cache")
+        )
+        .await,
         vec![task_singleton_id, task_family_id]
     );
     expect_err_contains(
-        storage.document(task_singleton_id, DocumentPoint::At(created_at), ctx()).await,
+        storage
+            .document(task_singleton_id, DocumentPoint::At(created_at), ctx())
+            .await,
         "does not retain historical content",
     );
 }
@@ -1722,7 +2054,11 @@ async fn keeps_document_lifecycle_atomic(storage: Store) {
     let first_id = mint::<DocumentId>(&storage).await;
     let second_id = mint::<DocumentId>(&storage).await;
     let record = doc_create(first_id, "singleton", DocumentScope::Session, None, None);
-    commit(&storage, &[w_create(record.clone(), base(1, json!({ "value": 1 })))]).await;
+    commit(
+        &storage,
+        &[w_create(record.clone(), base(1, json!({ "value": 1 })))],
+    )
+    .await;
     expect_err_contains(
         storage
             .commit(
@@ -1745,7 +2081,9 @@ async fn keeps_document_lifecycle_atomic(storage: Store) {
         current_value(&storage, first_id).await.map(Value::Object),
         Some(json!({ "value": 1 }))
     );
-    assert!(document(&storage, second_id, DocumentPoint::Current).await.is_none());
+    assert!(document(&storage, second_id, DocumentPoint::Current)
+        .await
+        .is_none());
 
     let empty_id = mint::<DocumentId>(&storage).await;
     let conversation_scope = DocumentScope::Conversation {
@@ -1768,8 +2106,12 @@ async fn keeps_document_lifecycle_atomic(storage: Store) {
         ],
     )
     .await;
-    assert!(document(&storage, empty_id, DocumentPoint::Current).await.is_none());
-    assert!(document(&storage, empty_id, DocumentPoint::At(empty_at)).await.is_none());
+    assert!(document(&storage, empty_id, DocumentPoint::Current)
+        .await
+        .is_none());
+    assert!(document(&storage, empty_id, DocumentPoint::At(empty_at))
+        .await
+        .is_none());
     assert!(find_document(
         &storage,
         &address(&record.kind, conversation_scope, Some("empty")),
@@ -1834,13 +2176,22 @@ async fn rolls_back_tables_and_indexes(storage: Store) {
         status: Some(TaskStatus::Pending),
         ..Default::default()
     };
-    assert_eq!(ok(storage.scan_tasks(&pending, 10, None, ctx()).await).items, vec![task]);
     assert_eq!(
-        ok(storage.submission_by_request(root_id, "atomic", ctx()).await),
+        ok(storage.scan_tasks(&pending, 10, None, ctx()).await).items,
+        vec![task]
+    );
+    assert_eq!(
+        ok(storage
+            .submission_by_request(root_id, "atomic", ctx())
+            .await),
         Some(queued)
     );
     assert!(ok(storage.entry(entry_id, ctx()).await).is_none());
-    assert!(document(&storage, conflicting_document_id, DocumentPoint::Current).await.is_none());
+    assert!(
+        document(&storage, conflicting_document_id, DocumentPoint::Current)
+            .await
+            .is_none()
+    );
     assert_eq!(
         find_document(
             &storage,
@@ -1853,7 +2204,10 @@ async fn rolls_back_tables_and_indexes(storage: Store) {
     );
     let after_rollback_seq = commit(
         &storage,
-        &[w_change(document_id, delta(1, json!([["s", ["count"], 3]])))],
+        &[w_change(
+            document_id,
+            delta(1, json!([["s", ["count"], 3]])),
+        )],
     )
     .await;
     assert!(after_rollback_seq > baseline_seq);
@@ -1900,7 +2254,13 @@ async fn keeps_string_identities_lossless(storage: Store) {
                 base(1, json!({ "identity": "first key" })),
             ),
             w_create(
-                doc_create(second_key_document_id, "family", session, Some(second), None),
+                doc_create(
+                    second_key_document_id,
+                    "family",
+                    session,
+                    Some(second),
+                    None,
+                ),
                 base(1, json!({ "identity": "second key" })),
             ),
         ],
@@ -1923,7 +2283,8 @@ async fn keeps_string_identities_lossless(storage: Store) {
         ok(storage.task(second_task_id, ctx()).await).map(|task| task.kind),
         Some(second.to_owned())
     );
-    let by_request = ok(storage.submission_by_request(root_id, first, ctx()).await).expect("submission");
+    let by_request =
+        ok(storage.submission_by_request(root_id, first, ctx()).await).expect("submission");
     assert_eq!(by_request.request_id.as_deref(), Some(first));
     assert_eq!(by_request.id, first_submission_id);
     assert_eq!(
@@ -1933,12 +2294,22 @@ async fn keeps_string_identities_lossless(storage: Store) {
     let find_id = |kind: &str, key: Option<&str>| {
         let storage = storage.clone();
         let address = address(kind, session, key);
-        async move { find_document(&storage, &address, DocumentPoint::Current).await.map(|record| record.id) }
+        async move {
+            find_document(&storage, &address, DocumentPoint::Current)
+                .await
+                .map(|record| record.id)
+        }
     };
     assert_eq!(find_id(first, None).await, Some(first_kind_document_id));
     assert_eq!(find_id(second, None).await, Some(second_kind_document_id));
-    assert_eq!(find_id("family", Some(first)).await, Some(first_key_document_id));
-    assert_eq!(find_id("family", Some(second)).await, Some(second_key_document_id));
+    assert_eq!(
+        find_id("family", Some(first)).await,
+        Some(first_key_document_id)
+    );
+    assert_eq!(
+        find_id("family", Some(second)).await,
+        Some(second_key_document_id)
+    );
     assert_eq!(
         scan_document_ids(&storage, session, DocumentPoint::Current, Some(first)).await,
         vec![first_kind_document_id]
@@ -1952,14 +2323,21 @@ async fn keeps_global_id_namespace(storage: Store) {
     assert_eq!(mint::<EntryId>(&storage).await, EntryId(101));
     expect_err_contains(
         storage
-            .commit(&[w_task(pending_task(TaskId(explicit_entry_id.0), root_id))], ctx())
+            .commit(
+                &[w_task(pending_task(TaskId(explicit_entry_id.0), root_id))],
+                ctx(),
+            )
             .await,
         &format!("ID {explicit_entry_id} already belongs to entry"),
     );
 
     commit(
         &storage,
-        &[w_entry(entry_of_kind(EntryId(MAX_SAFE_INTEGER), root_id, "last-id"))],
+        &[w_entry(entry_of_kind(
+            EntryId(MAX_SAFE_INTEGER),
+            root_id,
+            "last-id",
+        ))],
     )
     .await;
     expect_err_contains(storage.mint_id().await, "ID space is exhausted");
@@ -1969,7 +2347,10 @@ async fn keeps_global_id_namespace(storage: Store) {
 async fn rejects_after_close(storage: Store) {
     create_root(&storage).await;
     ok(storage.close(ctx()).await);
-    expect_err_contains(storage.conversation(ROOT_CONVERSATION_ID, ctx()).await, "closed");
+    expect_err_contains(
+        storage.conversation(ROOT_CONVERSATION_ID, ctx()).await,
+        "closed",
+    );
     expect_err_contains(storage.commit(&[], ctx()).await, "closed");
     expect_err_contains(storage.mint_id().await, "closed");
 }

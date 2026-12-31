@@ -249,7 +249,10 @@ pub fn cache_entry_from_row(
     timestamp_ms: i64,
 ) -> Option<CacheEntry> {
     use pi_protocol::UsageEntry;
-    let turn = |provider: Option<&str>, model: Option<&str>, usage: Option<&serde_json::Value>, at: i64| {
+    let turn = |provider: Option<&str>,
+                model: Option<&str>,
+                usage: Option<&serde_json::Value>,
+                at: i64| {
         let usage: Usage = usage.and_then(|v| serde_json::from_value(v.clone()).ok())?;
         Some(CacheTurn {
             provider: provider.unwrap_or_default().to_string(),
@@ -343,7 +346,10 @@ pub fn format_cache_miss_notice(miss: &CacheMiss) -> Option<String> {
     let label = if miss.model_changed {
         "Cache miss after model switch".to_string()
     } else if miss.idle_ms >= CACHE_TTL_MS {
-        format!("Cache miss after {}m idle", (miss.idle_ms as f64 / 60_000.0).round())
+        format!(
+            "Cache miss after {}m idle",
+            (miss.idle_ms as f64 / 60_000.0).round()
+        )
     } else {
         "Cache miss".to_string()
     };
@@ -372,7 +378,12 @@ mod tests {
         usage.cost.input = f64::from(input) * 3.0 / 1e6;
         usage.cost.cache_write = f64::from(write) * 3.75 / 1e6;
         usage.cost.cache_read = f64::from(read) * 0.3 / 1e6;
-        CacheTurn { provider: "anthropic".into(), model: model.into(), timestamp_ms: t, usage }
+        CacheTurn {
+            provider: "anthropic".into(),
+            model: model.into(),
+            timestamp_ms: t,
+            usage,
+        }
     }
 
     fn assistant(model: &str, t: i64, input: u32, read: u32, write: u32) -> CacheEntry {
@@ -404,9 +415,16 @@ mod tests {
         assert_eq!(miss.idle_ms, 600_000);
         assert!(!miss.model_changed);
         // About 50k tokens * (3.75 - 0.30) / 1e6.
-        assert!((miss.missed_cost - 0.1725).abs() < 0.001, "{}", miss.missed_cost);
+        assert!(
+            (miss.missed_cost - 0.1725).abs() < 0.001,
+            "{}",
+            miss.missed_cost
+        );
         let text = format_cache_miss_notice(&miss).unwrap();
-        assert!(text.starts_with("Cache miss after 10m idle: 50k tokens re-billed (~$0.17"), "{text}");
+        assert!(
+            text.starts_with("Cache miss after 10m idle: 50k tokens re-billed (~$0.17"),
+            "{text}"
+        );
     }
 
     #[test]
@@ -420,7 +438,10 @@ mod tests {
 
     #[test]
     fn providers_that_never_report_cache_are_ignored_until_they_do() {
-        let entries = [assistant("m", 0, 50_000, 0, 0), assistant("m", 1, 50_000, 0, 0)];
+        let entries = [
+            assistant("m", 0, 50_000, 0, 0),
+            assistant("m", 1, 50_000, 0, 0),
+        ];
         assert_eq!(compute_cache_waste(&entries, &Prices(None)).miss_count, 0);
         // Cache-read-only provider: a zero-cache turn after a hit is a total miss.
         let entries = [
@@ -440,20 +461,25 @@ mod tests {
             assistant("a", 1, 10, 0, 50_000),
         ];
         assert_eq!(compute_cache_waste(&entries, &Prices(None)).miss_count, 0);
-        let entries = [assistant("a", 0, 10, 0, 50_000), assistant("b", 1, 10, 0, 50_000)];
+        let entries = [
+            assistant("a", 0, 10, 0, 50_000),
+            assistant("b", 1, 10, 0, 50_000),
+        ];
         let misses = collect_cache_misses(&entries, &Prices(None));
         assert!(misses[0].1.model_changed);
         assert_eq!(
-            format_cache_miss_notice(&misses[0].1).unwrap().split(':').next().unwrap(),
+            format_cache_miss_notice(&misses[0].1)
+                .unwrap()
+                .split(':')
+                .next()
+                .unwrap(),
             "Cache miss after model switch"
         );
     }
 
     #[test]
     fn warm_entries_refresh_the_baseline_and_detect_uses_prior_entries() {
-        let entries = [
-            CacheEntry::Warm(turn("m", 0, 10, 50_000, 0)),
-        ];
+        let entries = [CacheEntry::Warm(turn("m", 0, 10, 50_000, 0))];
         let next = turn("m", 1, 50_010, 0, 0);
         let miss = detect_cache_miss(&entries, &next, &Prices(Some(0.3))).unwrap();
         assert_eq!(miss.missed_tokens, 50_010 - 0);
@@ -462,7 +488,12 @@ mod tests {
 
     #[test]
     fn small_misses_produce_no_notice() {
-        let miss = CacheMiss { missed_tokens: 5_000, missed_cost: 0.05, idle_ms: 0, model_changed: false };
+        let miss = CacheMiss {
+            missed_tokens: 5_000,
+            missed_cost: 0.05,
+            idle_ms: 0,
+            model_changed: false,
+        };
         assert!(format_cache_miss_notice(&miss).is_none());
     }
 
@@ -478,7 +509,11 @@ mod tests {
         let user = json!({"message": {"role": "user", "content": []}});
         let first = message(0, 10, 50_000);
         let second = message(600_000, 10, 50_000);
-        let rows = [("message", &user, 0), ("message", &first, 0), ("message", &second, 0)];
+        let rows = [
+            ("message", &user, 0),
+            ("message", &first, 0),
+            ("message", &second, 0),
+        ];
         let misses = cache_misses_by_row(rows, &CatalogPrices);
         assert_eq!(misses.len(), 1);
         assert_eq!(misses[0].0, 2, "row index, not scan index");

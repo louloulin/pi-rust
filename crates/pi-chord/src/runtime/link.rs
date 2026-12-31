@@ -284,7 +284,8 @@ pub fn unpack_object(message: &Value) -> Result<Frame, ProtocolError> {
                 Some([Value::String(field), Value::String(data)]) => (field, data),
                 _ => return Err(ProtocolError("bad packed payload".into())),
             };
-            let field = payload_name(field).ok_or_else(|| ProtocolError("bad packed payload".into()))?;
+            let field =
+                payload_name(field).ok_or_else(|| ProtocolError("bad packed payload".into()))?;
             let bytes = STANDARD
                 .decode(data)
                 .map_err(|_| ProtocolError("bad packed payload".into()))?;
@@ -369,7 +370,8 @@ pub fn inflate_message(data: &[u8]) -> Result<String, ProtocolError> {
 }
 
 fn parse_text(data: &str) -> Result<Frame, ProtocolError> {
-    let value: Value = serde_json::from_str(data).map_err(|_| ProtocolError("not a frame".into()))?;
+    let value: Value =
+        serde_json::from_str(data).map_err(|_| ProtocolError("not a frame".into()))?;
     unpack_object(&value)
 }
 
@@ -687,10 +689,14 @@ mod tests {
         let (a, b) = memory_link_pair();
         let reasons = Rc::new(RefCell::new(Vec::new()));
         let sink = Rc::clone(&reasons);
-        b.on_close(Rc::new(move |reason| sink.borrow_mut().push(reason.to_owned())));
+        b.on_close(Rc::new(move |reason| {
+            sink.borrow_mut().push(reason.to_owned())
+        }));
         let own = Rc::new(RefCell::new(Vec::new()));
         let sink = Rc::clone(&own);
-        a.on_close(Rc::new(move |reason| sink.borrow_mut().push(reason.to_owned())));
+        a.on_close(Rc::new(move |reason| {
+            sink.borrow_mut().push(reason.to_owned())
+        }));
         a.close("done");
         assert!(a.closed() && !b.closed(), "the peer learns after settle");
         settle();
@@ -700,7 +706,9 @@ mod tests {
         assert_eq!(a.send(&ping(1)), None, "a closed link sends nothing");
         let late = Rc::new(RefCell::new(Vec::new()));
         let sink = Rc::clone(&late);
-        a.on_close(Rc::new(move |reason| sink.borrow_mut().push(reason.to_owned())));
+        a.on_close(Rc::new(move |reason| {
+            sink.borrow_mut().push(reason.to_owned())
+        }));
         assert_eq!(*late.borrow(), ["closed"]);
     }
 
@@ -713,7 +721,10 @@ mod tests {
         assert_eq!(a.send(&ping(2)), None);
         b.send(&ping(3));
         settle();
-        assert!(seen.borrow().is_empty(), "frames sent before sever are dropped too");
+        assert!(
+            seen.borrow().is_empty(),
+            "frames sent before sever are dropped too"
+        );
         assert!(!a.closed() && !b.closed());
     }
 
@@ -754,7 +765,10 @@ mod tests {
         assert_eq!(envelope["z"], "args");
         assert!(envelope.get("args").is_none());
         let text = inflate_message(bytes).unwrap();
-        assert_eq!(parse_frame(&serde_json::from_str(&text).unwrap()).unwrap(), frame);
+        assert_eq!(
+            parse_frame(&serde_json::from_str(&text).unwrap()).unwrap(),
+            frame
+        );
         assert!(matches!(pack_message(&frame, false), WsMessage::Text(_)));
         assert!(matches!(pack_message(&ping(1), true), WsMessage::Text(_)));
     }
@@ -788,7 +802,10 @@ mod tests {
     #[test]
     fn websocket_frames_wait_in_the_outbox_until_open() {
         let socket = socket(0);
-        let link = web_socket_link(Rc::clone(&socket) as Rc<dyn WebSocketLike>, Default::default());
+        let link = web_socket_link(
+            Rc::clone(&socket) as Rc<dyn WebSocketLike>,
+            Default::default(),
+        );
         link.send(&ping(1));
         assert!(socket.sent.borrow().is_empty());
         socket.state.set(WS_OPEN);
@@ -798,7 +815,10 @@ mod tests {
         let WsMessage::Text(text) = first else {
             panic!("expected text")
         };
-        assert_eq!(serde_json::from_str::<Value>(&text).unwrap(), json!({"t": "ping", "n": 1}));
+        assert_eq!(
+            serde_json::from_str::<Value>(&text).unwrap(),
+            json!({"t": "ping", "n": 1})
+        );
         link.close("bye now");
         assert_eq!(socket.closed_with.get(), Some(1000));
     }
@@ -867,7 +887,10 @@ mod tests {
         });
         let link = ipc_link(Rc::clone(&channel) as Rc<dyn IpcChannel>);
         link.send(&ping(7));
-        assert_eq!(channel.sent.borrow()[0], json!({"chord2": {"t": "ping", "n": 7}}));
+        assert_eq!(
+            channel.sent.borrow()[0],
+            json!({"chord2": {"t": "ping", "n": 7}})
+        );
 
         let seen = Rc::new(RefCell::new(Vec::new()));
         let sink = Rc::clone(&seen);

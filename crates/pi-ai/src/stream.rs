@@ -223,7 +223,9 @@ impl PartialAssistant {
             } => {
                 let known = self.tool_blocks.get(index).copied();
                 let content_index = match known {
-                    Some(content_index) if self.open == Some(OpenBlock::ToolCall(content_index)) => {
+                    Some(content_index)
+                        if self.open == Some(OpenBlock::ToolCall(content_index)) =>
+                    {
                         content_index
                     }
                     Some(content_index) => {
@@ -235,13 +237,12 @@ impl PartialAssistant {
                     }
                     None => {
                         before.extend(self.close());
-                        let content_index = self.push_block(Content::ToolCall(
-                            pi_protocol::ToolCall {
+                        let content_index =
+                            self.push_block(Content::ToolCall(pi_protocol::ToolCall {
                                 id: String::new(),
                                 name: String::new(),
                                 arguments: serde_json::json!({}),
-                            },
-                        ));
+                            }));
                         self.tool_blocks.insert(*index, content_index);
                         self.open = Some(OpenBlock::ToolCall(content_index));
                         before.push(AssistantMessageEvent::ToolCallStart {
@@ -347,7 +348,11 @@ mod block_event_tests {
     fn run(events: Vec<AssistantMessageEvent>) -> Vec<AssistantMessageEvent> {
         let source: AssistantMessageEventStream =
             Box::pin(futures::stream::iter(events.into_iter().map(Ok)));
-        futures::executor::block_on(with_block_events(source).map(|event| event.unwrap()).collect())
+        futures::executor::block_on(
+            with_block_events(source)
+                .map(|event| event.unwrap())
+                .collect(),
+        )
     }
 
     fn done(content: Vec<Content>) -> AssistantMessageEvent {
@@ -358,7 +363,12 @@ mod block_event_tests {
         }
     }
 
-    fn tool_delta(index: u32, id: Option<&str>, name: Option<&str>, args: &str) -> AssistantMessageEvent {
+    fn tool_delta(
+        index: u32,
+        id: Option<&str>,
+        name: Option<&str>,
+        args: &str,
+    ) -> AssistantMessageEvent {
         AssistantMessageEvent::ToolCallDelta {
             index,
             id: id.map(str::to_string),
@@ -394,7 +404,9 @@ mod block_event_tests {
             AssistantMessageEvent::Start { model: "m".into() },
             AssistantMessageEvent::ThinkingDelta { delta: "hm".into() },
             AssistantMessageEvent::TextDelta { delta: "he".into() },
-            AssistantMessageEvent::TextDelta { delta: "llo".into() },
+            AssistantMessageEvent::TextDelta {
+                delta: "llo".into(),
+            },
             tool_delta(0, Some("c1"), Some("read"), "{\"path\":"),
             tool_delta(0, None, None, "\"a\"}"),
             done(vec![Content::text("hello")]),
@@ -420,7 +432,10 @@ mod block_event_tests {
         // `*_start` blocks are empty; `*_end` carries the finished block and
         // a partial that already contains it.
         match &out[1] {
-            AssistantMessageEvent::ThinkingStart { content_index: 0, partial } => {
+            AssistantMessageEvent::ThinkingStart {
+                content_index: 0,
+                partial,
+            } => {
                 let partial = partial.as_ref().expect("partial");
                 assert_eq!(partial.model, "m");
                 assert_eq!(partial.content, vec![Content::thinking("", None)]);
@@ -428,14 +443,22 @@ mod block_event_tests {
             other => panic!("{other:?}"),
         }
         match &out[7] {
-            AssistantMessageEvent::TextEnd { content_index: 1, content, partial } => {
+            AssistantMessageEvent::TextEnd {
+                content_index: 1,
+                content,
+                partial,
+            } => {
                 assert_eq!(content, "hello");
                 assert_eq!(partial.as_ref().unwrap().content.len(), 2);
             }
             other => panic!("{other:?}"),
         }
         match &out[11] {
-            AssistantMessageEvent::ToolCallEnd { content_index: 2, tool_call, .. } => {
+            AssistantMessageEvent::ToolCallEnd {
+                content_index: 2,
+                tool_call,
+                ..
+            } => {
                 assert_eq!(tool_call.id, "c1");
                 assert_eq!(tool_call.name, "read");
                 assert_eq!(tool_call.arguments, serde_json::json!({"path": "a"}));
@@ -448,14 +471,20 @@ mod block_event_tests {
     fn native_block_events_are_followed_not_duplicated() {
         let out = run(vec![
             AssistantMessageEvent::Start { model: "m".into() },
-            AssistantMessageEvent::TextStart { content_index: 0, partial: None },
+            AssistantMessageEvent::TextStart {
+                content_index: 0,
+                partial: None,
+            },
             AssistantMessageEvent::TextDelta { delta: "a".into() },
             AssistantMessageEvent::TextEnd {
                 content_index: 0,
                 content: "a".into(),
                 partial: None,
             },
-            AssistantMessageEvent::TextStart { content_index: 1, partial: None },
+            AssistantMessageEvent::TextStart {
+                content_index: 1,
+                partial: None,
+            },
             AssistantMessageEvent::TextDelta { delta: "b".into() },
             done(vec![Content::text("a"), Content::text("b")]),
         ]);
@@ -464,8 +493,14 @@ mod block_event_tests {
         assert_eq!(
             kinds(&out),
             [
-                "start", "text_start", "text_delta", "text_end", "text_start", "text_delta",
-                "text_end", "done"
+                "start",
+                "text_start",
+                "text_delta",
+                "text_end",
+                "text_start",
+                "text_delta",
+                "text_end",
+                "done"
             ]
         );
     }
@@ -474,8 +509,13 @@ mod block_event_tests {
     fn terminal_events_close_the_open_block() {
         let out = run(vec![
             AssistantMessageEvent::TextDelta { delta: "x".into() },
-            AssistantMessageEvent::Error { message: "boom".into() },
+            AssistantMessageEvent::Error {
+                message: "boom".into(),
+            },
         ]);
-        assert_eq!(kinds(&out), ["text_start", "text_delta", "text_end", "error"]);
+        assert_eq!(
+            kinds(&out),
+            ["text_start", "text_delta", "text_end", "error"]
+        );
     }
 }

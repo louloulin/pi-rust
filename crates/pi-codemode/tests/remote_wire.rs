@@ -34,8 +34,14 @@ fn reply_serializes_like_typescript() {
         serde_json::to_value(RemoteReply::Result(result)).unwrap(),
         json!({"type": "result", "id": 1, "ok": true, "payload": "5"})
     );
-    assert_eq!(serde_json::to_value(RemoteReply::Stop).unwrap(), json!({"type": "stop"}));
-    assert_eq!(serde_json::to_value(RemoteReply::None).unwrap(), Value::Null);
+    assert_eq!(
+        serde_json::to_value(RemoteReply::Stop).unwrap(),
+        json!({"type": "stop"})
+    );
+    assert_eq!(
+        serde_json::to_value(RemoteReply::None).unwrap(),
+        Value::Null
+    );
 }
 
 #[test]
@@ -62,7 +68,10 @@ fn reply_reads_typescript_json() {
     // `payload: undefined` is omitted by JSON.stringify.
     let reply: RemoteReply =
         serde_json::from_value(json!({"type": "result", "id": 2, "ok": true})).unwrap();
-    assert!(matches!(reply, RemoteReply::Result(HostToVm { payload: None, .. })));
+    assert!(matches!(
+        reply,
+        RemoteReply::Result(HostToVm { payload: None, .. })
+    ));
     // Old Rust forms and untyped results are rejected, like `isHostToWorkerMessage`.
     assert!(serde_json::from_value::<RemoteReply>(json!("stop")).is_err());
     assert!(serde_json::from_value::<RemoteReply>(json!({"id": 1, "ok": true})).is_err());
@@ -129,13 +138,15 @@ fn vm_messages_match_typescript() {
         json!({"type": "done", "ok": false, "error": "{\"message\":\"x\"}", "during": {"seq": 0, "issued": 1}})
     );
     // TS call with args, and a failure frame.
-    let read: VmToHost =
-        serde_json::from_value(json!({"type": "call", "id": 2, "target": "global", "name": "f", "args": "[1]"}))
-            .unwrap();
+    let read: VmToHost = serde_json::from_value(
+        json!({"type": "call", "id": 2, "target": "global", "name": "f", "args": "[1]"}),
+    )
+    .unwrap();
     assert!(matches!(read, VmToHost::Call { args: Some(_), .. }));
-    let failure: RemoteMessage =
-        serde_json::from_value(json!({"type": "failure", "error": {"kind": "sandbox", "message": "m"}}))
-            .unwrap();
+    let failure: RemoteMessage = serde_json::from_value(
+        json!({"type": "failure", "error": {"kind": "sandbox", "message": "m"}}),
+    )
+    .unwrap();
     assert!(matches!(failure, RemoteMessage::Failure { .. }));
     assert_eq!(
         serde_json::to_value(RemoteMessage::failure(pi_codemode::CodemodeError::new(
@@ -201,18 +212,33 @@ async fn serve_over_a_line_pipe_with_hand_written_client_lines() {
     let (server_read, server_write) = tokio::io::split(server_end);
     let server = tokio::spawn(async move {
         let mut lines = BufReader::new(server_read).lines();
-        let request: RemoteRequest = serde_json::from_str(&lines.next_line().await.unwrap().unwrap()).unwrap();
+        let request: RemoteRequest =
+            serde_json::from_str(&lines.next_line().await.unwrap().unwrap()).unwrap();
         let lines = Arc::new(tokio::sync::Mutex::new(lines));
         let writer = Arc::new(tokio::sync::Mutex::new(server_write));
         let exchange: RemoteExchange = Arc::new(move |messages| {
             let (lines, writer) = (lines.clone(), writer.clone());
             Box::pin(async move {
                 let frame = serde_json::to_string(&messages).unwrap();
-                writer.lock().await.write_all(format!("{frame}\n").as_bytes()).await.map_err(|e| e.to_string())?;
-                if !messages.iter().any(|m| matches!(m, RemoteMessage::Vm(VmToHost::Call { .. }))) {
+                writer
+                    .lock()
+                    .await
+                    .write_all(format!("{frame}\n").as_bytes())
+                    .await
+                    .map_err(|e| e.to_string())?;
+                if !messages
+                    .iter()
+                    .any(|m| matches!(m, RemoteMessage::Vm(VmToHost::Call { .. })))
+                {
                     return Ok(RemoteReply::None);
                 }
-                let line = lines.lock().await.next_line().await.map_err(|e| e.to_string())?.ok_or("closed")?;
+                let line = lines
+                    .lock()
+                    .await
+                    .next_line()
+                    .await
+                    .map_err(|e| e.to_string())?
+                    .ok_or("closed")?;
                 serde_json::from_str::<RemoteReply>(&line).map_err(|e| e.to_string())
             }) as BoxFuture<'static, Result<RemoteReply, String>>
         });
@@ -228,10 +254,21 @@ async fn serve_over_a_line_pipe_with_hand_written_client_lines() {
         )
         .await
         .unwrap();
-    let call: Value = serde_json::from_str(&client_lines.next_line().await.unwrap().unwrap()).unwrap();
-    assert_eq!(call, json!([{"type": "call", "id": 1, "target": "tool", "name": "add", "args": "{\"a\":2,\"b\":3}"}]));
-    client_write.write_all(b"{\"type\":\"result\",\"id\":1,\"ok\":true,\"payload\":\"5\"}\n").await.unwrap();
-    let done: Value = serde_json::from_str(&client_lines.next_line().await.unwrap().unwrap()).unwrap();
-    assert_eq!(done, json!([{"type": "done", "ok": true, "value": "10", "writes": "[]"}]));
+    let call: Value =
+        serde_json::from_str(&client_lines.next_line().await.unwrap().unwrap()).unwrap();
+    assert_eq!(
+        call,
+        json!([{"type": "call", "id": 1, "target": "tool", "name": "add", "args": "{\"a\":2,\"b\":3}"}])
+    );
+    client_write
+        .write_all(b"{\"type\":\"result\",\"id\":1,\"ok\":true,\"payload\":\"5\"}\n")
+        .await
+        .unwrap();
+    let done: Value =
+        serde_json::from_str(&client_lines.next_line().await.unwrap().unwrap()).unwrap();
+    assert_eq!(
+        done,
+        json!([{"type": "done", "ok": true, "value": "10", "writes": "[]"}])
+    );
     server.await.unwrap();
 }

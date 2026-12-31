@@ -142,7 +142,11 @@ impl Storage for ControlledStorage {
         self.inner.mint_id().await
     }
 
-    async fn conversation(&self, id: ConversationId, context: &Context) -> Result<Option<ConversationRecord>> {
+    async fn conversation(
+        &self,
+        id: ConversationId,
+        context: &Context,
+    ) -> Result<Option<ConversationRecord>> {
         self.inner.conversation(id, context).await
     }
 
@@ -153,14 +157,21 @@ impl Storage for ControlledStorage {
         cursor: Option<&Cursor>,
         context: &Context,
     ) -> Result<Page<ConversationRecord>> {
-        self.inner.scan_conversations(query, limit, cursor, context).await
+        self.inner
+            .scan_conversations(query, limit, cursor, context)
+            .await
     }
 
     async fn entry(&self, id: EntryId, context: &Context) -> Result<Option<StoredEntry>> {
         self.inner.entry(id, context).await
     }
 
-    async fn visible_entry(&self, conversation_id: ConversationId, id: EntryId, context: &Context) -> Result<Option<StoredEntry>> {
+    async fn visible_entry(
+        &self,
+        conversation_id: ConversationId,
+        id: EntryId,
+        context: &Context,
+    ) -> Result<Option<StoredEntry>> {
         self.inner.visible_entry(conversation_id, id, context).await
     }
 
@@ -170,10 +181,18 @@ impl Storage for ControlledStorage {
         at_or_before_entry_id: Option<EntryId>,
         context: &Context,
     ) -> Result<Option<EntryRecord>> {
-        self.inner.find_latest_head_marker(conversation_id, at_or_before_entry_id, context).await
+        self.inner
+            .find_latest_head_marker(conversation_id, at_or_before_entry_id, context)
+            .await
     }
 
-    async fn scan_entries(&self, query: &EntryQuery, limit: usize, cursor: Option<&Cursor>, context: &Context) -> Result<Page<EntryRecord>> {
+    async fn scan_entries(
+        &self,
+        query: &EntryQuery,
+        limit: usize,
+        cursor: Option<&Cursor>,
+        context: &Context,
+    ) -> Result<Page<EntryRecord>> {
         self.inner.scan_entries(query, limit, cursor, context).await
     }
 
@@ -181,11 +200,21 @@ impl Storage for ControlledStorage {
         self.inner.task(id, context).await
     }
 
-    async fn scan_tasks(&self, query: &TaskQuery, limit: usize, cursor: Option<&Cursor>, context: &Context) -> Result<Page<TaskRecord>> {
+    async fn scan_tasks(
+        &self,
+        query: &TaskQuery,
+        limit: usize,
+        cursor: Option<&Cursor>,
+        context: &Context,
+    ) -> Result<Page<TaskRecord>> {
         self.inner.scan_tasks(query, limit, cursor, context).await
     }
 
-    async fn submission(&self, id: SubmissionId, context: &Context) -> Result<Option<SubmissionRecord>> {
+    async fn submission(
+        &self,
+        id: SubmissionId,
+        context: &Context,
+    ) -> Result<Option<SubmissionRecord>> {
         self.inner.submission(id, context).await
     }
 
@@ -196,14 +225,28 @@ impl Storage for ControlledStorage {
         cursor: Option<&Cursor>,
         context: &Context,
     ) -> Result<Page<SubmissionRecord>> {
-        self.inner.scan_submissions(query, limit, cursor, context).await
+        self.inner
+            .scan_submissions(query, limit, cursor, context)
+            .await
     }
 
-    async fn submission_by_request(&self, conversation_id: ConversationId, request_id: &str, context: &Context) -> Result<Option<SubmissionRecord>> {
-        self.inner.submission_by_request(conversation_id, request_id, context).await
+    async fn submission_by_request(
+        &self,
+        conversation_id: ConversationId,
+        request_id: &str,
+        context: &Context,
+    ) -> Result<Option<SubmissionRecord>> {
+        self.inner
+            .submission_by_request(conversation_id, request_id, context)
+            .await
     }
 
-    async fn find_document(&self, address: &DocumentAddress, at: DocumentPoint, context: &Context) -> Result<Option<DocumentRecord>> {
+    async fn find_document(
+        &self,
+        address: &DocumentAddress,
+        at: DocumentPoint,
+        context: &Context,
+    ) -> Result<Option<DocumentRecord>> {
         let gate = self.find_gate.lock().clone();
         if let Some(gate) = gate {
             gate.hold().await;
@@ -211,13 +254,26 @@ impl Storage for ControlledStorage {
         self.inner.find_document(address, at, context).await
     }
 
-    async fn document(&self, id: DocumentId, at: DocumentPoint, context: &Context) -> Result<Option<StoredDocument>> {
+    async fn document(
+        &self,
+        id: DocumentId,
+        at: DocumentPoint,
+        context: &Context,
+    ) -> Result<Option<StoredDocument>> {
         self.document_read_count.fetch_add(1, Ordering::SeqCst);
         self.inner.document(id, at, context).await
     }
 
-    async fn scan_documents(&self, query: &DocumentQuery, limit: usize, cursor: Option<&Cursor>, context: &Context) -> Result<Page<DocumentRecord>> {
-        self.inner.scan_documents(query, limit, cursor, context).await
+    async fn scan_documents(
+        &self,
+        query: &DocumentQuery,
+        limit: usize,
+        cursor: Option<&Cursor>,
+        context: &Context,
+    ) -> Result<Page<DocumentRecord>> {
+        self.inner
+            .scan_documents(query, limit, cursor, context)
+            .await
     }
 
     async fn close(&self, context: &Context) -> Result<()> {
@@ -234,7 +290,11 @@ pub struct TestSession {
 
 impl TestSession {
     pub fn last_publication(&self) -> CommitPublication {
-        self.publications.lock().last().cloned().expect("a publication")
+        self.publications
+            .lock()
+            .last()
+            .cloned()
+            .expect("a publication")
     }
 }
 
@@ -266,7 +326,9 @@ pub fn document_changes(publication: &CommitPublication) -> Vec<DocumentCommitCh
         .changes
         .iter()
         .filter_map(|change| match change {
-            CommitChange::Document(change @ DocumentCommitChange::Document { .. }) => Some(change.clone()),
+            CommitChange::Document(change @ DocumentCommitChange::Document { .. }) => {
+                Some(change.clone())
+            }
             _ => None,
         })
         .collect()
@@ -277,7 +339,9 @@ pub fn document_copy_changes(publication: &CommitPublication) -> Vec<DocumentCom
         .changes
         .iter()
         .filter_map(|change| match change {
-            CommitChange::Document(change @ DocumentCommitChange::Copy { .. }) => Some(change.clone()),
+            CommitChange::Document(change @ DocumentCommitChange::Copy { .. }) => {
+                Some(change.clone())
+            }
             _ => None,
         })
         .collect()
@@ -287,7 +351,12 @@ pub fn document_copy_changes(publication: &CommitPublication) -> Vec<DocumentCom
 pub async fn create_conversation(session: &Session) -> ConversationId {
     session
         .commit(
-            |tx| async move { Ok(tx.create_conversation(ConversationOwnership::Ownerless).await?.id) },
+            |tx| async move {
+                Ok(tx
+                    .create_conversation(ConversationOwnership::Ownerless)
+                    .await?
+                    .id)
+            },
             ctx(),
         )
         .await
@@ -313,7 +382,10 @@ pub fn err_text<T: std::fmt::Debug>(result: Result<T>) -> String {
 #[track_caller]
 pub fn expect_err_contains<T: std::fmt::Debug>(result: Result<T>, needle: &str) {
     let text = err_text(result);
-    assert!(text.contains(needle), "expected error containing {needle:?}, got {text:?}");
+    assert!(
+        text.contains(needle),
+        "expected error containing {needle:?}, got {text:?}"
+    );
 }
 
 /// Object literal helper.
@@ -344,7 +416,13 @@ impl TaskSpec for TestTask {
 }
 
 /// A conversation-owned task record in the given state.
-pub fn task_record(id: TaskId, conversation_id: ConversationId, kind: &str, input: serde_json::Value, state: TaskState) -> TaskRecord {
+pub fn task_record(
+    id: TaskId,
+    conversation_id: ConversationId,
+    kind: &str,
+    input: serde_json::Value,
+    state: TaskState,
+) -> TaskRecord {
     TaskRecord {
         id,
         conversation_id,

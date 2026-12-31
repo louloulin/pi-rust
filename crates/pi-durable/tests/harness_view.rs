@@ -20,10 +20,14 @@ use pi_durable::harness::inbox::inbox_doc;
 use pi_durable::harness::live::live_doc;
 use pi_durable::harness::provider::provider_doc;
 use pi_durable::harness::usage::usage_doc;
-use pi_durable::harness::{AgentChange, Change, Conversation, ConversationCreateOptions, ConversationView, Harness, SubmissionDraft};
+use pi_durable::harness::{
+    AgentChange, Change, Conversation, ConversationCreateOptions, ConversationView, Harness,
+    SubmissionDraft,
+};
 use pi_durable::session::CommittedWatch;
 use pi_durable::types::{
-    ConversationOwnership, DocumentSemantics, EntryDraft, ForkPolicy, HistoryPolicy, JsonObject, WatchEnd,
+    ConversationOwnership, DocumentSemantics, EntryDraft, ForkPolicy, HistoryPolicy, JsonObject,
+    WatchEnd,
 };
 use serde_json::{json, Value};
 
@@ -47,12 +51,17 @@ async fn record(conversation: &Conversation) -> Recording {
         .start(move |value, ops, _| {
             let sink = sink.clone();
             Box::pin(async move {
-                sink.lock().push((value.unwrap(), ops.iter().map(Op::to_json).collect(), ops));
+                sink.lock()
+                    .push((value.unwrap(), ops.iter().map(Op::to_json).collect(), ops));
                 Ok(())
             })
         })
         .unwrap();
-    Recording { watch, initial, frames }
+    Recording {
+        watch,
+        initial,
+        frames,
+    }
 }
 
 /// A freshly built view of `conversation`, for comparing with an advanced one.
@@ -66,8 +75,18 @@ async fn fresh(conversation: &Conversation) -> Arc<Value> {
 /// The view as committed state defines it, read without any mount.
 async fn committed(harness: &Harness, conversation: &Conversation, record: &Value) -> Value {
     let mut docs = serde_json::Map::new();
-    for token in [agent_doc(), live_doc(), inbox_doc(), provider_doc(), usage_doc()] {
-        let value = harness.session().snapshot(token, conversation.id, ctx()).await.unwrap();
+    for token in [
+        agent_doc(),
+        live_doc(),
+        inbox_doc(),
+        provider_doc(),
+        usage_doc(),
+    ] {
+        let value = harness
+            .session()
+            .snapshot(token, conversation.id, ctx())
+            .await
+            .unwrap();
         if let Some(value) = value {
             docs.insert(token.definition.kind.clone(), (*value).clone());
         }
@@ -95,12 +114,23 @@ async fn drained() {
 }
 
 fn entry_kinds(value: &Value) -> Vec<String> {
-    value["entries"].as_array().unwrap().iter().map(|entry| entry["kind"].as_str().unwrap().to_owned()).collect()
+    value["entries"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|entry| entry["kind"].as_str().unwrap().to_owned())
+        .collect()
 }
 
 async fn note(conversation: &Conversation, kind: &'static str) -> pi_durable::types::EntryRecord {
     let id = conversation.id;
-    conversation.commit(move |tx| async move { tx.append_entry(id, EntryDraft::new(kind)).await }, ctx()).await.unwrap()
+    conversation
+        .commit(
+            move |tx| async move { tx.append_entry(id, EntryDraft::new(kind)).await },
+            ctx(),
+        )
+        .await
+        .unwrap()
 }
 
 fn touches(harness: &Harness, conversation: &Conversation) -> Arc<AtomicUsize> {
@@ -112,12 +142,18 @@ fn touches(harness: &Harness, conversation: &Conversation) -> Arc<AtomicUsize> {
         .subscribe_commits(move |publication, _| {
             let touched = publication.changes.iter().any(|change| match change {
                 pi_durable::types::CommitChange::Entry(entry) => entry.conversation_id == id,
-                pi_durable::types::CommitChange::Document(pi_durable::types::DocumentCommitChange::Document {
-                    record,
-                    conversation_id,
-                    ops,
-                    ..
-                }) => *conversation_id == Some(id) && MOUNTED.contains(&record.kind.as_str()) && !ops.is_empty(),
+                pi_durable::types::CommitChange::Document(
+                    pi_durable::types::DocumentCommitChange::Document {
+                        record,
+                        conversation_id,
+                        ops,
+                        ..
+                    },
+                ) => {
+                    *conversation_id == Some(id)
+                        && MOUNTED.contains(&record.kind.as_str())
+                        && !ops.is_empty()
+                }
                 _ => false,
             });
             if touched {
@@ -133,10 +169,18 @@ async fn hydrates_the_active_entries_and_the_built_in_documents() {
     let setup = setup();
     setup.faux.respond([assistant("hello")]);
     let (harness, root) = open_chat(memory(), &setup).await;
-    root.submit(SubmissionDraft::input("hi"), ctx()).await.unwrap().wait(ctx()).await.unwrap();
+    root.submit(SubmissionDraft::input("hi"), ctx())
+        .await
+        .unwrap()
+        .wait(ctx())
+        .await
+        .unwrap();
     let view = fresh(&root).await;
     assert_eq!(view["conversation"], json!({"id": root.id}));
-    assert_eq!(view["entries"], serde_json::to_value(all_entries(&root).await).unwrap());
+    assert_eq!(
+        view["entries"],
+        serde_json::to_value(all_entries(&root).await).unwrap()
+    );
     let mut keys: Vec<String> = view["docs"].as_object().unwrap().keys().cloned().collect();
     keys.sort();
     assert_eq!(keys, MOUNTED);
@@ -154,15 +198,25 @@ async fn publishes_one_frame_per_touching_commit_whose_operations_rebuild_every_
     let (harness, root) = open_chat(memory(), &setup).await;
     let recording = record(&root).await;
     let touching = touches(&harness, &root);
-    let submission = root.submit(SubmissionDraft::input("hi"), ctx()).await.unwrap();
+    let submission = root
+        .submit(SubmissionDraft::input("hi"), ctx())
+        .await
+        .unwrap();
     submission.wait(ctx()).await.unwrap();
     harness.wait_for_idle(ctx()).await.unwrap();
     drained().await;
     let frames = recording.frames.lock().clone();
     assert_eq!(frames.len(), touching.load(Ordering::SeqCst));
     let rebuilt = replay(&recording.initial, &frames);
-    assert_eq!(rebuilt, committed(&harness, &root, &recording.initial["conversation"]).await);
-    assert!(frames[0].1.iter().any(|op| op[0] == "p" && op[1] == json!(["entries"]) && op[2] == 0 && op[3] == 0 && op[4][0]["kind"] == "pi.user"));
+    assert_eq!(
+        rebuilt,
+        committed(&harness, &root, &recording.initial["conversation"]).await
+    );
+    assert!(frames[0].1.iter().any(|op| op[0] == "p"
+        && op[1] == json!(["entries"])
+        && op[2] == 0
+        && op[3] == 0
+        && op[4][0]["kind"] == "pi.user"));
     // Document operations keep their exact shape under the mount path.
     let all: Vec<&Value> = frames.iter().flat_map(|frame| frame.1.iter()).collect();
     assert!(all.contains(&&json!(["s", ["docs", "pi.live", "generation"], {"attempt": 1}])));
@@ -174,17 +228,37 @@ async fn publishes_one_frame_per_touching_commit_whose_operations_rebuild_every_
 async fn skips_commits_that_touch_nothing_mounted() {
     let setup = setup();
     let (harness, root) = open_chat(memory(), &setup).await;
-    let other = harness.create_conversation(ConversationCreateOptions::new(ConversationOwnership::Ownerless), ctx()).await.unwrap();
+    let other = harness
+        .create_conversation(
+            ConversationCreateOptions::new(ConversationOwnership::Ownerless),
+            ctx(),
+        )
+        .await
+        .unwrap();
     let recording = record(&root).await;
     note(&other, "note").await;
-    root.configure(AgentChange { thinking_level: Change::Set("high".into()), ..Default::default() }, ctx()).await.unwrap();
+    root.configure(
+        AgentChange {
+            thinking_level: Change::Set("high".into()),
+            ..Default::default()
+        },
+        ctx(),
+    )
+    .await
+    .unwrap();
     note(&root, "note").await;
     drained().await;
     let frames = recording.frames.lock().clone();
     assert_eq!(frames.len(), 2);
-    assert_eq!(frames[0].1, vec![json!(["s", ["docs", "pi.agent", "thinkingLevel"], "high"])]);
+    assert_eq!(
+        frames[0].1,
+        vec![json!(["s", ["docs", "pi.agent", "thinkingLevel"], "high"])]
+    );
     assert_eq!(frames[0].0["entries"], recording.initial["entries"]);
-    assert_eq!(frames[0].0["docs"]["pi.live"], recording.initial["docs"]["pi.live"]);
+    assert_eq!(
+        frames[0].0["docs"]["pi.live"],
+        recording.initial["docs"]["pi.live"]
+    );
     assert_eq!(frames[1].0["docs"], frames[0].0["docs"]);
     recording.watch.stop().await;
     harness.close(ctx()).await.unwrap();
@@ -214,9 +288,28 @@ async fn cuts_the_entries_at_a_head_marker_keeping_the_entries_from_its_head() {
     drained().await;
     let frames = recording.frames.lock().clone();
     let kinds: Vec<Vec<String>> = frames.iter().map(|frame| entry_kinds(&frame.0)).collect();
-    assert_eq!(kinds, vec![vec!["summary", "b", "c"], vec!["summary", "b", "c", "d"], vec!["pi.reset"]]);
-    assert_eq!(frames[0].1, vec![json!(["p", ["entries"], 0, 1, [serde_json::to_value(&summary).unwrap()]])]);
-    assert_eq!(replay(&recording.initial, &frames), committed(&harness, &root, &recording.initial["conversation"]).await);
+    assert_eq!(
+        kinds,
+        vec![
+            vec!["summary", "b", "c"],
+            vec!["summary", "b", "c", "d"],
+            vec!["pi.reset"]
+        ]
+    );
+    assert_eq!(
+        frames[0].1,
+        vec![json!([
+            "p",
+            ["entries"],
+            0,
+            1,
+            [serde_json::to_value(&summary).unwrap()]
+        ])]
+    );
+    assert_eq!(
+        replay(&recording.initial, &frames),
+        committed(&harness, &root, &recording.initial["conversation"]).await
+    );
     recording.watch.stop().await;
     harness.close(ctx()).await.unwrap();
 }
@@ -251,7 +344,14 @@ async fn cuts_a_forks_view_into_its_inherited_entries() {
     let (harness, root) = open_chat(memory(), &setup()).await;
     let a = note(&root, "a").await;
     let b = note(&root, "b").await;
-    let fork = root.fork(b.id, ConversationCreateOptions::new(ConversationOwnership::Ownerless), ctx()).await.unwrap();
+    let fork = root
+        .fork(
+            b.id,
+            ConversationCreateOptions::new(ConversationOwnership::Ownerless),
+            ctx(),
+        )
+        .await
+        .unwrap();
     let recording = record(&fork).await;
     let id = fork.id;
     fork.commit(
@@ -265,11 +365,19 @@ async fn cuts_a_forks_view_into_its_inherited_entries() {
     .await
     .unwrap();
     drained().await;
-    let ids: Vec<u64> = recording.initial["entries"].as_array().unwrap().iter().map(|e| e["id"].as_u64().unwrap()).collect();
+    let ids: Vec<u64> = recording.initial["entries"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|e| e["id"].as_u64().unwrap())
+        .collect();
     assert_eq!(ids, vec![a.id.0 as u64, b.id.0 as u64]);
     let frames = recording.frames.lock().clone();
     assert_eq!(entry_kinds(&frames[0].0), vec!["summary", "b"]);
-    assert_eq!(*frames[0].0, committed(&harness, &fork, &recording.initial["conversation"]).await);
+    assert_eq!(
+        *frames[0].0,
+        committed(&harness, &fork, &recording.initial["conversation"]).await
+    );
     recording.watch.stop().await;
     harness.close(ctx()).await.unwrap();
 }
@@ -278,15 +386,31 @@ async fn cuts_a_forks_view_into_its_inherited_entries() {
 async fn shows_a_forks_inherited_entries_and_follows_only_the_forks_own_commits() {
     let (harness, root) = open_chat(memory(), &setup()).await;
     let first = note(&root, "first").await;
-    let fork = root.fork(first.id, ConversationCreateOptions::new(ConversationOwnership::Ownerless), ctx()).await.unwrap();
+    let fork = root
+        .fork(
+            first.id,
+            ConversationCreateOptions::new(ConversationOwnership::Ownerless),
+            ctx(),
+        )
+        .await
+        .unwrap();
     let recording = record(&fork).await;
     assert_eq!(entry_kinds(&recording.initial), vec!["first"]);
-    assert_eq!(recording.initial["conversation"]["parent"], json!({"conversationId": root.id, "at": first.id}));
+    assert_eq!(
+        recording.initial["conversation"]["parent"],
+        json!({"conversationId": root.id, "at": first.id})
+    );
     note(&root, "parent").await;
     note(&fork, "child").await;
     drained().await;
     let frames = recording.frames.lock().clone();
-    assert_eq!(frames.iter().map(|frame| entry_kinds(&frame.0)).collect::<Vec<_>>(), vec![vec!["first", "child"]]);
+    assert_eq!(
+        frames
+            .iter()
+            .map(|frame| entry_kinds(&frame.0))
+            .collect::<Vec<_>>(),
+        vec![vec!["first", "child"]]
+    );
     recording.watch.stop().await;
     harness.close(ctx()).await.unwrap();
 }
@@ -296,7 +420,12 @@ async fn unmounts_a_retired_document_and_mounts_its_recreation_whole() {
     let (harness, root) = open_chat(memory(), &setup()).await;
     let recording = record(&root).await;
     let id = root.id;
-    root.commit(move |tx| async move { tx.retire_doc(live_doc(), id).await }, ctx()).await.unwrap();
+    root.commit(
+        move |tx| async move { tx.retire_doc(live_doc(), id).await },
+        ctx(),
+    )
+    .await
+    .unwrap();
     root.commit(
         move |tx| async move {
             let draft = tx.doc(live_doc(), id).await?;
@@ -311,8 +440,14 @@ async fn unmounts_a_retired_document_and_mounts_its_recreation_whole() {
     drained().await;
     let frames = recording.frames.lock().clone();
     assert_eq!(
-        frames.iter().map(|frame| frame.1.clone()).collect::<Vec<_>>(),
-        vec![vec![json!(["d", ["docs", "pi.live"]])], vec![json!(["s", ["docs", "pi.live"], {"tools": []}])]]
+        frames
+            .iter()
+            .map(|frame| frame.1.clone())
+            .collect::<Vec<_>>(),
+        vec![
+            vec![json!(["d", ["docs", "pi.live"]])],
+            vec![json!(["s", ["docs", "pi.live"], {"tools": []}])]
+        ]
     );
     assert!(frames[0].0["docs"].get("pi.live").is_none());
     recording.watch.stop().await;
@@ -332,7 +467,8 @@ async fn replaces_undelivered_frames_with_the_newest_view_after_100_pending_fram
         .start(move |value, ops, _| {
             let sink = sink.clone();
             Box::pin(async move {
-                sink.lock().push((value.unwrap(), ops.iter().map(Op::to_json).collect(), ops));
+                sink.lock()
+                    .push((value.unwrap(), ops.iter().map(Op::to_json).collect(), ops));
                 Ok(())
             })
         })
@@ -419,9 +555,14 @@ async fn shares_one_mount_between_concurrent_observers_and_isolates_a_failing_li
     let failing = root.watch(ctx()).await.unwrap();
     let recording = record(&root).await;
     let shared = root.view_state(ctx()).await.unwrap();
-    assert!(Arc::ptr_eq(&failing.value().unwrap(), &shared.value().unwrap()));
+    assert!(Arc::ptr_eq(
+        &failing.value().unwrap(),
+        &shared.value().unwrap()
+    ));
     shared.dispose();
-    failing.start(|_, _, _| Box::pin(async { Err(pi_durable::Error::msg("listener failed")) })).unwrap();
+    failing
+        .start(|_, _, _| Box::pin(async { Err(pi_durable::Error::msg("listener failed")) }))
+        .unwrap();
     note(&root, "one").await;
     note(&root, "two").await;
     drained().await;
@@ -437,7 +578,10 @@ async fn publishes_one_frame_for_a_commit_that_appends_several_entries_and_edits
     let other = define_doc(
         "app.other",
         1,
-        DocumentSemantics::Conversation { history: HistoryPolicy::Latest, fork: ForkPolicy::Initial },
+        DocumentSemantics::Conversation {
+            history: HistoryPolicy::Latest,
+            fork: ForkPolicy::Initial,
+        },
         || {
             let mut object = JsonObject::new();
             object.insert("n".into(), json!(0));
@@ -478,7 +622,10 @@ async fn publishes_one_frame_for_a_commit_that_appends_several_entries_and_edits
     let frames = recording.frames.lock().clone();
     assert_eq!(frames.len(), 1);
     assert_eq!(entry_kinds(&frames[0].0), vec!["a", "b"]);
-    assert_eq!(replay(&recording.initial, &frames), committed(&harness, &root, &recording.initial["conversation"]).await);
+    assert_eq!(
+        replay(&recording.initial, &frames),
+        committed(&harness, &root, &recording.initial["conversation"]).await
+    );
     recording.watch.stop().await;
     harness.close(ctx()).await.unwrap();
 }

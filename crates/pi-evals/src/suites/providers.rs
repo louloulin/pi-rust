@@ -354,7 +354,9 @@ fn live_openai_case() -> Case {
 /// have to satisfy: the documented request yields the documented events.
 fn stream_fixture_case() -> Case {
     Case::builder("providers-acme-stream-fixture")
-        .description("the Acme NDJSON fixture answers its documented request with the documented events")
+        .description(
+            "the Acme NDJSON fixture answers its documented request with the documented events",
+        )
         .assertion("stream-contract", |output| {
             let expected = json!({
                 "status": 200,
@@ -364,7 +366,10 @@ fn stream_fixture_case() -> Case {
                 "bad_credential_status": 401,
             });
             if output.output != expected {
-                return Err(format!("unexpected stream fixture behaviour: {}", output.output));
+                return Err(format!(
+                    "unexpected stream fixture behaviour: {}",
+                    output.output
+                ));
             }
             Ok(())
         })
@@ -377,15 +382,25 @@ fn stream_fixture_case() -> Case {
                 "stream": true,
             });
             let send = |key: &str| {
-                acme::post_json(server.origin(), "/generate", &[("x-acme-key", key)], &payload)
-                    .map_err(|error| EvalError::Case(format!("fixture request: {error}")))
+                acme::post_json(
+                    server.origin(),
+                    "/generate",
+                    &[("x-acme-key", key)],
+                    &payload,
+                )
+                .map_err(|error| EvalError::Case(format!("fixture request: {error}")))
             };
             let reply = send(acme::STREAM_API_KEY)?;
             let events: Vec<String> = reply
                 .body
                 .lines()
                 .filter_map(|line| serde_json::from_str::<Value>(line).ok())
-                .filter_map(|event| event.get("type").and_then(Value::as_str).map(str::to_string))
+                .filter_map(|event| {
+                    event
+                        .get("type")
+                        .and_then(Value::as_str)
+                        .map(str::to_string)
+                })
                 .collect();
             let rejected = send("wrong-key")?;
             Ok(CaseOutput {

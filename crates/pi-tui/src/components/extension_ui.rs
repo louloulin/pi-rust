@@ -323,8 +323,10 @@ impl ExtensionUi {
     /// Record the terminal size the App is painting, which
     /// [`Component::overlay_visible`] is evaluated against.
     pub(crate) fn note_terminal_size(&self, width: u16, height: u16) {
-        self.terminal_size
-            .store(u32::from(width) << 16 | u32::from(height), Ordering::Relaxed);
+        self.terminal_size.store(
+            u32::from(width) << 16 | u32::from(height),
+            Ordering::Relaxed,
+        );
     }
 
     fn size(&self) -> (u16, u16) {
@@ -1321,8 +1323,14 @@ mod tests {
     #[test]
     fn focus_unfocus_and_close_hand_focus_between_overlays() {
         let mut ui = ExtensionUi::new();
-        let a = ui.open_custom(Box::new(TextComponent::new(["a"])), CustomOptions::overlay());
-        let b = ui.open_custom(Box::new(TextComponent::new(["b"])), CustomOptions::overlay());
+        let a = ui.open_custom(
+            Box::new(TextComponent::new(["a"])),
+            CustomOptions::overlay(),
+        );
+        let b = ui.open_custom(
+            Box::new(TextComponent::new(["b"])),
+            CustomOptions::overlay(),
+        );
         assert_eq!(ui.focused_custom(), Some(b.id()));
         // focus() raises `a` above `b` and focuses it.
         assert!(ui.focus_custom(a.id()));
@@ -1343,7 +1351,10 @@ mod tests {
         assert!(!ui.handle_overlay_input(key, None));
         // unfocus() on an overlay without focus is a no-op.
         assert!(!ui.unfocus_custom(b.id()));
-        let a = ui.open_custom(Box::new(TextComponent::new(["a"])), CustomOptions::overlay());
+        let a = ui.open_custom(
+            Box::new(TextComponent::new(["a"])),
+            CustomOptions::overlay(),
+        );
         // Closing the focused one falls back to the topmost capturing overlay.
         assert!(ui.focus_custom(b.id()));
         assert!(ui.close_custom_by_id(b.id(), None));
@@ -1353,8 +1364,14 @@ mod tests {
     #[test]
     fn set_hidden_moves_focus_and_restores_it_on_show() {
         let mut ui = ExtensionUi::new();
-        let a = ui.open_custom(Box::new(TextComponent::new(["a"])), CustomOptions::overlay());
-        let b = ui.open_custom(Box::new(TextComponent::new(["b"])), CustomOptions::overlay());
+        let a = ui.open_custom(
+            Box::new(TextComponent::new(["a"])),
+            CustomOptions::overlay(),
+        );
+        let b = ui.open_custom(
+            Box::new(TextComponent::new(["b"])),
+            CustomOptions::overlay(),
+        );
         assert!(ui.set_custom_hidden(b.id(), true));
         assert_eq!(ui.focused_custom(), Some(a.id()));
         assert_eq!(ui.frame(10).overlays.len(), 1);
@@ -1369,10 +1386,8 @@ mod tests {
         let (base, _, base_seen) = Probe::new("base", true);
         let (hud, _, hud_seen) = Probe::new("hud", true);
         let base_handle = ui.open_custom(Box::new(base), CustomOptions::overlay());
-        let hud_handle = ui.open_custom(
-            Box::new(hud),
-            CustomOptions::overlay().non_capturing(true),
-        );
+        let hud_handle =
+            ui.open_custom(Box::new(hud), CustomOptions::overlay().non_capturing(true));
         assert!(base_handle.is_focused());
         assert!(!hud_handle.is_focused());
         // Both are painted, only the capturing one gets keys.
@@ -1406,8 +1421,14 @@ mod tests {
     #[test]
     fn visible_callback_is_evaluated_against_the_current_terminal_size() {
         let mut ui = ExtensionUi::new();
-        let base = ui.open_custom(Box::new(TextComponent::new(["base"])), CustomOptions::overlay());
-        let gated = ui.open_custom(Box::new(SizeGated { min_width: 100 }), CustomOptions::overlay());
+        let base = ui.open_custom(
+            Box::new(TextComponent::new(["base"])),
+            CustomOptions::overlay(),
+        );
+        let gated = ui.open_custom(
+            Box::new(SizeGated { min_width: 100 }),
+            CustomOptions::overlay(),
+        );
         ui.note_terminal_size(120, 30);
         assert_eq!(ui.frame(10).overlays.len(), 2);
         assert_eq!(ui.focused_custom(), Some(gated.id()));
@@ -1433,7 +1454,10 @@ mod tests {
         }
 
         fn handle_input_with_raw(&mut self, _key: Key, raw: Option<&str>) -> bool {
-            self.seen.lock().expect("lock").push(raw.map(str::to_string));
+            self.seen
+                .lock()
+                .expect("lock")
+                .push(raw.map(str::to_string));
             true
         }
 

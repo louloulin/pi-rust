@@ -456,7 +456,12 @@ fn as_count(value: &Value, label: &str) -> Result<u64, DeltaError> {
 }
 
 fn permutation_to_json(permutation: &[u64]) -> Value {
-    Value::Array(permutation.iter().map(|&i| Value::Number(i.into())).collect())
+    Value::Array(
+        permutation
+            .iter()
+            .map(|&i| Value::Number(i.into()))
+            .collect(),
+    )
 }
 
 /// Parse a permutation and require it to be a bijection over `0..len`.

@@ -82,15 +82,13 @@ pub enum Member {
 
 /// `opaque(id)`: the id must be `name@version`.
 pub fn opaque(id: &str) -> Result<Member, DefinitionError> {
-    let valid = id
-        .rsplit_once('@')
-        .is_some_and(|(name, version)| {
-            !name.is_empty()
-                && !name.chars().any(char::is_whitespace)
-                && !name.contains('@')
-                && !version.is_empty()
-                && version.bytes().all(|b| b.is_ascii_digit())
-        });
+    let valid = id.rsplit_once('@').is_some_and(|(name, version)| {
+        !name.is_empty()
+            && !name.chars().any(char::is_whitespace)
+            && !name.contains('@')
+            && !version.is_empty()
+            && version.bytes().all(|b| b.is_ascii_digit())
+    });
     if valid {
         Ok(Member::Opaque(id.to_owned()))
     } else {
@@ -365,7 +363,9 @@ pub fn remote(name: &str, def: &RemoteDef) -> Result<Contract, DefinitionError> 
         )));
     }
     if def.variants.is_empty() {
-        return Err(definition(format!("remote contract {name} has no variants")));
+        return Err(definition(format!(
+            "remote contract {name} has no variants"
+        )));
     }
     let mut variants = BTreeMap::new();
     for (kind, variant) in &def.variants {
@@ -422,7 +422,10 @@ pub fn contract_from_description(description: Description) -> ChordResult<Contra
     if description.version < 1
         || description.name.is_empty()
         || (description.scope == Scope::Remote) != description.host.is_some()
-        || description.host.as_ref().is_some_and(|host| !host.is_valid())
+        || description
+            .host
+            .as_ref()
+            .is_some_and(|host| !host.is_valid())
     {
         return Err(ChordError::with_reason(
             ChordErrorCode::Invalid,
@@ -752,7 +755,11 @@ mod tests {
         assert_eq!(coverage(&none, &none), None);
         assert!(coverage(&with_args, &none).unwrap().contains("arguments"));
         assert!(coverage(&none, &with_args).unwrap().contains("arguments"));
-        assert_eq!(coverage(&with_result, &none), None, "a void consumer ignores a result");
+        assert_eq!(
+            coverage(&with_result, &none),
+            None,
+            "a void consumer ignores a result"
+        );
         assert!(coverage(&none, &with_result).unwrap().contains("result"));
     }
 
@@ -794,7 +801,11 @@ mod tests {
         moved.host = host_named("server").unwrap();
         let moved = remote("t.chat", &moved).unwrap();
         let error = bind(&moved, None, &v1).err().unwrap();
-        assert!(error.message.contains("lives on server"), "{}", error.message);
+        assert!(
+            error.message.contains("lives on server"),
+            "{}",
+            error.message
+        );
     }
 
     #[test]
@@ -839,7 +850,10 @@ mod tests {
         let mut bad = contract.description.clone();
         bad.host = None;
         assert_eq!(
-            contract_from_description(bad).unwrap_err().reason.as_deref(),
+            contract_from_description(bad)
+                .unwrap_err()
+                .reason
+                .as_deref(),
             Some("token")
         );
         assert!(!takes_no_args(&contract, "nothing"));

@@ -263,10 +263,24 @@ pub(crate) fn parse_flags(flags: &str) -> Option<OpenMode> {
 /// `0o2000` on the platforms this host targets, which is the opposite
 /// order to the textbook listing and is exactly the kind of constant that
 /// is worth transcribing rather than deriving.
+// On Windows the bits are the CRT's (`_O_APPEND` etc., what libuv publishes
+// as `UV_FS_O_*` and `node:fs`'s `constants` reports there).
+#[cfg(not(windows))]
 const O_APPEND: u32 = 0o10;
+#[cfg(not(windows))]
 const O_CREAT: u32 = 0o1000;
+#[cfg(not(windows))]
 const O_TRUNC: u32 = 0o2000;
+#[cfg(not(windows))]
 const O_EXCL: u32 = 0o4000;
+#[cfg(windows)]
+const O_APPEND: u32 = 0x0008;
+#[cfg(windows)]
+const O_CREAT: u32 = 0x0100;
+#[cfg(windows)]
+const O_TRUNC: u32 = 0x0200;
+#[cfg(windows)]
+const O_EXCL: u32 = 0x0400;
 const KNOWN_O_FLAGS: u32 = 0o3 | O_APPEND | O_CREAT | O_TRUNC | O_EXCL;
 
 /// Parse a numeric `flags` argument, the other form node accepts.

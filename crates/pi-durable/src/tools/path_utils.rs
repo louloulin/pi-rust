@@ -10,11 +10,17 @@ use crate::error::Result;
 const NARROW_NO_BREAK_SPACE: char = '\u{202F}';
 
 fn is_unicode_space(c: char) -> bool {
-    matches!(c, '\u{00A0}' | '\u{2000}'..='\u{200A}' | '\u{202F}' | '\u{205F}' | '\u{3000}')
+    matches!(
+        c,
+        '\u{00A0}' | '\u{2000}'..='\u{200A}' | '\u{202F}' | '\u{205F}' | '\u{3000}'
+    )
 }
 
 fn normalize_tool_path(path: &str) -> String {
-    let normalized: String = path.chars().map(|c| if is_unicode_space(c) { ' ' } else { c }).collect();
+    let normalized: String = path
+        .chars()
+        .map(|c| if is_unicode_space(c) { ' ' } else { c })
+        .collect();
     match normalized.strip_prefix('@') {
         Some(rest) => rest.to_owned(),
         None => normalized,
@@ -22,8 +28,14 @@ fn normalize_tool_path(path: &str) -> String {
 }
 
 /// The absolute path of a tool's `path` argument: Unicode spaces become spaces and a leading `@` is dropped.
-pub async fn resolve_tool_path(env: &dyn ExecutionEnv, path: &str, context: &Context) -> Result<String> {
-    env.absolute_path(&normalize_tool_path(path), context).await.map_err(throw)
+pub async fn resolve_tool_path(
+    env: &dyn ExecutionEnv,
+    path: &str,
+    context: &Context,
+) -> Result<String> {
+    env.absolute_path(&normalize_tool_path(path), context)
+        .await
+        .map_err(throw)
 }
 
 /// `/ (AM|PM)\./gi` replaced by a narrow no-break space, the group, and a dot (macOS screenshot names).
@@ -53,7 +65,11 @@ fn narrow_meridiem(path: &str) -> String {
 
 /// `resolve_tool_path`, then the first existing variant of it: macOS screenshot names (narrow no-break space before
 /// AM/PM), decomposed Unicode, and a curly apostrophe. The resolved path when none exists.
-pub async fn resolve_read_tool_path(env: &dyn ExecutionEnv, path: &str, context: &Context) -> Result<String> {
+pub async fn resolve_read_tool_path(
+    env: &dyn ExecutionEnv,
+    path: &str,
+    context: &Context,
+) -> Result<String> {
     let resolved = resolve_tool_path(env, path, context).await?;
     let nfd: String = resolved.nfd().collect();
     let variants = [

@@ -1229,7 +1229,10 @@ mod tests {
             "app.session.fork",
             "app.session.resume",
         ] {
-            assert!(default_manager.get_keys(id).is_empty(), "{id} ships unbound");
+            assert!(
+                default_manager.get_keys(id).is_empty(),
+                "{id} ships unbound"
+            );
         }
         let default_text = hotkeys_text_with(&default_manager, None);
         for label in [
@@ -1260,7 +1263,11 @@ mod tests {
             config,
         );
         let text = hotkeys_text_with(&manager, None);
-        for label in ["open the session tree", "resume a session", "start a new session"] {
+        for label in [
+            "open the session tree",
+            "resume a session",
+            "start a new session",
+        ] {
             assert!(text.contains(label), "{label} missing from:\n{text}");
         }
         for chord in ["Alt+T", "Alt+R", "Alt+N"] {
@@ -1719,7 +1726,9 @@ mod tests {
     fn llama_parses_and_stays_out_of_the_static_autocomplete_table() {
         assert_eq!(handle_command("/llama").unwrap(), SlashCommand::Llama);
         // Offered only when a server is configured (`CompletionSources::llama`).
-        assert!(!AUTOCOMPLETE_COMMANDS.iter().any(|(name, _, _)| *name == "llama"));
+        assert!(!AUTOCOMPLETE_COMMANDS
+            .iter()
+            .any(|(name, _, _)| *name == "llama"));
     }
 
     #[test]

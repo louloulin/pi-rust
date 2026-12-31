@@ -30,7 +30,9 @@ pub struct Waiters<K, T> {
 
 impl<K, T> Clone for Waiters<K, T> {
     fn clone(&self) -> Self {
-        Waiters { inner: self.inner.clone() }
+        Waiters {
+            inner: self.inner.clone(),
+        }
     }
 }
 
@@ -56,12 +58,20 @@ impl<K: Eq + Hash + Clone + Send + 'static, T: Clone + Send + 'static> Waiters<K
     pub fn add(&self, key: K, context: &Context) -> BoxFuture<'static, Result<T>> {
         if let Some(signal) = context.abort_signal() {
             if let Some(reason) = signal.reason() {
-                return futures::future::ready(Err(Error::Aborted(pi_chord::context::AbortError::new(reason)))).boxed();
+                return futures::future::ready(Err(Error::Aborted(
+                    pi_chord::context::AbortError::new(reason),
+                )))
+                .boxed();
             }
         }
         let (sender, receiver) = oneshot::channel();
         let id = self.inner.next.fetch_add(1, Ordering::Relaxed);
-        self.inner.sets.lock().entry(key.clone()).or_default().push((id, sender));
+        self.inner
+            .sets
+            .lock()
+            .entry(key.clone())
+            .or_default()
+            .push((id, sender));
         let inner = self.inner.clone();
         let context = context.clone();
         async move {

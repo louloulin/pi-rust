@@ -331,7 +331,10 @@ export default function (pi) {
     let reply: serde_json::Value = serde_json::from_str(&raw).unwrap();
     // The Promise was awaited: its items answered, the built-in provider did
     // not.
-    assert_eq!(reply["suggestions"]["items"][0]["value"], "$never", "{reply}");
+    assert_eq!(
+        reply["suggestions"]["items"][0]["value"], "$never",
+        "{reply}"
+    );
     assert_eq!(base.suggestions.load(Ordering::SeqCst), 0);
 }
 

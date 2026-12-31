@@ -26,7 +26,11 @@ pub struct CodemodeNamespace {
 impl CodemodeNamespace {
     /// A namespace without description or instructions.
     pub fn new(name: impl Into<String>, prefix: impl Into<String>) -> Self {
-        CodemodeNamespace { name: name.into(), prefix: prefix.into(), ..Default::default() }
+        CodemodeNamespace {
+            name: name.into(),
+            prefix: prefix.into(),
+            ..Default::default()
+        }
     }
 
     /// Set the description.
@@ -75,7 +79,11 @@ pub fn declaration_of(tool: &ToolRegistration) -> ToolDeclaration {
         name: tool.name.clone(),
         description: Some(tool.description.clone()),
         input_schema: Some(tool.parameters.clone()),
-        output_schema: Some(tool.structured_output_schema.clone().unwrap_or_else(|| json!({"type": "string"}))),
+        output_schema: Some(
+            tool.structured_output_schema
+                .clone()
+                .unwrap_or_else(|| json!({"type": "string"})),
+        ),
     }
 }
 
@@ -85,10 +93,15 @@ pub fn sample_of(tool: &ToolRegistration) -> String {
 }
 
 /// The namespace of a tool: the one with the longest prefix its name starts with.
-pub fn namespace_of<'a>(name: &str, namespaces: &'a [CodemodeNamespace]) -> Option<&'a CodemodeNamespace> {
+pub fn namespace_of<'a>(
+    name: &str,
+    namespaces: &'a [CodemodeNamespace],
+) -> Option<&'a CodemodeNamespace> {
     let mut found: Option<&CodemodeNamespace> = None;
     for namespace in namespaces {
-        if name.starts_with(&namespace.prefix) && found.is_none_or(|current| namespace.prefix.len() > current.prefix.len()) {
+        if name.starts_with(&namespace.prefix)
+            && found.is_none_or(|current| namespace.prefix.len() > current.prefix.len())
+        {
             found = Some(namespace);
         }
     }
@@ -102,7 +115,11 @@ fn js_len(text: &str) -> usize {
 /// `### `id` (`raw name`)` followed by the tool's description and declaration.
 fn render_tool_section(tool: &ToolRegistration) -> String {
     let id = pi_codemode::to_codemode_identifier(&tool.name);
-    let heading = if id == tool.name { format!("### `{id}`") } else { format!("### `{id}` (`{}`)", tool.name) };
+    let heading = if id == tool.name {
+        format!("### `{id}`")
+    } else {
+        format!("### `{id}` (`{}`)", tool.name)
+    };
     format!("{heading}\n{}", sample_of(tool).trim())
 }
 
@@ -132,7 +149,9 @@ fn select_catalog(groups: &[CatalogGroup], budget: usize) -> BTreeSet<String> {
         .collect();
     let mut shown = BTreeSet::new();
     let mut remaining = budget;
-    let mut active: Vec<usize> = (0..queues.len()).filter(|index| !queues[*index].is_empty()).collect();
+    let mut active: Vec<usize> = (0..queues.len())
+        .filter(|index| !queues[*index].is_empty())
+        .collect();
     while !active.is_empty() {
         active.retain(|index| {
             let queue = &mut queues[*index];
@@ -151,24 +170,46 @@ fn select_catalog(groups: &[CatalogGroup], budget: usize) -> BTreeSet<String> {
 
 /// The `codemode` section: the tools scripts can call, grouped by namespace, with their declarations as far as the
 /// budget allows. `None` without callable tools.
-pub fn codemode_section(tools: &[ToolRegistration], namespaces: &[CodemodeNamespace], budget: usize) -> Option<String> {
+pub fn codemode_section(
+    tools: &[ToolRegistration],
+    namespaces: &[CodemodeNamespace],
+    budget: usize,
+) -> Option<String> {
     if tools.is_empty() {
         return None;
     }
-    let mut groups: Vec<(String, CatalogGroup)> = vec![(String::new(), CatalogGroup { namespace: None, entries: Vec::new() })];
+    let mut groups: Vec<(String, CatalogGroup)> = vec![(
+        String::new(),
+        CatalogGroup {
+            namespace: None,
+            entries: Vec::new(),
+        },
+    )];
     for tool in tools {
         let namespace = namespace_of(&tool.name, namespaces);
-        let key = namespace.map(|namespace| format!("ns:{}", namespace.name)).unwrap_or_default();
+        let key = namespace
+            .map(|namespace| format!("ns:{}", namespace.name))
+            .unwrap_or_default();
         let index = match groups.iter().position(|(existing, _)| *existing == key) {
             Some(index) => index,
             None => {
-                groups.push((key, CatalogGroup { namespace, entries: Vec::new() }));
+                groups.push((
+                    key,
+                    CatalogGroup {
+                        namespace,
+                        entries: Vec::new(),
+                    },
+                ));
                 groups.len() - 1
             }
         };
         let section = render_tool_section(tool);
         let cost = js_len(&section).div_ceil(CHARS_PER_TOKEN);
-        groups[index].1.entries.push(CatalogEntry { name: tool.name.clone(), section, cost });
+        groups[index].1.entries.push(CatalogEntry {
+            name: tool.name.clone(),
+            section,
+            cost,
+        });
     }
     let mut ordered: Vec<CatalogGroup> = groups.into_iter().map(|(_, group)| group).collect();
     // `localeCompare` in the original; byte order here.
@@ -184,7 +225,10 @@ pub fn codemode_section(tools: &[ToolRegistration], namespaces: &[CodemodeNamesp
         if entries.is_empty() {
             continue;
         }
-        let visible: Vec<&CatalogEntry> = entries.iter().filter(|entry| shown.contains(&entry.name)).collect();
+        let visible: Vec<&CatalogEntry> = entries
+            .iter()
+            .filter(|entry| shown.contains(&entry.name))
+            .collect();
         if let Some(namespace) = namespace {
             let listing = if visible.len() == entries.len() {
                 ""
@@ -193,7 +237,11 @@ pub fn codemode_section(tools: &[ToolRegistration], namespaces: &[CodemodeNamesp
             } else {
                 " (some tools not listed)"
             };
-            let description = namespace.description.as_deref().map(str::trim).filter(|text| !text.is_empty());
+            let description = namespace
+                .description
+                .as_deref()
+                .map(str::trim)
+                .filter(|text| !text.is_empty());
             sections.push(match description {
                 Some(description) => format!("## {}{listing}\n{description}", namespace.name),
                 None => format!("## {}{listing}", namespace.name),

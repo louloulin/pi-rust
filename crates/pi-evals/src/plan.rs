@@ -188,8 +188,9 @@ mod tests {
 
     #[test]
     fn rejects_ambiguous_and_duplicate_identities() {
-        let error = parse_discovered_cases(&json!([{ "name": "adds the model", "file": "model.ts" }]))
-            .unwrap_err();
+        let error =
+            parse_discovered_cases(&json!([{ "name": "adds the model", "file": "model.ts" }]))
+                .unwrap_err();
         assert!(error.0.contains("<eval set> > <case>"));
         let twice = json!([
             { "name": "Add model > adds the model", "file": "a" },

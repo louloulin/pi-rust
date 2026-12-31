@@ -44,7 +44,108 @@
 //! which `@llmgates_api/pi-llmgates-provider` requires) opens its lstat
 //! through `fs.openSync(path, constants.O_RDONLY | constants.O_SYMLINK)`.
 
+#[cfg(unix)]
 use nix::libc as c;
+
+/// The Windows half of the constant table.
+///
+/// `nix` is a unix-only crate, so on Windows the numbers come from `libc`'s
+/// Windows module instead — the same CRT `errno` / `signal` / `fcntl`
+/// headers Node's own `constants` module is built from, which is why the
+/// `E*` family matches Node there value for value.
+///
+/// The families Windows has no equivalent for are written out below with
+/// the POSIX numbering, and they are marked as such: Windows has no
+/// process groups, no `rtld` modes, no `open` flags for symlinks and no
+/// `stat` mode bits, so there is no honest Windows number to publish. The
+/// POSIX number is published instead so that an extension comparing a
+/// constant keeps comparing the same value it does on every other
+/// platform, rather than reading a zero it cannot interpret.
+#[cfg(windows)]
+mod c {
+    pub use libc::*;
+
+    // `access(2)` modes. Windows' `_access` understands the existence,
+    // read and write bits; it has no execute bit, so `X_OK` keeps the
+    // POSIX number it has everywhere else.
+    pub const F_OK: i32 = 0;
+    pub const R_OK: i32 = 4;
+    pub const W_OK: i32 = 2;
+    pub const X_OK: i32 = 1;
+
+    // The `open(2)` flags Windows has no name for. libuv's Windows values:
+    // the no-ops are 0, and `O_SYNC` / `O_DSYNC` are the CRT's write-through
+    // bits (`UV_FS_O_SYNC` / `UV_FS_O_DSYNC` in `uv/win.h`).
+    pub const O_NOCTTY: i32 = 0;
+    pub const O_NONBLOCK: i32 = 0;
+    pub const O_NOFOLLOW: i32 = 0;
+    pub const O_DIRECTORY: i32 = 0;
+    pub const O_DSYNC: i32 = 0x04000000;
+    pub const O_SYNC: i32 = 0x08000000;
+
+    // The dynamic-linker modes. Windows has no `dlopen` modes to mirror;
+    // POSIX numbering (the values the unix build reads from `libc`).
+    pub const RTLD_LAZY: i32 = 1;
+    pub const RTLD_NOW: i32 = 2;
+    pub const RTLD_GLOBAL: i32 = 0x100;
+    pub const RTLD_LOCAL: i32 = 0;
+
+    // The signals Windows does not raise. The six it does have
+    // (`SIGABRT`, `SIGFPE`, `SIGILL`, `SIGINT`, `SIGSEGV`, `SIGTERM`) come
+    // from `libc`'s Windows module above, with the CRT's numbers; the rest
+    // keep the POSIX numbering (`SIGHUP`, `SIGQUIT`, `SIGKILL` and
+    // `SIGWINCH` are the values libuv's `uv/win.h` defines).
+    pub const SIGHUP: i32 = 1;
+    pub const SIGALRM: i32 = 14;
+    pub const SIGBUS: i32 = 10;
+    pub const SIGCHLD: i32 = 17;
+    pub const SIGCONT: i32 = 18;
+    pub const SIGIO: i32 = 29;
+    pub const SIGIOT: i32 = 6;
+    pub const SIGKILL: i32 = 9;
+    pub const SIGPIPE: i32 = 13;
+    pub const SIGPROF: i32 = 27;
+    pub const SIGQUIT: i32 = 3;
+    pub const SIGSTOP: i32 = 19;
+    pub const SIGSYS: i32 = 31;
+    pub const SIGTRAP: i32 = 5;
+    pub const SIGTSTP: i32 = 20;
+    pub const SIGTTIN: i32 = 21;
+    pub const SIGTTOU: i32 = 22;
+    pub const SIGURG: i32 = 23;
+    pub const SIGUSR1: i32 = 10;
+    pub const SIGUSR2: i32 = 12;
+    pub const SIGVTALRM: i32 = 26;
+    pub const SIGWINCH: i32 = 28;
+    pub const SIGXCPU: i32 = 24;
+    pub const SIGXFSZ: i32 = 25;
+
+    // The `stat` mode bits Windows has no equivalent for, and the
+    // permission bits it spells differently (`_S_IREAD` and friends are
+    // the Windows names for the same nine bits). POSIX numbering.
+    pub const S_IFBLK: i32 = 0o060000;
+    pub const S_IFIFO: i32 = 0o010000;
+    pub const S_IFLNK: i32 = 0o120000;
+    pub const S_IFSOCK: i32 = 0o140000;
+    pub const S_IRUSR: i32 = 0o400;
+    pub const S_IWUSR: i32 = 0o200;
+    pub const S_IXUSR: i32 = 0o100;
+    pub const S_IRGRP: i32 = 0o040;
+    pub const S_IWGRP: i32 = 0o020;
+    pub const S_IXGRP: i32 = 0o010;
+    pub const S_IROTH: i32 = 0o004;
+    pub const S_IWOTH: i32 = 0o002;
+    pub const S_IXOTH: i32 = 0o001;
+    pub const S_IRWXU: i32 = 0o700;
+    pub const S_IRWXG: i32 = 0o070;
+    pub const S_IRWXO: i32 = 0o007;
+
+    // The `errno` values Windows' CRT has no name for. POSIX numbering.
+    pub const EDQUOT: i32 = 122;
+    pub const EMULTIHOP: i32 = 72;
+    pub const ENOLINK: i32 = 67;
+    pub const ESTALE: i32 = 116;
+}
 
 use super::VirtualModule;
 

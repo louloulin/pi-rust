@@ -36,7 +36,10 @@ async fn inline_fails_a_script_that_computes_past_its_interrupt_budget_as_a_time
         let result = sandbox.execute(code, infinite()).await.unwrap();
         let error = result.error().expect("failure");
         assert_eq!(error.kind, CodemodeErrorKind::Timeout, "{code}");
-        assert_eq!(error.message, "Execution exceeded its interrupt budget of 1000", "{code}");
+        assert_eq!(
+            error.message, "Execution exceeded its interrupt budget of 1000",
+            "{code}"
+        );
     }
 }
 
@@ -60,7 +63,10 @@ async fn inline_counts_the_budget_across_waits_on_tools() {
         )
         .await
         .unwrap();
-    assert_eq!(result.error().expect("failure").kind, CodemodeErrorKind::Timeout);
+    assert_eq!(
+        result.error().expect("failure").kind,
+        CodemodeErrorKind::Timeout
+    );
     assert!(result.calls.len() > 1);
 }
 
@@ -215,12 +221,21 @@ async fn remote_caps_the_interrupt_budget_and_memory_at_the_remotes_limits() {
         max_interrupt_budget: Some(1_000),
         max_memory_limit_bytes: Some(8 * 1024 * 1024),
     });
-    let sandbox =
-        CodemodeSandbox::remote(SandboxOptions::default(), remote.options(Some(1_000_000_000))).unwrap();
-    let result = sandbox.execute("while (true) {}", ExecuteOptions::default()).await.unwrap();
+    let sandbox = CodemodeSandbox::remote(
+        SandboxOptions::default(),
+        remote.options(Some(1_000_000_000)),
+    )
+    .unwrap();
+    let result = sandbox
+        .execute("while (true) {}", ExecuteOptions::default())
+        .await
+        .unwrap();
     let error = result.error().expect("failure");
     assert_eq!(error.kind, CodemodeErrorKind::Timeout);
-    assert_eq!(error.message, "Execution exceeded its interrupt budget of 1000");
+    assert_eq!(
+        error.message,
+        "Execution exceeded its interrupt budget of 1000"
+    );
 
     let memory = sandbox
         .execute(
@@ -230,7 +245,10 @@ async fn remote_caps_the_interrupt_budget_and_memory_at_the_remotes_limits() {
         .await
         .unwrap();
     assert!(!memory.is_ok());
-    assert!(format!("{memory:?}").contains("out of memory"), "{memory:?}");
+    assert!(
+        format!("{memory:?}").contains("out of memory"),
+        "{memory:?}"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -270,7 +288,10 @@ async fn remote_is_told_to_stop_when_the_caller_aborts() {
     started.notified().await;
     controller.abort();
     let result = pending.await.unwrap().unwrap();
-    assert_eq!(result.error().expect("failure").kind, CodemodeErrorKind::Aborted);
+    assert_eq!(
+        result.error().expect("failure").kind,
+        CodemodeErrorKind::Aborted
+    );
     // The remote's pending exchange is answered with "stop", so its VM is disposed and serving ends.
     tokio::time::timeout(Duration::from_secs(5), remote.all_served())
         .await
@@ -280,27 +301,35 @@ async fn remote_is_told_to_stop_when_the_caller_aborts() {
 struct FailingRemote(Result<(), String>);
 
 impl CodemodeRemote for FailingRemote {
-    fn execute(&self, _: RemoteRequest, _: RemoteExchange) -> BoxFuture<'static, Result<(), String>> {
+    fn execute(
+        &self,
+        _: RemoteRequest,
+        _: RemoteExchange,
+    ) -> BoxFuture<'static, Result<(), String>> {
         Box::pin(std::future::ready(self.0.clone()))
     }
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn remote_reports_a_failing_or_vanishing_remote_as_a_sandbox_error() {
-    let options = |remote: Arc<dyn Fn() -> Result<Arc<dyn CodemodeRemote>, String> + Send + Sync>| {
-        CodemodeSandbox::remote(
-            SandboxOptions::default(),
-            RemoteOptions {
-                remote,
-                interrupt_budget: None,
-            },
-        )
-        .unwrap()
-    };
+    let options =
+        |remote: Arc<dyn Fn() -> Result<Arc<dyn CodemodeRemote>, String> + Send + Sync>| {
+            CodemodeSandbox::remote(
+                SandboxOptions::default(),
+                RemoteOptions {
+                    remote,
+                    interrupt_budget: None,
+                },
+            )
+            .unwrap()
+        };
     let failing = options(Arc::new(|| {
         Ok(Arc::new(FailingRemote(Err("object reset".into()))) as Arc<dyn CodemodeRemote>)
     }));
-    let result = failing.execute("return 1", Default::default()).await.unwrap();
+    let result = failing
+        .execute("return 1", Default::default())
+        .await
+        .unwrap();
     let error = result.error().expect("failure");
     assert_eq!(error.kind, CodemodeErrorKind::Sandbox);
     assert_eq!(error.message, "Remote sandbox failed: object reset");
@@ -308,14 +337,26 @@ async fn remote_reports_a_failing_or_vanishing_remote_as_a_sandbox_error() {
     let silent = options(Arc::new(|| {
         Ok(Arc::new(FailingRemote(Ok(()))) as Arc<dyn CodemodeRemote>)
     }));
-    let result = silent.execute("return 1", Default::default()).await.unwrap();
+    let result = silent
+        .execute("return 1", Default::default())
+        .await
+        .unwrap();
     let error = result.error().expect("failure");
     assert_eq!(error.kind, CodemodeErrorKind::Sandbox);
-    assert_eq!(error.message, "Remote sandbox returned before the script settled");
+    assert_eq!(
+        error.message,
+        "Remote sandbox returned before the script settled"
+    );
 
     let unreachable = options(Arc::new(|| Err("no binding".to_string())));
-    let result = unreachable.execute("return 1", Default::default()).await.unwrap();
+    let result = unreachable
+        .execute("return 1", Default::default())
+        .await
+        .unwrap();
     let error = result.error().expect("failure");
     assert_eq!(error.kind, CodemodeErrorKind::Sandbox);
-    assert_eq!(error.message, "Failed to reach the remote sandbox: no binding");
+    assert_eq!(
+        error.message,
+        "Failed to reach the remote sandbox: no binding"
+    );
 }

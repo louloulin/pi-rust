@@ -28,7 +28,10 @@ static USAGE_DOC: LazyLock<DocToken> = LazyLock::new(|| {
     define_doc(
         "pi.usage",
         1,
-        DocumentSemantics::Conversation { history: HistoryPolicy::Latest, fork: ForkPolicy::Initial },
+        DocumentSemantics::Conversation {
+            history: HistoryPolicy::Latest,
+            fork: ForkPolicy::Initial,
+        },
         || {
             let mut object = JsonObject::new();
             object.insert("models".into(), Value::Object(JsonObject::new()));
@@ -68,13 +71,17 @@ pub async fn record_usage(
             UsageBucket::Models => &mut state.models,
             UsageBucket::Tools => &mut state.tools,
         };
-        let mut total = totals.get(key).and_then(Value::as_object).cloned().unwrap_or_else(|| {
-            let mut fresh = JsonObject::new();
-            if let Some(object) = super::messages::zero_usage().as_object() {
-                fresh = object.clone();
-            }
-            fresh
-        });
+        let mut total = totals
+            .get(key)
+            .and_then(Value::as_object)
+            .cloned()
+            .unwrap_or_else(|| {
+                let mut fresh = JsonObject::new();
+                if let Some(object) = super::messages::zero_usage().as_object() {
+                    fresh = object.clone();
+                }
+                fresh
+            });
         add_usage(&mut total, usage);
         totals.insert(key.to_owned(), Value::Object(total));
     })
@@ -83,11 +90,21 @@ pub async fn record_usage(
 
 /// Add every bucket of `state` into `sum`.
 pub fn add_usage_state(sum: &mut UsageState, state: &UsageState) {
-    for (target, source) in [(&mut sum.models, &state.models), (&mut sum.tools, &state.tools)] {
+    for (target, source) in [
+        (&mut sum.models, &state.models),
+        (&mut sum.tools, &state.tools),
+    ] {
         for (key, usage) in source {
-            let mut total = target.get(key).and_then(Value::as_object).cloned().unwrap_or_else(|| {
-                super::messages::zero_usage().as_object().cloned().unwrap_or_default()
-            });
+            let mut total = target
+                .get(key)
+                .and_then(Value::as_object)
+                .cloned()
+                .unwrap_or_else(|| {
+                    super::messages::zero_usage()
+                        .as_object()
+                        .cloned()
+                        .unwrap_or_default()
+                });
             add_usage(&mut total, usage);
             target.insert(key.clone(), Value::Object(total));
         }

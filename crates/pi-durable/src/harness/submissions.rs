@@ -9,8 +9,9 @@ use pi_chord::context::Context;
 use super::docs::update_doc;
 use super::generation::start_run;
 use super::inbox::{
-    append_input, apply_boundary, has_queued_reset, inbox_doc, is_display_only, is_stale, pick_input_entry,
-    prepare_boundary, remove_inbox_item, entry_draft_to_json, BoundaryAt, InboxItem, InboxMode, InboxState, QueueModes,
+    append_input, apply_boundary, entry_draft_to_json, has_queued_reset, inbox_doc,
+    is_display_only, is_stale, pick_input_entry, prepare_boundary, remove_inbox_item, BoundaryAt,
+    InboxItem, InboxMode, InboxState, QueueModes,
 };
 use super::live::{live_doc, LiveState};
 use super::types::{InputEntry, SettledSubmissionRecord, SubmissionDraft};
@@ -19,8 +20,8 @@ use crate::error::{Error, Result};
 use crate::ids::{ConversationId, SubmissionId};
 use crate::session::{Session, Tx};
 use crate::types::{
-    CommitChange, CommitPublication, SubmissionCreate, SubmissionKind, SubmissionRecord, SubmissionSettlement,
-    SubmissionStatus,
+    CommitChange, CommitPublication, SubmissionCreate, SubmissionKind, SubmissionRecord,
+    SubmissionSettlement, SubmissionStatus,
 };
 
 /// Result of aborting a submission.
@@ -52,7 +53,10 @@ pub struct Submissions {
 }
 
 fn is_settled(record: &SubmissionRecord) -> bool {
-    matches!(record.status, SubmissionStatus::Done | SubmissionStatus::Unanswered)
+    matches!(
+        record.status,
+        SubmissionStatus::Done | SubmissionStatus::Unanswered
+    )
 }
 
 impl Submissions {
@@ -91,7 +95,12 @@ impl Submissions {
     }
 
     /// Admit a submission in one commit; see [`admit_submission`].
-    pub async fn submit(&self, conversation_id: ConversationId, draft: SubmissionDraft, context: &Context) -> Result<Submission> {
+    pub async fn submit(
+        &self,
+        conversation_id: ConversationId,
+        draft: SubmissionDraft,
+        context: &Context,
+    ) -> Result<Submission> {
         (self.inner.resume)();
         let now = self.inner.now.clone();
         let modes = self.inner.queue_modes.clone();
@@ -99,32 +108,51 @@ impl Submissions {
             .inner
             .session
             .commit_with(
-                move |tx| async move { admit_submission(&tx, conversation_id, &draft, now(), modes()).await },
+                move |tx| async move {
+                    admit_submission(&tx, conversation_id, &draft, now(), modes()).await
+                },
                 context,
                 None,
             )
             .await?;
-        Ok(Submission { id, submissions: self.clone() })
+        Ok(Submission {
+            id,
+            submissions: self.clone(),
+        })
     }
 
     /// Handle for an existing submission, or `None`.
     pub async fn get(&self, id: SubmissionId, context: &Context) -> Result<Option<Submission>> {
         let record = self.read(id, context).await?;
-        Ok(record.map(|record| Submission { id: record.id, submissions: self.clone() }))
+        Ok(record.map(|record| Submission {
+            id: record.id,
+            submissions: self.clone(),
+        }))
     }
 
     async fn read(&self, id: SubmissionId, context: &Context) -> Result<Option<SubmissionRecord>> {
         let context = context.clone();
-        self.inner.session.read_on_line(move |line| async move { line.storage().submission(id, &context).await }.boxed()).await
+        self.inner
+            .session
+            .read_on_line(move |line| {
+                async move { line.storage().submission(id, &context).await }.boxed()
+            })
+            .await
     }
 
     /// The committed record.
     pub async fn status(&self, id: SubmissionId, context: &Context) -> Result<SubmissionRecord> {
-        self.read(id, context).await?.ok_or_else(|| Error::msg(format!("Submission {id} does not exist")))
+        self.read(id, context)
+            .await?
+            .ok_or_else(|| Error::msg(format!("Submission {id} does not exist")))
     }
 
     /// Wait for the submission to settle.
-    pub async fn wait(&self, id: SubmissionId, context: &Context) -> Result<SettledSubmissionRecord> {
+    pub async fn wait(
+        &self,
+        id: SubmissionId,
+        context: &Context,
+    ) -> Result<SettledSubmissionRecord> {
         (self.inner.resume)();
         // Check and register on the line so no settling publication falls between them.
         let inner = self.inner.clone();
@@ -153,7 +181,12 @@ impl Submissions {
     }
 
     /// Withdraw a queued submission and remove its inbox item; placed inputs and settled submissions are reported.
-    pub async fn abort(&self, id: SubmissionId, context: &Context, conversation_id: Option<ConversationId>) -> Result<AbortResult> {
+    pub async fn abort(
+        &self,
+        id: SubmissionId,
+        context: &Context,
+        conversation_id: Option<ConversationId>,
+    ) -> Result<AbortResult> {
         self.inner
             .session
             .commit_with(
@@ -169,7 +202,10 @@ impl Submissions {
                         SubmissionStatus::Queued => {
                             tx.settle_submission(
                                 id,
-                                SubmissionSettlement::Unanswered { reason: "aborted".to_owned(), detail: None },
+                                SubmissionSettlement::Unanswered {
+                                    reason: "aborted".to_owned(),
+                                    detail: None,
+                                },
                             )?;
                             remove_inbox_item(&tx, record.conversation_id, id).await?;
                             Ok(AbortResult::Aborted)
@@ -207,7 +243,9 @@ impl Submission {
     /// Withdraw a queued submission.
     pub async fn abort(&self, context: &Context) -> Result<AbortResult> {
         match self.submissions.abort(self.id, context, None).await? {
-            AbortResult::NotFound => Err(Error::msg(format!("Submission {} does not exist", self.id))),
+            AbortResult::NotFound => {
+                Err(Error::msg(format!("Submission {} does not exist", self.id)))
+            }
             result => Ok(result),
         }
     }
@@ -250,8 +288,14 @@ pub async fn admit_submission(
     if let Some(request) = &request_id {
         if let Some(existing) = tx.submission_by_request(conversation_id, request).await? {
             if existing.kind != kind {
-                let name = if existing.kind == SubmissionKind::Input { "input" } else { "write" };
-                return Err(Error::msg(format!("Request {request} already identifies a submission of type {name}")));
+                let name = if existing.kind == SubmissionKind::Input {
+                    "input"
+                } else {
+                    "write"
+                };
+                return Err(Error::msg(format!(
+                    "Request {request} already identifies a submission of type {name}"
+                )));
             }
             return Ok(existing.id);
         }
@@ -272,7 +316,9 @@ pub async fn admit_submission(
     };
     if let SubmissionDraft::Write(write) = draft {
         if is_display_only(&write.entry) && !has_queued_reset(&inbox_items(tx).await?.items) {
-            let entry = tx.append_entry(conversation_id, write.entry.clone()).await?;
+            let entry = tx
+                .append_entry(conversation_id, write.entry.clone())
+                .await?;
             return Ok(tx.create_submission(done_write(entry.id)).await?.id);
         }
     }
@@ -284,13 +330,23 @@ pub async fn admit_submission(
         }
     }
     // A boundary reads the table, so it is prepared before the first table write; a busy one needs none.
-    let mut boundary = if busy { None } else { Some(prepare_boundary(tx, conversation_id, queue_modes).await?) };
+    let mut boundary = if busy {
+        None
+    } else {
+        Some(prepare_boundary(tx, conversation_id, queue_modes).await?)
+    };
     let queue = match &boundary {
         None => true,
         Some(boundary) => !boundary.items.is_empty(),
     };
     if queue {
-        let created = tx.create_submission(SubmissionCreate::queued(conversation_id, kind, request_id.clone())).await?;
+        let created = tx
+            .create_submission(SubmissionCreate::queued(
+                conversation_id,
+                kind,
+                request_id.clone(),
+            ))
+            .await?;
         let id = created.id;
         let item = match draft {
             SubmissionDraft::Write(write) => InboxItem {
@@ -301,14 +357,21 @@ pub async fn admit_submission(
             },
             SubmissionDraft::Input(input) => InboxItem {
                 id,
-                mode: if input.when_busy == Some(super::types::WhenBusy::Steer) { InboxMode::Steer } else { InboxMode::FollowUp },
+                mode: if input.when_busy == Some(super::types::WhenBusy::Steer) {
+                    InboxMode::Steer
+                } else {
+                    InboxMode::FollowUp
+                },
                 content: Some(input.content.clone()),
                 entry: input.entry.as_ref().map(pick_input_entry),
             },
         };
         match &mut boundary {
             None => {
-                update_doc::<InboxState, _>(tx, inbox_doc(), conversation_id, |state| state.items.push(item)).await?;
+                update_doc::<InboxState, _>(tx, inbox_doc(), conversation_id, |state| {
+                    state.items.push(item)
+                })
+                .await?;
                 return Ok(id);
             }
             Some(boundary) => boundary.items.push(item),
@@ -336,11 +399,20 @@ pub async fn admit_submission(
                 };
                 return Ok(tx.create_submission(stale).await?.id);
             }
-            let entry = tx.append_entry(conversation_id, write.entry.clone()).await?;
+            let entry = tx
+                .append_entry(conversation_id, write.entry.clone())
+                .await?;
             Ok(tx.create_submission(done_write(entry.id)).await?.id)
         }
         SubmissionDraft::Input(input) => {
-            let entry = append_input(tx, conversation_id, &input.content, input.entry.as_ref(), now).await?;
+            let entry = append_input(
+                tx,
+                conversation_id,
+                &input.content,
+                input.entry.as_ref(),
+                now,
+            )
+            .await?;
             let created = tx
                 .create_submission(SubmissionCreate {
                     conversation_id,

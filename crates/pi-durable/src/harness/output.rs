@@ -67,7 +67,9 @@ pub fn sanitize_output(text: &str) -> String {
     text.chars()
         .filter(|c| {
             let code = *c as u32;
-            !((0x00..=0x08).contains(&code) || (0x0b..=0x1f).contains(&code) || (0xfff9..=0xfffb).contains(&code))
+            !((0x00..=0x08).contains(&code)
+                || (0x0b..=0x1f).contains(&code)
+                || (0xfff9..=0xfffb).contains(&code))
         })
         .collect()
 }
@@ -128,7 +130,11 @@ fn tail_range(bytes: &[u8], limits: OutputLimits) -> (usize, usize) {
     let mut start = 0;
     let mut lines = 1;
     // A trailing newline ends the last line rather than starting another.
-    let search_end = if len > 0 && bytes[len - 1] == b'\n' { len - 1 } else { len };
+    let search_end = if len > 0 && bytes[len - 1] == b'\n' {
+        len - 1
+    } else {
+        len
+    };
     let mut cursor = bytes[..search_end].iter().rposition(|b| *b == b'\n');
     while let Some(index) = cursor {
         if lines == limits.max_lines {
@@ -140,7 +146,10 @@ fn tail_range(bytes: &[u8], limits: OutputLimits) -> (usize, usize) {
     }
     if len - start > limits.max_bytes {
         let from = len - limits.max_bytes;
-        let newline = bytes[from.saturating_sub(1)..].iter().position(|b| *b == b'\n').map(|p| p + from.saturating_sub(1));
+        let newline = bytes[from.saturating_sub(1)..]
+            .iter()
+            .position(|b| *b == b'\n')
+            .map(|p| p + from.saturating_sub(1));
         start = match newline {
             Some(index) if index + 1 < len => index + 1,
             _ => character_start(bytes, from),
@@ -172,7 +181,11 @@ pub fn bound_output(text: &str, limits: OutputLimits) -> OutputSlice {
     };
     let kept = &bytes[from..to];
     OutputSlice {
-        text: if kept.len() == bytes.len() { text.to_owned() } else { String::from_utf8_lossy(kept).into_owned() },
+        text: if kept.len() == bytes.len() {
+            text.to_owned()
+        } else {
+            String::from_utf8_lossy(kept).into_owned()
+        },
         bytes: kept.len(),
         dropped_bytes: bytes.len() - kept.len(),
         dropped_lines: line_count(bytes) - line_count(kept),
@@ -262,7 +275,11 @@ impl OutputBuffer {
     /// needs tail retention.
     pub fn push(&mut self, chunk: Chunk<'_>, skipped: Option<OutputSkip>) -> Result<bool> {
         let is_text = matches!(chunk, Chunk::Text(_));
-        let pending = if is_text || skipped.is_some() { decode_stream(&mut self.pending, &[], true) } else { String::new() };
+        let pending = if is_text || skipped.is_some() {
+            decode_stream(&mut self.pending, &[], true)
+        } else {
+            String::new()
+        };
         let mut text = match chunk {
             Chunk::Text(text) => text.to_owned(),
             Chunk::Bytes(bytes) => decode_stream(&mut self.pending, bytes, false),
@@ -312,7 +329,8 @@ impl OutputBuffer {
         self.stored.push_str(text);
         self.stored_newlines += newlines;
         if self.limits.retain == Retain::Head {
-            self.full = self.stored.len() > self.limits.max_bytes || self.stored_newlines >= self.limits.max_lines;
+            self.full = self.stored.len() > self.limits.max_bytes
+                || self.stored_newlines >= self.limits.max_lines;
         }
         true
     }
@@ -321,7 +339,10 @@ impl OutputBuffer {
     pub fn snapshot(&mut self) -> BoundedOutput {
         let stored = std::mem::take(&mut self.stored);
         let kept = bound_output(&stored, self.limits);
-        let stored_lines = lines_of(self.stored_newlines, stored.is_empty() || stored.ends_with('\n'));
+        let stored_lines = lines_of(
+            self.stored_newlines,
+            stored.is_empty() || stored.ends_with('\n'),
+        );
         let kept_lines = stored_lines.saturating_sub(kept.dropped_lines);
         if self.limits.retain == Retain::Tail {
             // Keep the shortest suffix longer than the window by a byte or a line, so a later window can be found.
@@ -334,7 +355,8 @@ impl OutputBuffer {
         BoundedOutput {
             text: sanitize_output(&kept.text),
             dropped_bytes: self.total_bytes - kept.bytes,
-            dropped_lines: lines_of(self.total_newlines, self.ends_with_newline).saturating_sub(kept_lines),
+            dropped_lines: lines_of(self.total_newlines, self.ends_with_newline)
+                .saturating_sub(kept_lines),
         }
     }
 }
@@ -459,10 +481,19 @@ impl Progress {
 fn schedule(inner: &Arc<ProgressInner>) {
     let wait = {
         let state = inner.state.lock();
-        if state.stopped || state.timer.is_some() || state.in_flight.as_ref().is_some_and(|handle| !handle.is_finished()) {
+        if state.stopped
+            || state.timer.is_some()
+            || state
+                .in_flight
+                .as_ref()
+                .is_some_and(|handle| !handle.is_finished())
+        {
             return;
         }
-        state.next_at.map(|at| at.saturating_duration_since(Instant::now())).unwrap_or(Duration::ZERO)
+        state
+            .next_at
+            .map(|at| at.saturating_duration_since(Instant::now()))
+            .unwrap_or(Duration::ZERO)
     };
     if wait.is_zero() {
         flush(inner);
@@ -499,7 +530,8 @@ fn flush(inner: &Arc<ProgressInner>) {
         match result {
             Ok(bytes) => {
                 let pause = Duration::from_millis(bytes * 1000 / PROGRESS_BYTES_PER_SECOND);
-                task_inner.state.lock().next_at = Some(started + task_inner.min_interval.max(pause));
+                task_inner.state.lock().next_at =
+                    Some(started + task_inner.min_interval.max(pause));
                 for waiter in waiters {
                     let _ = waiter.send(Ok(()));
                 }

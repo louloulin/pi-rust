@@ -455,7 +455,11 @@ impl OutputBuffer {
     /// Retained, sanitized output and what the limits dropped from the whole
     /// stream.
     pub fn snapshot(&mut self) -> BoundedOutput {
-        let stored: String = self.chunks.iter().map(|chunk| chunk.text.as_str()).collect();
+        let stored: String = self
+            .chunks
+            .iter()
+            .map(|chunk| chunk.text.as_str())
+            .collect();
         let kept = bound_output(&stored, self.limits);
         let stored_lines = lines(
             self.stored_newlines,
@@ -675,7 +679,10 @@ mod tests {
         assert_eq!(bound("a\nb\nc\n", head(2, 1000)), expect("a\nb\n", 2, 1));
         assert_eq!(bound("a\nb\nc\n", tail(2, 1000)), expect("b\nc\n", 2, 1));
         assert_eq!(bound("a\nb\nc", tail(2, 1000)), expect("b\nc", 2, 1));
-        assert_eq!(bound("a\nb\nc\n\n", tail(3, 1000)), expect("b\nc\n\n", 2, 1));
+        assert_eq!(
+            bound("a\nb\nc\n\n", tail(3, 1000)),
+            expect("b\nc\n\n", 2, 1)
+        );
     }
 
     #[test]
@@ -838,7 +845,11 @@ mod tests {
                 let expected = bound_output(&stream, limits);
                 assert_eq!(
                     snap(&mut buffer),
-                    (expected.text, expected.dropped_bytes, expected.dropped_lines),
+                    (
+                        expected.text,
+                        expected.dropped_bytes,
+                        expected.dropped_lines
+                    ),
                     "{limits:?} at {index}"
                 );
             }
@@ -882,7 +893,8 @@ mod tests {
     }
 
     const ALPHABET: [&str; 15] = [
-        "a", "b", "z", " ", "\n", "\n", "\n", "\r\n", "\t", "é", "€", "😀", "\u{fffd}", "\x01", "\x1b",
+        "a", "b", "z", " ", "\n", "\n", "\n", "\r\n", "\t", "é", "€", "😀", "\u{fffd}", "\x01",
+        "\x1b",
     ];
 
     fn random_chunk(next: &mut impl FnMut() -> f64) -> String {
@@ -933,9 +945,9 @@ mod tests {
         let mut pending = String::new();
         let chunks = (next() * 40.0) as usize;
         let flush = |pending: &mut String,
-                         skipping: &mut OutputBuffer,
-                         full: &mut OutputBuffer,
-                         next: &mut dyn FnMut() -> f64| {
+                     skipping: &mut OutputBuffer,
+                     full: &mut OutputBuffer,
+                     next: &mut dyn FnMut() -> f64| {
             if pending.is_empty() {
                 return;
             }

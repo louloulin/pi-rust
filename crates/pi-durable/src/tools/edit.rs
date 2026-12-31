@@ -6,8 +6,8 @@ use pi_chord::context::Context;
 use serde_json::{json, Map, Value};
 
 use super::edit_diff::{
-    apply_edits_to_normalized_content, detect_line_ending, generate_diff_string, generate_unified_patch, normalize_to_lf,
-    restore_line_endings, split_bom, Edit,
+    apply_edits_to_normalized_content, detect_line_ending, generate_diff_string,
+    generate_unified_patch, normalize_to_lf, restore_line_endings, split_bom, Edit,
 };
 use super::env::require_env;
 use super::file_mutation_queue::with_file_mutation_queue;
@@ -30,7 +30,10 @@ pub struct EditToolDetails {
 }
 
 fn is_single_edit_input(value: &Value) -> bool {
-    value.as_object().is_some_and(|edit| edit.get("oldText").is_some_and(Value::is_string) && edit.get("newText").is_some_and(Value::is_string))
+    value.as_object().is_some_and(|edit| {
+        edit.get("oldText").is_some_and(Value::is_string)
+            && edit.get("newText").is_some_and(Value::is_string)
+    })
 }
 
 /// Repair shapes models commonly send: `edits` as a JSON string or as a single edit object, and a top-level
@@ -56,7 +59,9 @@ pub fn prepare_edit_arguments(input: &Value) -> std::result::Result<Value, Strin
         }
         _ => {}
     }
-    let (Some(Value::String(old_text)), Some(Value::String(new_text))) = (args.get("oldText"), args.get("newText")) else {
+    let (Some(Value::String(old_text)), Some(Value::String(new_text))) =
+        (args.get("oldText"), args.get("newText"))
+    else {
         return Ok(Value::Object(args));
     };
     let pair = json!({"oldText": old_text, "newText": new_text});
@@ -72,19 +77,33 @@ pub fn prepare_edit_arguments(input: &Value) -> std::result::Result<Value, Strin
 }
 
 fn parse_edits(args: &Map<String, Value>) -> Result<(String, Vec<Edit>)> {
-    let path = args.get("path").and_then(Value::as_str).ok_or_else(|| Error::msg("edit: path must be a string"))?;
-    let invalid = || Error::msg("Edit tool input is invalid. edits must contain at least one replacement.");
-    let list = args.get("edits").and_then(Value::as_array).filter(|edits| !edits.is_empty()).ok_or_else(invalid)?;
+    let path = args
+        .get("path")
+        .and_then(Value::as_str)
+        .ok_or_else(|| Error::msg("edit: path must be a string"))?;
+    let invalid =
+        || Error::msg("Edit tool input is invalid. edits must contain at least one replacement.");
+    let list = args
+        .get("edits")
+        .and_then(Value::as_array)
+        .filter(|edits| !edits.is_empty())
+        .ok_or_else(invalid)?;
     let mut edits = Vec::with_capacity(list.len());
     for edit in list {
         let text = |key: &str| edit.get(key).and_then(Value::as_str).map(str::to_owned);
-        edits.push(Edit { old_text: text("oldText").ok_or_else(invalid)?, new_text: text("newText").ok_or_else(invalid)? });
+        edits.push(Edit {
+            old_text: text("oldText").ok_or_else(invalid)?,
+            new_text: text("newText").ok_or_else(invalid)?,
+        });
     }
     Ok((path.to_owned(), edits))
 }
 
 fn edit_access_error(path: &str, error: &FileError) -> Error {
-    Error::msg(format!("Could not edit file: {path}. Error code: {}.", error.code.as_str()))
+    Error::msg(format!(
+        "Could not edit file: {path}. Error code: {}.",
+        error.code.as_str()
+    ))
 }
 
 /// Edits a single file by exact text replacement.
@@ -123,9 +142,16 @@ pub fn create_edit_tool() -> ToolRegistration {
 }
 
 /// Runs `edit` against `host`.
-pub async fn edit(host: &dyn ToolHost, path: &str, edits: &[Edit], context: &Context) -> Result<ToolExecutionResult> {
+pub async fn edit(
+    host: &dyn ToolHost,
+    path: &str,
+    edits: &[Edit],
+    context: &Context,
+) -> Result<ToolExecutionResult> {
     if edits.is_empty() {
-        return Err(Error::msg("Edit tool input is invalid. edits must contain at least one replacement."));
+        return Err(Error::msg(
+            "Edit tool input is invalid. edits must contain at least one replacement.",
+        ));
     }
     let env = require_env(host)?;
     let absolute_path = resolve_tool_path(env.as_ref(), path, context).await?;
@@ -182,7 +208,10 @@ impl EditToolDetails {
         Some(EditToolDetails {
             diff: value.get("diff")?.as_str()?.to_owned(),
             patch: value.get("patch")?.as_str()?.to_owned(),
-            first_changed_line: value.get("firstChangedLine").and_then(Value::as_u64).map(|line| line as usize),
+            first_changed_line: value
+                .get("firstChangedLine")
+                .and_then(Value::as_u64)
+                .map(|line| line as usize),
         })
     }
 }

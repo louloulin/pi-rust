@@ -18,17 +18,27 @@ pub fn role(message: &Value) -> &str {
 
 /// `message.timestamp` as an integer (0 when absent).
 pub fn timestamp(message: &Value) -> i64 {
-    message.get("timestamp").and_then(Value::as_i64).unwrap_or(0)
+    message
+        .get("timestamp")
+        .and_then(Value::as_i64)
+        .unwrap_or(0)
 }
 
 /// An assistant message's `stopReason`.
 pub fn stop_reason(message: &Value) -> &str {
-    message.get("stopReason").and_then(Value::as_str).unwrap_or("")
+    message
+        .get("stopReason")
+        .and_then(Value::as_str)
+        .unwrap_or("")
 }
 
 /// Content blocks of an assistant or tool result message (empty for string content).
 pub fn content_blocks(message: &Value) -> &[Value] {
-    message.get("content").and_then(Value::as_array).map(Vec::as_slice).unwrap_or(&[])
+    message
+        .get("content")
+        .and_then(Value::as_array)
+        .map(Vec::as_slice)
+        .unwrap_or(&[])
 }
 
 /// The tool calls of an assistant message, in order.
@@ -57,7 +67,8 @@ pub fn content_text(content: &Value) -> String {
         Value::Array(blocks) => blocks
             .iter()
             .filter_map(|block| {
-                (block.get("type").and_then(Value::as_str) == Some("text")).then(|| block.get("text").and_then(Value::as_str))
+                (block.get("type").and_then(Value::as_str) == Some("text"))
+                    .then(|| block.get("text").and_then(Value::as_str))
             })
             .flatten()
             .collect::<Vec<_>>()
@@ -101,13 +112,26 @@ pub fn get_current_tools(messages: &[Value]) -> Vec<Value> {
         if role(message) != "system" {
             continue;
         }
-        for removed in message.get("toolsRemoved").and_then(Value::as_array).into_iter().flatten() {
+        for removed in message
+            .get("toolsRemoved")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+        {
             let name = removed.get("name").and_then(Value::as_str);
             tools.retain(|tool| tool.get("name").and_then(Value::as_str) != name);
         }
-        for added in message.get("toolsAdded").and_then(Value::as_array).into_iter().flatten() {
+        for added in message
+            .get("toolsAdded")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+        {
             let name = added.get("name").and_then(Value::as_str);
-            match tools.iter().position(|tool| tool.get("name").and_then(Value::as_str) == name) {
+            match tools
+                .iter()
+                .position(|tool| tool.get("name").and_then(Value::as_str) == name)
+            {
                 Some(index) => tools[index] = added.clone(),
                 None => tools.push(added.clone()),
             }
@@ -119,9 +143,18 @@ pub fn get_current_tools(messages: &[Value]) -> Vec<Value> {
 /// Strip executable fields from a tool before comparison or persistence (`toToolDeclaration`).
 pub fn to_tool_declaration(tool: &Value) -> Value {
     let mut declaration = Map::new();
-    declaration.insert("name".into(), tool.get("name").cloned().unwrap_or(Value::Null));
-    declaration.insert("description".into(), tool.get("description").cloned().unwrap_or(Value::Null));
-    declaration.insert("parameters".into(), tool.get("parameters").cloned().unwrap_or(Value::Null));
+    declaration.insert(
+        "name".into(),
+        tool.get("name").cloned().unwrap_or(Value::Null),
+    );
+    declaration.insert(
+        "description".into(),
+        tool.get("description").cloned().unwrap_or(Value::Null),
+    );
+    declaration.insert(
+        "parameters".into(),
+        tool.get("parameters").cloned().unwrap_or(Value::Null),
+    );
     if let Some(constrained) = tool.get("constrainedSampling") {
         declaration.insert("constrainedSampling".into(), constrained.clone());
     }
@@ -146,7 +179,10 @@ fn content_chars(content: &Value) -> usize {
         Value::Array(blocks) => blocks
             .iter()
             .map(|block| match block.get("type").and_then(Value::as_str) {
-                Some("text") => block.get("text").and_then(Value::as_str).map_or(0, |text| text.chars().count()),
+                Some("text") => block
+                    .get("text")
+                    .and_then(Value::as_str)
+                    .map_or(0, |text| text.chars().count()),
                 _ => ESTIMATED_IMAGE_CHARS,
             })
             .sum(),
@@ -168,20 +204,33 @@ pub fn estimate_message_tokens(message: &Value) -> u64 {
             }
             tokens
         }
-        "user" | "toolResult" => {
-            ((message.get("content").map_or(0, content_chars)) as f64 / CHARS_PER_TOKEN).ceil() as u64
-        }
+        "user" | "toolResult" => ((message.get("content").map_or(0, content_chars)) as f64
+            / CHARS_PER_TOKEN)
+            .ceil() as u64,
         _ => {
             let mut chars = 0usize;
             for block in content_blocks(message) {
                 match block.get("type").and_then(Value::as_str) {
-                    Some("text") => chars += block.get("text").and_then(Value::as_str).map_or(0, |t| t.chars().count()),
+                    Some("text") => {
+                        chars += block
+                            .get("text")
+                            .and_then(Value::as_str)
+                            .map_or(0, |t| t.chars().count())
+                    }
                     Some("thinking") => {
-                        chars += block.get("thinking").and_then(Value::as_str).map_or(0, |t| t.chars().count())
+                        chars += block
+                            .get("thinking")
+                            .and_then(Value::as_str)
+                            .map_or(0, |t| t.chars().count())
                     }
                     _ => {
-                        chars += block.get("name").and_then(Value::as_str).map_or(0, |t| t.chars().count())
-                            + block.get("arguments").map_or(0, |args| args.to_string().chars().count())
+                        chars += block
+                            .get("name")
+                            .and_then(Value::as_str)
+                            .map_or(0, |t| t.chars().count())
+                            + block
+                                .get("arguments")
+                                .map_or(0, |args| args.to_string().chars().count())
                     }
                 }
             }
@@ -244,7 +293,11 @@ pub fn add_usage(total: &mut JsonObject, usage: &Value) {
     for key in ["cacheWrite1h", "reasoning"] {
         add_number(total, key, usage, false);
     }
-    let mut cost = total.get("cost").and_then(Value::as_object).cloned().unwrap_or_default();
+    let mut cost = total
+        .get("cost")
+        .and_then(Value::as_object)
+        .cloned()
+        .unwrap_or_default();
     if let Some(next) = usage.get("cost") {
         for key in ["input", "output", "cacheRead", "cacheWrite", "total"] {
             add_number(&mut cost, key, next, true);
@@ -286,7 +339,9 @@ pub fn is_retryable_assistant_error(message: &Value) -> bool {
 pub fn retry_delay_ms(base_delay_ms: u64, max_agent_delay_ms: Option<u64>, attempt: u32) -> u64 {
     let shift = attempt.saturating_sub(1).min(63);
     let delay = u128::from(base_delay_ms).saturating_mul(1u128 << shift);
-    u64::try_from(delay).unwrap_or(u64::MAX).min(max_agent_delay_ms.unwrap_or(60_000))
+    u64::try_from(delay)
+        .unwrap_or(u64::MAX)
+        .min(max_agent_delay_ms.unwrap_or(60_000))
 }
 
 /// A fresh time-ordered unique identifier in UUID text form.

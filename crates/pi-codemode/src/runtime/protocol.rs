@@ -80,13 +80,20 @@ pub enum VmToHost {
         during: Option<CodemodeDuring>,
     },
     /// The VM failed outside the script's control.
-    Crash { message: String },
+    Crash {
+        message: String,
+    },
     /// Deterministic mode, before the script runs: what the VM is, so a replay can refuse a
     /// different one.
-    Started { fingerprint: String },
+    Started {
+        fingerprint: String,
+    },
     /// Deterministic mode, after the script waits again: having processed result `seq` (0: the
     /// script's first run), it has issued `issued` calls in total.
-    Idle { seq: u64, issued: u64 },
+    Idle {
+        seq: u64,
+        issued: u64,
+    },
 }
 
 impl VmToHost {

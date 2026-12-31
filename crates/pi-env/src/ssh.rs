@@ -60,7 +60,11 @@ pub enum SshFailure {
     /// The remote host's key differs from the trusted one; never accepted automatically.
     HostKeyChanged(String),
     /// An `ssh` invocation that failed for another reason, with its exit code and diagnostics.
-    Ssh { message: String, exit_code: Option<i32>, stderr: String },
+    Ssh {
+        message: String,
+        exit_code: Option<i32>,
+        stderr: String,
+    },
     /// Anything else (invalid input, unsupported system, missing daemon binary).
     Other(String),
 }
@@ -68,9 +72,9 @@ pub enum SshFailure {
 impl fmt::Display for SshFailure {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            SshFailure::HostKeyUnknown(message) | SshFailure::HostKeyChanged(message) | SshFailure::Other(message) => {
-                f.write_str(message)
-            }
+            SshFailure::HostKeyUnknown(message)
+            | SshFailure::HostKeyChanged(message)
+            | SshFailure::Other(message) => f.write_str(message),
             SshFailure::Ssh { message, .. } => f.write_str(message),
         }
     }
@@ -144,8 +148,24 @@ pub fn ssh_arguments(
     ] {
         option(&mut args, setting.to_owned());
     }
-    option(&mut args, format!("StrictHostKeyChecking={}", if strict_host_keys { "yes" } else { "accept-new" }));
-    option(&mut args, format!("UserKnownHostsFile={}", config_path("known hosts file", known_hosts)?));
+    option(
+        &mut args,
+        format!(
+            "StrictHostKeyChecking={}",
+            if strict_host_keys {
+                "yes"
+            } else {
+                "accept-new"
+            }
+        ),
+    );
+    option(
+        &mut args,
+        format!(
+            "UserKnownHostsFile={}",
+            config_path("known hosts file", known_hosts)?
+        ),
+    );
     option(&mut args, "GlobalKnownHostsFile=none".to_owned());
     option(&mut args, "HashKnownHosts=no".to_owned());
     option(&mut args, format!("HostKeyAlias={}", target.host_key_alias));
@@ -158,7 +178,10 @@ pub fn ssh_arguments(
         args.push(port.to_string());
     }
     if let Some(identity) = &target.identity_file {
-        option(&mut args, format!("IdentityFile={}", config_path("identity file", identity)?));
+        option(
+            &mut args,
+            format!("IdentityFile={}", config_path("identity file", identity)?),
+        );
         option(&mut args, "IdentitiesOnly=yes".to_owned());
     }
     args.push("--".to_owned());
@@ -191,7 +214,11 @@ async fn run_ssh(
         .stderr(Stdio::piped())
         .kill_on_drop(true)
         .spawn()
-        .map_err(|error| SshFailure::Ssh { message: error.to_string(), exit_code: None, stderr: String::new() })?;
+        .map_err(|error| SshFailure::Ssh {
+            message: error.to_string(),
+            exit_code: None,
+            stderr: String::new(),
+        })?;
     let mut child_stdin = child.stdin.take().expect("piped stdin");
     let mut child_stdout = child.stdout.take().expect("piped stdout");
     let mut child_stderr = child.stderr.take().expect("piped stderr");
@@ -219,10 +246,14 @@ async fn run_ssh(
         Ok(result) => result,
         Err(_) => {
             return Err(SshFailure::Ssh {
-                message: format!("ssh {} did not finish within {} s", target.host, timeout.as_secs()),
+                message: format!(
+                    "ssh {} did not finish within {} s",
+                    target.host,
+                    timeout.as_secs()
+                ),
                 exit_code: None,
                 stderr: String::new(),
-            })
+            });
         }
     };
     let output = String::from_utf8_lossy(&stdout).into_owned();
@@ -240,13 +271,17 @@ async fn run_ssh(
     if diagnostics.contains("Host key verification failed")
         || (diagnostics.contains("No ") && diagnostics.contains(" host key is known"))
     {
-        return Err(SshFailure::HostKeyUnknown(format!("The host key of {} is not trusted yet", target.host)));
+        return Err(SshFailure::HostKeyUnknown(format!(
+            "The host key of {} is not trusted yet",
+            target.host
+        )));
     }
     Err(SshFailure::Ssh {
         message: format!(
             "ssh {} failed with exit code {}: {}",
             target.host,
-            code.map(|code| code.to_string()).unwrap_or_else(|| "none".to_owned()),
+            code.map(|code| code.to_string())
+                .unwrap_or_else(|| "none".to_owned()),
             diagnostics.trim()
         ),
         exit_code: code,
@@ -258,8 +293,11 @@ async fn run_ssh(
 /// the same route as real connections. Returns its known-hosts lines and fingerprints. Showing a fingerprint is not
 /// authentication: compare it with one obtained out of band before accepting it.
 pub async fn scan_host_key(target: &SshTarget) -> Result<(Vec<String>, Vec<String>), SshFailure> {
-    let directory = std::env::temp_dir().join(format!("pi-env-hostkey-{}", uuid::Uuid::new_v4().simple()));
-    tokio::fs::create_dir_all(&directory).await.map_err(|e| other(e.to_string()))?;
+    let directory =
+        std::env::temp_dir().join(format!("pi-env-hostkey-{}", uuid::Uuid::new_v4().simple()));
+    tokio::fs::create_dir_all(&directory)
+        .await
+        .map_err(|e| other(e.to_string()))?;
     let result = async {
         let scanned = directory.join("known_hosts");
         let scanned_text = scanned.to_string_lossy().into_owned();
@@ -277,7 +315,11 @@ pub async fn scan_host_key(target: &SshTarget) -> Result<(Vec<String>, Vec<Strin
             Err(error) => return Err(error),
         }
         let lines: Vec<String> = match tokio::fs::read_to_string(&scanned).await {
-            Ok(text) => text.split('\n').filter(|line| !line.trim().is_empty()).map(str::to_owned).collect(),
+            Ok(text) => text
+                .split('\n')
+                .filter(|line| !line.trim().is_empty())
+                .map(str::to_owned)
+                .collect(),
             Err(_) => Vec::new(),
         };
         if lines.is_empty() {
@@ -316,10 +358,14 @@ fn parse_host_key_line(alias: &str, line: &str) -> Result<(String, String), SshF
         let body = text.trim_end_matches('=');
         text.len() - body.len() <= 2
             && !body.is_empty()
-            && body.chars().all(|c| c.is_ascii_alphanumeric() || c == '+' || c == '/')
+            && body
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '+' || c == '/')
     };
     match (host, key_type, key) {
-        (Some(host), Some(key_type), Some(key)) if host == alias && valid_type(key_type) && valid_key(key) => {
+        (Some(host), Some(key_type), Some(key))
+            if host == alias && valid_type(key_type) && valid_key(key) =>
+        {
             Ok((key_type.to_owned(), key.to_owned()))
         }
         _ => Err(other(format!("Not a host key line for {alias}: {line:?}"))),
@@ -346,21 +392,40 @@ async fn change_known_hosts(
     let lock = known_hosts_lock(file);
     let _guard = lock.lock().await;
     let path = Path::new(file);
-    if let Some(parent) = path.parent().filter(|parent| !parent.as_os_str().is_empty()) {
-        tokio::fs::create_dir_all(parent).await.map_err(|e| other(e.to_string()))?;
+    if let Some(parent) = path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+    {
+        tokio::fs::create_dir_all(parent)
+            .await
+            .map_err(|e| other(e.to_string()))?;
     }
     let existing: Vec<String> = match tokio::fs::read_to_string(path).await {
-        Ok(text) => text.split('\n').filter(|line| !line.is_empty()).map(str::to_owned).collect(),
+        Ok(text) => text
+            .split('\n')
+            .filter(|line| !line.is_empty())
+            .map(str::to_owned)
+            .collect(),
         Err(_) => Vec::new(),
     };
     let lines = change(existing)?;
-    let temporary = format!("{file}.{}.tmp", &uuid::Uuid::new_v4().simple().to_string()[..12]);
-    let content = if lines.is_empty() { String::new() } else { format!("{}\n", lines.join("\n")) };
-    tokio::fs::write(&temporary, content).await.map_err(|e| other(e.to_string()))?;
+    let temporary = format!(
+        "{file}.{}.tmp",
+        &uuid::Uuid::new_v4().simple().to_string()[..12]
+    );
+    let content = if lines.is_empty() {
+        String::new()
+    } else {
+        format!("{}\n", lines.join("\n"))
+    };
+    tokio::fs::write(&temporary, content)
+        .await
+        .map_err(|e| other(e.to_string()))?;
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        let _ = tokio::fs::set_permissions(&temporary, std::fs::Permissions::from_mode(0o600)).await;
+        let _ =
+            tokio::fs::set_permissions(&temporary, std::fs::Permissions::from_mode(0o600)).await;
     }
     if let Err(error) = tokio::fs::rename(&temporary, path).await {
         let _ = tokio::fs::remove_file(&temporary).await;
@@ -384,7 +449,9 @@ pub async fn accept_host_key(target: &SshTarget, lines: &[String]) -> Result<(),
         let mut trusted: HashMap<String, String> = HashMap::new();
         for line in &existing {
             let mut fields = line.split_whitespace();
-            if let (Some(line_host), Some(key_type), Some(key)) = (fields.next(), fields.next(), fields.next()) {
+            if let (Some(line_host), Some(key_type), Some(key)) =
+                (fields.next(), fields.next(), fields.next())
+            {
                 if line_host == alias {
                     trusted.insert(key_type.to_owned(), key.to_owned());
                 }
@@ -397,7 +464,7 @@ pub async fn accept_host_key(target: &SshTarget, lines: &[String]) -> Result<(),
                 Some(_) => {
                     return Err(SshFailure::HostKeyChanged(format!(
                         "The {key_type} host key of {host} changed; forget the old key first"
-                    )))
+                    )));
                 }
                 None => {}
             }
@@ -415,7 +482,10 @@ pub async fn accept_host_key(target: &SshTarget, lines: &[String]) -> Result<(),
 pub async fn forget_host_key(target: &SshTarget) -> Result<(), SshFailure> {
     let alias = target.host_key_alias.clone();
     change_known_hosts(&target.known_hosts_file, move |existing| {
-        Ok(existing.into_iter().filter(|line| line.split_whitespace().next() != Some(alias.as_str())).collect())
+        Ok(existing
+            .into_iter()
+            .filter(|line| line.split_whitespace().next() != Some(alias.as_str()))
+            .collect())
     })
     .await
 }
@@ -456,11 +526,24 @@ struct Probe {
 
 fn parse_probe(target: &SshTarget, output: &str) -> Result<Probe, SshFailure> {
     // Login shells may print a banner first.
-    let lines: Vec<&str> = output.split('\n').map(|line| line.trim_end_matches('\r')).collect();
+    let lines: Vec<&str> = output
+        .split('\n')
+        .map(|line| line.trim_end_matches('\r'))
+        .collect();
     let Some(start) = lines.iter().position(|line| *line == "PI-ENV-PROBE") else {
-        return Err(other(format!("Unexpected answer from {}: {}", target.host, output.trim())));
+        return Err(other(format!(
+            "Unexpected answer from {}: {}",
+            target.host,
+            output.trim()
+        )));
     };
-    let field = |index: usize, default: &str| lines.get(start + 1 + index).copied().unwrap_or(default).to_owned();
+    let field = |index: usize, default: &str| {
+        lines
+            .get(start + 1 + index)
+            .copied()
+            .unwrap_or(default)
+            .to_owned()
+    };
     Ok(Probe {
         system: field(0, ""),
         machine: field(1, ""),
@@ -475,7 +558,8 @@ fn parse_probe(target: &SshTarget, output: &str) -> Result<Probe, SshFailure> {
 fn termux_warnings(probe: &Probe) -> Vec<String> {
     let mut warnings = Vec::new();
     if probe.tmpdir == "-" {
-        warnings.push("TMPDIR is not set; Termux's sshd normally sets it to $PREFIX/tmp.".to_owned());
+        warnings
+            .push("TMPDIR is not set; Termux's sshd normally sets it to $PREFIX/tmp.".to_owned());
     }
     if !probe.preload.contains("termux-exec") {
         warnings.push("termux-exec is not loaded (LD_PRELOAD); scripts with #!/usr/bin/env shebangs will fail.".to_owned());
@@ -490,19 +574,33 @@ pub async fn detect_platform(target: &SshTarget) -> Result<RemotePlatform, SshFa
     let mut probe = match first.and_then(|output| parse_probe(target, &output)) {
         Ok(probe) => probe,
         // cmd.exe or PowerShell as the remote shell: no `sh`, or one that gets the probe's quotes wrong.
-        Err(error @ (SshFailure::HostKeyUnknown(_) | SshFailure::HostKeyChanged(_))) => return Err(error),
-        Err(_) => parse_probe(target, &run_ssh(target, &windows_probe(), None, None, None).await?)?,
+        Err(error @ (SshFailure::HostKeyUnknown(_) | SshFailure::HostKeyChanged(_))) => {
+            return Err(error);
+        }
+        Err(_) => parse_probe(
+            target,
+            &run_ssh(target, &windows_probe(), None, None, None).await?,
+        )?,
     };
     // Git Bash as Windows' default SSH shell: ask PowerShell for Windows' own architecture and home spelling.
-    if ["MINGW", "MSYS", "CYGWIN"].iter().any(|prefix| probe.system.starts_with(prefix)) {
-        probe = parse_probe(target, &run_ssh(target, &windows_probe(), None, None, None).await?)?;
+    if ["MINGW", "MSYS", "CYGWIN"]
+        .iter()
+        .any(|prefix| probe.system.starts_with(prefix))
+    {
+        probe = parse_probe(
+            target,
+            &run_ssh(target, &windows_probe(), None, None, None).await?,
+        )?;
     }
     let arch = normalize_arch(&probe.machine)?.to_owned();
     let home = probe.home.clone();
     match probe.system.as_str() {
         "Windows" => {
             // cmd.exe expands %OS%; PowerShell prints it as is.
-            let shell = if run_ssh(target, "echo %OS%", None, None, None).await?.contains("Windows_NT") {
+            let shell = if run_ssh(target, "echo %OS%", None, None, None)
+                .await?
+                .contains("Windows_NT")
+            {
                 "cmd"
             } else {
                 "powershell"
@@ -515,7 +613,13 @@ pub async fn detect_platform(target: &SshTarget) -> Result<RemotePlatform, SshFa
                 warnings: Vec::new(),
             })
         }
-        "Darwin" => Ok(RemotePlatform { platform: "darwin".to_owned(), arch, home, shell: None, warnings: Vec::new() }),
+        "Darwin" => Ok(RemotePlatform {
+            platform: "darwin".to_owned(),
+            arch,
+            home,
+            shell: None,
+            warnings: Vec::new(),
+        }),
         "Linux" => {
             let android = probe.os == "Android";
             Ok(RemotePlatform {
@@ -523,7 +627,11 @@ pub async fn detect_platform(target: &SshTarget) -> Result<RemotePlatform, SshFa
                 arch,
                 home,
                 shell: None,
-                warnings: if android { termux_warnings(&probe) } else { Vec::new() },
+                warnings: if android {
+                    termux_warnings(&probe)
+                } else {
+                    Vec::new()
+                },
             })
         }
         other_system => Err(other(format!("Unsupported remote system: {other_system}"))),
@@ -544,13 +652,21 @@ pub fn packaged_daemon(platform: &str, arch: &str) -> PathBuf {
         .map(PathBuf::from)
         .unwrap_or_else(|| executable_dir().join("bin"));
     root.join(format!("pi-env-{platform}-{arch}"))
-        .join(if platform == "windows" { "pi-env.exe" } else { "pi-env" })
+        .join(if platform == "windows" {
+            "pi-env.exe"
+        } else {
+            "pi-env"
+        })
 }
 
 /// The `pi-env-daemon` binary built for this machine, found next to the running executable (or its parent when the
 /// executable is a test in `deps/`), e.g. for terminals of local sessions.
 pub fn local_daemon() -> Result<PathBuf, SshFailure> {
-    let name = if cfg!(windows) { "pi-env-daemon.exe" } else { "pi-env-daemon" };
+    let name = if cfg!(windows) {
+        "pi-env-daemon.exe"
+    } else {
+        "pi-env-daemon"
+    };
     let dir = executable_dir();
     for candidate in [dir.join(name), dir.join("..").join(name)] {
         if candidate.exists() {
@@ -593,13 +709,25 @@ async fn check_daemon(
             quote_powershell(file)
         ));
         let output = run_ssh(target, &check, None, None, None).await?;
-        return Ok(if output.trim().ends_with("present") { "present" } else { "missing" }.to_owned());
+        return Ok(if output.trim().ends_with("present") {
+            "present"
+        } else {
+            "missing"
+        }
+        .to_owned());
     }
     let check = format!(
         "{POSIX_HASH}; f={}; if [ -f \"$f\" ] && [ \"$(hash \"$f\")\" = {sha256} ]; then echo present; elif [ \"$(hash /dev/null)\" = none ]; then echo nohash; else echo missing; fi",
         quote_posix(file)
     );
-    let output = run_ssh(target, &format!("sh -c {}", quote_posix(&check)), None, None, None).await?;
+    let output = run_ssh(
+        target,
+        &format!("sh -c {}", quote_posix(&check)),
+        None,
+        None,
+        None,
+    )
+    .await?;
     Ok(output.trim().lines().last().unwrap_or("missing").to_owned())
 }
 
@@ -612,14 +740,22 @@ pub async fn deploy_daemon(
     binary: &Path,
 ) -> Result<String, SshFailure> {
     let bytes = tokio::fs::read(binary).await.map_err(|_| {
-        other(format!("No pi-env daemon for {}-{} at {}", remote.platform, remote.arch, binary.display()))
+        other(format!(
+            "No pi-env daemon for {}-{} at {}",
+            remote.platform,
+            remote.arch,
+            binary.display()
+        ))
     })?;
     let sha256 = hex::encode(Sha256::digest(&bytes));
     let file = daemon_path(remote, &sha256);
     match check_daemon(target, remote, &file, &sha256).await?.as_str() {
         "present" => return Ok(file),
         "nohash" => {
-            return Err(other(format!("{} has no sha256sum, shasum or openssl to verify pi-env", target.host)))
+            return Err(other(format!(
+                "{} has no sha256sum, shasum or openssl to verify pi-env",
+                target.host
+            )));
         }
         _ => {}
     }
@@ -651,7 +787,14 @@ pub async fn deploy_daemon(
             input.push('\n');
         }
         input.push_str("PI-ENV-END\n");
-        run_ssh(target, &upload, Some(input.into_bytes()), None, Some(UPLOAD_TIMEOUT)).await?;
+        run_ssh(
+            target,
+            &upload,
+            Some(input.into_bytes()),
+            None,
+            Some(UPLOAD_TIMEOUT),
+        )
+        .await?;
         return Ok(file);
     }
     let upload = [
@@ -670,7 +813,14 @@ pub async fn deploy_daemon(
         "echo deployed".to_owned(),
     ]
     .join("\n");
-    run_ssh(target, &format!("sh -c {}", quote_posix(&upload)), Some(bytes), None, Some(UPLOAD_TIMEOUT)).await?;
+    run_ssh(
+        target,
+        &format!("sh -c {}", quote_posix(&upload)),
+        Some(bytes),
+        None,
+        Some(UPLOAD_TIMEOUT),
+    )
+    .await?;
     Ok(file)
 }
 
@@ -692,11 +842,18 @@ fn launch_command(remote: &RemotePlatform, file: &str, login_shell: bool) -> Str
         if remote.shell.as_deref() == Some("powershell") {
             return format!("& {}", quote_powershell(file));
         }
-        return if file.contains(' ') { format!("\"{file}\"") } else { file.to_owned() };
+        return if file.contains(' ') {
+            format!("\"{file}\"")
+        } else {
+            file.to_owned()
+        };
     }
     // `$0` is the daemon, `"$@"` its arguments; `$SHELL` is the login shell's own name for itself.
     if login_shell {
-        return format!("exec \"$SHELL\" -lc 'exec \"$0\" \"$@\"' {}", quote_posix(file));
+        return format!(
+            "exec \"$SHELL\" -lc 'exec \"$0\" \"$@\"' {}",
+            quote_posix(file)
+        );
     }
     quote_posix(file)
 }
@@ -708,7 +865,10 @@ struct SshState {
     verified: Option<String>,
 }
 
-fn ssh_connection_for(options: SshConnectOptions, state: Arc<tokio::sync::Mutex<SshState>>) -> Arc<Connection> {
+fn ssh_connection_for(
+    options: SshConnectOptions,
+    state: Arc<tokio::sync::Mutex<SshState>>,
+) -> Arc<Connection> {
     let on_log = options.on_log.clone();
     let options = Arc::new(options);
     let command = DaemonCommand::Dynamic(Arc::new(move || {
@@ -717,7 +877,9 @@ fn ssh_connection_for(options: SshConnectOptions, state: Arc<tokio::sync::Mutex<
         Box::pin(async move {
             let mut state = state.lock().await;
             if state.remote.is_none() {
-                let remote = detect_platform(&options.target).await.map_err(|e| e.to_string())?;
+                let remote = detect_platform(&options.target)
+                    .await
+                    .map_err(|e| e.to_string())?;
                 if let Some(on_log) = &options.on_log {
                     for warning in &remote.warnings {
                         on_log(&format!("{warning}\n"));
@@ -734,10 +896,18 @@ fn ssh_connection_for(options: SshConnectOptions, state: Arc<tokio::sync::Mutex<
                         .binary
                         .clone()
                         .unwrap_or_else(|| packaged_daemon(&remote.platform, &remote.arch));
-                    deploy_daemon(&options.target, &remote, &binary).await.map_err(|e| e.to_string())?
+                    deploy_daemon(&options.target, &remote, &binary)
+                        .await
+                        .map_err(|e| e.to_string())?
                 }
             };
-            let mut command = vec![options.target.ssh.clone().unwrap_or_else(|| "ssh".to_owned())];
+            let mut command = vec![
+                options
+                    .target
+                    .ssh
+                    .clone()
+                    .unwrap_or_else(|| "ssh".to_owned()),
+            ];
             command.extend(ssh_arguments(&options.target, true, None).map_err(|e| e.to_string())?);
             command.push(launch_command(&remote, &file, options.login_shell));
             Ok(command)
@@ -765,15 +935,23 @@ impl LazySsh {
 /// request tries again.
 pub fn ssh_connection(options: SshConnectOptions) -> LazySsh {
     let state = Arc::new(tokio::sync::Mutex::new(SshState::default()));
-    LazySsh { connection: ssh_connection_for(options, state.clone()), state }
+    LazySsh {
+        connection: ssh_connection_for(options, state.clone()),
+        state,
+    }
 }
 
 /// Detect the remote system and deploy the daemon now, then return a `Connection` that starts it over `ssh`.
 /// Failures fail here: host keys must already be trusted (`scan_host_key`, `accept_host_key`), otherwise this fails
 /// with `HostKeyUnknown`.
-pub async fn connect_ssh(options: SshConnectOptions) -> Result<(Arc<Connection>, RemotePlatform), SshFailure> {
+pub async fn connect_ssh(
+    options: SshConnectOptions,
+) -> Result<(Arc<Connection>, RemotePlatform), SshFailure> {
     let remote = detect_platform(&options.target).await?;
-    let binary = options.binary.clone().unwrap_or_else(|| packaged_daemon(&remote.platform, &remote.arch));
+    let binary = options
+        .binary
+        .clone()
+        .unwrap_or_else(|| packaged_daemon(&remote.platform, &remote.arch));
     let verified = deploy_daemon(&options.target, &remote, &binary).await?;
     if let Some(on_log) = &options.on_log {
         for warning in &remote.warnings {
@@ -802,21 +980,51 @@ mod tests {
 
     #[test]
     fn arguments_are_locked_down_and_validated() {
-        let args = ssh_arguments(&SshTarget { port: Some(2222), user: Some("me".into()), ..target(Path::new("/k")) }, true, None)
-            .unwrap();
+        let args = ssh_arguments(
+            &SshTarget {
+                port: Some(2222),
+                user: Some("me".into()),
+                ..target(Path::new("/k"))
+            },
+            true,
+            None,
+        )
+        .unwrap();
         let text = args.join(" ");
         assert!(text.contains("BatchMode=yes") && text.contains("ClearAllForwardings=yes"));
         assert!(text.contains("StrictHostKeyChecking=yes"));
         assert!(text.contains("UserKnownHostsFile=\"/k/known_hosts\""));
         assert!(text.contains("-l me") && text.contains("-p 2222"));
         assert_eq!(&args[args.len() - 2..], ["--", "gpu-box"]);
-        let lenient = ssh_arguments(&target(Path::new("/k")), false, Some("/tmp/x%y")).unwrap().join(" ");
+        let lenient = ssh_arguments(&target(Path::new("/k")), false, Some("/tmp/x%y"))
+            .unwrap()
+            .join(" ");
         assert!(lenient.contains("StrictHostKeyChecking=accept-new"));
         assert!(lenient.contains("UserKnownHostsFile=\"/tmp/x%%y\""));
         for bad in ["-oProxyCommand=x", "a b", "", "a\nb"] {
-            assert!(ssh_arguments(&SshTarget { host: bad.into(), ..target(Path::new("/k")) }, true, None).is_err());
+            assert!(
+                ssh_arguments(
+                    &SshTarget {
+                        host: bad.into(),
+                        ..target(Path::new("/k"))
+                    },
+                    true,
+                    None
+                )
+                .is_err()
+            );
         }
-        assert!(ssh_arguments(&SshTarget { port: Some(0), ..target(Path::new("/k")) }, true, None).is_err());
+        assert!(
+            ssh_arguments(
+                &SshTarget {
+                    port: Some(0),
+                    ..target(Path::new("/k"))
+                },
+                true,
+                None
+            )
+            .is_err()
+        );
     }
 
     // Port of "accepts only host keys for the alias and never replaces a trusted key silently".
@@ -824,10 +1032,19 @@ mod tests {
     async fn accepts_only_host_keys_for_the_alias_and_never_replaces_a_trusted_key_silently() {
         let dir = tempfile::tempdir().unwrap();
         let scoped = target(dir.path());
-        let first = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFirstFirstFirstFirstFirstFirstFirstFirst1";
+        let first =
+            "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFirstFirstFirstFirstFirstFirstFirstFirst1";
         let second = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAISecondSecondSecondSecondSecondSecondSe2";
-        assert!(accept_host_key(&scoped, &[format!("other-alias {first}")]).await.is_err());
-        assert!(accept_host_key(&scoped, &[format!("@cert-authority pi-env-test {first}")]).await.is_err());
+        assert!(
+            accept_host_key(&scoped, &[format!("other-alias {first}")])
+                .await
+                .is_err()
+        );
+        assert!(
+            accept_host_key(&scoped, &[format!("@cert-authority pi-env-test {first}")])
+                .await
+                .is_err()
+        );
         let line = format!("pi-env-test {first}");
         let (a, b) = tokio::join!(
             accept_host_key(&scoped, std::slice::from_ref(&line)),
@@ -840,7 +1057,9 @@ mod tests {
         let changed = accept_host_key(&scoped, &[format!("pi-env-test {second}")]).await;
         assert!(matches!(changed, Err(SshFailure::HostKeyChanged(_))));
         forget_host_key(&scoped).await.unwrap();
-        accept_host_key(&scoped, &[format!("pi-env-test {second}")]).await.unwrap();
+        accept_host_key(&scoped, &[format!("pi-env-test {second}")])
+            .await
+            .unwrap();
         assert_eq!(read(), format!("pi-env-test {second}\n"));
     }
 
@@ -855,8 +1074,15 @@ mod tests {
         };
         assert_eq!(launch_command(&linux, "/h/it's", false), "'/h/it'\\''s'");
         assert!(launch_command(&linux, "/h/pi-env", true).starts_with("exec \"$SHELL\" -lc"));
-        let windows = RemotePlatform { platform: "windows".into(), shell: Some("powershell".into()), ..linux };
-        assert_eq!(launch_command(&windows, "C:\\a b\\pi-env.exe", false), "& 'C:\\a b\\pi-env.exe'");
+        let windows = RemotePlatform {
+            platform: "windows".into(),
+            shell: Some("powershell".into()),
+            ..linux
+        };
+        assert_eq!(
+            launch_command(&windows, "C:\\a b\\pi-env.exe", false),
+            "& 'C:\\a b\\pi-env.exe'"
+        );
     }
 
     #[test]
@@ -869,14 +1095,25 @@ mod tests {
             warnings: vec![],
         };
         let sha = "0123456789abcdef".repeat(4);
-        assert_eq!(daemon_path(&remote, &sha), "/home/me/.pi/mobile/tools/pi-env-0123456789abcdef0123456789abcdef");
+        assert_eq!(
+            daemon_path(&remote, &sha),
+            "/home/me/.pi/mobile/tools/pi-env-0123456789abcdef0123456789abcdef"
+        );
     }
 
     #[test]
     fn probe_output_may_follow_a_banner() {
-        let output = "Welcome\r\nPI-ENV-PROBE\r\nLinux\r\naarch64\r\nAndroid\r\n/data/home\r\n-\r\n-\r\n";
+        let output =
+            "Welcome\r\nPI-ENV-PROBE\r\nLinux\r\naarch64\r\nAndroid\r\n/data/home\r\n-\r\n-\r\n";
         let probe = parse_probe(&SshTarget::default(), output).unwrap();
-        assert_eq!((probe.system.as_str(), probe.machine.as_str(), probe.os.as_str()), ("Linux", "aarch64", "Android"));
+        assert_eq!(
+            (
+                probe.system.as_str(),
+                probe.machine.as_str(),
+                probe.os.as_str()
+            ),
+            ("Linux", "aarch64", "Android")
+        );
         assert_eq!(termux_warnings(&probe).len(), 3);
         assert_eq!(normalize_arch("AMD64").unwrap(), "x64");
         assert!(normalize_arch("riscv64").is_err());

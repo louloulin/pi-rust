@@ -34,9 +34,11 @@ fn parses_the_options_line_and_keeps_line_numbers() {
         )
     );
     assert_eq!(
-        parse_codemode_source("  // @options:{\"max_output_tokens\":0,\"timeout_ms\":1500}\r\ntext(1)")
-            .unwrap()
-            .options,
+        parse_codemode_source(
+            "  // @options:{\"max_output_tokens\":0,\"timeout_ms\":1500}\r\ntext(1)"
+        )
+        .unwrap()
+        .options,
         CodemodeSourceOptions {
             max_output_tokens: Some(0),
             timeout_ms: Some(1500)
@@ -51,11 +53,15 @@ fn parses_the_options_line_and_keeps_line_numbers() {
 #[test]
 fn only_treats_the_first_line_as_an_options_line() {
     assert_eq!(
-        parse_codemode_source("// @optionsx {}\ntext(1)").unwrap().options,
+        parse_codemode_source("// @optionsx {}\ntext(1)")
+            .unwrap()
+            .options,
         Default::default()
     );
     assert_eq!(
-        parse_codemode_source("text(\"// @options: {}\")").unwrap().options,
+        parse_codemode_source("text(\"// @options: {}\")")
+            .unwrap()
+            .options,
         Default::default()
     );
 }
@@ -64,10 +70,19 @@ fn only_treats_the_first_line_as_an_options_line() {
 #[test]
 fn rejects_an_options_line_that_is_not_the_first_line() {
     let cases = [
-        ("// count things\n// @options: {\"timeout_ms\": 1000}\nwhile (true) {}", 2),
-        ("\n  // @options: {\"timeout_ms\": 1000}\nwhile (true) {}", 2),
+        (
+            "// count things\n// @options: {\"timeout_ms\": 1000}\nwhile (true) {}",
+            2,
+        ),
+        (
+            "\n  // @options: {\"timeout_ms\": 1000}\nwhile (true) {}",
+            2,
+        ),
         ("text(1)\r\n// @options: {\"timeout_ms\": 1}", 2),
-        ("// @options: {\"timeout_ms\": 1}\ntext(1)\n// @options: {\"timeout_ms\": 2}", 3),
+        (
+            "// @options: {\"timeout_ms\": 1}\ntext(1)\n// @options: {\"timeout_ms\": 2}",
+            3,
+        ),
     ];
     for (input, line) in cases {
         let error = parse_codemode_source(input).unwrap_err();
@@ -84,9 +99,18 @@ fn rejects_empty_input_and_invalid_options() {
     let cases = [
         ("", "Expected JavaScript source text (non-empty)"),
         ("  \n", "Expected JavaScript source text (non-empty)"),
-        ("// @options:\ntext(1)", "@options must be a JSON object with supported fields"),
-        ("// @options: {timeout_ms: 1}\ntext(1)", "@options must be valid JSON with supported fields"),
-        ("// @options: [1]\ntext(1)", "@options must be a JSON object with supported fields"),
+        (
+            "// @options:\ntext(1)",
+            "@options must be a JSON object with supported fields",
+        ),
+        (
+            "// @options: {timeout_ms: 1}\ntext(1)",
+            "@options must be valid JSON with supported fields",
+        ),
+        (
+            "// @options: [1]\ntext(1)",
+            "@options must be a JSON object with supported fields",
+        ),
         (
             "// @options: {\"yield\": 1}\ntext(1)",
             "@options only supports `max_output_tokens` and `timeout_ms`; got `yield`",

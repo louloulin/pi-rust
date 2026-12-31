@@ -117,7 +117,11 @@ fn install_file_package_is_listed_and_discoverable() {
     let list = run_pi_with_agent_dir(&["list"], cwd, cwd, None, &agent_dir);
     assert_eq!(list.status.code(), Some(0), "stderr={:?}", list.stderr);
     assert!(list.stdout.contains("User packages:"), "{}", list.stdout);
-    assert!(list.stdout.contains("hello-pkg"), "list output: {}", list.stdout);
+    assert!(
+        list.stdout.contains("hello-pkg"),
+        "list output: {}",
+        list.stdout
+    );
     assert!(
         list.stdout.contains(package.to_str().unwrap()),
         "resolved path missing: {}",
@@ -388,8 +392,7 @@ fn invalid_spec_exits_one_and_names_the_spec() {
         assert!(!result.stderr.is_empty(), "spec {spec:?} produced no error");
     }
     assert!(
-        !agent_dir.join("settings.json").exists()
-            || settings_packages(&agent_dir).is_empty(),
+        !agent_dir.join("settings.json").exists() || settings_packages(&agent_dir).is_empty(),
         "a failed install must not be recorded"
     );
 }

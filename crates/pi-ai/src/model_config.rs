@@ -221,7 +221,10 @@ impl Checker {
         };
         for (index, item) in items.iter().enumerate() {
             if !matches!(item.as_str(), Some("text" | "image")) {
-                self.err(&format!("{path}.{index}"), "must be equal to one of: text, image");
+                self.err(
+                    &format!("{path}.{index}"),
+                    "must be equal to one of: text, image",
+                );
             }
         }
     }
@@ -266,7 +269,13 @@ impl Checker {
                 let Some(tier) = c.object(tier, &tier_path) else {
                     continue;
                 };
-                for key in ["inputTokensAbove", "input", "output", "cacheRead", "cacheWrite"] {
+                for key in [
+                    "inputTokensAbove",
+                    "input",
+                    "output",
+                    "cacheRead",
+                    "cacheWrite",
+                ] {
                     match tier.get(key) {
                         Some(n) => {
                             c.number(n, &format!("{tier_path}.{key}"));
@@ -285,7 +294,10 @@ impl Checker {
         if let Some(object) = self.object(value, path) {
             for (key, item) in object {
                 if !matches!(key.as_str(), "short" | "long") {
-                    self.err(&format!("{path}.{key}"), "must match a retention key (short, long)");
+                    self.err(
+                        &format!("{path}.{key}"),
+                        "must match a retention key (short, long)",
+                    );
                 } else {
                     self.positive_number(item, &format!("{path}.{key}"));
                 }
@@ -322,7 +334,12 @@ impl Checker {
         self.optional(object, "samplingParams", path, |c, v, p| {
             c.object(v, p);
         });
-        self.optional(object, "samplingParamsByThinkingLevel", path, Self::sampling_by_level);
+        self.optional(
+            object,
+            "samplingParamsByThinkingLevel",
+            path,
+            Self::sampling_by_level,
+        );
         self.optional(object, "headers", path, Self::string_record);
         self.optional(object, "compat", path, |c, v, p| {
             c.object(v, p);
@@ -616,10 +633,7 @@ impl StreamFn for ConfigHeadersStreamFn {
             let key = resolve_config_value(raw, self.env.as_ref())
                 .filter(|key| !key.is_empty())
                 .ok_or_else(|| {
-                    StreamError::Malformed(format!(
-                        "No API key found for \"{}\"",
-                        model.provider.0
-                    ))
+                    StreamError::Malformed(format!("No API key found for \"{}\"", model.provider.0))
                 })?;
             merged.insert("Authorization".to_string(), Some(format!("Bearer {key}")));
         }
@@ -649,16 +663,34 @@ mod tests {
         )
         .unwrap();
         let errors = validate_models_config(&doc).join("\n");
-        assert!(errors.contains("providers.p.apiKey: must NOT have fewer"), "{errors}");
-        assert!(errors.contains("providers.p.headers.a: must be string"), "{errors}");
-        assert!(errors.contains("providers.p.models.0.id: must have required"), "{errors}");
-        assert!(errors.contains("providers.p.models.0.contextWindow: must be > 0"), "{errors}");
-        assert!(errors.contains("providers.p.models.1.cost.output"), "{errors}");
+        assert!(
+            errors.contains("providers.p.apiKey: must NOT have fewer"),
+            "{errors}"
+        );
+        assert!(
+            errors.contains("providers.p.headers.a: must be string"),
+            "{errors}"
+        );
+        assert!(
+            errors.contains("providers.p.models.0.id: must have required"),
+            "{errors}"
+        );
+        assert!(
+            errors.contains("providers.p.models.0.contextWindow: must be > 0"),
+            "{errors}"
+        );
+        assert!(
+            errors.contains("providers.p.models.1.cost.output"),
+            "{errors}"
+        );
     }
 
     #[test]
     fn missing_providers_is_reported() {
         let errors = validate_models_config(&serde_json::json!({}));
-        assert_eq!(errors, vec!["providers: must have required property 'providers'"]);
+        assert_eq!(
+            errors,
+            vec!["providers: must have required property 'providers'"]
+        );
     }
 }

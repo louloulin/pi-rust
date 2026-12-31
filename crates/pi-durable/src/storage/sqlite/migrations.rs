@@ -180,12 +180,18 @@ pub static SQLITE_MIGRATIONS: LazyLock<Vec<SqliteMigration>> =
 pub const CURRENT_SQLITE_SCHEMA_VERSION: u32 = 1;
 
 /// Apply all pending schema migrations of the default schema atomically.
-pub fn apply_sqlite_migrations(connection: &mut Connection, migrations: &[SqliteMigration]) -> Result<()> {
+pub fn apply_sqlite_migrations(
+    connection: &mut Connection,
+    migrations: &[SqliteMigration],
+) -> Result<()> {
     apply_sqlite_migrations_for_schema(connection, &SqliteSchema::default(), migrations)
 }
 
 /// Apply the migrations of `create_sqlite_migrations(schema)` for a particular schema.
-pub fn apply_current_sqlite_migrations(connection: &mut Connection, schema: &SqliteSchema) -> Result<()> {
+pub fn apply_current_sqlite_migrations(
+    connection: &mut Connection,
+    schema: &SqliteSchema,
+) -> Result<()> {
     apply_sqlite_migrations_for_schema(connection, schema, &create_sqlite_migrations(schema))
 }
 

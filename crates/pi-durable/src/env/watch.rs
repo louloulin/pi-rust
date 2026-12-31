@@ -9,7 +9,10 @@
 //! Deviation: no `statfs` probe for network file systems (the crate forbids `unsafe`); polling is chosen
 //! on Windows or via [`WatchOptions::mode`].
 
-use super::{FileError, FileErrorCode, FileWatcher as FileWatcherTrait, WatchCallback, WatchChange, WatchMode, WatchTarget};
+use super::{
+    FileError, FileErrorCode, FileWatcher as FileWatcherTrait, WatchCallback, WatchChange,
+    WatchMode, WatchTarget,
+};
 use async_trait::async_trait;
 use notify::{Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use pi_chord::context::Context;
@@ -48,8 +51,15 @@ fn identity(_metadata: &Metadata) -> (u64, u64) {
 }
 
 fn mtime_of(metadata: &Metadata) -> (i64, i64) {
-    match metadata.modified().ok().and_then(|time| time.duration_since(SystemTime::UNIX_EPOCH).ok()) {
-        Some(duration) => (duration.as_secs() as i64, i64::from(duration.subsec_nanos())),
+    match metadata
+        .modified()
+        .ok()
+        .and_then(|time| time.duration_since(SystemTime::UNIX_EPOCH).ok())
+    {
+        Some(duration) => (
+            duration.as_secs() as i64,
+            i64::from(duration.subsec_nanos()),
+        ),
         None => (0, 0),
     }
 }
@@ -109,9 +119,11 @@ impl ScanError {
     /// The error `NodeExecutionEnv.watch` returns when opening fails.
     fn file_error(&self) -> FileError {
         match self {
-            ScanError::Budget(max) => {
-                FileError::new(FileErrorCode::Invalid, format!("Watched paths exceed {max} directories"), None)
-            }
+            ScanError::Budget(max) => FileError::new(
+                FileErrorCode::Invalid,
+                format!("Watched paths exceed {max} directories"),
+                None,
+            ),
             ScanError::Io(error, syscall, path) => {
                 let code = match error.kind() {
                     io::ErrorKind::PermissionDenied => FileErrorCode::PermissionDenied,
@@ -598,7 +610,9 @@ impl Watcher_ {
         let mut best: Option<(&str, &str)> = None;
         for (watched, installed) in &self.installed {
             if let Some(canonical) = &installed.canonical {
-                if is_within(path, canonical) && best.is_none_or(|(_, longest)| canonical.len() > longest.len()) {
+                if is_within(path, canonical)
+                    && best.is_none_or(|(_, longest)| canonical.len() > longest.len())
+                {
                     best = Some((watched, canonical));
                 }
             }
@@ -656,7 +670,11 @@ impl Watcher_ {
             }
             Err(error) => {
                 let message = error.file_error().message;
-                self.send(WatchChange::Error(FileError::new(error.code(), message, None)));
+                self.send(WatchChange::Error(FileError::new(
+                    error.code(),
+                    message,
+                    None,
+                )));
                 false
             }
         }
@@ -683,8 +701,15 @@ impl LocalFileWatcher {
             .map(|target| Target {
                 path: resolve(&target.path),
                 recursive: target.recursive,
-                hidden: target.exclude.as_ref().is_some_and(|exclude| exclude.hidden),
-                names: target.exclude.as_ref().map(|exclude| exclude.names.iter().cloned().collect()).unwrap_or_default(),
+                hidden: target
+                    .exclude
+                    .as_ref()
+                    .is_some_and(|exclude| exclude.hidden),
+                names: target
+                    .exclude
+                    .as_ref()
+                    .map(|exclude| exclude.names.iter().cloned().collect())
+                    .unwrap_or_default(),
             })
             .collect();
         // Windows refuses to rename a directory while a directory below it is open, and native watchers keep watched
@@ -702,7 +727,9 @@ impl LocalFileWatcher {
             stop: stop.clone(),
             targets,
             mode,
-            poll_interval: Duration::from_millis(options.poll_interval_ms.unwrap_or(DEFAULT_POLL_MS)),
+            poll_interval: Duration::from_millis(
+                options.poll_interval_ms.unwrap_or(DEFAULT_POLL_MS),
+            ),
             max_directories: options.max_directories.unwrap_or(DEFAULT_MAX_DIRECTORIES),
             snapshot: Snapshot::new(),
             native: None,
@@ -712,7 +739,11 @@ impl LocalFileWatcher {
             settle_at: None,
         };
         watcher.sync(false).map_err(|error| error.file_error())?;
-        let reported_mode = if watcher.mode == Mode::Native { WatchMode::Native } else { WatchMode::Polling };
+        let reported_mode = if watcher.mode == Mode::Native {
+            WatchMode::Native
+        } else {
+            WatchMode::Polling
+        };
         let handle = std::thread::Builder::new()
             .name("pi-durable-watch".to_owned())
             .spawn(move || run_loop(watcher, events))

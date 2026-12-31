@@ -14,8 +14,7 @@ use parking_lot::RwLock;
 use pi_extensions::{BuiltinModelCatalog, JsExtensionHost};
 
 use crate::virtual_models::{
-    ModelRoute, ModelRouteRequest, VirtualModelDefinition, VirtualModelRegistry,
-    VirtualModelRouter,
+    ModelRoute, ModelRouteRequest, VirtualModelDefinition, VirtualModelRegistry, VirtualModelRouter,
 };
 
 /// Router that asks the extension which registered a virtual model.
@@ -39,7 +38,10 @@ impl VirtualModelRouter for ExtensionVirtualRouter {
     ) -> Pin<Box<dyn Future<Output = Result<ModelRoute, String>> + Send + 'a>> {
         Box::pin(async move {
             let request = serde_json::to_value(request).map_err(|error| error.to_string())?;
-            let route = self.host.route_virtual_model(provider, id, &request).await?;
+            let route = self
+                .host
+                .route_virtual_model(provider, id, &request)
+                .await?;
             serde_json::from_value::<ModelRoute>(route).map_err(|error| {
                 format!("Virtual model {provider}/{id} returned a malformed route: {error}")
             })

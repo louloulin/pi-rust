@@ -27,12 +27,11 @@ use std::rc::{Rc, Weak};
 use serde_json::Value;
 
 use super::errors::{ChordError, ChordErrorCode, ChordResult};
+use super::object::Ctx;
 use super::publish::{enqueue, hold_publications};
 use super::schema::assert_valid;
-use super::object::Ctx;
 use super::types::{
-    not_ready, EventListener, Hydration, Readable, Shared, StateEvent, Unsubscribe,
-    ValueListener,
+    not_ready, EventListener, Hydration, Readable, Shared, StateEvent, Unsubscribe, ValueListener,
 };
 use crate::delta::diff::diff;
 use crate::delta::op::Op;
@@ -292,9 +291,10 @@ impl Cell {
     }
 
     fn current(&self) -> ChordResult<Shared> {
-        self.value.borrow().clone().ok_or_else(|| {
-            not_ready(&format!("state {} (its init has not run)", self.core.key))
-        })
+        self.value
+            .borrow()
+            .clone()
+            .ok_or_else(|| not_ready(&format!("state {} (its init has not run)", self.core.key)))
     }
 
     /// Mutates a copy of the value; only the difference is published. The
@@ -458,10 +458,7 @@ impl Derived {
     /// Computes the first value (or takes it from `precomputed`, a reload's
     /// validated dry run, keyed by sequence) and starts following the sources
     /// (at install, never inside a factory).
-    pub fn attach(
-        self: &Rc<Self>,
-        precomputed: Option<&HashMap<u64, Shared>>,
-    ) -> ChordResult<()> {
+    pub fn attach(self: &Rc<Self>, precomputed: Option<&HashMap<u64, Shared>>) -> ChordResult<()> {
         let first = match precomputed.and_then(|map| map.get(&self.core.seq)) {
             Some(value) => Rc::clone(value),
             None => self.compute(&|source: &dyn Readable| source.value())?,
@@ -498,10 +495,7 @@ impl Derived {
         }
     }
 
-    fn compute(
-        &self,
-        read: &dyn Fn(&dyn Readable) -> ChordResult<Shared>,
-    ) -> ChordResult<Shared> {
+    fn compute(&self, read: &dyn Fn(&dyn Readable) -> ChordResult<Shared>) -> ChordResult<Shared> {
         let values: Vec<Shared> = self
             .sources
             .iter()
@@ -543,18 +537,27 @@ impl Derived {
 
 impl Readable for Derived {
     fn value(&self) -> ChordResult<Shared> {
-        self.value.borrow().clone().ok_or_else(|| {
-            not_ready(&format!("derive {} (not attached)", self.core.key))
-        })
+        self.value
+            .borrow()
+            .clone()
+            .ok_or_else(|| not_ready(&format!("derive {} (not attached)", self.core.key)))
     }
 
     fn subscribe(&self, listener: ValueListener) -> Unsubscribe {
-        let current = self.value.borrow().clone().unwrap_or_else(|| Rc::new(Value::Null));
+        let current = self
+            .value
+            .borrow()
+            .clone()
+            .unwrap_or_else(|| Rc::new(Value::Null));
         self.core.fanout.subscribe(listener, &current)
     }
 
     fn events(&self, listener: EventListener) -> Unsubscribe {
-        let current = self.value.borrow().clone().unwrap_or_else(|| Rc::new(Value::Null));
+        let current = self
+            .value
+            .borrow()
+            .clone()
+            .unwrap_or_else(|| Rc::new(Value::Null));
         self.core.fanout.events(listener, &current)
     }
 
@@ -644,7 +647,10 @@ mod tests {
     fn recorder() -> (ValueListener, Rc<RefCell<Vec<Value>>>) {
         let seen = Rc::new(RefCell::new(Vec::new()));
         let sink = Rc::clone(&seen);
-        (Rc::new(move |v: &Shared| sink.borrow_mut().push((**v).clone())), seen)
+        (
+            Rc::new(move |v: &Shared| sink.borrow_mut().push((**v).clone())),
+            seen,
+        )
     }
 
     #[test]
@@ -652,7 +658,8 @@ mod tests {
         let cell = cell(json!(0), false);
         let (listener, seen) = recorder();
         let _keep = cell.subscribe(listener);
-        cell.change_to(&ctx(), |n| json!(n.as_i64().unwrap() + 2)).unwrap();
+        cell.change_to(&ctx(), |n| json!(n.as_i64().unwrap() + 2))
+            .unwrap();
         assert_eq!(*seen.borrow(), [json!(0), json!(2)]);
         assert_eq!(*cell.value().unwrap(), json!(2));
     }
@@ -678,7 +685,8 @@ mod tests {
         }));
         cell.change(&ctx(), |draft| draft["a"] = json!(2)).unwrap();
         cell.change(&ctx(), |_| {}).unwrap(); // no change, nothing published
-        cell.reset(json!({"a": 9}), json!({"type":"object"})).unwrap();
+        cell.reset(json!({"a": 9}), json!({"type":"object"}))
+            .unwrap();
         assert_eq!(*log.borrow(), ["snap", "ops:1", "reset"]);
     }
 
@@ -687,7 +695,11 @@ mod tests {
         let strict = cell(json!(0), false);
         let error = strict.change_to(&ctx(), |_| json!("x")).unwrap_err();
         assert_eq!(error.reason.as_deref(), Some("state"));
-        assert_eq!(*strict.value().unwrap(), json!(0), "a refused write changes nothing");
+        assert_eq!(
+            *strict.value().unwrap(),
+            json!(0),
+            "a refused write changes nothing"
+        );
 
         let lax = cell(json!(0), false);
         lax.change(&ctx(), |draft| *draft = json!("x")).unwrap();
@@ -698,11 +710,18 @@ mod tests {
     #[test]
     fn the_write_guard_can_refuse() {
         let guard: WriteGuard = Rc::new(|_| {
-            Err(ChordError::with_reason(ChordErrorCode::Invalid, "read_only", "no"))
+            Err(ChordError::with_reason(
+                ChordErrorCode::Invalid,
+                "read_only",
+                "no",
+            ))
         });
         let cell = Cell::new("n", number(), Some(json!(0)), guard, options(false).0).unwrap();
         assert_eq!(
-            cell.replace(&ctx(), json!(1), false).unwrap_err().reason.as_deref(),
+            cell.replace(&ctx(), json!(1), false)
+                .unwrap_err()
+                .reason
+                .as_deref(),
             Some("read_only")
         );
     }
@@ -755,7 +774,10 @@ mod tests {
         base.change_to(&ctx(), |_| json!(10)).unwrap();
         assert_eq!(*plus.value().unwrap(), json!(21));
         assert_eq!(*seen.borrow(), [json!(3), json!(21)]);
-        assert_eq!(consistent.borrow().last().unwrap(), &(json!(20), json!(10), json!(20)));
+        assert_eq!(
+            consistent.borrow().last().unwrap(),
+            &(json!(20), json!(10), json!(20))
+        );
     }
 
     #[test]

@@ -6,7 +6,7 @@ mod support;
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use pi_durable::testing::{run_env_conformance, EnvConformanceOptions, EnvProvider, UseEnv};
+use pi_durable::testing::{EnvConformanceOptions, EnvProvider, UseEnv, run_env_conformance};
 use support::fixture;
 
 struct RemoteProvider;
@@ -14,7 +14,11 @@ struct RemoteProvider;
 #[async_trait]
 impl EnvProvider for RemoteProvider {
     async fn with_env(&self, use_env: UseEnv) {
-        let Fixture { env, connection, dir } = fixture();
+        let Fixture {
+            env,
+            connection,
+            dir,
+        } = fixture();
         use_env(Arc::new(env)).await;
         connection.close();
         drop(dir);

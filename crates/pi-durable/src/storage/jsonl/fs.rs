@@ -94,19 +94,39 @@ pub trait JsonlFileSystem: Send + Sync {
     /// Join path segments.
     async fn join_path(&self, parts: &[&str], context: &Context) -> Result<String, FileError>;
     /// Append bytes, creating the file when missing.
-    async fn append_file(&self, path: &str, content: &[u8], context: &Context) -> Result<(), FileError>;
+    async fn append_file(
+        &self,
+        path: &str,
+        content: &[u8],
+        context: &Context,
+    ) -> Result<(), FileError>;
     /// Flush a file's data to stable storage.
     async fn flush_file(&self, path: &str, context: &Context) -> Result<(), FileError>;
     /// Remove a file; a missing file is not an error.
     async fn remove_force(&self, path: &str, context: &Context) -> Result<(), FileError>;
     /// Replace a file's content, creating it when missing.
-    async fn write_file(&self, path: &str, content: &[u8], context: &Context) -> Result<(), FileError>;
+    async fn write_file(
+        &self,
+        path: &str,
+        content: &[u8],
+        context: &Context,
+    ) -> Result<(), FileError>;
     /// Rename, replacing the destination.
-    async fn rename_file(&self, source: &str, destination: &str, context: &Context) -> Result<(), FileError>;
+    async fn rename_file(
+        &self,
+        source: &str,
+        destination: &str,
+        context: &Context,
+    ) -> Result<(), FileError>;
     /// List a directory.
     async fn list_dir(&self, path: &str, context: &Context) -> Result<Vec<DirEntry>, FileError>;
     /// Shrink a file to `size` bytes.
-    async fn truncate_file(&self, path: &str, size: u64, context: &Context) -> Result<(), FileError>;
+    async fn truncate_file(
+        &self,
+        path: &str,
+        size: u64,
+        context: &Context,
+    ) -> Result<(), FileError>;
     /// Read a whole file.
     async fn read_binary_file(&self, path: &str, context: &Context) -> Result<Vec<u8>, FileError>;
 }
@@ -144,13 +164,16 @@ impl JsonlFileSystem for LocalFileSystem {
         }
         let base = match &self.cwd {
             Some(cwd) => cwd.clone(),
-            None => std::env::current_dir().map_err(|error| FileError::from_io(error, &path.to_string_lossy()))?,
+            None => std::env::current_dir()
+                .map_err(|error| FileError::from_io(error, &path.to_string_lossy()))?,
         };
         Ok(to_string(base.join(path)))
     }
 
     async fn create_dir_all(&self, path: &str, _context: &Context) -> Result<(), FileError> {
-        fs::create_dir_all(path).await.map_err(|error| FileError::from_io(error, path))
+        fs::create_dir_all(path)
+            .await
+            .map_err(|error| FileError::from_io(error, path))
     }
 
     async fn join_path(&self, parts: &[&str], _context: &Context) -> Result<String, FileError> {
@@ -161,15 +184,24 @@ impl JsonlFileSystem for LocalFileSystem {
         Ok(to_string(joined))
     }
 
-    async fn append_file(&self, path: &str, content: &[u8], _context: &Context) -> Result<(), FileError> {
+    async fn append_file(
+        &self,
+        path: &str,
+        content: &[u8],
+        _context: &Context,
+    ) -> Result<(), FileError> {
         let mut file = fs::OpenOptions::new()
             .create(true)
             .append(true)
             .open(path)
             .await
             .map_err(|error| FileError::from_io(error, path))?;
-        file.write_all(content).await.map_err(|error| FileError::from_io(error, path))?;
-        file.flush().await.map_err(|error| FileError::from_io(error, path))
+        file.write_all(content)
+            .await
+            .map_err(|error| FileError::from_io(error, path))?;
+        file.flush()
+            .await
+            .map_err(|error| FileError::from_io(error, path))
     }
 
     async fn flush_file(&self, path: &str, _context: &Context) -> Result<(), FileError> {
@@ -178,7 +210,9 @@ impl JsonlFileSystem for LocalFileSystem {
             .open(path)
             .await
             .map_err(|error| FileError::from_io(error, path))?;
-        file.sync_all().await.map_err(|error| FileError::from_io(error, path))
+        file.sync_all()
+            .await
+            .map_err(|error| FileError::from_io(error, path))
     }
 
     async fn remove_force(&self, path: &str, _context: &Context) -> Result<(), FileError> {
@@ -189,21 +223,42 @@ impl JsonlFileSystem for LocalFileSystem {
         }
     }
 
-    async fn write_file(&self, path: &str, content: &[u8], _context: &Context) -> Result<(), FileError> {
-        fs::write(path, content).await.map_err(|error| FileError::from_io(error, path))
+    async fn write_file(
+        &self,
+        path: &str,
+        content: &[u8],
+        _context: &Context,
+    ) -> Result<(), FileError> {
+        fs::write(path, content)
+            .await
+            .map_err(|error| FileError::from_io(error, path))
     }
 
-    async fn rename_file(&self, source: &str, destination: &str, _context: &Context) -> Result<(), FileError> {
+    async fn rename_file(
+        &self,
+        source: &str,
+        destination: &str,
+        _context: &Context,
+    ) -> Result<(), FileError> {
         fs::rename(source, destination)
             .await
             .map_err(|error| FileError::from_io(error, source))
     }
 
     async fn list_dir(&self, path: &str, _context: &Context) -> Result<Vec<DirEntry>, FileError> {
-        let mut reader = fs::read_dir(path).await.map_err(|error| FileError::from_io(error, path))?;
+        let mut reader = fs::read_dir(path)
+            .await
+            .map_err(|error| FileError::from_io(error, path))?;
         let mut entries = Vec::new();
-        while let Some(entry) = reader.next_entry().await.map_err(|error| FileError::from_io(error, path))? {
-            let file_type = entry.file_type().await.map_err(|error| FileError::from_io(error, path))?;
+        while let Some(entry) = reader
+            .next_entry()
+            .await
+            .map_err(|error| FileError::from_io(error, path))?
+        {
+            let file_type = entry
+                .file_type()
+                .await
+                .map_err(|error| FileError::from_io(error, path))?;
             let kind = if file_type.is_file() {
                 FileKind::File
             } else if file_type.is_dir() {
@@ -220,16 +275,25 @@ impl JsonlFileSystem for LocalFileSystem {
         Ok(entries)
     }
 
-    async fn truncate_file(&self, path: &str, size: u64, _context: &Context) -> Result<(), FileError> {
+    async fn truncate_file(
+        &self,
+        path: &str,
+        size: u64,
+        _context: &Context,
+    ) -> Result<(), FileError> {
         let file = fs::OpenOptions::new()
             .write(true)
             .open(path)
             .await
             .map_err(|error| FileError::from_io(error, path))?;
-        file.set_len(size).await.map_err(|error| FileError::from_io(error, path))
+        file.set_len(size)
+            .await
+            .map_err(|error| FileError::from_io(error, path))
     }
 
     async fn read_binary_file(&self, path: &str, _context: &Context) -> Result<Vec<u8>, FileError> {
-        fs::read(path).await.map_err(|error| FileError::from_io(error, path))
+        fs::read(path)
+            .await
+            .map_err(|error| FileError::from_io(error, path))
     }
 }

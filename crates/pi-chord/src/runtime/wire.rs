@@ -148,10 +148,18 @@ pub enum Frame {
         /// The consumer's contract token.
         token: Description,
         /// Normalized with the consumer's contract.
-        #[serde(default, deserialize_with = "present", skip_serializing_if = "Option::is_none")]
+        #[serde(
+            default,
+            deserialize_with = "present",
+            skip_serializing_if = "Option::is_none"
+        )]
         input: Option<Value>,
         /// A forwarded principal; honoured only from the parent link.
-        #[serde(default, deserialize_with = "present", skip_serializing_if = "Option::is_none")]
+        #[serde(
+            default,
+            deserialize_with = "present",
+            skip_serializing_if = "Option::is_none"
+        )]
         principal: Option<Value>,
         /// The client connection the hold comes from.
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -198,7 +206,11 @@ pub enum Frame {
         /// Method name.
         member: String,
         /// Arguments.
-        #[serde(default, deserialize_with = "present", skip_serializing_if = "Option::is_none")]
+        #[serde(
+            default,
+            deserialize_with = "present",
+            skip_serializing_if = "Option::is_none"
+        )]
         args: Option<Value>,
         /// Absent: the receiving host starts a root.
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -209,7 +221,11 @@ pub enum Frame {
         /// Call id.
         id: u64,
         /// The value.
-        #[serde(default, deserialize_with = "present", skip_serializing_if = "Option::is_none")]
+        #[serde(
+            default,
+            deserialize_with = "present",
+            skip_serializing_if = "Option::is_none"
+        )]
         value: Option<Value>,
         /// The failure.
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -247,7 +263,11 @@ pub enum Frame {
         #[serde(rename = "as")]
         kind: StateAs,
         /// `snap`/`reset` without `value`: the value is undefined.
-        #[serde(default, deserialize_with = "present", skip_serializing_if = "Option::is_none")]
+        #[serde(
+            default,
+            deserialize_with = "present",
+            skip_serializing_if = "Option::is_none"
+        )]
         value: Option<Value>,
         /// Encoded with the stream's delta encoder.
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -360,7 +380,9 @@ impl Frame {
         let id = |n: u64| n >= 1;
         let name = |s: &str| !s.is_empty();
         match self {
-            Self::Hello { protocol, name: n, .. } => protocol.is_none_or(id) && name(n),
+            Self::Hello {
+                protocol, name: n, ..
+            } => protocol.is_none_or(id) && name(n),
             Self::Ack { n } => id(*n),
             Self::Hold {
                 id: i,
@@ -529,7 +551,13 @@ mod tests {
     fn null_payload_differs_from_absent() {
         let with_null = parse_frame(&json!({"t":"result","id":1,"value":null})).unwrap();
         let absent = parse_frame(&json!({"t":"result","id":1})).unwrap();
-        assert!(matches!(with_null, Frame::Result { value: Some(Value::Null), .. }));
+        assert!(matches!(
+            with_null,
+            Frame::Result {
+                value: Some(Value::Null),
+                ..
+            }
+        ));
         assert!(matches!(absent, Frame::Result { value: None, .. }));
     }
 

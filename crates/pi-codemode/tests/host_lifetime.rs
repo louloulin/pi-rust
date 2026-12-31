@@ -22,7 +22,11 @@ struct Accounting {
 }
 
 impl Accounting {
-    fn options(&self, deny: Option<&'static str>, fail_started: Option<&'static str>) -> HostOptions {
+    fn options(
+        &self,
+        deny: Option<&'static str>,
+        fail_started: Option<&'static str>,
+    ) -> HostOptions {
         let (acquired, released) = (self.acquired.clone(), self.released.clone());
         let (started, exits) = (self.started.clone(), self.exits.clone());
         HostOptions {
@@ -61,10 +65,15 @@ impl Accounting {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn does_not_start_a_thread_when_admission_is_denied() {
     let accounting = Accounting::default();
-    let sandbox =
-        CodemodeSandbox::host(SandboxOptions::default(), accounting.options(Some("worker capacity exhausted"), None))
-            .unwrap();
-    let result = sandbox.execute("while (true) {}", Default::default()).await.unwrap();
+    let sandbox = CodemodeSandbox::host(
+        SandboxOptions::default(),
+        accounting.options(Some("worker capacity exhausted"), None),
+    )
+    .unwrap();
+    let result = sandbox
+        .execute("while (true) {}", Default::default())
+        .await
+        .unwrap();
     let error = result.error().expect("failure");
     assert_eq!(error.kind, CodemodeErrorKind::Sandbox);
     assert_eq!(error.message, "worker capacity exhausted");
@@ -77,11 +86,18 @@ async fn does_not_start_a_thread_when_admission_is_denied() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn reports_the_actual_exit_of_execute_and_start_threads() {
     let accounting = Accounting::default();
-    let sandbox = CodemodeSandbox::host(SandboxOptions::default(), accounting.options(None, None)).unwrap();
-    let result = sandbox.execute("return 1", Default::default()).await.unwrap();
+    let sandbox =
+        CodemodeSandbox::host(SandboxOptions::default(), accounting.options(None, None)).unwrap();
+    let result = sandbox
+        .execute("return 1", Default::default())
+        .await
+        .unwrap();
     assert_eq!(result.value(), Some(&json!(1)));
     let run = sandbox
-        .start("return 2", CodemodeRunOptions::new(0.0, 0, Arc::new(|_| {})))
+        .start(
+            "return 2",
+            CodemodeRunOptions::new(0.0, 0, Arc::new(|_| {})),
+        )
         .unwrap();
     assert_eq!(run.result().await.value(), Some(&json!(2)));
     assert!(run.finished());
@@ -105,7 +121,10 @@ async fn requests_termination_when_on_worker_started_fails() {
         accounting.options(None, Some("lifetime hook failed")),
     )
     .unwrap();
-    let result = sandbox.execute("while (true) {}", Default::default()).await.unwrap();
+    let result = sandbox
+        .execute("while (true) {}", Default::default())
+        .await
+        .unwrap();
     let error = result.error().expect("failure");
     assert_eq!(error.kind, CodemodeErrorKind::Sandbox);
     assert_eq!(error.message, "lifetime hook failed");
@@ -175,15 +194,26 @@ async fn settles_promptly_while_the_vm_spins(how: How) {
         How::Timeout => {}
     }
     let result = pending.await.unwrap().unwrap();
-    assert!(started.elapsed() < Duration::from_secs(3), "{how:?} took {:?}", started.elapsed());
+    assert!(
+        started.elapsed() < Duration::from_secs(3),
+        "{how:?} took {:?}",
+        started.elapsed()
+    );
     let error = result.error().expect("failure");
     assert_eq!(
         error.kind,
-        if matches!(how, How::Timeout) { CodemodeErrorKind::Timeout } else { CodemodeErrorKind::Aborted }
+        if matches!(how, How::Timeout) {
+            CodemodeErrorKind::Timeout
+        } else {
+            CodemodeErrorKind::Aborted
+        }
     );
     assert_eq!(
         result.output,
-        vec![pi_codemode::CodemodeOutputItem::Text { text: "partial".into(), console: false }]
+        vec![pi_codemode::CodemodeOutputItem::Text {
+            text: "partial".into(),
+            console: false
+        }]
     );
     // The thread was interrupted: it exits, and the release callback follows.
     accounting.all_exited().await;
@@ -210,7 +240,8 @@ async fn settles_close_promptly() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn dropping_the_execute_future_stops_the_vm() {
     let accounting = Accounting::default();
-    let sandbox = CodemodeSandbox::host(SandboxOptions::default(), accounting.options(None, None)).unwrap();
+    let sandbox =
+        CodemodeSandbox::host(SandboxOptions::default(), accounting.options(None, None)).unwrap();
     let execution = sandbox.execute("while (true) {}", Default::default());
     // Poll it long enough for the thread to start, then drop it.
     let _ = tokio::time::timeout(Duration::from_millis(200), execution).await;

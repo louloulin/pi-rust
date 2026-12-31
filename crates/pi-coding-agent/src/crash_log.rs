@@ -164,7 +164,11 @@ pub fn take_unnotified_crash(path: &Path, now_ms: i64) -> Option<CrashRecord> {
 /// The startup notice upstream shows for [`take_unnotified_crash`].
 pub fn crash_notice(crash: &CrashRecord) -> String {
     let when = DateTime::parse_from_rfc3339(&crash.timestamp)
-        .map(|t| t.with_timezone(&chrono::Local).format("%Y-%m-%d %H:%M:%S").to_string())
+        .map(|t| {
+            t.with_timezone(&chrono::Local)
+                .format("%Y-%m-%d %H:%M:%S")
+                .to_string()
+        })
         .unwrap_or_else(|_| crash.timestamp.clone());
     format!(
         "pi crashed on {when} ({}). Run /bug to report it; the crash details are attached automatically.",
@@ -206,7 +210,14 @@ mod tests {
     use super::*;
 
     fn record(path: &Path, message: &str) -> Option<CrashRecord> {
-        record_crash(CrashKind::FatalError, message, None, None, Path::new("/w"), path)
+        record_crash(
+            CrashKind::FatalError,
+            message,
+            None,
+            None,
+            Path::new("/w"),
+            path,
+        )
     }
 
     #[test]

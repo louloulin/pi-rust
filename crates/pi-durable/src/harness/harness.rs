@@ -15,29 +15,30 @@ use serde_json::json;
 use super::agent::{agent_doc, configure, create_agent, resolve_agent, resolve_settings};
 use super::compaction::{create_compaction, CompactionInput};
 use super::context::read_context;
+use super::events::{watch_events, AgentEventStream};
 use super::inbox::{inbox_doc, QueueModes};
 use super::live::live_doc;
 use super::provider::provider_doc;
 use super::registry::{builtin_tasks, Registry, RegistrySnapshot};
 use super::scheduler::{AbortTaskResult, InvocationBinding, SchedulerOptions, TaskScheduler};
 use super::submissions::{AbortResult, Submission, Submissions};
+use super::task_graph::TaskGraphView;
 use super::types::{
     Agent, AgentChange, AgentState, CompactionReason, ContextView, ConversationAbortOptions,
     ConversationCreateOptions, HarnessInspection, HarnessOptions, SettledTask, SubmissionDraft,
 };
-use super::events::{watch_events, AgentEventStream};
-use super::task_graph::TaskGraphView;
-use super::view::ConversationViews;
-use crate::session::{CommittedWatch, DocumentState};
 use super::usage::{add_usage_state, usage_doc, UsageState};
 use super::util::scan_all;
+use super::view::ConversationViews;
 use crate::entries::RESET_ENTRY_KIND;
 use crate::error::{Error, Result};
 use crate::ids::{ConversationId, EntryId, SubmissionId, TaskId, ROOT_CONVERSATION_ID};
+use crate::session::{CommittedWatch, DocumentState};
 use crate::session::{Session, SessionHooks, SessionOptions, Tx};
 use crate::types::{
-    ConversationOwnership, ConversationQuery, ConversationRecord, Cursor, DraftHead, EntryDraft, EntryQuery, EntryRecord,
-    Page, Storage, SubmissionQuery, SubmissionRecord, SubmissionStatus, TaskRecord,
+    ConversationOwnership, ConversationQuery, ConversationRecord, Cursor, DraftHead, EntryDraft,
+    EntryQuery, EntryRecord, Page, Storage, SubmissionQuery, SubmissionRecord, SubmissionStatus,
+    TaskRecord,
 };
 
 const SCAN_PAGE_SIZE: usize = 256;
@@ -52,7 +53,11 @@ struct CreateOptions {
 enum CreateTarget {
     Root,
     Independent(ConversationOwnership),
-    Fork { parent: ConversationId, at: EntryId, ownership: ConversationOwnership },
+    Fork {
+        parent: ConversationId,
+        at: EntryId,
+        ownership: ConversationOwnership,
+    },
 }
 
 /// Parts the scheduler and the Session hooks need that are created after them.
@@ -122,13 +127,22 @@ pub struct Harness {
 /// The host clock, falling back to the system clock never fails in Rust; kept for parity with `safeNow`.
 fn host_now(now: Option<Arc<dyn Fn() -> u64 + Send + Sync>>) -> Arc<dyn Fn() -> u64 + Send + Sync> {
     now.unwrap_or_else(|| {
-        Arc::new(|| std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0))
+        Arc::new(|| {
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_millis() as u64)
+                .unwrap_or(0)
+        })
     })
 }
 
 impl Harness {
     /// Open a Harness over storage. The registry may keep changing while the Harness runs.
-    pub async fn open(storage: Arc<dyn Storage>, options: HarnessOptions, context: &Context) -> Result<Harness> {
+    pub async fn open(
+        storage: Arc<dyn Storage>,
+        options: HarnessOptions,
+        context: &Context,
+    ) -> Result<Harness> {
         if let Some(signal) = context.abort_signal() {
             if let Some(reason) = signal.reason() {
                 return Err(Error::Aborted(pi_pi_chord_abort(reason)));
@@ -162,24 +176,47 @@ impl Harness {
             if let Some(on_report) = &on_report {
                 let on_report = on_report.clone();
                 let error = error.clone();
-                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || on_report(&error)));
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || {
+                    on_report(&error)
+                }));
             }
         });
         let now = host_now(options.now.clone());
         let slot = Arc::new(LateSlot::default());
-        let hooks = Arc::new(HarnessHooks { options: options.clone(), report: report.clone(), slot: slot.clone() });
+        let hooks = Arc::new(HarnessHooks {
+            options: options.clone(),
+            report: report.clone(),
+            slot: slot.clone(),
+        });
         let settings_fn = options.settings.clone();
-        let retention = settings_fn.as_ref().and_then(|settings| settings().document_retention_ms).map(|ms| ms as f64);
+        let retention = settings_fn
+            .as_ref()
+            .and_then(|settings| settings().document_retention_ms)
+            .map(|ms| ms as f64);
         let session = Session::new(
             storage,
-            SessionOptions { now: Some(now.clone()), document_retention_ms: retention, hooks: Some(hooks) },
+            SessionOptions {
+                now: Some(now.clone()),
+                document_retention_ms: retention,
+                hooks: Some(hooks),
+            },
         );
         let settings: Arc<dyn Fn() -> super::types::Settings + Send + Sync> = {
             let settings_fn = settings_fn.clone();
-            Arc::new(move || resolve_settings(&settings_fn.as_ref().map(|f| f()).unwrap_or_default()))
+            Arc::new(move || {
+                resolve_settings(&settings_fn.as_ref().map(|f| f()).unwrap_or_default())
+            })
         };
         let late_cell: Arc<Mutex<Option<Arc<Late>>>> = Arc::new(Mutex::new(None));
-        let agent_fn: Arc<dyn Fn(ConversationId, RegistrySnapshot, Context) -> futures::future::BoxFuture<'static, Result<Agent>> + Send + Sync> = {
+        let agent_fn: Arc<
+            dyn Fn(
+                    ConversationId,
+                    RegistrySnapshot,
+                    Context,
+                ) -> futures::future::BoxFuture<'static, Result<Agent>>
+                + Send
+                + Sync,
+        > = {
             let session = session.clone();
             let settings = settings.clone();
             let report = report.clone();
@@ -187,7 +224,10 @@ impl Harness {
                 let session = session.clone();
                 let settings = settings.clone();
                 let report = report.clone();
-                async move { resolve_agent_of(&session, id, &snapshot, &settings(), &report, &context).await }.boxed()
+                async move {
+                    resolve_agent_of(&session, id, &snapshot, &settings(), &report, &context).await
+                }
+                .boxed()
             })
         };
         let env_fn = {
@@ -198,8 +238,19 @@ impl Harness {
                 let build = build.clone();
                 async move {
                     let Some(build) = build else { return Ok(None) };
-                    let cwd = session.snapshot_as::<AgentState>(agent_doc(), id, &context).await?.and_then(|state| state.cwd);
-                    build(super::types::EnvTarget { conversation_id: id, cwd, read: session.clone() }, context).await
+                    let cwd = session
+                        .snapshot_as::<AgentState>(agent_doc(), id, &context)
+                        .await?
+                        .and_then(|state| state.cwd);
+                    build(
+                        super::types::EnvTarget {
+                            conversation_id: id,
+                            cwd,
+                            read: session.clone(),
+                        },
+                        context,
+                    )
+                    .await
                 }
                 .boxed()
             })
@@ -207,17 +258,30 @@ impl Harness {
         let conversation_fn = {
             let session = session.clone();
             let late_cell = late_cell.clone();
-            Arc::new(move |id: ConversationId, binding: InvocationBinding, context: Context| {
-                let session = session.clone();
-                let late_cell = late_cell.clone();
-                async move {
-                    let ctx = context.clone();
-                    let record = session.read_on_line(move |line| async move { line.storage().conversation(id, &ctx).await }.boxed()).await?;
-                    let Some(late) = late_cell.lock().clone() else { return Ok(None) };
-                    Ok(record.map(|_| ConversationHandle { id, binding, submissions: late.submissions.clone(), tasks: late.tasks.clone() }))
-                }
-                .boxed()
-            })
+            Arc::new(
+                move |id: ConversationId, binding: InvocationBinding, context: Context| {
+                    let session = session.clone();
+                    let late_cell = late_cell.clone();
+                    async move {
+                        let ctx = context.clone();
+                        let record = session
+                            .read_on_line(move |line| {
+                                async move { line.storage().conversation(id, &ctx).await }.boxed()
+                            })
+                            .await?;
+                        let Some(late) = late_cell.lock().clone() else {
+                            return Ok(None);
+                        };
+                        Ok(record.map(|_| ConversationHandle {
+                            id,
+                            binding,
+                            submissions: late.submissions.clone(),
+                            tasks: late.tasks.clone(),
+                        }))
+                    }
+                    .boxed()
+                },
+            )
         };
         let report_error = report.clone();
         let tasks = TaskScheduler::new(SchedulerOptions {
@@ -239,12 +303,18 @@ impl Harness {
             now.clone(),
             Arc::new(move || {
                 let settings = queue_settings();
-                QueueModes { steering_mode: settings.steering_mode, follow_up_mode: settings.follow_up_mode }
+                QueueModes {
+                    steering_mode: settings.steering_mode,
+                    follow_up_mode: settings.follow_up_mode,
+                }
             }),
             Arc::new(move || resume_tasks.resume()),
         )
         .expect("a new Session is usable");
-        let late = Arc::new(Late { tasks: tasks.clone(), submissions: submissions.clone() });
+        let late = Arc::new(Late {
+            tasks: tasks.clone(),
+            submissions: submissions.clone(),
+        });
         *late_cell.lock() = Some(late.clone());
         *slot.late.lock() = Some(late);
         // Break the scheduler cycle through the conversation callback once the Session closes.
@@ -254,7 +324,18 @@ impl Harness {
         });
         let views = ConversationViews::new(&session).expect("a new Session is usable");
         let task_graph = TaskGraphView::new(&session).expect("a new Session is usable");
-        Harness { inner: Arc::new(HarnessInner { options, report, session, now, tasks, submissions, views, task_graph }) }
+        Harness {
+            inner: Arc::new(HarnessInner {
+                options,
+                report,
+                session,
+                now,
+                tasks,
+                submissions,
+                views,
+                task_graph,
+            }),
+        }
     }
 
     /// The Session under this Harness.
@@ -297,7 +378,12 @@ impl Harness {
     /// Committed task record.
     pub async fn get_task(&self, id: TaskId, context: &Context) -> Result<Option<TaskRecord>> {
         let context = context.clone();
-        self.inner.session.read_on_line(move |line| async move { line.storage().task(id, &context).await }.boxed()).await
+        self.inner
+            .session
+            .read_on_line(move |line| {
+                async move { line.storage().task(id, &context).await }.boxed()
+            })
+            .await
     }
 
     /// A disposable read-only state of the task graph; its value is the graph JSON, see
@@ -324,17 +410,33 @@ impl Harness {
                     let storage = line.storage();
                     let mut submissions: Vec<SubmissionRecord> = Vec::new();
                     for status in [SubmissionStatus::Queued, SubmissionStatus::Placed] {
-                        let query = SubmissionQuery { status: Some(status), ..Default::default() };
+                        let query = SubmissionQuery {
+                            status: Some(status),
+                            ..Default::default()
+                        };
                         let found = scan_all(|cursor| {
                             let query = query.clone();
                             let context = context.clone();
-                            async move { storage.scan_submissions(&query, SCAN_PAGE_SIZE, cursor.as_ref(), &context).await }
+                            async move {
+                                storage
+                                    .scan_submissions(
+                                        &query,
+                                        SCAN_PAGE_SIZE,
+                                        cursor.as_ref(),
+                                        &context,
+                                    )
+                                    .await
+                            }
                         })
                         .await?;
                         submissions.extend(found);
                     }
                     submissions.sort_by_key(|record| record.id);
-                    Ok(HarnessInspection { scheduling, tasks: task_list, submissions })
+                    Ok(HarnessInspection {
+                        scheduling,
+                        tasks: task_list,
+                        submissions,
+                    })
                 }
                 .boxed()
             })
@@ -342,13 +444,25 @@ impl Harness {
     }
 
     /// A submission handle.
-    pub async fn submission(&self, id: SubmissionId, context: &Context) -> Result<Option<Submission>> {
+    pub async fn submission(
+        &self,
+        id: SubmissionId,
+        context: &Context,
+    ) -> Result<Option<Submission>> {
         self.inner.submissions.get(id, context).await
     }
 
     /// Withdraw a queued submission.
-    pub async fn abort_submission(&self, id: SubmissionId, context: &Context, conversation_id: Option<ConversationId>) -> Result<AbortResult> {
-        self.inner.submissions.abort(id, context, conversation_id).await
+    pub async fn abort_submission(
+        &self,
+        id: SubmissionId,
+        context: &Context,
+        conversation_id: Option<ConversationId>,
+    ) -> Result<AbortResult> {
+        self.inner
+            .submissions
+            .abort(id, context, conversation_id)
+            .await
     }
 
     /// Commit an abort mark on a task.
@@ -380,7 +494,16 @@ impl Harness {
                     let storage = line.storage();
                     scan_all(|cursor| {
                         let ctx = ctx.clone();
-                        async move { storage.scan_conversations(&ConversationQuery::default(), SCAN_PAGE_SIZE, cursor.as_ref(), &ctx).await }
+                        async move {
+                            storage
+                                .scan_conversations(
+                                    &ConversationQuery::default(),
+                                    SCAN_PAGE_SIZE,
+                                    cursor.as_ref(),
+                                    &ctx,
+                                )
+                                .await
+                        }
                     })
                     .await
                 }
@@ -391,7 +514,10 @@ impl Harness {
         total.models = Default::default();
         total.tools = Default::default();
         for record in conversations {
-            if let Some(state) = session.snapshot_as::<UsageState>(usage_doc(), record.id, context).await? {
+            if let Some(state) = session
+                .snapshot_as::<UsageState>(usage_doc(), record.id, context)
+                .await?
+            {
                 add_usage_state(&mut total, &state);
             }
         }
@@ -399,38 +525,86 @@ impl Harness {
     }
 
     /// The root conversation, created on first use.
-    pub async fn root(&self, agent: Option<AgentChange>, context: &Context) -> Result<Conversation> {
-        self.create(CreateTarget::Root, CreateOptions { agent, init: None }, context).await
+    pub async fn root(
+        &self,
+        agent: Option<AgentChange>,
+        context: &Context,
+    ) -> Result<Conversation> {
+        self.create(
+            CreateTarget::Root,
+            CreateOptions { agent, init: None },
+            context,
+        )
+        .await
     }
 
     /// An existing conversation, or `None`.
-    pub async fn conversation(&self, id: ConversationId, context: &Context) -> Result<Option<Conversation>> {
+    pub async fn conversation(
+        &self,
+        id: ConversationId,
+        context: &Context,
+    ) -> Result<Option<Conversation>> {
         self.inner.session.assert_usable()?;
         let ctx = context.clone();
-        let record = self.inner.session.read_on_line(move |line| async move { line.storage().conversation(id, &ctx).await }.boxed()).await?;
-        Ok(record.map(|record| Conversation { id: record.id, harness: self.clone() }))
+        let record = self
+            .inner
+            .session
+            .read_on_line(move |line| {
+                async move { line.storage().conversation(id, &ctx).await }.boxed()
+            })
+            .await?;
+        Ok(record.map(|record| Conversation {
+            id: record.id,
+            harness: self.clone(),
+        }))
     }
 
     /// Create a conversation owned as `options.ownership` says.
-    pub async fn create_conversation(&self, options: ConversationCreateOptions, context: &Context) -> Result<Conversation> {
-        let ConversationCreateOptions { ownership, agent, init } = options;
-        self.create(CreateTarget::Independent(ownership), CreateOptions { agent, init }, context).await
+    pub async fn create_conversation(
+        &self,
+        options: ConversationCreateOptions,
+        context: &Context,
+    ) -> Result<Conversation> {
+        let ConversationCreateOptions {
+            ownership,
+            agent,
+            init,
+        } = options;
+        self.create(
+            CreateTarget::Independent(ownership),
+            CreateOptions { agent, init },
+            context,
+        )
+        .await
     }
 
-    async fn create(&self, target: CreateTarget, options: CreateOptions, context: &Context) -> Result<Conversation> {
+    async fn create(
+        &self,
+        target: CreateTarget,
+        options: CreateOptions,
+        context: &Context,
+    ) -> Result<Conversation> {
         self.inner.session.assert_usable()?;
         let id = self
             .inner
             .session
             .commit(
                 move |tx| async move {
-                    if matches!(target, CreateTarget::Root) && tx.conversation(ROOT_CONVERSATION_ID).await?.is_some() {
+                    if matches!(target, CreateTarget::Root)
+                        && tx.conversation(ROOT_CONVERSATION_ID).await?.is_some()
+                    {
                         return Ok(ROOT_CONVERSATION_ID);
                     }
                     let record = match target {
                         CreateTarget::Root => tx.create_root_conversation().await?,
-                        CreateTarget::Fork { parent, at, ownership } => tx.fork_conversation(parent, at, ownership).await?,
-                        CreateTarget::Independent(ownership) => tx.create_conversation(ownership).await?,
+                        CreateTarget::Fork {
+                            parent,
+                            at,
+                            ownership,
+                        } => tx.fork_conversation(parent, at, ownership).await?,
+                        CreateTarget::Independent(ownership) => {
+                            tx.create_conversation(ownership).await?
+                        }
                     };
                     if let Some(agent) = &options.agent {
                         configure(&tx, record.id, agent).await?;
@@ -443,13 +617,32 @@ impl Harness {
                 context,
             )
             .await?;
-        Ok(Conversation { id, harness: self.clone() })
+        Ok(Conversation {
+            id,
+            harness: self.clone(),
+        })
     }
 
     /// Resolve a conversation's committed `pi.agent` against the current registry and settings.
     pub async fn resolve_agent(&self, id: ConversationId, context: &Context) -> Result<Agent> {
-        let settings = resolve_settings(&self.inner.options.settings.as_ref().map(|f| f()).unwrap_or_default());
-        resolve_agent_of(&self.inner.session, id, &self.inner.options.registry.snapshot(), &settings, &self.inner.report, context).await
+        let settings = resolve_settings(
+            &self
+                .inner
+                .options
+                .settings
+                .as_ref()
+                .map(|f| f())
+                .unwrap_or_default(),
+        );
+        resolve_agent_of(
+            &self.inner.session,
+            id,
+            &self.inner.options.registry.snapshot(),
+            &settings,
+            &self.inner.report,
+            context,
+        )
+        .await
     }
 }
 
@@ -461,9 +654,16 @@ async fn resolve_agent_of(
     report: &Arc<dyn Fn(&Error) + Send + Sync>,
     context: &Context,
 ) -> Result<Agent> {
-    let state = session.snapshot_as::<AgentState>(agent_doc(), id, context).await?;
+    let state = session
+        .snapshot_as::<AgentState>(agent_doc(), id, context)
+        .await?;
     let report = report.clone();
-    Ok(resolve_agent(state.as_ref(), snapshot, settings, &move |message| report(&Error::msg(message))))
+    Ok(resolve_agent(
+        state.as_ref(),
+        snapshot,
+        settings,
+        &move |message| report(&Error::msg(message)),
+    ))
 }
 
 fn pi_pi_chord_abort(reason: pi_chord::context::AbortReason) -> pi_chord::context::AbortError {
@@ -487,20 +687,45 @@ impl Conversation {
     /// Change `pi.agent` in one commit.
     pub async fn configure(&self, change: AgentChange, context: &Context) -> Result<()> {
         let id = self.id;
-        self.harness.inner.session.commit(move |tx| async move { configure(&tx, id, &change).await }, context).await
+        self.harness
+            .inner
+            .session
+            .commit(
+                move |tx| async move { configure(&tx, id, &change).await },
+                context,
+            )
+            .await
     }
 
     /// Admit a submission.
-    pub async fn submit(&self, submission: SubmissionDraft, context: &Context) -> Result<Submission> {
-        self.harness.inner.submissions.submit(self.id, submission, context).await
+    pub async fn submit(
+        &self,
+        submission: SubmissionDraft,
+        context: &Context,
+    ) -> Result<Submission> {
+        self.harness
+            .inner
+            .submissions
+            .submit(self.id, submission, context)
+            .await
     }
 
     /// Start a manual compaction.
     pub async fn compact(&self, instructions: Option<String>, context: &Context) -> Result<TaskId> {
         self.harness.inner.tasks.resume();
         let id = self.id;
-        let input = CompactionInput { reason: CompactionReason::Manual, instructions };
-        self.harness.inner.session.commit(move |tx| async move { create_compaction(&tx, id, &input, None).await }, context).await
+        let input = CompactionInput {
+            reason: CompactionReason::Manual,
+            instructions,
+        };
+        self.harness
+            .inner
+            .session
+            .commit(
+                move |tx| async move { create_compaction(&tx, id, &input, None).await },
+                context,
+            )
+            .await
     }
 
     /// A disposable read-only state of this conversation's view mount; its value is the view JSON, see
@@ -524,9 +749,15 @@ impl Conversation {
         let mut entry = EntryDraft::new(RESET_ENTRY_KIND);
         entry.head = Some(DraftHead::SelfEntry);
         if let Some(handoff) = handoff {
-            entry.model = Some(vec![json!({"role": "user", "content": handoff, "timestamp": (self.harness.inner.now)()})]);
+            entry.model = Some(vec![
+                json!({"role": "user", "content": handoff, "timestamp": (self.harness.inner.now)()}),
+            ]);
         }
-        self.harness.inner.submissions.submit(self.id, SubmissionDraft::write(entry), context).await?;
+        self.harness
+            .inner
+            .submissions
+            .submit(self.id, SubmissionDraft::write(entry), context)
+            .await?;
         Ok(())
     }
 
@@ -540,7 +771,14 @@ impl Conversation {
         self.harness
             .inner
             .session
-            .commit_with(change, context, Some(crate::session::TransactionScope { conversation_id: Some(self.id), task_id: None }))
+            .commit_with(
+                change,
+                context,
+                Some(crate::session::TransactionScope {
+                    conversation_id: Some(self.id),
+                    task_id: None,
+                }),
+            )
             .await
     }
 
@@ -550,33 +788,73 @@ impl Conversation {
     }
 
     /// Scan this conversation's visible entries.
-    pub async fn entries(&self, mut query: EntryQuery, limit: usize, cursor: Option<Cursor>, context: &Context) -> Result<Page<EntryRecord>> {
+    pub async fn entries(
+        &self,
+        mut query: EntryQuery,
+        limit: usize,
+        cursor: Option<Cursor>,
+        context: &Context,
+    ) -> Result<Page<EntryRecord>> {
         query.conversation_id = self.id;
         let context = context.clone();
         self.harness
             .inner
             .session
-            .read_on_line(move |line| async move { line.storage().scan_entries(&query, limit, cursor.as_ref(), &context).await }.boxed())
+            .read_on_line(move |line| {
+                async move {
+                    line.storage()
+                        .scan_entries(&query, limit, cursor.as_ref(), &context)
+                        .await
+                }
+                .boxed()
+            })
             .await
     }
 
     /// Fork at the visible entry `at`.
-    pub async fn fork(&self, at: EntryId, options: ConversationCreateOptions, context: &Context) -> Result<Conversation> {
-        let ConversationCreateOptions { ownership, agent, init } = options;
-        self.harness.create(CreateTarget::Fork { parent: self.id, at, ownership }, CreateOptions { agent, init }, context).await
+    pub async fn fork(
+        &self,
+        at: EntryId,
+        options: ConversationCreateOptions,
+        context: &Context,
+    ) -> Result<Conversation> {
+        let ConversationCreateOptions {
+            ownership,
+            agent,
+            init,
+        } = options;
+        self.harness
+            .create(
+                CreateTarget::Fork {
+                    parent: self.id,
+                    at,
+                    ownership,
+                },
+                CreateOptions { agent, init },
+                context,
+            )
+            .await
     }
 
     /// Abort every live non-background task of the conversation and the conversations it owns; resolves once they are
     /// terminal.
     pub async fn abort(&self, context: &Context, options: ConversationAbortOptions) -> Result<()> {
         self.harness.inner.tasks.resume();
-        self.harness.inner.tasks.abort_conversation(self.id, options.background, context).await
+        self.harness
+            .inner
+            .tasks
+            .abort_conversation(self.id, options.background, context)
+            .await
     }
 
     /// Wait until the conversation has no live non-background task.
     pub async fn wait_for_idle(&self, context: &Context) -> Result<()> {
         self.harness.inner.tasks.resume();
-        self.harness.inner.tasks.wait_for_idle(Some(self.id), context).await
+        self.harness
+            .inner
+            .tasks
+            .wait_for_idle(Some(self.id), context)
+            .await
     }
 }
 
@@ -598,22 +876,37 @@ impl ConversationHandle {
     }
 
     /// Admit a submission.
-    pub async fn submit(&self, draft: SubmissionDraft, context: &Context) -> Result<BoundSubmission> {
+    pub async fn submit(
+        &self,
+        draft: SubmissionDraft,
+        context: &Context,
+    ) -> Result<BoundSubmission> {
         (self.binding.check)()?;
-        let submission = self.submissions.submit(self.id, draft, &self.bind(context)).await?;
-        Ok(BoundSubmission { id: submission.id, binding: self.binding.clone(), submission })
+        let submission = self
+            .submissions
+            .submit(self.id, draft, &self.bind(context))
+            .await?;
+        Ok(BoundSubmission {
+            id: submission.id,
+            binding: self.binding.clone(),
+            submission,
+        })
     }
 
     /// Abort the conversation's tasks.
     pub async fn abort(&self, context: &Context, options: ConversationAbortOptions) -> Result<()> {
         (self.binding.check)()?;
-        self.tasks.abort_conversation(self.id, options.background, &self.bind(context)).await
+        self.tasks
+            .abort_conversation(self.id, options.background, &self.bind(context))
+            .await
     }
 
     /// Wait until the conversation has no live non-background task.
     pub async fn wait_for_idle(&self, context: &Context) -> Result<()> {
         (self.binding.check)()?;
-        self.tasks.wait_for_idle(Some(self.id), &self.bind(context)).await
+        self.tasks
+            .wait_for_idle(Some(self.id), &self.bind(context))
+            .await
     }
 }
 
@@ -630,18 +923,24 @@ impl BoundSubmission {
     /// The committed record.
     pub async fn status(&self, context: &Context) -> Result<SubmissionRecord> {
         (self.binding.check)()?;
-        self.submission.status(&with_abort_signal(self.binding.signal.clone(), context)).await
+        self.submission
+            .status(&with_abort_signal(self.binding.signal.clone(), context))
+            .await
     }
 
     /// Wait for the submission to settle.
     pub async fn wait(&self, context: &Context) -> Result<SubmissionRecord> {
         (self.binding.check)()?;
-        self.submission.wait(&with_abort_signal(self.binding.signal.clone(), context)).await
+        self.submission
+            .wait(&with_abort_signal(self.binding.signal.clone(), context))
+            .await
     }
 
     /// Withdraw the submission while it is queued.
     pub async fn abort(&self, context: &Context) -> Result<AbortResult> {
         (self.binding.check)()?;
-        self.submission.abort(&with_abort_signal(self.binding.signal.clone(), context)).await
+        self.submission
+            .abort(&with_abort_signal(self.binding.signal.clone(), context))
+            .await
     }
 }

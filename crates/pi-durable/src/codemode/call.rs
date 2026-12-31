@@ -11,8 +11,9 @@ use std::sync::{Arc, Weak};
 use parking_lot::Mutex;
 use pi_chord::context::{AbortError, Context};
 use pi_codemode::{
-    parse_codemode_source, to_codemode_identifier, AbortSignal, CallTarget, CodemodeDeclaredGlobal, CodemodeDeclaredTool,
-    CodemodeErrorKind, CodemodeHostCall, CodemodeOutcome, CodemodeResult, CodemodeRun, CodemodeRunOptions,
+    parse_codemode_source, to_codemode_identifier, AbortSignal, CallTarget, CodemodeDeclaredGlobal,
+    CodemodeDeclaredTool, CodemodeErrorKind, CodemodeHostCall, CodemodeOutcome, CodemodeResult,
+    CodemodeRun, CodemodeRunOptions,
 };
 use serde_json::{json, Map, Value};
 use tokio::sync::{oneshot, watch};
@@ -20,11 +21,14 @@ use tokio_util::sync::CancellationToken;
 
 use super::describe::{namespace_of, sample_of};
 use super::docs::{
-    codemode_journal_doc, codemode_run_doc, codemode_store_doc, CodemodeNestedCall, CodemodeToolDetails, DeclaredTool,
-    JournalEntry, JournalGlobal, JournalState, RunState, Start, StartGlobal, StartNamespace, StoreState,
-    CODEMODE_MODULE_VERSION,
+    codemode_journal_doc, codemode_run_doc, codemode_store_doc, CodemodeNestedCall,
+    CodemodeToolDetails, DeclaredTool, JournalEntry, JournalGlobal, JournalState, RunState, Start,
+    StartGlobal, StartNamespace, StoreState, CODEMODE_MODULE_VERSION,
 };
-use super::models::{catalog_call, model_call_tool, CATALOG_GLOBALS, CODEMODE_INTERNAL_PREFIX, GENERATE_IMAGES_TOOL, MODEL_CALLS};
+use super::models::{
+    catalog_call, model_call_tool, CATALOG_GLOBALS, CODEMODE_INTERNAL_PREFIX, GENERATE_IMAGES_TOOL,
+    MODEL_CALLS,
+};
 use super::output::{format_result, FormatOptions, Limits, OutputFile, DEFAULT_MAX_OUTPUT_TOKENS};
 use super::{CodemodeToolOptions, EnvHandle};
 use crate::env::{ExecutionEnv as FileEnv, FileContent};
@@ -37,7 +41,10 @@ use crate::search::{rank_documents, SearchDocument};
 use crate::types::JsonObject;
 
 /// Outputs bounded by the script's own token budget; the Harness's limits only stop a runaway.
-pub(super) const OUTPUT_LIMITS: Limits = Limits { max_bytes: 4 * 1024 * 1024, max_lines: 100_000 };
+pub(super) const OUTPUT_LIMITS: Limits = Limits {
+    max_bytes: 4 * 1024 * 1024,
+    max_lines: 100_000,
+};
 
 /// Globals for finding tools, answered from the start data, so a replay sees what the first run saw.
 const DISCOVERY_GLOBALS: [&str; 3] = ["searchTools", "describeTool", "describeNamespace"];
@@ -56,7 +63,9 @@ fn cut(text: &str, max: usize) -> String {
 }
 
 fn now_ms() -> u64 {
-    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_millis() as u64)
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |elapsed| elapsed.as_millis() as u64)
 }
 
 fn error_result(message: impl Into<String>) -> ToolExecutionResult {
@@ -80,7 +89,10 @@ fn result_from_value(value: &Value) -> ToolExecutionResult {
     ToolExecutionResult {
         output: value.get("output").and_then(Value::as_array).cloned(),
         is_error: value.get("isError").and_then(Value::as_bool),
-        details: value.get("details").filter(|details| !details.is_null()).cloned(),
+        details: value
+            .get("details")
+            .filter(|details| !details.is_null())
+            .cloned(),
         ..Default::default()
     }
 }
@@ -89,8 +101,14 @@ fn outcome_to_json(outcome: &CodemodeOutcome) -> Value {
     match outcome {
         CodemodeOutcome::Ok(None) => json!({"ok": true}),
         CodemodeOutcome::Ok(Some(value)) => json!({"ok": true, "value": value}),
-        CodemodeOutcome::Err { message, properties: None } => json!({"ok": false, "message": message}),
-        CodemodeOutcome::Err { message, properties: Some(properties) } => {
+        CodemodeOutcome::Err {
+            message,
+            properties: None,
+        } => json!({"ok": false, "message": message}),
+        CodemodeOutcome::Err {
+            message,
+            properties: Some(properties),
+        } => {
             json!({"ok": false, "message": message, "properties": properties})
         }
     }
@@ -101,7 +119,11 @@ fn outcome_from_json(value: &Value) -> CodemodeOutcome {
         CodemodeOutcome::Ok(value.get("value").cloned())
     } else {
         CodemodeOutcome::Err {
-            message: value.get("message").and_then(Value::as_str).unwrap_or("").to_owned(),
+            message: value
+                .get("message")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_owned(),
             properties: value.get("properties").cloned(),
         }
     }
@@ -120,7 +142,15 @@ fn outcome_of(name: &str, structured: bool, result: &NestedToolExecutionResult) 
     if !result.is_error || (structured && value.is_some()) {
         return CodemodeOutcome::Ok(value);
     }
-    let message = if structured { String::new() } else { value.as_ref().and_then(Value::as_str).unwrap_or("").to_owned() };
+    let message = if structured {
+        String::new()
+    } else {
+        value
+            .as_ref()
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_owned()
+    };
     let diagnostics = result
         .diagnostics
         .iter()
@@ -135,7 +165,10 @@ fn outcome_of(name: &str, structured: bool, result: &NestedToolExecutionResult) 
     } else {
         format!("Tool {name} failed")
     };
-    CodemodeOutcome::Err { message, properties: value.map(|value| json!({"structuredOutput": value})) }
+    CodemodeOutcome::Err {
+        message,
+        properties: value.map(|value| json!({"structuredOutput": value})),
+    }
 }
 
 /// The text of a schema-less tool's collapsed output: a string, one image, or an array of text and image blocks.
@@ -154,7 +187,11 @@ fn text_of(value: Option<&Value>) -> String {
 
 /// A script's call of `models.classify()` or `models.generateImages()` as the call of its internal tool.
 fn as_tool_call(call: CodemodeHostCall) -> CodemodeHostCall {
-    let tool = if call.target == CallTarget::Global { model_call_tool(&call.name) } else { None };
+    let tool = if call.target == CallTarget::Global {
+        model_call_tool(&call.name)
+    } else {
+        None
+    };
     let Some(tool) = tool else {
         return call;
     };
@@ -177,13 +214,22 @@ fn count_images(value: Option<&Value>) -> usize {
     value
         .and_then(|value| value.get("output"))
         .and_then(Value::as_array)
-        .map_or(0, |output| output.iter().filter(|item| item.get("type").and_then(Value::as_str) == Some("image")).count())
+        .map_or(0, |output| {
+            output
+                .iter()
+                .filter(|item| item.get("type").and_then(Value::as_str) == Some("image"))
+                .count()
+        })
 }
 
 fn describe(call: &CodemodeHostCall) -> String {
     format!(
         "{}{}({})",
-        if call.target == CallTarget::Tool { "tools." } else { "" },
+        if call.target == CallTarget::Tool {
+            "tools."
+        } else {
+            ""
+        },
         call.name,
         call.args.as_ref().map(Value::to_string).unwrap_or_default()
     )
@@ -196,9 +242,13 @@ fn same_json(a: &Value, b: &Value) -> bool {
             (Some(x), Some(y)) => x == y,
             _ => x.as_f64() == y.as_f64(),
         },
-        (Value::Array(x), Value::Array(y)) => x.len() == y.len() && x.iter().zip(y).all(|(x, y)| same_json(x, y)),
+        (Value::Array(x), Value::Array(y)) => {
+            x.len() == y.len() && x.iter().zip(y).all(|(x, y)| same_json(x, y))
+        }
         (Value::Object(x), Value::Object(y)) => {
-            x.len() == y.len() && x.iter().all(|(key, value)| y.get(key).is_some_and(|other| same_json(value, other)))
+            x.len() == y.len()
+                && x.iter()
+                    .all(|(key, value)| y.get(key).is_some_and(|other| same_json(value, other)))
         }
         _ => a == b,
     }
@@ -269,7 +319,9 @@ struct State {
 
 impl State {
     fn stopped(&self) -> bool {
-        self.ended.is_some() || self.failure.is_some() || self.run.as_ref().is_some_and(|run| run.finished())
+        self.ended.is_some()
+            || self.failure.is_some()
+            || self.run.as_ref().is_some_and(|run| run.finished())
     }
 }
 
@@ -301,7 +353,11 @@ pub(super) struct Call {
 }
 
 impl Call {
-    pub(super) fn new(options: CodemodeToolOptions, api: ToolExecutionApi, context: Context) -> Arc<Call> {
+    pub(super) fn new(
+        options: CodemodeToolOptions,
+        api: ToolExecutionApi,
+        context: Context,
+    ) -> Arc<Call> {
         Arc::new(Call {
             options,
             api,
@@ -320,14 +376,16 @@ impl Call {
     }
 
     fn aborted(&self) -> bool {
-        self.context.abort_signal().is_some_and(|signal| signal.is_aborted())
+        self.context
+            .abort_signal()
+            .is_some_and(|signal| signal.is_aborted())
     }
 
     fn throw_if_aborted(&self) -> Result<()> {
         match self.context.abort_signal() {
-            Some(signal) if signal.is_aborted() => {
-                Err(Error::Aborted(AbortError::new(signal.reason().unwrap_or_default())))
-            }
+            Some(signal) if signal.is_aborted() => Err(Error::Aborted(AbortError::new(
+                signal.reason().unwrap_or_default(),
+            ))),
             _ => Ok(()),
         }
     }
@@ -376,24 +434,45 @@ impl Call {
                 hidden: tool.name.starts_with(CODEMODE_INTERNAL_PREFIX),
             })
             .collect();
-        let callable: Vec<_> = agent.callable.iter().filter(|tool| !tool.name.starts_with(CODEMODE_INTERNAL_PREFIX)).collect();
+        let callable: Vec<_> = agent
+            .callable
+            .iter()
+            .filter(|tool| !tool.name.starts_with(CODEMODE_INTERNAL_PREFIX))
+            .collect();
         let model_globals: Vec<String> = if self.options.models.is_some() {
-            CATALOG_GLOBALS.iter().map(|name| (*name).to_owned()).chain(MODEL_CALLS.iter().map(|(name, _)| (*name).to_owned())).collect()
+            CATALOG_GLOBALS
+                .iter()
+                .map(|name| (*name).to_owned())
+                .chain(MODEL_CALLS.iter().map(|(name, _)| (*name).to_owned()))
+                .collect()
         } else {
             Vec::new()
         };
         let globals: Vec<StartGlobal> = DISCOVERY_GLOBALS
             .iter()
-            .map(|name| StartGlobal { name: (*name).to_owned(), spread: true })
-            .chain(model_globals.into_iter().map(|name| StartGlobal { name, spread: true }))
-            .chain(self.options.globals.iter().map(|global| StartGlobal { name: global.name.clone(), spread: global.spread }))
+            .map(|name| StartGlobal {
+                name: (*name).to_owned(),
+                spread: true,
+            })
+            .chain(
+                model_globals
+                    .into_iter()
+                    .map(|name| StartGlobal { name, spread: true }),
+            )
+            .chain(self.options.globals.iter().map(|global| StartGlobal {
+                name: global.name.clone(),
+                spread: global.spread,
+            }))
             .collect();
         let mut namespaces: Vec<StartNamespace> = Vec::new();
         for tool in &callable {
             let Some(namespace) = namespace_of(&tool.name, &self.options.namespaces) else {
                 continue;
             };
-            let index = match namespaces.iter().position(|candidate| candidate.name == namespace.name) {
+            let index = match namespaces
+                .iter()
+                .position(|candidate| candidate.name == namespace.name)
+            {
                 Some(index) => index,
                 None => {
                     namespaces.push(StartNamespace {
@@ -409,12 +488,19 @@ impl Call {
         }
         let now = now_ms();
         let seed = uuid::Uuid::new_v4().as_u128() as u32;
-        let max_output_tokens = source_options.max_output_tokens.unwrap_or(DEFAULT_MAX_OUTPUT_TOKENS);
+        let max_output_tokens = source_options
+            .max_output_tokens
+            .unwrap_or(DEFAULT_MAX_OUTPUT_TOKENS);
         let timeout = source_options.timeout_ms;
 
         enum Found {
             Done(Value),
-            Start { start: Box<Start>, journal: Vec<JournalEntry>, first_issued: Option<u64>, rerun: bool },
+            Start {
+                start: Box<Start>,
+                journal: Vec<JournalEntry>,
+                first_issued: Option<u64>,
+                rerun: bool,
+            },
         }
         let (task_id, conversation_id) = (self.api.task_id, self.api.conversation_id);
         let found = self
@@ -428,7 +514,8 @@ impl Call {
                     }
                     let rerun = run.start.is_some();
                     if run.start.is_none() {
-                        let store: StoreState = read_doc(&tx, codemode_store_doc(), conversation_id).await?;
+                        let store: StoreState =
+                            read_doc(&tx, codemode_store_doc(), conversation_id).await?;
                         run.start = Some(Start {
                             version: CODEMODE_MODULE_VERSION,
                             started_at: now,
@@ -443,7 +530,8 @@ impl Call {
                         });
                         draft.replace(to_object(&run)?)?;
                     }
-                    let journal: JournalState = read_doc(&tx, codemode_journal_doc(), task_id).await?;
+                    let journal: JournalState =
+                        read_doc(&tx, codemode_journal_doc(), task_id).await?;
                     Ok(Found::Start {
                         start: Box::new(run.start.clone().expect("start is set")),
                         journal: journal.entries,
@@ -456,18 +544,30 @@ impl Call {
             .await?;
         let (start, journal, first_issued, rerun) = match found {
             Found::Done(result) => return Ok(result_from_value(&result)),
-            Found::Start { start, journal, first_issued, rerun } => (*start, journal, first_issued, rerun),
+            Found::Start {
+                start,
+                journal,
+                first_issued,
+                rerun,
+            } => (*start, journal, first_issued, rerun),
         };
         let start = Arc::new(start);
         {
             let mut state = self.state.lock();
             state.start = Some(start.clone());
-            state.replay_index = journal.iter().enumerate().map(|(index, entry)| (entry.id, index)).collect();
+            state.replay_index = journal
+                .iter()
+                .enumerate()
+                .map(|(index, entry)| (entry.id, index))
+                .collect();
             state.journal_length = journal.len();
             state.replaying = !journal.is_empty();
             state.rerun = rerun;
             state.first_issued = first_issued;
-            state.durable_issued = journal.iter().map(|entry| entry.issued_after.unwrap_or(0)).fold(first_issued.unwrap_or(0), u64::max);
+            state.durable_issued = journal
+                .iter()
+                .map(|entry| entry.issued_after.unwrap_or(0))
+                .fold(first_issued.unwrap_or(0), u64::max);
             state.replayed = Arc::new(journal);
         }
 
@@ -479,9 +579,15 @@ impl Call {
                 )))
                 .await;
         }
-        let remaining: Option<i64> = start.deadline.map(|deadline| deadline as i64 - now_ms() as i64);
+        let remaining: Option<i64> = start
+            .deadline
+            .map(|deadline| deadline as i64 - now_ms() as i64);
         if remaining.is_some_and(|remaining| remaining <= 0) {
-            return self.decide(error_result("Script timed out: its deadline passed while it was interrupted.")).await;
+            return self
+                .decide(error_result(
+                    "Script timed out: its deadline passed while it was interrupted.",
+                ))
+                .await;
         }
 
         let watcher = self.context.abort_signal().cloned().map(|signal| {
@@ -505,7 +611,12 @@ impl Call {
         outcome
     }
 
-    async fn run(self: &Arc<Self>, code: &str, start: &Arc<Start>, remaining: Option<i64>) -> Result<ToolExecutionResult> {
+    async fn run(
+        self: &Arc<Self>,
+        code: &str,
+        start: &Arc<Start>,
+        remaining: Option<i64>,
+    ) -> Result<ToolExecutionResult> {
         let weak = Arc::downgrade(self);
         let on_call_weak = weak.clone();
         let mut run_options = CodemodeRunOptions::new(
@@ -527,11 +638,18 @@ impl Call {
                 description: Some(tool.description.clone()),
             })
             .collect();
-        run_options.globals =
-            start.globals.iter().map(|global| CodemodeDeclaredGlobal { name: global.name.clone(), spread: global.spread }).collect();
+        run_options.globals = start
+            .globals
+            .iter()
+            .map(|global| CodemodeDeclaredGlobal {
+                name: global.name.clone(),
+                spread: global.spread,
+            })
+            .collect();
         run_options.store = start.store.clone();
         run_options.signal = Some(self.controller.clone());
-        run_options.timeout = remaining.map(|remaining| std::time::Duration::from_millis(remaining as u64));
+        run_options.timeout =
+            remaining.map(|remaining| std::time::Duration::from_millis(remaining as u64));
         let started_weak: Weak<Call> = weak.clone();
         run_options.on_started = Some(Arc::new(move |fingerprint| {
             if let Some(call) = started_weak.upgrade() {
@@ -543,7 +661,12 @@ impl Call {
                 call.on_idle(seq, issued);
             }
         }));
-        let run = Arc::new(self.options.sandbox.start(code, run_options).map_err(|error| Error::msg(error.to_string()))?);
+        let run = Arc::new(
+            self.options
+                .sandbox
+                .start(code, run_options)
+                .map_err(|error| Error::msg(error.to_string()))?,
+        );
         self.state.lock().run = Some(run.clone());
         self.run_ready.send_replace(true);
         if let Some(hook) = &self.options.on_run_started {
@@ -552,7 +675,14 @@ impl Call {
         let result = run.result().await;
         let (failure, ended, rerun, replayed_len, first_issued, replayed) = {
             let state = self.state.lock();
-            (state.failure.clone(), state.ended.clone(), state.rerun, state.replayed.len(), state.first_issued, state.replayed.clone())
+            (
+                state.failure.clone(),
+                state.ended.clone(),
+                state.rerun,
+                state.replayed.len(),
+                state.first_issued,
+                state.replayed.clone(),
+            )
         };
         if let Some(failure) = failure {
             return Err(failure);
@@ -570,7 +700,9 @@ impl Call {
                     signal.wait().await;
                 }
                 self.throw_if_aborted()?;
-                return Err(Error::msg("The code mode sandbox was closed while the script ran"));
+                return Err(Error::msg(
+                    "The code mode sandbox was closed while the script ran",
+                ));
             }
         }
         // A replay that ends where the live run went on is a divergence (design section 4.3).
@@ -584,7 +716,10 @@ impl Call {
                 } else {
                     replayed[during.seq as usize - 1].issued_after.is_some()
                 };
-                let continued = acknowledged || replayed[during.seq as usize..].iter().any(|entry| entry.id > during.issued);
+                let continued = acknowledged
+                    || replayed[during.seq as usize..]
+                        .iter()
+                        .any(|entry| entry.id > during.issued);
                 if continued {
                     return self
                         .decide(error_result(format!(
@@ -622,7 +757,9 @@ impl Call {
 
     /// End the call with `message`: store it as the outcome, then stop the VM with an error the script cannot catch.
     fn diverge(self: &Arc<Self>, message: String) {
-        let result = error_result(format!("The script took a different path when resumed after a restart: {message}"));
+        let result = error_result(format!(
+            "The script took a different path when resumed after a restart: {message}"
+        ));
         {
             let mut state = self.state.lock();
             if state.ended.is_some() || state.failure.is_some() {
@@ -644,13 +781,20 @@ impl Call {
         let details = self.details();
         let (start, generated_images) = {
             let state = self.state.lock();
-            (state.start.clone().expect("start is set"), state.generated_images)
+            (
+                state.start.clone().expect("start is set"),
+                state.generated_images,
+            )
         };
         let options = FormatOptions {
             generated_images,
             wall_ms: now_ms().saturating_sub(start.started_at),
             max_output_tokens: start.max_output_tokens,
-            calls: details.calls.iter().map(|call| (call.name.clone(), call.status.clone())).collect(),
+            calls: details
+                .calls
+                .iter()
+                .map(|call| (call.name.clone(), call.status.clone()))
+                .collect(),
             limits: OUTPUT_LIMITS,
             write: self.output_files(),
         };
@@ -675,15 +819,22 @@ impl Call {
                         return Ok(result_from_value(existing));
                     }
                     run.result = Some(stored);
-                    if let Some(writes) = writes.filter(|writes| !writes.set.is_empty() || !writes.delete.is_empty()) {
-                        update_doc::<StoreState, _>(&tx, codemode_store_doc(), conversation_id, |store| {
-                            for key in &writes.delete {
-                                store.values.remove(key);
-                            }
-                            for (key, value) in &writes.set {
-                                store.values.insert(key.clone(), value.clone());
-                            }
-                        })
+                    if let Some(writes) =
+                        writes.filter(|writes| !writes.set.is_empty() || !writes.delete.is_empty())
+                    {
+                        update_doc::<StoreState, _>(
+                            &tx,
+                            codemode_store_doc(),
+                            conversation_id,
+                            |store| {
+                                for key in &writes.delete {
+                                    store.values.remove(key);
+                                }
+                                for (key, value) in &writes.set {
+                                    store.values.insert(key.clone(), value.clone());
+                                }
+                            },
+                        )
                         .await?;
                     }
                     draft.replace(to_object(&run)?)?;
@@ -695,7 +846,11 @@ impl Call {
     }
 
     fn env(&self) -> Option<Arc<dyn FileEnv>> {
-        self.api.env.as_ref().and_then(|env| env.as_any().downcast_ref::<EnvHandle>()).map(|handle| handle.0.clone())
+        self.api
+            .env
+            .as_ref()
+            .and_then(|env| env.as_any().downcast_ref::<EnvHandle>())
+            .map(|handle| handle.0.clone())
     }
 
     /// Writes the result's files under fixed names into the run's output directory, so a rerun overwrites them.
@@ -709,9 +864,13 @@ impl Call {
                 let Some(env) = call.env() else {
                     return Err("no execution environment".to_owned());
                 };
-                let dir = directory.get_or_try_init(|| call.output_dir(env.clone())).await?;
+                let dir = directory
+                    .get_or_try_init(|| call.output_dir(env.clone()))
+                    .await?;
                 let path = format!("{dir}/{name}");
-                env.write_file(&path, FileContent::Bytes(data), &call.context).await.map_err(|error| error.message)?;
+                env.write_file(&path, FileContent::Bytes(data), &call.context)
+                    .await
+                    .map_err(|error| error.message)?;
                 Ok(path)
             })
         })
@@ -722,17 +881,30 @@ impl Call {
         let task_id = self.api.task_id;
         let recorded = self
             .api
-            .commit(move |tx| async move { Ok(read_doc::<RunState>(&tx, codemode_run_doc(), task_id).await?.output_dir) }, &self.context)
+            .commit(
+                move |tx| async move {
+                    Ok(read_doc::<RunState>(&tx, codemode_run_doc(), task_id)
+                        .await?
+                        .output_dir)
+                },
+                &self.context,
+            )
             .await
             .map_err(|error| error.to_string())?;
         if let Some(recorded) = recorded {
             return Ok(recorded);
         }
-        let created = env.create_temp_dir(Some("pi-codemode-"), &self.context).await.map_err(|error| error.message)?;
+        let created = env
+            .create_temp_dir(Some("pi-codemode-"), &self.context)
+            .await
+            .map_err(|error| error.message)?;
         self.api
             .commit(
                 move |tx| async move {
-                    update_doc::<RunState, _>(&tx, codemode_run_doc(), task_id, |run| run.output_dir.get_or_insert(created).clone()).await
+                    update_doc::<RunState, _>(&tx, codemode_run_doc(), task_id, |run| {
+                        run.output_dir.get_or_insert(created).clone()
+                    })
+                    .await
                 },
                 &self.context,
             )
@@ -754,7 +926,8 @@ impl Call {
                 if let Err(error) = self.decide(result).await {
                     self.fail(error);
                 }
-                self.controller.abort_with_reason("Sandbox fingerprint changed");
+                self.controller
+                    .abort_with_reason("Sandbox fingerprint changed");
                 return;
             }
         } else {
@@ -808,7 +981,11 @@ impl Call {
         let route = {
             let mut state = self.state.lock();
             state.issued = state.issued.max(call.id);
-            let index = if state.replaying { state.replay_index.get(&call.id).copied() } else { None };
+            let index = if state.replaying {
+                state.replay_index.get(&call.id).copied()
+            } else {
+                None
+            };
             match index {
                 None if state.released => {
                     state.waiting.push(call.clone());
@@ -834,10 +1011,18 @@ impl Call {
                 || call.name != global.name
                 || !same_optional_json(call.args.as_ref(), global.args.as_ref())
             {
-                self.diverge(format!("call {} is {}, but was a call to {}", call.id, describe(&call), global.name));
+                self.diverge(format!(
+                    "call {} is {}, but was a call to {}",
+                    call.id,
+                    describe(&call),
+                    global.name
+                ));
                 return;
             }
-            self.state.lock().ready.insert(call.id, outcome_from_json(&global.outcome));
+            self.state
+                .lock()
+                .ready
+                .insert(call.id, outcome_from_json(&global.outcome));
             let this = self.clone();
             tokio::spawn(async move {
                 if this.wait_gate().await {
@@ -847,7 +1032,11 @@ impl Call {
             return;
         }
         if call.target != CallTarget::Tool {
-            self.diverge(format!("call {} is {}, but was a tool call", call.id, describe(&call)));
+            self.diverge(format!(
+                "call {} is {}, but was a tool call",
+                call.id,
+                describe(&call)
+            ));
             return;
         }
         let this = self.clone();
@@ -923,7 +1112,11 @@ impl Call {
             // A count an earlier attempt recorded must match; a missing one is recorded now.
             let mut divergence = None;
             if state.rerun && seq as usize <= state.replayed.len() {
-                let recorded = if seq == 0 { state.first_issued } else { state.replayed[seq as usize - 1].issued_after };
+                let recorded = if seq == 0 {
+                    state.first_issued
+                } else {
+                    state.replayed[seq as usize - 1].issued_after
+                };
                 if let Some(recorded) = recorded.filter(|recorded| *recorded != issued) {
                     divergence = Some(if seq == 0 {
                         format!("its first run made {issued} calls, where it had made {recorded}")
@@ -953,7 +1146,10 @@ impl Call {
                     Next::Nothing
                 } else if let Some(next) = state.replayed.get(seq as usize).cloned() {
                     if next.id > issued {
-                        Next::Diverge(format!("it waits without making call {}, which it made before", next.id))
+                        Next::Diverge(format!(
+                            "it waits without making call {}, which it made before",
+                            next.id
+                        ))
                     } else {
                         Next::Nothing
                     }
@@ -1016,7 +1212,11 @@ impl Call {
                     return;
                 }
                 if let Some(other) = other {
-                    self.diverge(format!("call {} is {}, but was {other}", call.id, describe(call)));
+                    self.diverge(format!(
+                        "call {} is {}, but was {other}",
+                        call.id,
+                        describe(call)
+                    ));
                     return;
                 }
             }
@@ -1039,7 +1239,9 @@ impl Call {
                 return;
             }
             let durable = state.durable_issued;
-            let (covered, rest): (Vec<_>, Vec<_>) = std::mem::take(&mut state.waiting).into_iter().partition(|call| call.id <= durable);
+            let (covered, rest): (Vec<_>, Vec<_>) = std::mem::take(&mut state.waiting)
+                .into_iter()
+                .partition(|call| call.id <= durable);
             state.waiting = rest;
             covered
         };
@@ -1052,8 +1254,13 @@ impl Call {
     async fn earlier(&self, call: &CodemodeHostCall) -> Result<Option<String>> {
         let runtime = self.api.runtime();
         let key = format!("c{}", call.id);
-        let snapshot = runtime.snapshot_family(nested_call_doc(), self.api.task_id, &key, &self.context).await?;
-        let Some(task_id) = snapshot.and_then(|state| state.get("taskId").and_then(Value::as_u64)).map(TaskId) else {
+        let snapshot = runtime
+            .snapshot_family(nested_call_doc(), self.api.task_id, &key, &self.context)
+            .await?;
+        let Some(task_id) = snapshot
+            .and_then(|state| state.get("taskId").and_then(Value::as_u64))
+            .map(TaskId)
+        else {
             return Ok(None);
         };
         let Some(record) = runtime.get_task(task_id, &self.context).await? else {
@@ -1078,17 +1285,27 @@ impl Call {
         }
         let this = self.clone();
         tokio::spawn(async move {
-            let running: Result<(CodemodeOutcome, Option<JournalGlobal>)> = if call.target == CallTarget::Tool {
-                this.call_tool(&call).await.map(|outcome| (outcome, None))
-            } else {
-                this.call_global(&call).await.map(|outcome| {
-                    let global = JournalGlobal { name: call.name.clone(), args: call.args.clone(), outcome: outcome_to_json(&outcome) };
-                    (outcome, Some(global))
-                })
-            };
+            let running: Result<(CodemodeOutcome, Option<JournalGlobal>)> =
+                if call.target == CallTarget::Tool {
+                    this.call_tool(&call).await.map(|outcome| (outcome, None))
+                } else {
+                    this.call_global(&call).await.map(|outcome| {
+                        let global = JournalGlobal {
+                            name: call.name.clone(),
+                            args: call.args.clone(),
+                            outcome: outcome_to_json(&outcome),
+                        };
+                        (outcome, Some(global))
+                    })
+                };
             match running {
                 Ok((outcome, global)) => {
-                    this.state.lock().queue.push(Finished { id: call.id, at: now_ms(), outcome, global });
+                    this.state.lock().queue.push(Finished {
+                        id: call.id,
+                        at: now_ms(),
+                        outcome,
+                        global,
+                    });
                     this.pump().await;
                 }
                 Err(error) => {
@@ -1132,7 +1349,15 @@ impl Call {
         };
         let result = self
             .api
-            .execute_tool(&call.name, args, &self.context, ExecuteToolOptions { key: Some(format!("c{}", call.id)), progress: None })
+            .execute_tool(
+                &call.name,
+                args,
+                &self.context,
+                ExecuteToolOptions {
+                    key: Some(format!("c{}", call.id)),
+                    progress: None,
+                },
+            )
             .await;
         drop(slot);
         let result = result?;
@@ -1141,7 +1366,11 @@ impl Call {
             if call.name == GENERATE_IMAGES_TOOL {
                 state.generated_images += count_images(result.structured_output.as_ref());
             }
-            state.start.as_ref().and_then(|start| start.tools.iter().find(|tool| tool.name == call.name)).is_some_and(|tool| tool.structured)
+            state
+                .start
+                .as_ref()
+                .and_then(|start| start.tools.iter().find(|tool| tool.name == call.name))
+                .is_some_and(|tool| tool.structured)
         };
         let outcome = outcome_of(&call.name, structured, &result);
         self.finish_row(call.id, &outcome, &result);
@@ -1155,7 +1384,11 @@ impl Call {
             return;
         }
         let args = call.args.as_ref().map(Value::to_string).unwrap_or_default();
-        let name = call.name.strip_prefix(CODEMODE_INTERNAL_PREFIX).unwrap_or(&call.name).to_owned();
+        let name = call
+            .name
+            .strip_prefix(CODEMODE_INTERNAL_PREFIX)
+            .unwrap_or(&call.name)
+            .to_owned();
         state.rows.insert(
             call.id,
             CodemodeNestedCall {
@@ -1208,25 +1441,51 @@ impl Call {
                 row
             })
             .collect();
-        CodemodeToolDetails { calls, full_output_path: None }
+        CodemodeToolDetails {
+            calls,
+            full_output_path: None,
+        }
     }
 
     async fn call_global(self: &Arc<Self>, call: &CodemodeHostCall) -> Result<CodemodeOutcome> {
         let discovery = DISCOVERY_GLOBALS.contains(&call.name.as_str());
         let catalog = CATALOG_GLOBALS.contains(&call.name.as_str());
-        let global = if discovery || catalog { None } else { self.options.globals.iter().find(|candidate| candidate.name == call.name) };
+        let global = if discovery || catalog {
+            None
+        } else {
+            self.options
+                .globals
+                .iter()
+                .find(|candidate| candidate.name == call.name)
+        };
         if !discovery && !catalog && global.is_none() {
-            return Ok(CodemodeOutcome::Err { message: format!("Unknown global {}", call.name), properties: None });
+            return Ok(CodemodeOutcome::Err {
+                message: format!("Unknown global {}", call.name),
+                properties: None,
+            });
         }
         let value: Result<Option<Value>> = if discovery {
             self.discover(call)
         } else if catalog {
             match &self.options.models {
-                Some(models) => catalog_call(&call.name, call.args.as_ref(), models.as_ref(), &self.context).await,
+                Some(models) => {
+                    catalog_call(
+                        &call.name,
+                        call.args.as_ref(),
+                        models.as_ref(),
+                        &self.context,
+                    )
+                    .await
+                }
                 None => Err(Error::msg(format!("Unknown global {}", call.name))),
             }
         } else {
-            (global.expect("checked above").execute)(call.args.clone(), self.api.clone(), self.context.clone()).await
+            (global.expect("checked above").execute)(
+                call.args.clone(),
+                self.api.clone(),
+                self.context.clone(),
+            )
+            .await
         };
         match value {
             // `None` stays undefined: the journal omits the value, and a replay resolves with undefined again.
@@ -1235,7 +1494,10 @@ impl Call {
                 if self.aborted() {
                     return Err(error);
                 }
-                Ok(CodemodeOutcome::Err { message: error.to_string(), properties: None })
+                Ok(CodemodeOutcome::Err {
+                    message: error.to_string(),
+                    properties: None,
+                })
             }
         }
     }
@@ -1278,21 +1540,32 @@ impl Call {
         };
         let namespaces = &start.namespaces;
         let tools: Vec<&DeclaredTool> = start.tools.iter().filter(|tool| !tool.hidden).collect();
-        let namespace_of_tool = |name: &str| namespaces.iter().find(|namespace| namespace.tools.iter().any(|tool| tool == name));
+        let namespace_of_tool = |name: &str| {
+            namespaces
+                .iter()
+                .find(|namespace| namespace.tools.iter().any(|tool| tool == name))
+        };
         let matches_namespace = |namespace: &StartNamespace, query: &str| {
-            namespace.name == query || to_codemode_identifier(&namespace.name) == to_codemode_identifier(query)
+            namespace.name == query
+                || to_codemode_identifier(&namespace.name) == to_codemode_identifier(query)
         };
         if call.name == "describeTool" {
             let Some(Value::String(name)) = args.first() else {
                 return Err(Error::msg("describeTool() expects a tool name"));
             };
-            return Ok(tools.iter().find(|tool| tool.name == *name || tool.js_name == *name).map(|tool| Value::String(tool.description.clone())));
+            return Ok(tools
+                .iter()
+                .find(|tool| tool.name == *name || tool.js_name == *name)
+                .map(|tool| Value::String(tool.description.clone())));
         }
         if call.name == "describeNamespace" {
             let Some(Value::String(name)) = args.first() else {
                 return Err(Error::msg("describeNamespace() expects a namespace name"));
             };
-            let Some(namespace) = namespaces.iter().find(|candidate| matches_namespace(candidate, name)) else {
+            let Some(namespace) = namespaces
+                .iter()
+                .find(|candidate| matches_namespace(candidate, name))
+            else {
                 return Ok(None);
             };
             let mut described = Map::new();
@@ -1303,7 +1576,14 @@ impl Call {
             if let Some(instructions) = &namespace.instructions {
                 described.insert("instructions".into(), json!(instructions));
             }
-            described.insert("tools".into(), json!(namespace.tools.iter().map(|tool| to_codemode_identifier(tool)).collect::<Vec<_>>()));
+            described.insert(
+                "tools".into(),
+                json!(namespace
+                    .tools
+                    .iter()
+                    .map(|tool| to_codemode_identifier(tool))
+                    .collect::<Vec<_>>()),
+            );
             return Ok(Some(Value::Object(described)));
         }
         let Some(Value::String(query)) = args.first() else {
@@ -1337,9 +1617,13 @@ impl Call {
                     tool.name.replace('_', " "),
                     tool.description.clone(),
                     own.map(|own| own.name.clone()).unwrap_or_default(),
-                    own.and_then(|own| own.description.clone()).unwrap_or_default(),
+                    own.and_then(|own| own.description.clone())
+                        .unwrap_or_default(),
                 ];
-                Some(SearchDocument { name: tool.name.clone(), text: text.join(" ") })
+                Some(SearchDocument {
+                    name: tool.name.clone(),
+                    text: text.join(" "),
+                })
             })
             .collect();
         let found = rank_documents(query, &documents, limit as usize)
@@ -1356,15 +1640,26 @@ impl Call {
         loop {
             let (batch, acks) = {
                 let mut state = self.state.lock();
-                if state.committing || state.stopped() || (state.queue.is_empty() && state.acks.is_empty()) {
+                if state.committing
+                    || state.stopped()
+                    || (state.queue.is_empty() && state.acks.is_empty())
+                {
                     return;
                 }
                 state.committing = true;
-                (std::mem::take(&mut state.queue), std::mem::take(&mut state.acks))
+                (
+                    std::mem::take(&mut state.queue),
+                    std::mem::take(&mut state.acks),
+                )
             };
             let entries: Vec<JournalEntry> = batch
                 .iter()
-                .map(|item| JournalEntry { id: item.id, at: item.at, issued_after: None, global: item.global.clone() })
+                .map(|item| JournalEntry {
+                    id: item.id,
+                    at: item.at,
+                    issued_after: None,
+                    global: item.global.clone(),
+                })
                 .collect();
             let recorded = acks.clone();
             let task_id = self.api.task_id;
@@ -1372,16 +1667,23 @@ impl Call {
                 .api
                 .commit(
                     move |tx| async move {
-                        update_doc::<JournalState, _>(&tx, codemode_journal_doc(), task_id, |journal| {
-                            for (seq, issued) in &recorded {
-                                if *seq == 0 {
-                                    journal.first_issued.get_or_insert(*issued);
-                                } else if let Some(entry) = journal.entries.get_mut(*seq as usize - 1) {
-                                    entry.issued_after.get_or_insert(*issued);
+                        update_doc::<JournalState, _>(
+                            &tx,
+                            codemode_journal_doc(),
+                            task_id,
+                            |journal| {
+                                for (seq, issued) in &recorded {
+                                    if *seq == 0 {
+                                        journal.first_issued.get_or_insert(*issued);
+                                    } else if let Some(entry) =
+                                        journal.entries.get_mut(*seq as usize - 1)
+                                    {
+                                        entry.issued_after.get_or_insert(*issued);
+                                    }
                                 }
-                            }
-                            journal.entries.extend(entries);
-                        })
+                                journal.entries.extend(entries);
+                            },
+                        )
                         .await
                     },
                     &self.context,

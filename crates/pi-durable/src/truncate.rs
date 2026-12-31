@@ -113,7 +113,11 @@ pub fn truncate_head(content: &str, options: TruncationOptions) -> TruncationRes
 /// `truncate_head` of a text known by a prefix and its totals. The prefix must be the whole text, or
 /// longer than `max_bytes + 1` UTF-8 bytes, or hold at least `max_lines` newlines; then the result
 /// equals `truncate_head` of the whole text.
-pub fn truncate_head_of(prefix: &str, totals: TextTotals, options: TruncationOptions) -> TruncationResult {
+pub fn truncate_head_of(
+    prefix: &str,
+    totals: TextTotals,
+    options: TruncationOptions,
+) -> TruncationResult {
     let max_lines = options.max_lines.unwrap_or(DEFAULT_MAX_LINES);
     let max_bytes = options.max_bytes.unwrap_or(DEFAULT_MAX_BYTES);
 

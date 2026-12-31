@@ -149,7 +149,9 @@ impl AgentRunStatus {
                 if let Some(message) = self.streaming_message.as_mut() {
                     match message.content.last_mut() {
                         Some(pi_protocol::Content::Text(text)) => text.text.push_str(delta),
-                        _ => message.content.push(pi_protocol::Content::text(delta.clone())),
+                        _ => message
+                            .content
+                            .push(pi_protocol::Content::text(delta.clone())),
                     }
                 }
             }

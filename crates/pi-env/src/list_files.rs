@@ -5,7 +5,9 @@
 
 use json_helpers::object;
 use pi_chord::context::Context;
-use pi_durable::env::{FileError, FileErrorCode, FileKind, FileListEntry, FileListing, ListFilesOptions};
+use pi_durable::env::{
+    FileError, FileErrorCode, FileKind, FileListEntry, FileListing, ListFilesOptions,
+};
 use serde_json::json;
 
 use crate::connection::{Connection, RequestOptions};
@@ -37,14 +39,22 @@ pub async fn list_files_over(
     abort_check(context, Some(path))?;
     let result = async {
         let info = connection.info().await?;
-        if !info.features.as_ref().is_some_and(|features| features.iter().any(|f| f == "listFiles")) {
+        if !info
+            .features
+            .as_ref()
+            .is_some_and(|features| features.iter().any(|f| f == "listFiles"))
+        {
             return Ok(Err(FileError::new(
                 FileErrorCode::NotSupported,
                 "The pi-env daemon does not list files; update it",
                 Some(path),
             )));
         }
-        let exclude = if options.exclude.is_empty() { None } else { Some(json!(options.exclude)) };
+        let exclude = if options.exclude.is_empty() {
+            None
+        } else {
+            Some(json!(options.exclude))
+        };
         let reply = connection
             .request(
                 "listFiles",
@@ -57,7 +67,10 @@ pub async fn list_files_over(
                     ("maxBytes", options.max_bytes.map(|value| json!(value))),
                     ("timeoutMs", options.timeout_ms.map(|value| json!(value))),
                 ]),
-                RequestOptions { signal: context.abort_signal().cloned(), ..Default::default() },
+                RequestOptions {
+                    signal: context.abort_signal().cloned(),
+                    ..Default::default()
+                },
             )
             .await?;
         Ok::<_, crate::connection::RemoteError>(Ok(reply))
@@ -74,7 +87,9 @@ pub async fn list_files_over(
     let bytes = &reply.payload;
     let mut start = 0;
     while start < bytes.len() {
-        let Some(length) = bytes[start..].iter().position(|&byte| byte == 0) else { break };
+        let Some(length) = bytes[start..].iter().position(|&byte| byte == 0) else {
+            break;
+        };
         let end = start + length;
         let kind = match bytes[start] {
             b'f' => Some(FileKind::File),
@@ -90,5 +105,8 @@ pub async fn list_files_over(
         }
         start = end + 1;
     }
-    Ok(FileListing { entries, truncated: reply.json["truncated"].as_bool() == Some(true) })
+    Ok(FileListing {
+        entries,
+        truncated: reply.json["truncated"].as_bool() == Some(true),
+    })
 }

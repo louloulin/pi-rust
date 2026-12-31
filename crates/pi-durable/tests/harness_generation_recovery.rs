@@ -29,7 +29,12 @@ fn path() -> (tempfile::TempDir, std::path::PathBuf) {
 }
 
 async fn live(harness: &Harness, root: &pi_durable::harness::Conversation) -> LiveState {
-    harness.session().snapshot_as::<LiveState>(live_doc(), root.id, ctx()).await.unwrap().unwrap_or_default()
+    harness
+        .session()
+        .snapshot_as::<LiveState>(live_doc(), root.id, ctx())
+        .await
+        .unwrap()
+        .unwrap_or_default()
 }
 
 async fn run_task_id(harness: &Harness, root: &pi_durable::harness::Conversation) -> TaskId {
@@ -42,20 +47,39 @@ async fn checkpoint(harness: &Harness, id: TaskId) -> Value {
 }
 
 async fn settle(harness: &Harness, id: SubmissionId) -> pi_durable::types::SubmissionRecord {
-    harness.submission(id, ctx()).await.unwrap().expect("submission").wait(ctx()).await.unwrap()
+    harness
+        .submission(id, ctx())
+        .await
+        .unwrap()
+        .expect("submission")
+        .wait(ctx())
+        .await
+        .unwrap()
 }
 
 fn roles(request: &[Value]) -> Vec<String> {
-    request.iter().map(|message| message["role"].as_str().unwrap_or("").to_owned()).collect()
+    request
+        .iter()
+        .map(|message| message["role"].as_str().unwrap_or("").to_owned())
+        .collect()
 }
 
-fn preamble(setup: &Setup, render: impl Fn(pi_chord::context::Context) -> futures::future::BoxFuture<'static, String> + Send + Sync + 'static) {
+fn preamble(
+    setup: &Setup,
+    render: impl Fn(pi_chord::context::Context) -> futures::future::BoxFuture<'static, String>
+        + Send
+        + Sync
+        + 'static,
+) {
     let mut part = section("preamble", move |_, context| {
         let text = render(context);
         async move { Ok(Some(text.await)) }
     });
     part.tag = Some(false);
-    install(&setup.registry, Extension::new("preamble").with_section(part));
+    install(
+        &setup.registry,
+        Extension::new("preamble").with_section(part),
+    );
 }
 
 fn set_stream(setup: &Setup, value: Value) {
@@ -85,16 +109,26 @@ async fn reruns_preparation_interrupted_before_its_commit() {
     let models = RecModels::new(setup.faux.clone());
     let (harness, root) = open_with(sqlite(&file).await, models.clone(), &setup, None).await;
     harness.resume().unwrap();
-    let id = root.submit(SubmissionDraft::input("hi"), ctx()).await.unwrap().id;
+    let id = root
+        .submit(SubmissionDraft::input("hi"), ctx())
+        .await
+        .unwrap()
+        .id;
     reached.notified().await;
     let task = run_task_id(&harness, &root).await;
     harness.close(ctx()).await.unwrap();
 
     let (harness, root) = open_with(sqlite(&file).await, models, &setup, None).await;
-    assert_eq!(checkpoint(&harness, task).await, json!({"phase": "prepare", "attempt": 1}));
+    assert_eq!(
+        checkpoint(&harness, task).await,
+        json!({"phase": "prepare", "attempt": 1})
+    );
     harness.resume().unwrap();
     assert_eq!(settle(&harness, id).await.status, SubmissionStatus::Done);
-    assert_eq!(kinds(&all_entries(&root).await), ["pi.user", "pi.system", "pi.assistant"]);
+    assert_eq!(
+        kinds(&all_entries(&root).await),
+        ["pi.user", "pi.system", "pi.assistant"]
+    );
     harness.close(ctx()).await.unwrap();
 }
 
@@ -110,7 +144,11 @@ async fn resends_a_request_interrupted_before_any_partial_without_repeating_prep
     let (harness, root) = open_with(sqlite(&file).await, models.clone(), &setup, None).await;
     set_stream(&setup, json!({"timeoutMs": 1234}));
     harness.resume().unwrap();
-    let id = root.submit(SubmissionDraft::input("hi"), ctx()).await.unwrap().id;
+    let id = root
+        .submit(SubmissionDraft::input("hi"), ctx())
+        .await
+        .unwrap()
+        .id;
     reached.notified().await;
     let task = run_task_id(&harness, &root).await;
     harness.close(ctx()).await.unwrap();
@@ -123,14 +161,33 @@ async fn resends_a_request_interrupted_before_any_partial_without_repeating_prep
     assert_eq!(stored["streamOptions"]["timeoutMs"], 1234);
     // The resend uses the pinned request, not options changed after preparation.
     set_stream(&setup, json!({"timeoutMs": 999}));
-    assert_eq!(live(&harness, &root).await.generation.expect("generation").attempt, 1);
+    assert_eq!(
+        live(&harness, &root)
+            .await
+            .generation
+            .expect("generation")
+            .attempt,
+        1
+    );
     harness.resume().unwrap();
     assert_eq!(settle(&harness, id).await.status, SubmissionStatus::Done);
     let requests = setup.faux.requests();
     // The first request hung; the second is the resend of the same messages.
-    assert_eq!(requests.iter().map(|request| roles(request)).collect::<Vec<_>>(), [["system", "user"], ["system", "user"]]);
-    assert_eq!(*models.timeouts.lock(), [Some(json!(1234)), Some(json!(1234))]);
-    assert_eq!(kinds(&all_entries(&root).await), ["pi.user", "pi.system", "pi.assistant"]);
+    assert_eq!(
+        requests
+            .iter()
+            .map(|request| roles(request))
+            .collect::<Vec<_>>(),
+        [["system", "user"], ["system", "user"]]
+    );
+    assert_eq!(
+        *models.timeouts.lock(),
+        [Some(json!(1234)), Some(json!(1234))]
+    );
+    assert_eq!(
+        kinds(&all_entries(&root).await),
+        ["pi.user", "pi.system", "pi.assistant"]
+    );
     harness.close(ctx()).await.unwrap();
 }
 
@@ -143,23 +200,51 @@ async fn converts_a_committed_partial_into_an_aborted_entry_and_resends_the_same
     models.slow.store(true, Ordering::SeqCst);
     let (harness, root) = open_with(sqlite(&file).await, models, &slow, None).await;
     harness.resume().unwrap();
-    let id = root.submit(SubmissionDraft::input("hi"), ctx()).await.unwrap().id;
+    let id = root
+        .submit(SubmissionDraft::input("hi"), ctx())
+        .await
+        .unwrap()
+        .id;
     let watched = wait_value(|| async {
-        live(&harness, &root).await.generation.and_then(|generation| generation.message).map(|message| text_of(&message))
+        live(&harness, &root)
+            .await
+            .generation
+            .and_then(|generation| generation.message)
+            .map(|message| text_of(&message))
     })
     .await;
     harness.close(ctx()).await.unwrap();
 
     let setup = setup();
     setup.faux.respond([assistant("answer")]);
-    let (harness, root) = open_with(sqlite(&file).await, RecModels::new(setup.faux.clone()), &setup, None).await;
+    let (harness, root) = open_with(
+        sqlite(&file).await,
+        RecModels::new(setup.faux.clone()),
+        &setup,
+        None,
+    )
+    .await;
     let stored = live(&harness, &root).await;
-    let partial = text_of(&stored.generation.expect("generation").message.expect("message"));
+    let partial = text_of(
+        &stored
+            .generation
+            .expect("generation")
+            .message
+            .expect("message"),
+    );
     // Everything observers saw before the crash is durable.
     assert!(partial.starts_with(&watched), "{partial} / {watched}");
     harness.resume().unwrap();
     assert_eq!(settle(&harness, id).await.status, SubmissionStatus::Done);
-    assert_eq!(setup.faux.requests().iter().map(|request| roles(request)).collect::<Vec<_>>(), [["user"]]);
+    assert_eq!(
+        setup
+            .faux
+            .requests()
+            .iter()
+            .map(|request| roles(request))
+            .collect::<Vec<_>>(),
+        [["user"]]
+    );
     let entries = all_entries(&root).await;
     assert_eq!(kinds(&entries), ["pi.user", "pi.assistant", "pi.assistant"]);
     let converted = &entries[1].model.as_ref().unwrap()[0];
@@ -174,9 +259,18 @@ async fn resumes_a_retry_backoff_after_reopen() {
     let (_directory, file) = path();
     let setup = setup();
     let now = Arc::new(AtomicU64::new(1_000));
-    setup.faux.respond([error_message("503 Service Unavailable"), assistant("recovered")]);
+    setup.faux.respond([
+        error_message("503 Service Unavailable"),
+        assistant("recovered"),
+    ]);
     let models = RecModels::new(setup.faux.clone());
-    let (harness, root) = open_with(sqlite(&file).await, models.clone(), &setup, Some(now.clone())).await;
+    let (harness, root) = open_with(
+        sqlite(&file).await,
+        models.clone(),
+        &setup,
+        Some(now.clone()),
+    )
+    .await;
     harness.resume().unwrap();
     {
         let mut settings = setup.settings.lock();
@@ -184,13 +278,26 @@ async fn resumes_a_retry_backoff_after_reopen() {
         settings.retry.max_retries = Some(2);
         settings.retry.base_delay_ms = Some(60_000);
     }
-    let id = root.submit(SubmissionDraft::input("hi"), ctx()).await.unwrap().id;
-    wait_for(|| async { live(&harness, &root).await.generation.is_some_and(|generation| generation.retry.is_some()) }).await;
+    let id = root
+        .submit(SubmissionDraft::input("hi"), ctx())
+        .await
+        .unwrap()
+        .id;
+    wait_for(|| async {
+        live(&harness, &root)
+            .await
+            .generation
+            .is_some_and(|generation| generation.retry.is_some())
+    })
+    .await;
     let task = run_task_id(&harness, &root).await;
     harness.close(ctx()).await.unwrap();
 
     let (harness, root) = open_with(sqlite(&file).await, models, &setup, Some(now.clone())).await;
-    assert_eq!(checkpoint(&harness, task).await, json!({"phase": "retry", "attempt": 1, "until": 61_000}));
+    assert_eq!(
+        checkpoint(&harness, task).await,
+        json!({"phase": "retry", "attempt": 1, "until": 61_000})
+    );
     assert_eq!(
         serde_json::to_value(live(&harness, &root).await).unwrap(),
         json!({
@@ -201,7 +308,10 @@ async fn resumes_a_retry_backoff_after_reopen() {
     now.store(61_000, Ordering::SeqCst);
     harness.resume().unwrap();
     assert_eq!(settle(&harness, id).await.status, SubmissionStatus::Done);
-    assert_eq!(kinds(&all_entries(&root).await), ["pi.user", "pi.assistant", "pi.assistant"]);
+    assert_eq!(
+        kinds(&all_entries(&root).await),
+        ["pi.user", "pi.assistant", "pi.assistant"]
+    );
     harness.close(ctx()).await.unwrap();
 }
 
@@ -212,22 +322,55 @@ async fn resumes_polling_a_deferred_response_after_reopen() {
     let now = Arc::new(AtomicU64::new(1_000));
     let models = RecModels::new(setup.faux.clone());
     *models.deferred_answer.lock() = Some(assistant("deferred answer"));
-    let (harness, root) = open_with(sqlite(&file).await, models.clone(), &setup, Some(now.clone())).await;
+    let (harness, root) = open_with(
+        sqlite(&file).await,
+        models.clone(),
+        &setup,
+        Some(now.clone()),
+    )
+    .await;
     harness.resume().unwrap();
     set_stream(&setup, json!({"deferred": true}));
-    let id = root.submit(SubmissionDraft::input("hi"), ctx()).await.unwrap().id;
-    wait_for(|| async { live(&harness, &root).await.generation.is_some_and(|generation| generation.deferred.is_some()) }).await;
+    let id = root
+        .submit(SubmissionDraft::input("hi"), ctx())
+        .await
+        .unwrap()
+        .id;
+    wait_for(|| async {
+        live(&harness, &root)
+            .await
+            .generation
+            .is_some_and(|generation| generation.deferred.is_some())
+    })
+    .await;
     let task = run_task_id(&harness, &root).await;
     harness.close(ctx()).await.unwrap();
 
-    let (harness, root) = open_with(sqlite(&file).await, models.clone(), &setup, Some(now.clone())).await;
+    let (harness, root) = open_with(
+        sqlite(&file).await,
+        models.clone(),
+        &setup,
+        Some(now.clone()),
+    )
+    .await;
     let stored = checkpoint(&harness, task).await;
-    assert_eq!((stored["phase"].as_str(), stored["attempt"].as_u64(), stored["pollAt"].as_u64()), (Some("poll"), Some(1), Some(61_000)));
+    assert_eq!(
+        (
+            stored["phase"].as_str(),
+            stored["attempt"].as_u64(),
+            stored["pollAt"].as_u64()
+        ),
+        (Some("poll"), Some(1), Some(61_000))
+    );
     now.store(61_000, Ordering::SeqCst);
     harness.resume().unwrap();
     let settled = settle(&harness, id).await;
     assert_eq!(settled.status, SubmissionStatus::Done);
-    let answer = all_entries(&root).await.into_iter().find(|entry| Some(entry.id) == settled.answer).expect("answer entry");
+    let answer = all_entries(&root)
+        .await
+        .into_iter()
+        .find(|entry| Some(entry.id) == settled.answer)
+        .expect("answer entry");
     assert_eq!(text_of(&answer.model.unwrap()[0]), "deferred answer");
     assert_eq!(models.fetches.load(Ordering::SeqCst), 1);
     harness.close(ctx()).await.unwrap();
@@ -243,7 +386,11 @@ async fn fails_no_model_when_the_pinned_model_is_gone_after_reopen_in_request_an
     *models.deferred_answer.lock() = Some(assistant("deferred"));
     let (harness, root) = open_with(sqlite(&file).await, models.clone(), &setup, None).await;
     harness.resume().unwrap();
-    let requesting = root.submit(SubmissionDraft::input("one"), ctx()).await.unwrap().id;
+    let requesting = root
+        .submit(SubmissionDraft::input("one"), ctx())
+        .await
+        .unwrap()
+        .id;
     reached.notified().await;
     harness.close(ctx()).await.unwrap();
 
@@ -253,20 +400,36 @@ async fn fails_no_model_when_the_pinned_model_is_gone_after_reopen_in_request_an
     let (harness, _) = open_with(sqlite(&file).await, empty.clone(), &setup, None).await;
     harness.resume().unwrap();
     let record = settle(&harness, requesting).await;
-    assert_eq!((record.status, record.reason.as_deref()), (SubmissionStatus::Unanswered, Some("no_model")));
+    assert_eq!(
+        (record.status, record.reason.as_deref()),
+        (SubmissionStatus::Unanswered, Some("no_model"))
+    );
     harness.close(ctx()).await.unwrap();
 
     let (harness, root) = open_with(sqlite(&file).await, models.clone(), &setup, None).await;
     set_stream(&setup, json!({"deferred": true}));
     harness.resume().unwrap();
-    let polling = root.submit(SubmissionDraft::input("two"), ctx()).await.unwrap().id;
-    wait_for(|| async { live(&harness, &root).await.generation.is_some_and(|generation| generation.deferred.is_some()) }).await;
+    let polling = root
+        .submit(SubmissionDraft::input("two"), ctx())
+        .await
+        .unwrap()
+        .id;
+    wait_for(|| async {
+        live(&harness, &root)
+            .await
+            .generation
+            .is_some_and(|generation| generation.deferred.is_some())
+    })
+    .await;
     harness.close(ctx()).await.unwrap();
 
     let (harness, _) = open_with(sqlite(&file).await, empty, &setup, None).await;
     harness.resume().unwrap();
     let record = settle(&harness, polling).await;
-    assert_eq!((record.status, record.reason.as_deref()), (SubmissionStatus::Unanswered, Some("no_model")));
+    assert_eq!(
+        (record.status, record.reason.as_deref()),
+        (SubmissionStatus::Unanswered, Some("no_model"))
+    );
     harness.close(ctx()).await.unwrap();
 }
 
@@ -279,17 +442,35 @@ async fn runs_a_print_style_turn_and_reads_the_durable_answer_after_reopen() {
     let models = RecModels::new(setup.faux.clone());
     let (harness, root) = open_with(sqlite(&file).await, models.clone(), &setup, None).await;
     harness.resume().unwrap();
-    let submission = root.submit(SubmissionDraft::input("answer?"), ctx()).await.unwrap();
+    let submission = root
+        .submit(SubmissionDraft::input("answer?"), ctx())
+        .await
+        .unwrap();
     let settled = submission.wait(ctx()).await.unwrap();
     assert_eq!(settled.status, SubmissionStatus::Done);
-    let answer = all_entries(&root).await.into_iter().find(|entry| Some(entry.id) == settled.answer).expect("answer");
+    let answer = all_entries(&root)
+        .await
+        .into_iter()
+        .find(|entry| Some(entry.id) == settled.answer)
+        .expect("answer");
     assert_eq!(text_of(&answer.model.as_ref().unwrap()[0]), "42");
     harness.close(ctx()).await.unwrap();
 
     let (harness, root) = open_with(sqlite(&file).await, models, &setup, None).await;
-    let again = harness.submission(submission.id, ctx()).await.unwrap().unwrap().status(ctx()).await.unwrap();
+    let again = harness
+        .submission(submission.id, ctx())
+        .await
+        .unwrap()
+        .unwrap()
+        .status(ctx())
+        .await
+        .unwrap();
     assert_eq!(again, settled);
-    let stored = all_entries(&root).await.into_iter().find(|entry| Some(entry.id) == settled.answer).expect("answer");
+    let stored = all_entries(&root)
+        .await
+        .into_iter()
+        .find(|entry| Some(entry.id) == settled.answer)
+        .expect("answer");
     assert_eq!(stored, answer);
     harness.close(ctx()).await.unwrap();
 }

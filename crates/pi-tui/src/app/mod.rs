@@ -7451,7 +7451,7 @@ impl App {
     /// matching slash commands with descriptions. Mirrors Martty's slash menu UI.
     fn paint_slash_menu(&self, message_area: Rect, editor_area: Rect, buf: &mut Buffer) {
         let _ = message_area; // kept for signature compatibility
-        // `editorPaddingX` insets the dropdown like the TS editor does.
+                              // `editorPaddingX` insets the dropdown like the TS editor does.
         let padding_x = self
             .viewport
             .editor_padding_x
@@ -8366,10 +8366,7 @@ mod overlay_rect_tests {
             .margin(0)
             .width(10)
             .anchor(OverlayAnchor::BottomRight);
-        let abs = base.position(
-            Some(OverlayPosition::Abs(3)),
-            Some(OverlayPosition::Abs(5)),
-        );
+        let abs = base.position(Some(OverlayPosition::Abs(3)), Some(OverlayPosition::Abs(5)));
         let rect = overlay_rect(area(40, 20), abs, 4);
         assert_eq!((rect.x, rect.y), (5, 3));
         // 50% of the free space: (40 - 10) / 2 and (20 - 4) / 2.

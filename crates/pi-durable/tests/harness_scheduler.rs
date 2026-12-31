@@ -23,14 +23,16 @@ use harness_boundary_support::*;
 use harness_support::{install, open, setup, wait_for, Setup};
 use parking_lot::Mutex;
 use pi_durable::harness::live::{update_live, RunState};
-use pi_durable::harness::{define_task, Conversation, Extension, Harness, SubmissionDraft, Task, TaskRuntime};
+use pi_durable::harness::NextTaskState;
+use pi_durable::harness::{
+    define_task, Conversation, Extension, Harness, SubmissionDraft, Task, TaskRuntime,
+};
 use pi_durable::ids::{ConversationId, TaskId};
 use pi_durable::session::{create_session, SessionOptions};
 use pi_durable::types::{
-    ConversationOwnership, JoinPolicy, StorageWrite, SubmissionStatus, TaskAbortReason, TaskOptions, TaskOutcome,
-    TaskOutcomeError, TaskOwnership, TaskRecord, TaskState, TaskStatus,
+    ConversationOwnership, JoinPolicy, StorageWrite, SubmissionStatus, TaskAbortReason,
+    TaskOptions, TaskOutcome, TaskOutcomeError, TaskOwnership, TaskRecord, TaskState, TaskStatus,
 };
-use pi_durable::harness::NextTaskState;
 use pi_durable::Error;
 use serde_json::{json, Value};
 use support::ControlledStorage;
@@ -69,160 +71,228 @@ fn name_of(task: &TaskRecord) -> String {
     task.input["name"].as_str().expect("task name").to_owned()
 }
 
-fn abort_ends_aborted() -> impl Fn(TaskRecord, TaskRuntime, pi_chord::context::Context) -> futures::future::BoxFuture<'static, pi_durable::Result<()>>
+fn abort_ends_aborted() -> impl Fn(
+    TaskRecord,
+    TaskRuntime,
+    pi_chord::context::Context,
+) -> futures::future::BoxFuture<'static, pi_durable::Result<()>>
        + Send
        + Sync
        + 'static {
     |_task, runtime, context| {
-        Box::pin(async move { runtime.commit(|_, _| async { Ok(Some(aborted_next(None))) }, &context).await })
+        Box::pin(async move {
+            runtime
+                .commit(|_, _| async { Ok(Some(aborted_next(None))) }, &context)
+                .await
+        })
     }
 }
 
 /// Holds until its gate opens, then completes; its abort handler ends it `aborted`.
 fn hold_task(fx: &Fx) -> Task {
     let (run_fx, abort_fx) = (fx.clone(), fx.clone());
-    define_task("test.index.hold", 1, |_| Ok(json!({"phase": "hold"})), move |task, runtime, context| {
-        let fx = abort_fx.clone();
-        async move {
-            if task.input["slowAbort"] == json!(true) {
-                let gate = format!("abort.{}", name_of(&task));
-                let signal = runtime.signal();
-                tokio::select! {
-                    _ = fx.gates.wait(&gate) => {}
-                    _ = signal.wait() => return Err(Error::msg("signalled")),
+    define_task(
+        "test.index.hold",
+        1,
+        |_| Ok(json!({"phase": "hold"})),
+        move |task, runtime, context| {
+            let fx = abort_fx.clone();
+            async move {
+                if task.input["slowAbort"] == json!(true) {
+                    let gate = format!("abort.{}", name_of(&task));
+                    let signal = runtime.signal();
+                    tokio::select! {
+                        _ = fx.gates.wait(&gate) => {}
+                        _ = signal.wait() => return Err(Error::msg("signalled")),
+                    }
                 }
+                runtime
+                    .commit(|_, _| async { Ok(Some(aborted_next(None))) }, &context)
+                    .await
             }
-            runtime.commit(|_, _| async { Ok(Some(aborted_next(None))) }, &context).await
+        },
+    )
+    .phase("hold", move |task, runtime, context| {
+        let fx = run_fx.clone();
+        async move {
+            let name = name_of(&task);
+            fx.runs.bump(&name);
+            let signal = runtime.signal();
+            tokio::select! {
+                _ = fx.gates.wait(&name) => {}
+                _ = signal.wait() => return Err(Error::msg("aborted")),
+            }
+            runtime
+                .commit(
+                    |_, _| async { Ok(Some(completed_next(Value::Null))) },
+                    &context,
+                )
+                .await
         }
     })
-        .phase("hold", move |task, runtime, context| {
-            let fx = run_fx.clone();
-            async move {
-                let name = name_of(&task);
-                fx.runs.bump(&name);
-                let signal = runtime.signal();
-                tokio::select! {
-                    _ = fx.gates.wait(&name) => {}
-                    _ = signal.wait() => return Err(Error::msg("aborted")),
-                }
-                runtime.commit(|_, _| async { Ok(Some(completed_next(Value::Null))) }, &context).await
-            }
-        })
-        .build()
+    .build()
 }
 
 /// Records its owned tasks once its `look.<name>` gate opens, then holds until its own gate opens.
 fn probe_task(fx: &Fx) -> Task {
     let run_fx = fx.clone();
-    define_task("test.index.probe", 1, |_| Ok(json!({"phase": "look"})), abort_ends_aborted())
-        .phase("look", move |task, runtime, context| {
-            let fx = run_fx.clone();
-            async move {
-                let name = name_of(&task);
-                fx.runtimes.lock().insert(name.clone(), runtime.clone());
-                let signal = runtime.signal();
-                let look = format!("look.{name}");
-                tokio::select! {
-                    _ = fx.gates.wait(&look) => {}
-                    _ = signal.wait() => return Err(Error::msg("aborted")),
-                }
-                let ids = runtime.owned_tasks(&context).await?.into_iter().map(|record| record.id).collect();
-                fx.owned.lock().insert(name.clone(), ids);
-                tokio::select! {
-                    _ = fx.gates.wait(&name) => {}
-                    _ = signal.wait() => return Err(Error::msg("aborted")),
-                }
-                runtime.commit(|_, _| async { Ok(Some(completed_next(Value::Null))) }, &context).await
+    define_task(
+        "test.index.probe",
+        1,
+        |_| Ok(json!({"phase": "look"})),
+        abort_ends_aborted(),
+    )
+    .phase("look", move |task, runtime, context| {
+        let fx = run_fx.clone();
+        async move {
+            let name = name_of(&task);
+            fx.runtimes.lock().insert(name.clone(), runtime.clone());
+            let signal = runtime.signal();
+            let look = format!("look.{name}");
+            tokio::select! {
+                _ = fx.gates.wait(&look) => {}
+                _ = signal.wait() => return Err(Error::msg("aborted")),
             }
-        })
-        .build()
+            let ids = runtime
+                .owned_tasks(&context)
+                .await?
+                .into_iter()
+                .map(|record| record.id)
+                .collect();
+            fx.owned.lock().insert(name.clone(), ids);
+            tokio::select! {
+                _ = fx.gates.wait(&name) => {}
+                _ = signal.wait() => return Err(Error::msg("aborted")),
+            }
+            runtime
+                .commit(
+                    |_, _| async { Ok(Some(completed_next(Value::Null))) },
+                    &context,
+                )
+                .await
+        }
+    })
+    .build()
 }
 
 /// Holds until its gate opens, then creates a held task `inside.<name>` in conversation `input.into` and ends.
 fn spawner_task(fx: &Fx, hold: Task) -> Task {
     let run_fx = fx.clone();
-    define_task("test.retention.spawner", 1, |_| Ok(json!({"phase": "hold"})), abort_ends_aborted())
-        .phase("hold", move |task, runtime, context| {
-            let fx = run_fx.clone();
-            let hold = hold.clone();
-            async move {
-                let name = name_of(&task);
-                let signal = runtime.signal();
-                tokio::select! {
-                    _ = fx.gates.wait(&name) => {}
-                    _ = signal.wait() => return Err(Error::msg("aborted")),
-                }
-                let into = fx.into.lock().expect("target conversation set");
-                runtime
-                    .commit(
-                        move |tx, _| async move {
-                            let mut options = TaskOptions::new(TaskOwnership::Conversation);
-                            options.conversation_id = Some(into);
-                            tx.create_task(&hold, json!({"name": format!("inside.{name}")}), options).await?;
-                            Ok(Some(completed_next(Value::Null)))
-                        },
-                        &context,
-                    )
-                    .await
+    define_task(
+        "test.retention.spawner",
+        1,
+        |_| Ok(json!({"phase": "hold"})),
+        abort_ends_aborted(),
+    )
+    .phase("hold", move |task, runtime, context| {
+        let fx = run_fx.clone();
+        let hold = hold.clone();
+        async move {
+            let name = name_of(&task);
+            let signal = runtime.signal();
+            tokio::select! {
+                _ = fx.gates.wait(&name) => {}
+                _ = signal.wait() => return Err(Error::msg("aborted")),
             }
-        })
-        .build()
+            let into = fx.into.lock().expect("target conversation set");
+            runtime
+                .commit(
+                    move |tx, _| async move {
+                        let mut options = TaskOptions::new(TaskOwnership::Conversation);
+                        options.conversation_id = Some(into);
+                        tx.create_task(&hold, json!({"name": format!("inside.{name}")}), options)
+                            .await?;
+                        Ok(Some(completed_next(Value::Null)))
+                    },
+                    &context,
+                )
+                .await
+        }
+    })
+    .build()
 }
 
 /// Holds until `rejected` opens, then tries one terminal commit that creates a task in conversation `into` and a child
 /// of its own, which the Transaction rejects as the task is ending. Catches the rejection and holds.
 fn rejected_task(fx: &Fx, hold: Task) -> Task {
     let run_fx = fx.clone();
-    define_task("test.retention.rejected", 1, |_| Ok(json!({"phase": "hold"})), abort_ends_aborted())
-        .phase("hold", move |task, runtime, context| {
-            let fx = run_fx.clone();
-            let hold = hold.clone();
-            async move {
-                let signal = runtime.signal();
-                tokio::select! {
-                    _ = fx.gates.wait("rejected") => {}
-                    _ = signal.wait() => return Err(Error::msg("aborted")),
-                }
-                let into = fx.into.lock().expect("target conversation set");
-                let id = task.id;
-                let result = runtime
-                    .commit(
-                        move |tx, _| async move {
-                            let mut options = TaskOptions::new(TaskOwnership::Conversation);
-                            options.conversation_id = Some(into);
-                            tx.create_task(&hold, json!({"name": "staged"}), options).await?;
-                            tx.create_task(&hold, json!({"name": "child"}), TaskOptions::new(TaskOwnership::Task(id))).await?;
-                            Ok(Some(completed_next(Value::Null)))
-                        },
-                        &context,
-                    )
-                    .await;
-                if let Err(error) = result {
-                    fx.rejections.lock().push(error.to_string());
-                }
-                signal.wait().await;
-                Err(Error::msg("aborted"))
+    define_task(
+        "test.retention.rejected",
+        1,
+        |_| Ok(json!({"phase": "hold"})),
+        abort_ends_aborted(),
+    )
+    .phase("hold", move |task, runtime, context| {
+        let fx = run_fx.clone();
+        let hold = hold.clone();
+        async move {
+            let signal = runtime.signal();
+            tokio::select! {
+                _ = fx.gates.wait("rejected") => {}
+                _ = signal.wait() => return Err(Error::msg("aborted")),
             }
-        })
-        .build()
+            let into = fx.into.lock().expect("target conversation set");
+            let id = task.id;
+            let result = runtime
+                .commit(
+                    move |tx, _| async move {
+                        let mut options = TaskOptions::new(TaskOwnership::Conversation);
+                        options.conversation_id = Some(into);
+                        tx.create_task(&hold, json!({"name": "staged"}), options)
+                            .await?;
+                        tx.create_task(
+                            &hold,
+                            json!({"name": "child"}),
+                            TaskOptions::new(TaskOwnership::Task(id)),
+                        )
+                        .await?;
+                        Ok(Some(completed_next(Value::Null)))
+                    },
+                    &context,
+                )
+                .await;
+            if let Err(error) = result {
+                fx.rejections.lock().push(error.to_string());
+            }
+            signal.wait().await;
+            Err(Error::msg("aborted"))
+        }
+    })
+    .build()
 }
 
 /// Waits on the tasks in its input, then completes.
 fn waiter_task() -> Task {
-    define_task("test.retention.waiter", 1, |_| Ok(json!({"phase": "wait"})), abort_ends_aborted())
-        .phase("wait", |task, runtime, context| async move {
-            let on: Vec<TaskId> = serde_json::from_value(task.input["on"].clone())?;
-            runtime
-                .commit(
-                    move |_, _| async move { Ok(Some(NextTaskState::waiting(&json!({"phase": "done"}), on, JoinPolicy::AllSettled)?)) },
-                    &context,
-                )
-                .await
-        })
-        .phase("done", |_task, runtime, context| async move {
-            runtime.commit(|_, _| async { Ok(Some(completed_next(Value::Null))) }, &context).await
-        })
-        .build()
+    define_task(
+        "test.retention.waiter",
+        1,
+        |_| Ok(json!({"phase": "wait"})),
+        abort_ends_aborted(),
+    )
+    .phase("wait", |task, runtime, context| async move {
+        let on: Vec<TaskId> = serde_json::from_value(task.input["on"].clone())?;
+        runtime
+            .commit(
+                move |_, _| async move {
+                    Ok(Some(NextTaskState::waiting(
+                        &json!({"phase": "done"}),
+                        on,
+                        JoinPolicy::AllSettled,
+                    )?))
+                },
+                &context,
+            )
+            .await
+    })
+    .phase("done", |_task, runtime, context| async move {
+        runtime
+            .commit(
+                |_, _| async { Ok(Some(completed_next(Value::Null))) },
+                &context,
+            )
+            .await
+    })
+    .build()
 }
 
 #[derive(Clone)]
@@ -278,7 +348,13 @@ impl Env {
         let harness = open(storage, &setup).await;
         let root = harness.root(None, ctx()).await.unwrap();
         harness.resume().unwrap();
-        Env { fx, setup, tasks, harness, root }
+        Env {
+            fx,
+            setup,
+            tasks,
+            harness,
+            root,
+        }
     }
 
     /// Reopen over `storage` with the same registry; the gates are fresh.
@@ -288,7 +364,13 @@ impl Env {
         let setup = setup();
         install_tasks(&setup, &tasks);
         let harness = open(storage, &setup).await;
-        Env { fx, setup, tasks, harness, root: self.root.clone() }
+        Env {
+            fx,
+            setup,
+            tasks,
+            harness,
+            root: self.root.clone(),
+        }
     }
 
     async fn close(&self) {
@@ -304,13 +386,28 @@ fn task_options(ownership: TaskOwnership) -> TaskOptions {
     TaskOptions::new(ownership)
 }
 
-async fn create(conversation: &Conversation, task: &Task, input: Value, options: TaskOptions) -> TaskId {
+async fn create(
+    conversation: &Conversation,
+    task: &Task,
+    input: Value,
+    options: TaskOptions,
+) -> TaskId {
     let task = task.clone();
-    conversation.commit(move |tx| async move { tx.create_task(&task, input, options).await }, ctx()).await.unwrap()
+    conversation
+        .commit(
+            move |tx| async move { tx.create_task(&task, input, options).await },
+            ctx(),
+        )
+        .await
+        .unwrap()
 }
 
 async fn record(harness: &Harness, id: TaskId) -> TaskRecord {
-    harness.get_task(id, ctx()).await.unwrap().expect("task exists")
+    harness
+        .get_task(id, ctx())
+        .await
+        .unwrap()
+        .expect("task exists")
 }
 
 async fn wait_status(harness: &Harness, id: TaskId, expected: TaskStatus) {
@@ -332,7 +429,13 @@ async fn busy(conversation: &Conversation, task: TaskId) {
     conversation
         .commit(
             move |tx| async move {
-                update_live(&tx, id, |live| live.run = Some(RunState { task_id: task, inputs: Vec::new() })).await?;
+                update_live(&tx, id, |live| {
+                    live.run = Some(RunState {
+                        task_id: task,
+                        inputs: Vec::new(),
+                    })
+                })
+                .await?;
                 Ok(())
             },
             ctx(),
@@ -398,10 +501,22 @@ async fn takes_a_cascades_reason_from_the_nearest_cancelling_owner() {
         session
             .commit(
                 move |tx| async move {
-                    let conversation = tx.create_conversation(ConversationOwnership::Ownerless).await?;
-                    let top = tx.create_task(&hold, json!({"name": "top"}), in_conversation_of(conversation.id)).await?;
-                    let middle = tx.create_task(&hold, json!({"name": "middle"}), under(top)).await?;
-                    let leaf = tx.create_task(&hold, json!({"name": "leaf"}), under(middle)).await?;
+                    let conversation = tx
+                        .create_conversation(ConversationOwnership::Ownerless)
+                        .await?;
+                    let top = tx
+                        .create_task(
+                            &hold,
+                            json!({"name": "top"}),
+                            in_conversation_of(conversation.id),
+                        )
+                        .await?;
+                    let middle = tx
+                        .create_task(&hold, json!({"name": "middle"}), under(top))
+                        .await?;
+                    let leaf = tx
+                        .create_task(&hold, json!({"name": "leaf"}), under(middle))
+                        .await?;
                     Ok((top, middle, leaf))
                 },
                 ctx(),
@@ -416,7 +531,11 @@ async fn takes_a_cascades_reason_from_the_nearest_cancelling_owner() {
                 let top_record = tx.task(top).await?.expect("top");
                 let middle_record = tx.task(middle).await?.expect("middle");
                 tx.set_task(with_abort(top_record, true, None))?;
-                tx.set_task(with_abort(middle_record, true, Some(TaskAbortReason::Restart)))
+                tx.set_task(with_abort(
+                    middle_record,
+                    true,
+                    Some(TaskAbortReason::Restart),
+                ))
             },
             ctx(),
         )
@@ -424,7 +543,10 @@ async fn takes_a_cascades_reason_from_the_nearest_cancelling_owner() {
         .unwrap();
     session.close(ctx()).await.unwrap();
     inner.reopen();
-    let hooks = Arc::new(RecordMarks { target: Mutex::new(Some(leaf)), reasons: Mutex::new(Vec::new()) });
+    let hooks = Arc::new(RecordMarks {
+        target: Mutex::new(Some(leaf)),
+        reasons: Mutex::new(Vec::new()),
+    });
     let storage = HookStorage::over(inner, hooks.clone());
     let setup = setup();
     install(&setup.registry, Extension::new("tasks").with_task(hold));
@@ -433,7 +555,10 @@ async fn takes_a_cascades_reason_from_the_nearest_cancelling_owner() {
     for id in [leaf, middle, top] {
         harness.wait_for_task(id, ctx()).await.unwrap();
     }
-    assert_eq!(hooks.reasons.lock().first().copied(), Some(Some(TaskAbortReason::Restart)));
+    assert_eq!(
+        hooks.reasons.lock().first().copied(),
+        Some(Some(TaskAbortReason::Restart))
+    );
     harness.close(ctx()).await.unwrap();
 }
 
@@ -446,9 +571,15 @@ async fn finalizes_a_chain_of_held_owners_in_the_commit_that_frees_the_last_one(
         .root
         .commit(
             move |tx| async move {
-                let top = tx.create_task(&hold, json!({"name": "top"}), in_conversation()).await?;
-                let middle = tx.create_task(&hold, json!({"name": "middle"}), under(top)).await?;
-                let leaf = tx.create_task(&hold, json!({"name": "leaf"}), under(middle)).await?;
+                let top = tx
+                    .create_task(&hold, json!({"name": "top"}), in_conversation())
+                    .await?;
+                let middle = tx
+                    .create_task(&hold, json!({"name": "middle"}), under(top))
+                    .await?;
+                let leaf = tx
+                    .create_task(&hold, json!({"name": "leaf"}), under(middle))
+                    .await?;
                 Ok((top, middle, leaf))
             },
             ctx(),
@@ -523,7 +654,8 @@ impl Hooks for HoldConversation {
 }
 
 #[tokio::test]
-async fn keeps_a_scope_busy_after_reopen_for_work_below_an_ended_task_whose_chain_is_not_loaded_yet() {
+async fn keeps_a_scope_busy_after_reopen_for_work_below_an_ended_task_whose_chain_is_not_loaded_yet(
+) {
     let inner = ControlledStorage::new();
     let env = Env::on(inner.clone()).await;
     // root conversation -> owner (ends) -> conversation C -> inner (created after owner ended).
@@ -532,8 +664,12 @@ async fn keeps_a_scope_busy_after_reopen_for_work_below_an_ended_task_whose_chai
         .root
         .commit(
             move |tx| async move {
-                let owner = tx.create_task(&hold, json!({"name": "owner"}), in_conversation()).await?;
-                let child = tx.create_conversation(ConversationOwnership::Task(owner)).await?;
+                let owner = tx
+                    .create_task(&hold, json!({"name": "owner"}), in_conversation())
+                    .await?;
+                let child = tx
+                    .create_conversation(ConversationOwnership::Task(owner))
+                    .await?;
                 Ok((owner, child.id))
             },
             ctx(),
@@ -542,8 +678,19 @@ async fn keeps_a_scope_busy_after_reopen_for_work_below_an_ended_task_whose_chai
         .unwrap();
     env.fx.open("owner");
     env.harness.wait_for_task(owner, ctx()).await.unwrap();
-    let conversation = env.harness.conversation(child, ctx()).await.unwrap().unwrap();
-    let inner_task = create(&conversation, &env.tasks.hold, json!({"name": "inner"}), in_conversation()).await;
+    let conversation = env
+        .harness
+        .conversation(child, ctx())
+        .await
+        .unwrap()
+        .unwrap();
+    let inner_task = create(
+        &conversation,
+        &env.tasks.hold,
+        json!({"name": "inner"}),
+        in_conversation(),
+    )
+    .await;
     env.close().await;
 
     // Hold the read of C's record, so the chain above `inner` stays unloaded while idle is decided.
@@ -588,13 +735,29 @@ async fn lists_the_live_tasks_a_task_owns_directly_in_id_order_also_after_a_reop
         .root
         .commit(
             move |tx| async move {
-                let probe = tx.create_task(&t.probe, json!({"name": "probe"}), in_conversation()).await?;
-                let first = tx.create_task(&t.hold, json!({"name": "first"}), under(probe)).await?;
-                let ends = tx.create_task(&t.hold, json!({"name": "ends"}), under(probe)).await?;
-                let second = tx.create_task(&t.hold, json!({"name": "second"}), under(probe)).await?;
-                tx.create_task(&t.hold, json!({"name": "grandchild"}), under(first)).await?;
-                let child = tx.create_conversation(ConversationOwnership::Task(probe)).await?;
-                tx.create_task(&t.hold, json!({"name": "inside"}), in_conversation_of(child.id)).await?;
+                let probe = tx
+                    .create_task(&t.probe, json!({"name": "probe"}), in_conversation())
+                    .await?;
+                let first = tx
+                    .create_task(&t.hold, json!({"name": "first"}), under(probe))
+                    .await?;
+                let ends = tx
+                    .create_task(&t.hold, json!({"name": "ends"}), under(probe))
+                    .await?;
+                let second = tx
+                    .create_task(&t.hold, json!({"name": "second"}), under(probe))
+                    .await?;
+                tx.create_task(&t.hold, json!({"name": "grandchild"}), under(first))
+                    .await?;
+                let child = tx
+                    .create_conversation(ConversationOwnership::Task(probe))
+                    .await?;
+                tx.create_task(
+                    &t.hold,
+                    json!({"name": "inside"}),
+                    in_conversation_of(child.id),
+                )
+                .await?;
                 Ok((probe, first, ends, second))
             },
             ctx(),
@@ -639,7 +802,13 @@ async fn lists_the_live_tasks_a_task_owns_directly_in_id_order_also_after_a_reop
 #[tokio::test]
 async fn owned_tasks_rejects_once_its_invocation_has_ended() {
     let env = Env::new().await;
-    let probe = create(&env.root, &env.tasks.probe, json!({"name": "probe"}), in_conversation()).await;
+    let probe = create(
+        &env.root,
+        &env.tasks.probe,
+        json!({"name": "probe"}),
+        in_conversation(),
+    )
+    .await;
     {
         let fx = env.fx.clone();
         wait_for(|| {
@@ -659,15 +828,25 @@ async fn owned_tasks_rejects_once_its_invocation_has_ended() {
 // harness-scheduler-retention
 
 /// Live P -> ended B -> ended A -> conversation C, empty. Returns (p, b, a, c).
-async fn forgotten_chain(env: &Env, p_task: &Task, p_input: Value) -> (TaskId, TaskId, TaskId, ConversationId) {
+async fn forgotten_chain(
+    env: &Env,
+    p_task: &Task,
+    p_input: Value,
+) -> (TaskId, TaskId, TaskId, ConversationId) {
     let (hold, p_task) = (env.tasks.hold.clone(), p_task.clone());
     env.root
         .commit(
             move |tx| async move {
                 let p = tx.create_task(&p_task, p_input, in_conversation()).await?;
-                let b = tx.create_task(&hold, json!({"name": "b"}), under(p)).await?;
-                let a = tx.create_task(&hold, json!({"name": "a"}), under(b)).await?;
-                let c = tx.create_conversation(ConversationOwnership::Task(a)).await?;
+                let b = tx
+                    .create_task(&hold, json!({"name": "b"}), under(p))
+                    .await?;
+                let a = tx
+                    .create_task(&hold, json!({"name": "a"}), under(b))
+                    .await?;
+                let c = tx
+                    .create_conversation(ConversationOwnership::Task(a))
+                    .await?;
                 Ok((p, b, a, c.id))
             },
             ctx(),
@@ -677,14 +856,21 @@ async fn forgotten_chain(env: &Env, p_task: &Task, p_input: Value) -> (TaskId, T
 }
 
 #[tokio::test]
-async fn holds_a_live_owner_for_work_later_created_in_a_forgotten_conversation_loading_its_chain_again() {
+async fn holds_a_live_owner_for_work_later_created_in_a_forgotten_conversation_loading_its_chain_again(
+) {
     let env = Env::new().await;
     let (p, b, _a, c) = forgotten_chain(&env, &env.tasks.hold.clone(), json!({"name": "p"})).await;
     env.fx.open("a");
     env.fx.open("b");
     env.harness.wait_for_task(b, ctx()).await.unwrap();
     let conversation = env.harness.conversation(c, ctx()).await.unwrap().unwrap();
-    let d = create(&conversation, &env.tasks.hold, json!({"name": "d"}), in_conversation()).await;
+    let d = create(
+        &conversation,
+        &env.tasks.hold,
+        json!({"name": "d"}),
+        in_conversation(),
+    )
+    .await;
     env.fx.open("p");
     wait_status(&env.harness, p, TaskStatus::Completing).await;
     env.fx.open("d");
@@ -703,10 +889,18 @@ async fn holds_an_owner_for_work_its_own_terminal_commit_creates_below_a_forgott
         .root
         .commit(
             move |tx| async move {
-                let p = tx.create_task(&spawner, json!({"name": "p", "into": 0}), in_conversation()).await?;
-                let b = tx.create_task(&hold, json!({"name": "b"}), under(p)).await?;
-                let a = tx.create_task(&hold, json!({"name": "a"}), under(b)).await?;
-                let c = tx.create_conversation(ConversationOwnership::Task(a)).await?;
+                let p = tx
+                    .create_task(&spawner, json!({"name": "p", "into": 0}), in_conversation())
+                    .await?;
+                let b = tx
+                    .create_task(&hold, json!({"name": "b"}), under(p))
+                    .await?;
+                let a = tx
+                    .create_task(&hold, json!({"name": "a"}), under(b))
+                    .await?;
+                let c = tx
+                    .create_conversation(ConversationOwnership::Task(a))
+                    .await?;
                 Ok((p, b, c.id))
             },
             ctx(),
@@ -733,11 +927,19 @@ async fn withdraws_an_input_queued_in_a_forgotten_conversation_below_an_abort_ma
         .root
         .commit(
             move |tx| async move {
-                let p = tx.create_task(&t.hold, json!({"name": "p"}), in_conversation()).await?;
-                let b = tx.create_task(&t.hold, json!({"name": "b"}), under(p)).await?;
-                let c = tx.create_conversation(ConversationOwnership::Task(b)).await?;
+                let p = tx
+                    .create_task(&t.hold, json!({"name": "p"}), in_conversation())
+                    .await?;
+                let b = tx
+                    .create_task(&t.hold, json!({"name": "b"}), under(p))
+                    .await?;
+                let c = tx
+                    .create_conversation(ConversationOwnership::Task(b))
+                    .await?;
                 // A live child keeps P holding its abort until the input is withdrawn and the child ends.
-                let keep = tx.create_task(&t.hold, json!({"name": "keep"}), under(p)).await?;
+                let keep = tx
+                    .create_task(&t.hold, json!({"name": "keep"}), under(p))
+                    .await?;
                 Ok((p, b, c.id, keep))
             },
             ctx(),
@@ -749,35 +951,67 @@ async fn withdraws_an_input_queued_in_a_forgotten_conversation_below_an_abort_ma
     let conversation = env.harness.conversation(c, ctx()).await.unwrap().unwrap();
     // Busy, so the input queues instead of starting a run.
     busy(&conversation, keep).await;
-    let queued = conversation.submit(SubmissionDraft::input("later"), ctx()).await.unwrap().id;
+    let queued = conversation
+        .submit(SubmissionDraft::input("later"), ctx())
+        .await
+        .unwrap()
+        .id;
     env.harness.abort_task(p, ctx()).await.unwrap();
     let harness = env.harness.clone();
     wait_for(|| {
         let harness = harness.clone();
         async move {
-            harness.submission(queued, ctx()).await.unwrap().unwrap().status(ctx()).await.unwrap().status
+            harness
+                .submission(queued, ctx())
+                .await
+                .unwrap()
+                .unwrap()
+                .status(ctx())
+                .await
+                .unwrap()
+                .status
                 == SubmissionStatus::Unanswered
         }
     })
     .await;
-    let settled = harness.submission(queued, ctx()).await.unwrap().unwrap().status(ctx()).await.unwrap();
+    let settled = harness
+        .submission(queued, ctx())
+        .await
+        .unwrap()
+        .unwrap()
+        .status(ctx())
+        .await
+        .unwrap();
     assert_eq!(settled.reason.as_deref(), Some("aborted"));
     env.harness.wait_for_task(p, ctx()).await.unwrap();
     env.close().await;
 }
 
 #[tokio::test]
-async fn aborts_work_created_in_a_forgotten_conversation_below_an_abort_marked_owner_before_it_runs() {
+async fn aborts_work_created_in_a_forgotten_conversation_below_an_abort_marked_owner_before_it_runs(
+) {
     let env = Env::new().await;
     let t = env.tasks.clone();
     let (p, b, c, keep) = env
         .root
         .commit(
             move |tx| async move {
-                let p = tx.create_task(&t.hold, json!({"name": "p"}), in_conversation()).await?;
-                let b = tx.create_task(&t.hold, json!({"name": "b"}), under(p)).await?;
-                let c = tx.create_conversation(ConversationOwnership::Task(b)).await?;
-                let keep = tx.create_task(&t.hold, json!({"name": "keep", "slowAbort": true}), under(p)).await?;
+                let p = tx
+                    .create_task(&t.hold, json!({"name": "p"}), in_conversation())
+                    .await?;
+                let b = tx
+                    .create_task(&t.hold, json!({"name": "b"}), under(p))
+                    .await?;
+                let c = tx
+                    .create_conversation(ConversationOwnership::Task(b))
+                    .await?;
+                let keep = tx
+                    .create_task(
+                        &t.hold,
+                        json!({"name": "keep", "slowAbort": true}),
+                        under(p),
+                    )
+                    .await?;
                 Ok((p, b, c.id, keep))
             },
             ctx(),
@@ -806,7 +1040,13 @@ async fn aborts_work_created_in_a_forgotten_conversation_below_an_abort_marked_o
         .await;
     }
     let conversation = env.harness.conversation(c, ctx()).await.unwrap().unwrap();
-    let late = create(&conversation, &env.tasks.hold, json!({"name": "late"}), in_conversation()).await;
+    let late = create(
+        &conversation,
+        &env.tasks.hold,
+        json!({"name": "late"}),
+        in_conversation(),
+    )
+    .await;
     assert_eq!(finished(&env.harness, late).await, "aborted");
     assert_eq!(env.fx.runs.get("late"), 0);
     env.fx.open("abort.keep");
@@ -823,12 +1063,20 @@ async fn keeps_a_chain_when_one_commit_ends_its_last_task_and_creates_new_work_b
         .root
         .commit(
             move |tx| async move {
-                let p = tx.create_task(&t.hold, json!({"name": "p"}), in_conversation()).await?;
-                let b = tx.create_task(&t.hold, json!({"name": "b"}), under(p)).await?;
-                let c = tx.create_conversation(ConversationOwnership::Task(b)).await?;
+                let p = tx
+                    .create_task(&t.hold, json!({"name": "p"}), in_conversation())
+                    .await?;
+                let b = tx
+                    .create_task(&t.hold, json!({"name": "b"}), under(p))
+                    .await?;
+                let c = tx
+                    .create_conversation(ConversationOwnership::Task(b))
+                    .await?;
                 let mut options = in_conversation_of(c.id);
                 options.background = Some(true);
-                let old = tx.create_task(&t.hold, json!({"name": "old"}), options).await?;
+                let old = tx
+                    .create_task(&t.hold, json!({"name": "old"}), options)
+                    .await?;
                 Ok((p, b, c.id, old))
             },
             ctx(),
@@ -844,8 +1092,17 @@ async fn keeps_a_chain_when_one_commit_ends_its_last_task_and_creates_new_work_b
         .commit(
             move |tx| async move {
                 let found = tx.task(old).await?.expect("old");
-                let id = tx.create_task(&hold, json!({"name": "new"}), in_conversation_of(c)).await?;
-                tx.set_task(with_state(&found, TaskState::Terminal { outcome: TaskOutcome::Completed { result: Value::Null } }))?;
+                let id = tx
+                    .create_task(&hold, json!({"name": "new"}), in_conversation_of(c))
+                    .await?;
+                tx.set_task(with_state(
+                    &found,
+                    TaskState::Terminal {
+                        outcome: TaskOutcome::Completed {
+                            result: Value::Null,
+                        },
+                    },
+                ))?;
                 Ok(id)
             },
             ctx(),
@@ -862,7 +1119,8 @@ async fn keeps_a_chain_when_one_commit_ends_its_last_task_and_creates_new_work_b
 }
 
 #[tokio::test]
-async fn rejects_a_terminal_commit_that_stages_work_below_a_forgotten_chain_and_a_child_of_its_own_task() {
+async fn rejects_a_terminal_commit_that_stages_work_below_a_forgotten_chain_and_a_child_of_its_own_task(
+) {
     let env = Env::new().await;
     // Live P owns ended B, which owns conversation C: forgotten. P's terminal commit stages work in C and a child of
     // P, which the Transaction rejects, as P is ending. Nothing it staged may survive.
@@ -871,9 +1129,15 @@ async fn rejects_a_terminal_commit_that_stages_work_below_a_forgotten_chain_and_
         .root
         .commit(
             move |tx| async move {
-                let p = tx.create_task(&t.rejected, json!({"into": 0}), in_conversation()).await?;
-                let b = tx.create_task(&t.hold, json!({"name": "b"}), under(p)).await?;
-                let c = tx.create_conversation(ConversationOwnership::Task(b)).await?;
+                let p = tx
+                    .create_task(&t.rejected, json!({"into": 0}), in_conversation())
+                    .await?;
+                let b = tx
+                    .create_task(&t.hold, json!({"name": "b"}), under(p))
+                    .await?;
+                let c = tx
+                    .create_conversation(ConversationOwnership::Task(b))
+                    .await?;
                 Ok((p, b, c.id))
             },
             ctx(),
@@ -893,7 +1157,10 @@ async fn rejects_a_terminal_commit_that_stages_work_below_a_forgotten_chain_and_
         .await;
     }
     // P is still running, and the conversation C holds no task.
-    assert_eq!(record(&env.harness, p).await.state.status(), TaskStatus::Running);
+    assert_eq!(
+        record(&env.harness, p).await.state.status(),
+        TaskStatus::Running
+    );
     assert_eq!(env.fx.runs.get("staged"), 0);
     assert_eq!(env.fx.runs.get("child"), 0);
     env.harness.abort_task(p, ctx()).await.unwrap();
@@ -910,11 +1177,21 @@ async fn withdraws_an_input_queued_two_ended_levels_below_an_owner_whose_intent_
         .root
         .commit(
             move |tx| async move {
-                let p = tx.create_task(&t.hold, json!({"name": "p"}), in_conversation()).await?;
-                let b = tx.create_task(&t.hold, json!({"name": "b"}), under(p)).await?;
-                let a = tx.create_task(&t.hold, json!({"name": "a"}), under(b)).await?;
-                let c = tx.create_conversation(ConversationOwnership::Task(a)).await?;
-                let keep = tx.create_task(&t.hold, json!({"name": "keep"}), under(p)).await?;
+                let p = tx
+                    .create_task(&t.hold, json!({"name": "p"}), in_conversation())
+                    .await?;
+                let b = tx
+                    .create_task(&t.hold, json!({"name": "b"}), under(p))
+                    .await?;
+                let a = tx
+                    .create_task(&t.hold, json!({"name": "a"}), under(b))
+                    .await?;
+                let c = tx
+                    .create_conversation(ConversationOwnership::Task(a))
+                    .await?;
+                let keep = tx
+                    .create_task(&t.hold, json!({"name": "keep"}), under(p))
+                    .await?;
                 Ok((p, b, c.id, keep))
             },
             ctx(),
@@ -927,10 +1204,22 @@ async fn withdraws_an_input_queued_two_ended_levels_below_an_owner_whose_intent_
     let conversation = env.harness.conversation(c, ctx()).await.unwrap().unwrap();
     busy(&conversation, keep).await;
     // Queued while nothing cancels.
-    let queued = conversation.submit(SubmissionDraft::input("later"), ctx()).await.unwrap().id;
+    let queued = conversation
+        .submit(SubmissionDraft::input("later"), ctx())
+        .await
+        .unwrap()
+        .id;
     tokio::time::sleep(std::time::Duration::from_millis(20)).await;
     assert_eq!(
-        env.harness.submission(queued, ctx()).await.unwrap().unwrap().status(ctx()).await.unwrap().status,
+        env.harness
+            .submission(queued, ctx())
+            .await
+            .unwrap()
+            .unwrap()
+            .status(ctx())
+            .await
+            .unwrap()
+            .status,
         SubmissionStatus::Queued
     );
     // P fails while its child runs: it holds the failed outcome, which is cancellation intent.
@@ -941,7 +1230,13 @@ async fn withdraws_an_input_queued_two_ended_levels_below_an_owner_whose_intent_
                 tx.set_task(with_state(
                     &found,
                     TaskState::Completing {
-                        outcome: TaskOutcome::Failed { error: TaskOutcomeError { message: "x".into(), detail: None }, result: None },
+                        outcome: TaskOutcome::Failed {
+                            error: TaskOutcomeError {
+                                message: "x".into(),
+                                detail: None,
+                            },
+                            result: None,
+                        },
                     },
                 ))
             },
@@ -953,12 +1248,27 @@ async fn withdraws_an_input_queued_two_ended_levels_below_an_owner_whose_intent_
     wait_for(|| {
         let harness = harness.clone();
         async move {
-            harness.submission(queued, ctx()).await.unwrap().unwrap().status(ctx()).await.unwrap().status
+            harness
+                .submission(queued, ctx())
+                .await
+                .unwrap()
+                .unwrap()
+                .status(ctx())
+                .await
+                .unwrap()
+                .status
                 == SubmissionStatus::Unanswered
         }
     })
     .await;
-    let settled = harness.submission(queued, ctx()).await.unwrap().unwrap().status(ctx()).await.unwrap();
+    let settled = harness
+        .submission(queued, ctx())
+        .await
+        .unwrap()
+        .unwrap()
+        .status(ctx())
+        .await
+        .unwrap();
     assert_eq!(settled.reason.as_deref(), Some("aborted"));
     env.close().await;
 }
@@ -973,8 +1283,12 @@ async fn lets_a_task_wait_on_a_forgotten_ended_owner() {
         .root
         .commit(
             move |tx| async move {
-                let b = tx.create_task(&hold, json!({"name": "b"}), in_conversation()).await?;
-                let c = tx.create_conversation(ConversationOwnership::Task(b)).await?;
+                let b = tx
+                    .create_task(&hold, json!({"name": "b"}), in_conversation())
+                    .await?;
+                let c = tx
+                    .create_conversation(ConversationOwnership::Task(b))
+                    .await?;
                 Ok((b, c.id))
             },
             ctx(),
@@ -984,8 +1298,19 @@ async fn lets_a_task_wait_on_a_forgotten_ended_owner() {
     env.fx.open("b");
     env.harness.wait_for_task(b, ctx()).await.unwrap();
     let conversation = env.harness.conversation(c, ctx()).await.unwrap().unwrap();
-    let waiter = create(&conversation, &env.tasks.waiter, json!({"on": [b]}), in_conversation()).await;
+    let waiter = create(
+        &conversation,
+        &env.tasks.waiter,
+        json!({"on": [b]}),
+        in_conversation(),
+    )
+    .await;
     let settled = env.harness.wait_for_task(waiter, ctx()).await.unwrap();
-    assert_eq!(outcome_of(&settled), TaskOutcome::Completed { result: Value::Null });
+    assert_eq!(
+        outcome_of(&settled),
+        TaskOutcome::Completed {
+            result: Value::Null
+        }
+    );
     env.close().await;
 }

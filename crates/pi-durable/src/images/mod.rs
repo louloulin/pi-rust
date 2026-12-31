@@ -16,7 +16,8 @@ use image::imageops::FilterType;
 use image::{DynamicImage, ImageReader};
 
 use crate::tools::image_processor::{
-    base64_length, is_inline_image_type, to_base64, Dimensions, ImageLimits, ImageProcessor, PreparedImage, Resized,
+    base64_length, is_inline_image_type, to_base64, Dimensions, ImageLimits, ImageProcessor,
+    PreparedImage, Resized,
 };
 
 pub mod exif;
@@ -65,12 +66,20 @@ pub fn create_native_images() -> std::sync::Arc<dyn ImageProcessor> {
 
 #[async_trait]
 impl ImageProcessor for NativeImages {
-    async fn prepare(&self, bytes: Vec<u8>, mime_type: &str, limits: ImageLimits) -> Option<PreparedImage> {
+    async fn prepare(
+        &self,
+        bytes: Vec<u8>,
+        mime_type: &str,
+        limits: ImageLimits,
+    ) -> Option<PreparedImage> {
         if !self.options.blocking {
             return prepare_image(&bytes, mime_type, &limits);
         }
         let mime_type = mime_type.to_owned();
-        tokio::task::spawn_blocking(move || prepare_image(&bytes, &mime_type, &limits)).await.ok().flatten()
+        tokio::task::spawn_blocking(move || prepare_image(&bytes, &mime_type, &limits))
+            .await
+            .ok()
+            .flatten()
     }
 }
 
@@ -78,7 +87,11 @@ impl ImageProcessor for NativeImages {
 pub fn prepare_image(bytes: &[u8], mime_type: &str, limits: &ImageLimits) -> Option<PreparedImage> {
     let orientation = exif_orientation(bytes);
     // Decoded even when it is returned as it is: a damaged file is an error, not an image the provider rejects.
-    let decoded = ImageReader::new(Cursor::new(bytes)).with_guessed_format().ok()?.decode().ok()?;
+    let decoded = ImageReader::new(Cursor::new(bytes))
+        .with_guessed_format()
+        .ok()?
+        .decode()
+        .ok()?;
     if is_inline_image_type(mime_type)
         && orientation == 1
         && decoded.width() <= limits.max_width
@@ -100,17 +113,28 @@ pub fn prepare_image(bytes: &[u8], mime_type: &str, limits: &ImageLimits) -> Opt
     };
     let image = orient(eight_bit, orientation);
     let (width, height) = (image.width(), image.height());
-    let scale = 1f64.min(f64::from(limits.max_width) / f64::from(width)).min(f64::from(limits.max_height) / f64::from(height));
+    let scale = 1f64
+        .min(f64::from(limits.max_width) / f64::from(width))
+        .min(f64::from(limits.max_height) / f64::from(height));
     let mut target = Dimensions {
         width: ((f64::from(width) * scale).round() as u32).max(1),
         height: ((f64::from(height) * scale).round() as u32).max(1),
     };
     loop {
-        if let Some((data, encoded_type)) = encode_within(&image, target, limits.max_bytes, mime_type == "image/jpeg") {
-            let resized = (target.width != width || target.height != height)
-                .then(|| Resized { from: Dimensions { width, height }, to: target });
+        if let Some((data, encoded_type)) =
+            encode_within(&image, target, limits.max_bytes, mime_type == "image/jpeg")
+        {
+            let resized = (target.width != width || target.height != height).then(|| Resized {
+                from: Dimensions { width, height },
+                to: target,
+            });
             let converted_from = (encoded_type != mime_type).then(|| mime_type.to_owned());
-            return Some(PreparedImage { data, mime_type: encoded_type.to_owned(), resized, converted_from });
+            return Some(PreparedImage {
+                data,
+                mime_type: encoded_type.to_owned(),
+                resized,
+                converted_from,
+            });
         }
         if target.width == 1 && target.height == 1 {
             return None;
@@ -153,12 +177,16 @@ fn encode_within(
         &scaled
     };
     let png = || encode_png(image).map(|bytes| (bytes, "image/png"));
-    let jpegs = JPEG_QUALITIES.iter().map(|quality| move || encode_jpeg(image, *quality).map(|bytes| (bytes, "image/jpeg")));
+    let jpegs = JPEG_QUALITIES
+        .iter()
+        .map(|quality| move || encode_jpeg(image, *quality).map(|bytes| (bytes, "image/jpeg")));
     let mut candidates: Vec<Box<dyn Fn() -> Option<(Vec<u8>, &'static str)> + '_>> = Vec::new();
     if !jpeg_first {
         candidates.push(Box::new(png));
     }
-    candidates.extend(jpegs.map(|jpeg| Box::new(jpeg) as Box<dyn Fn() -> Option<(Vec<u8>, &'static str)> + '_>));
+    candidates.extend(
+        jpegs.map(|jpeg| Box::new(jpeg) as Box<dyn Fn() -> Option<(Vec<u8>, &'static str)> + '_>),
+    );
     if jpeg_first {
         candidates.push(Box::new(png));
     }
@@ -175,7 +203,9 @@ fn encode_within(
 
 fn encode_png(image: &DynamicImage) -> Option<Vec<u8>> {
     let mut buffer = Vec::new();
-    image.write_with_encoder(PngEncoder::new(&mut buffer)).ok()?;
+    image
+        .write_with_encoder(PngEncoder::new(&mut buffer))
+        .ok()?;
     Some(buffer)
 }
 
@@ -183,6 +213,7 @@ fn encode_png(image: &DynamicImage) -> Option<Vec<u8>> {
 fn encode_jpeg(image: &DynamicImage, quality: u8) -> Option<Vec<u8>> {
     let rgb = DynamicImage::ImageRgb8(image.to_rgb8());
     let mut buffer = Vec::new();
-    rgb.write_with_encoder(JpegEncoder::new_with_quality(&mut buffer, quality)).ok()?;
+    rgb.write_with_encoder(JpegEncoder::new_with_quality(&mut buffer, quality))
+        .ok()?;
     Some(buffer)
 }

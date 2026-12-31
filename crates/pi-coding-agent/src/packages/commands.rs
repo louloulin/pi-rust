@@ -232,7 +232,8 @@ fn run_update_models(models: &Models) -> Result<(), CommandError> {
     #[cfg(not(target_arch = "wasm32"))]
     if !crate::process_env::offline_mode() {
         // Upstream `refreshModelCatalogs`: force every provider's pi.dev catalog.
-        let outcome = crate::catalog_refresh::refresh_blocking(true).map_err(CommandError::Other)?;
+        let outcome =
+            crate::catalog_refresh::refresh_blocking(true).map_err(CommandError::Other)?;
         if !outcome.errors.is_empty() {
             let details: Vec<String> = outcome
                 .errors

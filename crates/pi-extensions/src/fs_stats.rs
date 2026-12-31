@@ -192,6 +192,16 @@ pub(crate) fn stats_json(meta: &Metadata) -> serde_json::Value {
         )
     };
 
+    // Windows has no `stat` fields for the device, the inode, the link
+    // count or the owner: there is no uid to report and no inode number
+    // to report it under. The numbers below are the ones Node publishes
+    // there, which are the same zeros and ones libuv writes into the
+    // Windows `uv_stat_t` — a link count of one for a file that exists,
+    // and no device, inode or block accounting at all.
+    #[cfg(not(unix))]
+    let (dev, nlink, uid, gid, rdev, blksize, ino, blocks) =
+        (0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+
     // The portable half: `size` is the one field every platform agrees on,
     // and it is an integer, so it is emitted as one.
     let size = meta.len();

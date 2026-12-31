@@ -22,18 +22,28 @@ pub async fn detect_supported_image_mime_type_of(
     if !header.starts_with(&PNG_SIGNATURE) {
         return Ok(detect_supported_image_mime_type(&header));
     }
-    Ok((is_png(&header) && !is_animated_png_of(reader, size, context).await?).then_some("image/png"))
+    Ok(
+        (is_png(&header) && !is_animated_png_of(reader, size, context).await?)
+            .then_some("image/png"),
+    )
 }
 
 /// `is_animated_png` over a file read in blocks.
-async fn is_animated_png_of(reader: &dyn BinaryReader, size: u64, context: &Context) -> Result<bool> {
+async fn is_animated_png_of(
+    reader: &dyn BinaryReader,
+    size: u64,
+    context: &Context,
+) -> Result<bool> {
     let mut block: Vec<u8> = Vec::new();
     let mut block_start = 0u64;
     let mut offset = PNG_SIGNATURE.len() as u64;
     while offset + 8 <= size {
         if offset < block_start || offset + 8 > block_start + block.len() as u64 {
             block_start = offset;
-            block = reader.read(offset, BLOCK_BYTES, context).await.map_err(throw)?;
+            block = reader
+                .read(offset, BLOCK_BYTES, context)
+                .await
+                .map_err(throw)?;
         }
         let from = (offset - block_start) as usize;
         let chunk_header = block.get(from..(from + 8).min(block.len())).unwrap_or(&[]);
@@ -74,7 +84,9 @@ pub fn detect_supported_image_mime_type(buffer: &[u8]) -> Option<&'static str> {
 }
 
 fn is_png(buffer: &[u8]) -> bool {
-    buffer.len() >= 16 && read_u32_be(buffer, PNG_SIGNATURE.len()) == 13 && starts_with_ascii(buffer, 12, "IHDR")
+    buffer.len() >= 16
+        && read_u32_be(buffer, PNG_SIGNATURE.len()) == 13
+        && starts_with_ascii(buffer, 12, "IHDR")
 }
 
 fn is_animated_png(buffer: &[u8]) -> bool {
@@ -100,8 +112,15 @@ fn is_animated_png(buffer: &[u8]) -> bool {
 /// screen, WebP's VP8, VP8L, or VP8X chunk, JPEG's first SOF segment. `None` when the header cannot be read.
 pub fn image_dimensions(bytes: &[u8], mime_type: &str) -> Option<(u32, u32)> {
     match mime_type {
-        "image/png" => (bytes.len() >= 24).then(|| (read_u32_be(bytes, 16), read_u32_be(bytes, 20))),
-        "image/gif" => (bytes.len() >= 10).then(|| (u32::from(read_u16_le(bytes, 6)), u32::from(read_u16_le(bytes, 8)))),
+        "image/png" => {
+            (bytes.len() >= 24).then(|| (read_u32_be(bytes, 16), read_u32_be(bytes, 20)))
+        }
+        "image/gif" => (bytes.len() >= 10).then(|| {
+            (
+                u32::from(read_u16_le(bytes, 6)),
+                u32::from(read_u16_le(bytes, 8)),
+            )
+        }),
         "image/webp" => {
             if bytes.len() < 30 {
                 return None;
@@ -118,7 +137,8 @@ pub fn image_dimensions(bytes: &[u8], mime_type: &str) -> Option<(u32, u32)> {
             }
             if starts_with_ascii(bytes, 12, "VP8X") {
                 let uint24 = |offset: usize| {
-                    u32::from(read_u16_le(bytes, offset)) + (u32::from(bytes.get(offset + 2).copied().unwrap_or(0)) << 16)
+                    u32::from(read_u16_le(bytes, offset))
+                        + (u32::from(bytes.get(offset + 2).copied().unwrap_or(0)) << 16)
                 };
                 return Some((uint24(24) + 1, uint24(27) + 1));
             }
@@ -136,7 +156,11 @@ pub fn image_dimensions(bytes: &[u8], mime_type: &str) -> Option<(u32, u32)> {
                     continue;
                 }
                 // SOF0 to SOF15, except DHT (C4), JPG (C8), and DAC (CC), which share the range.
-                if (0xc0..=0xcf).contains(&marker) && marker != 0xc4 && marker != 0xc8 && marker != 0xcc {
+                if (0xc0..=0xcf).contains(&marker)
+                    && marker != 0xc4
+                    && marker != 0xc8
+                    && marker != 0xcc
+                {
                     return Some((
                         u32::from(read_u16_be(bytes, offset + 7)),
                         u32::from(read_u16_be(bytes, offset + 5)),
@@ -192,11 +216,17 @@ fn read_u16_be(buffer: &[u8], offset: usize) -> u16 {
 }
 
 fn read_u32_be(buffer: &[u8], offset: usize) -> u32 {
-    (byte(buffer, offset) << 24) | (byte(buffer, offset + 1) << 16) | (byte(buffer, offset + 2) << 8) | byte(buffer, offset + 3)
+    (byte(buffer, offset) << 24)
+        | (byte(buffer, offset + 1) << 16)
+        | (byte(buffer, offset + 2) << 8)
+        | byte(buffer, offset + 3)
 }
 
 fn read_u32_le(buffer: &[u8], offset: usize) -> u32 {
-    byte(buffer, offset) | (byte(buffer, offset + 1) << 8) | (byte(buffer, offset + 2) << 16) | (byte(buffer, offset + 3) << 24)
+    byte(buffer, offset)
+        | (byte(buffer, offset + 1) << 8)
+        | (byte(buffer, offset + 2) << 16)
+        | (byte(buffer, offset + 3) << 24)
 }
 
 fn starts_with_ascii(buffer: &[u8], offset: usize, text: &str) -> bool {

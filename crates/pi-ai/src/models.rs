@@ -230,7 +230,9 @@ impl Models {
         provider: &ProviderId,
         env: Option<&crate::auth::types::ProviderEnv>,
     ) -> bool {
-        let canonical = ProviderId::new(crate::providers::registry::canonical_provider_id(&provider.0));
+        let canonical = ProviderId::new(crate::providers::registry::canonical_provider_id(
+            &provider.0,
+        ));
         if self.by_provider.contains_key(provider) || self.by_provider.contains_key(&canonical) {
             crate::env_api_keys::find_env_keys(&provider.0, env).is_some()
         } else {
@@ -405,7 +407,9 @@ impl Models {
     /// An override naming an unknown model is ignored, as upstream does.
     pub fn apply_overrides(&mut self, patches: &[ModelPatch]) {
         for patch in patches {
-            let Some(models) = self.by_provider.get_mut(&ProviderId::new(patch.provider.clone()))
+            let Some(models) = self
+                .by_provider
+                .get_mut(&ProviderId::new(patch.provider.clone()))
             else {
                 continue;
             };
@@ -517,7 +521,12 @@ fn compose_provider(
             provider: ProviderId::new(id),
             id: definition.id.clone(),
             api,
-            label: Some(definition.name.clone().unwrap_or_else(|| definition.id.clone())),
+            label: Some(
+                definition
+                    .name
+                    .clone()
+                    .unwrap_or_else(|| definition.id.clone()),
+            ),
             context_window: definition.context_window.unwrap_or(DEFAULT_CONTEXT_WINDOW),
             max_output_tokens: definition.max_tokens.unwrap_or(DEFAULT_MAX_TOKENS),
         });
@@ -594,7 +603,10 @@ fn compose_provider(
                 }
                 m.cost = Some(rates);
             }
-            if let Some(prompt_cache) = over.prompt_cache.as_ref().and_then(PromptCacheTtls::from_json)
+            if let Some(prompt_cache) = over
+                .prompt_cache
+                .as_ref()
+                .and_then(PromptCacheTtls::from_json)
             {
                 m.prompt_cache = Some(prompt_cache);
             }
@@ -611,7 +623,12 @@ fn compose_provider(
     let spec_api = provider_api
         .or(builtin.map(|spec| spec.api))
         .or_else(|| apis.first().copied())
-        .or_else(|| config.base_url.as_ref().map(|_| infer_api(&ProviderId::new(id), None)));
+        .or_else(|| {
+            config
+                .base_url
+                .as_ref()
+                .map(|_| infer_api(&ProviderId::new(id), None))
+        });
     let spec = spec_api.map(|api| CustomProviderSpec {
         id: id.to_string(),
         api,
@@ -636,7 +653,9 @@ fn sampling_by_level(
 ) -> BTreeMap<pi_protocol::ThinkingLevel, Map<String, Value>> {
     let mut out = BTreeMap::new();
     for (key, item) in value.into_iter().flatten() {
-        if let (Ok(level), Some(params)) = (key.parse::<pi_protocol::ThinkingLevel>(), item.as_object()) {
+        if let (Ok(level), Some(params)) =
+            (key.parse::<pi_protocol::ThinkingLevel>(), item.as_object())
+        {
             out.insert(level, params.clone());
         }
     }
@@ -899,7 +918,10 @@ mod tests {
                     .to_string()
             ]
         );
-        assert!(loaded.models.get_model(&ProviderId::new("ok"), "m").is_some());
+        assert!(loaded
+            .models
+            .get_model(&ProviderId::new("ok"), "m")
+            .is_some());
         assert!(loaded.provider_specs.iter().all(|s| s.id != "lumos"));
     }
 
@@ -918,7 +940,10 @@ mod tests {
         }"#;
         let loaded = Models::load_models_json_str_with_warnings(json, Path::new("models.json"))
             .expect("load");
-        let model = loaded.models.get_model(&ProviderId::new("gw"), "m").unwrap();
+        let model = loaded
+            .models
+            .get_model(&ProviderId::new("gw"), "m")
+            .unwrap();
         assert_eq!(model.context_window, 128_000);
         assert_eq!(model.max_output_tokens, 16_384);
         assert_eq!(model.label.as_deref(), Some("m"));
@@ -945,7 +970,12 @@ mod tests {
         }"#;
         let loaded = Models::load_models_json_str_with_warnings(json, Path::new("models.json"))
             .expect("load");
-        assert_eq!(loaded.provider_errors.len(), 1, "{:?}", loaded.provider_errors);
+        assert_eq!(
+            loaded.provider_errors.len(),
+            1,
+            "{:?}",
+            loaded.provider_errors
+        );
         assert!(loaded.provider_errors[0].contains("must specify"));
         let mut base = Models::new();
         base.set_provider(
@@ -1286,7 +1316,13 @@ mod tests {
             Models::load_models_json_str_with_warnings(raw, std::path::Path::new("models.json"))
                 .expect_err("schema violation must fail");
         let text = err.to_string();
-        assert!(text.contains("providers.bad.apiKey: must be string"), "got: {text}");
-        assert!(text.contains("providers.bad.models.0.contextWindow"), "got: {text}");
+        assert!(
+            text.contains("providers.bad.apiKey: must be string"),
+            "got: {text}"
+        );
+        assert!(
+            text.contains("providers.bad.models.0.contextWindow"),
+            "got: {text}"
+        );
     }
 }

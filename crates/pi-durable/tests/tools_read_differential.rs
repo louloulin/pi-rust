@@ -10,7 +10,9 @@ use pi_durable::harness::{ToolDiagnostic, ToolExecutionResult};
 use pi_durable::tools::image::detect_supported_image_mime_type;
 use pi_durable::tools::read::read;
 use pi_durable::tools::{ReadToolInput, ReadToolOptions};
-use pi_durable::truncate::{format_size, truncate_head, TruncatedBy, TruncationOptions, DEFAULT_MAX_BYTES};
+use pi_durable::truncate::{
+    format_size, truncate_head, TruncatedBy, TruncationOptions, DEFAULT_MAX_BYTES,
+};
 use serde_json::{json, Value};
 use tools_support::*;
 
@@ -26,7 +28,11 @@ fn js(value: f64) -> String {
 }
 
 fn slice_index(value: f64) -> f64 {
-    if value.is_nan() { 0.0 } else { value.trunc() }
+    if value.is_nan() {
+        0.0
+    } else {
+        value.trunc()
+    }
 }
 
 /// `Array.prototype.slice(start, end)` of a list of `len` items, as the range it selects.
@@ -34,7 +40,11 @@ fn slice_range(len: usize, start: f64, end: Option<f64>) -> (usize, usize) {
     let len_f = len as f64;
     let resolve = |value: f64| {
         let value = slice_index(value);
-        if value < 0.0 { (len_f + value).max(0.0) } else { value.min(len_f) }
+        if value < 0.0 {
+            (len_f + value).max(0.0)
+        } else {
+            value.min(len_f)
+        }
     };
     let from = resolve(start);
     let to = end.map_or(len_f, resolve);
@@ -56,11 +66,18 @@ fn truncation_json(truncation: &pi_durable::truncate::TruncationResult) -> Value
     })
 }
 
-fn reference_read(bytes: &[u8], path: &str, offset: Option<f64>, limit: Option<f64>) -> Result<ToolExecutionResult, String> {
+fn reference_read(
+    bytes: &[u8],
+    path: &str,
+    offset: Option<f64>,
+    limit: Option<f64>,
+) -> Result<ToolExecutionResult, String> {
     if let Some(mime_type) = detect_supported_image_mime_type(bytes) {
         use base64::Engine;
         return Ok(ToolExecutionResult {
-            output: Some(vec![json!({"type": "image", "data": base64::engine::general_purpose::STANDARD.encode(bytes), "mimeType": mime_type})]),
+            output: Some(vec![
+                json!({"type": "image", "data": base64::engine::general_purpose::STANDARD.encode(bytes), "mimeType": mime_type}),
+            ]),
             diagnostics: Some(vec![ToolDiagnostic {
                 severity: "info".into(),
                 message: format!("Read image file [{mime_type}]."),
@@ -86,7 +103,11 @@ fn reference_read(bytes: &[u8], path: &str, offset: Option<f64>, limit: Option<f
     }
     let (selected, user_limited) = match limit {
         Some(limit) => {
-            let end_line = if (start_line + limit).is_nan() { f64::NAN } else { (start_line + limit).min(total as f64) };
+            let end_line = if (start_line + limit).is_nan() {
+                f64::NAN
+            } else {
+                (start_line + limit).min(total as f64)
+            };
             let (from, to) = slice_range(total, start_line, Some(end_line));
             (all_lines[from..to].join("\n"), Some(end_line - start_line))
         }
@@ -100,10 +121,15 @@ fn reference_read(bytes: &[u8], path: &str, offset: Option<f64>, limit: Option<f
     let mut output_text = truncation.content.clone();
     let mut details: Option<Value> = None;
     if truncation.first_line_exceeds_limit {
-        let line: &str = if start_line == start_line.trunc() { all_lines[start_line as usize] } else { "" };
+        let line: &str = if start_line == start_line.trunc() {
+            all_lines[start_line as usize]
+        } else {
+            ""
+        };
         let line_bytes = line.as_bytes();
         let end = character_end(line_bytes, DEFAULT_MAX_BYTES);
-        output_text = String::from_utf8_lossy(&line_bytes[..end.min(line_bytes.len())]).into_owned();
+        output_text =
+            String::from_utf8_lossy(&line_bytes[..end.min(line_bytes.len())]).into_owned();
         diagnostics.push(ToolDiagnostic {
             severity: "warn".into(),
             code: Some("truncated".into()),
@@ -139,16 +165,25 @@ fn reference_read(bytes: &[u8], path: &str, offset: Option<f64>, limit: Option<f
             ),
         });
         details = Some(json!({"truncation": truncation_json(&truncation)}));
-    } else if let Some(limited) = user_limited.filter(|limited| start_line + limited < total as f64) {
+    } else if let Some(limited) = user_limited.filter(|limited| start_line + limited < total as f64)
+    {
         let remaining = total as f64 - (start_line + limited);
         diagnostics.push(ToolDiagnostic {
             severity: "info".into(),
             code: None,
-            message: format!("{} more lines in file. Use offset={} to continue.", js(remaining), js(start_line + limited + 1.0)),
+            message: format!(
+                "{} more lines in file. Use offset={} to continue.",
+                js(remaining),
+                js(start_line + limited + 1.0)
+            ),
         });
     }
     Ok(ToolExecutionResult {
-        output: Some(if output_text.is_empty() { vec![] } else { vec![json!({"type": "text", "text": output_text})] }),
+        output: Some(if output_text.is_empty() {
+            vec![]
+        } else {
+            vec![json!({"type": "text", "text": output_text})]
+        }),
         details,
         diagnostics: Some(diagnostics),
         ..Default::default()
@@ -195,7 +230,9 @@ fn random_file(next: &mut impl FnMut() -> f64) -> Vec<u8> {
         return line;
     }
     if kind < 0.3 {
-        return format!("{}\n", "0123456789".repeat(30)).repeat(200).into_bytes();
+        return format!("{}\n", "0123456789".repeat(30))
+            .repeat(200)
+            .into_bytes();
     }
     let mut bytes = Vec::new();
     let pieces = (next() * 80.0) as usize;
@@ -205,10 +242,34 @@ fn random_file(next: &mut impl FnMut() -> f64) -> Vec<u8> {
     bytes
 }
 
-const OFFSETS: [Option<f64>; 12] =
-    [None, Some(0.0), Some(1.0), Some(2.0), Some(3.0), Some(2.5), Some(-4.0), Some(50.0), Some(2001.0), Some(3000.0), Some(1e20), Some(f64::NAN)];
-const LIMITS: [Option<f64>; 12] =
-    [None, Some(0.0), Some(1.0), Some(2.0), Some(-3.0), Some(-1e20), Some(1.5), Some(7.0), Some(2000.0), Some(2500.0), Some(1e20), Some(f64::NAN)];
+const OFFSETS: [Option<f64>; 12] = [
+    None,
+    Some(0.0),
+    Some(1.0),
+    Some(2.0),
+    Some(3.0),
+    Some(2.5),
+    Some(-4.0),
+    Some(50.0),
+    Some(2001.0),
+    Some(3000.0),
+    Some(1e20),
+    Some(f64::NAN),
+];
+const LIMITS: [Option<f64>; 12] = [
+    None,
+    Some(0.0),
+    Some(1.0),
+    Some(2.0),
+    Some(-3.0),
+    Some(-1e20),
+    Some(1.5),
+    Some(7.0),
+    Some(2000.0),
+    Some(2500.0),
+    Some(1e20),
+    Some(f64::NAN),
+];
 
 // "returns exactly what reading the whole file returned"
 #[tokio::test]
@@ -222,10 +283,19 @@ async fn returns_exactly_what_reading_the_whole_file_returned() {
         for _ in 0..4 {
             let offset = OFFSETS[(next() * OFFSETS.len() as f64) as usize];
             let limit = LIMITS[(next() * LIMITS.len() as f64) as usize];
-            let input = ReadToolInput { path: "f.txt".into(), offset, limit };
-            let actual = read(&host, &input, &ReadToolOptions::default(), ctx()).await.map_err(|error| error.to_string());
+            let input = ReadToolInput {
+                path: "f.txt".into(),
+                offset,
+                limit,
+            };
+            let actual = read(&host, &input, &ReadToolOptions::default(), ctx())
+                .await
+                .map_err(|error| error.to_string());
             let expected = reference_read(&file, "f.txt", offset, limit);
-            assert_eq!(actual, expected, "seed {seed} offset {offset:?} limit {limit:?}");
+            assert_eq!(
+                actual, expected,
+                "seed {seed} offset {offset:?} limit {limit:?}"
+            );
         }
     }
 }
@@ -241,15 +311,33 @@ async fn detects_animated_pngs_whose_actl_chunk_lies_far_beyond_the_header() {
         bytes
     };
     let mut png = vec![0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
-    for part in [chunk("IHDR", 13), chunk("iCCP", 200_000), chunk("acTL", 8), chunk("IDAT", 10)] {
+    for part in [
+        chunk("IHDR", 13),
+        chunk("iCCP", 200_000),
+        chunk("acTL", 8),
+        chunk("IDAT", 10),
+    ] {
         png.extend(part);
     }
     let env = local(&root);
-    env.write_file("a.png", FileContent::Bytes(png.clone()), ctx()).await.unwrap();
+    env.write_file("a.png", FileContent::Bytes(png.clone()), ctx())
+        .await
+        .unwrap();
     let host = FakeHost::of(env);
-    let input = ReadToolInput { path: "a.png".into(), offset: None, limit: None };
-    let actual = read(&host, &input, &ReadToolOptions::default(), ctx()).await.map_err(|error| error.to_string());
+    let input = ReadToolInput {
+        path: "a.png".into(),
+        offset: None,
+        limit: None,
+    };
+    let actual = read(&host, &input, &ReadToolOptions::default(), ctx())
+        .await
+        .map_err(|error| error.to_string());
     assert_eq!(actual, reference_read(&png, "a.png", None, None));
     // An animated PNG is not an image block: it reads as text.
-    assert!(actual.unwrap().output.iter().flatten().all(|block| block["type"] == "text"));
+    assert!(actual
+        .unwrap()
+        .output
+        .iter()
+        .flatten()
+        .all(|block| block["type"] == "text"));
 }

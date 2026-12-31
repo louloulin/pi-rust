@@ -15,7 +15,11 @@ pub struct ImageLimits {
 }
 
 /// `ImageLimits` of the coding agent.
-pub const DEFAULT_IMAGE_LIMITS: ImageLimits = ImageLimits { max_width: 2000, max_height: 2000, max_bytes: 4_718_592 };
+pub const DEFAULT_IMAGE_LIMITS: ImageLimits = ImageLimits {
+    max_width: 2000,
+    max_height: 2000,
+    max_bytes: 4_718_592,
+};
 
 impl Default for ImageLimits {
     fn default() -> Self {
@@ -60,7 +64,12 @@ pub struct PreparedImage {
 pub trait ImageProcessor: Send + Sync {
     /// The image, prepared to fit `limits`, or `None` when it cannot be decoded or made to fit. Async, so a processor
     /// can do the work off the executor.
-    async fn prepare(&self, bytes: Vec<u8>, mime_type: &str, limits: ImageLimits) -> Option<PreparedImage>;
+    async fn prepare(
+        &self,
+        bytes: Vec<u8>,
+        mime_type: &str,
+        limits: ImageLimits,
+    ) -> Option<PreparedImage>;
 }
 
 /// Formats every provider takes inline; others, such as BMP, need converting.

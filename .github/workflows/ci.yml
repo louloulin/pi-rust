@@ -50,11 +50,42 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: extension API coverage
-        run: python3 scripts/extension_api_coverage.py
+      # The coverage scripts read the upstream TypeScript monorepo this port
+      # tracks. `extension_api_coverage.py` and `extension_event_coverage.py`
+      # look for a `packages/` directory next to the pi-rust checkout, and
+      # without it the script prints `skipped: no upstream checkout` and
+      # exits 2 — which is how this gate failed on the first run. The commit
+      # is pinned to the upstream revision the checked-in baselines were
+      # measured against, so the gate compares against one fixed surface
+      # instead of whatever upstream `main` happens to be today.
+      - name: Check out the upstream TypeScript monorepo
+        env:
+          UPSTREAM_SHA: c1810bf70f5e75558f12bdbff51bf94921ae686b
+        run: |
+          set -euo pipefail
+          git init -q upstream
+          git -C upstream remote add origin https://github.com/badlogic/pi-mono.git
+          git -C upstream sparse-checkout init --no-cone
+          git -C upstream sparse-checkout set --no-cone \
+            /packages/coding-agent/src/core/extensions/ \
+            /packages/coding-agent/src/core/model-registry.ts \
+            /packages/coding-agent/src/core/session-manager.ts \
+            /packages/coding-agent/src/modes/interactive/theme/theme.ts \
+            /packages/tui/src/tui.ts
+          git -C upstream fetch --depth 1 --filter=blob:none origin "$UPSTREAM_SHA"
+          git -C upstream checkout --detach -q FETCH_HEAD
+          # The scripts resolve the monorepo as a sibling of the pi-rust checkout.
+          ln -s "$PWD/upstream/packages" "$(dirname "$PWD")/packages"
 
+      - name: extension API coverage
+        run: python3 scripts/extension_api_coverage.py --check
+
+      # The repo path is an argument: the default `pi-rust` assumes the
+      # checkout is a directory of that name inside the current directory,
+      # which is never true on a runner. `--check` fails on a wired-set
+      # regression in either direction.
       - name: extension module coverage
-        run: python3 scripts/extension_module_coverage.py
+        run: python3 scripts/extension_module_coverage.py . --check
 
       - name: extension event coverage
-        run: python3 scripts/extension_event_coverage.py
+        run: python3 scripts/extension_event_coverage.py .

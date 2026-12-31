@@ -82,7 +82,10 @@ fn parse_rate_limit_delay(value: Option<&str>) -> Option<u64> {
     if index > 0 && !value[..index].ends_with(';') {
         return None;
     }
-    let digits: String = value[index + 2..].chars().take_while(char::is_ascii_digit).collect();
+    let digits: String = value[index + 2..]
+        .chars()
+        .take_while(char::is_ascii_digit)
+        .collect();
     digits.parse().ok()
 }
 
@@ -90,7 +93,10 @@ fn parse_rate_limit_delay(value: Option<&str>) -> Option<u64> {
 /// `$HF_HOME/token`, `$XDG_CACHE_HOME/huggingface/token`,
 /// `~/.cache/huggingface/token`).
 pub fn find_hugging_face_token(env: &dyn Fn(&str) -> Option<String>) -> Option<String> {
-    if let Some(token) = env("HF_TOKEN").map(|t| t.trim().to_string()).filter(|t| !t.is_empty()) {
+    if let Some(token) = env("HF_TOKEN")
+        .map(|t| t.trim().to_string())
+        .filter(|t| !t.is_empty())
+    {
         return Some(token);
     }
     let mut paths: Vec<PathBuf> = Vec::new();
@@ -130,13 +136,19 @@ impl HuggingFaceClient {
     pub fn new(token: Option<String>, base_url: Option<&str>) -> Self {
         Self {
             token,
-            base_url: base_url.unwrap_or(DEFAULT_HUGGING_FACE_URL).trim_end_matches('/').to_string(),
+            base_url: base_url
+                .unwrap_or(DEFAULT_HUGGING_FACE_URL)
+                .trim_end_matches('/')
+                .to_string(),
             http: reqwest::Client::new(),
         }
     }
 
     async fn request(&self, path: &str) -> Result<Value, String> {
-        let mut request = self.http.get(format!("{}{path}", self.base_url)).timeout(REQUEST_TIMEOUT);
+        let mut request = self
+            .http
+            .get(format!("{}{path}", self.base_url))
+            .timeout(REQUEST_TIMEOUT);
         if let Some(token) = &self.token {
             request = request.bearer_auth(token);
         }
@@ -207,8 +219,15 @@ impl HuggingFaceClient {
 /// Group `.gguf` siblings by quantization (shards summed, `mmproj` skipped).
 pub fn parse_details(payload: &Value, fallback_id: &str) -> HuggingFaceModelDetails {
     let mut sizes: BTreeMap<String, (u64, bool)> = BTreeMap::new();
-    for file in payload.get("siblings").and_then(Value::as_array).into_iter().flatten() {
-        let Some(name) = file.get("rfilename").and_then(Value::as_str) else { continue };
+    for file in payload
+        .get("siblings")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+    {
+        let Some(name) = file.get("rfilename").and_then(Value::as_str) else {
+            continue;
+        };
         if !name.to_lowercase().ends_with(".gguf") {
             continue;
         }
@@ -242,7 +261,11 @@ pub fn parse_details(payload: &Value, fallback_id: &str) -> HuggingFaceModelDeta
         let recommended = |q: &HuggingFaceQuantization| q.name != "Q4_K_M";
         recommended(left)
             .cmp(&recommended(right))
-            .then_with(|| left.size.unwrap_or(u64::MAX).cmp(&right.size.unwrap_or(u64::MAX)))
+            .then_with(|| {
+                left.size
+                    .unwrap_or(u64::MAX)
+                    .cmp(&right.size.unwrap_or(u64::MAX))
+            })
             .then_with(|| left.name.cmp(&right.name))
     });
     HuggingFaceModelDetails {
@@ -282,10 +305,18 @@ mod tests {
         let details = parse_details(&payload, "fallback");
         assert_eq!(details.id, "org/model-GGUF");
         assert_eq!(details.gated, Gated::Manual);
-        let names: Vec<_> = details.quantizations.iter().map(|q| (q.name.as_str(), q.size)).collect();
+        let names: Vec<_> = details
+            .quantizations
+            .iter()
+            .map(|q| (q.name.as_str(), q.size))
+            .collect();
         assert_eq!(
             names,
-            vec![("Q4_K_M", Some(250)), ("Q8_0", Some(800)), ("UD-IQ2_XXS", None)]
+            vec![
+                ("Q4_K_M", Some(250)),
+                ("Q8_0", Some(800)),
+                ("UD-IQ2_XXS", None)
+            ]
         );
     }
 

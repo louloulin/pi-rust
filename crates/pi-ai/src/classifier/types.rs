@@ -385,7 +385,10 @@ pub struct ClassifierPayloadHook(
 impl ClassifierPayloadHook {
     /// Wrap an async hook; `None` keeps the payload.
     pub fn new(
-        hook: impl Fn(Value, ClassifierModel) -> BoxFuture<'static, Option<Value>> + Send + Sync + 'static,
+        hook: impl Fn(Value, ClassifierModel) -> BoxFuture<'static, Option<Value>>
+            + Send
+            + Sync
+            + 'static,
     ) -> Self {
         Self(Arc::new(hook))
     }

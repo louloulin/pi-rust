@@ -72,7 +72,11 @@ pub fn resolve_server(
         .map(str::trim)
         .filter(|u| !u.is_empty())
         .map(str::to_string)
-        .or_else(|| env("LLAMA_BASE_URL").map(|u| u.trim().to_string()).filter(|u| !u.is_empty()));
+        .or_else(|| {
+            env("LLAMA_BASE_URL")
+                .map(|u| u.trim().to_string())
+                .filter(|u| !u.is_empty())
+        });
     let Some(configured) = configured else {
         return Ok(None);
     };
@@ -82,7 +86,10 @@ pub fn resolve_server(
         .map(str::to_string)
         .filter(|k| !k.is_empty())
         .or_else(|| env("LLAMA_API_KEY").filter(|k| !k.is_empty()));
-    Ok(Some(LlamaServer { url: normalize_llama_server_url(&configured)?, api_key }))
+    Ok(Some(LlamaServer {
+        url: normalize_llama_server_url(&configured)?,
+        api_key,
+    }))
 }
 
 /// The declarative provider registration for discovered `models`.
@@ -91,7 +98,12 @@ pub fn provider_config(server: &LlamaServer, models: Vec<Value>) -> RegisteredPr
         name: LLAMA_PROVIDER_ID.to_string(),
         display_name: Some("llama.cpp".to_string()),
         base_url: llama_inference_url(&server.url).ok(),
-        api_key: Some(server.api_key.clone().unwrap_or_else(|| "local".to_string())),
+        api_key: Some(
+            server
+                .api_key
+                .clone()
+                .unwrap_or_else(|| "local".to_string()),
+        ),
         api: Some("openai-completions".to_string()),
         models: Value::Array(models),
         ..RegisteredProviderConfig::default()
@@ -235,7 +247,9 @@ mod tests {
         let url = format!("http://{}", listener.local_addr().unwrap());
         tokio::spawn(async move {
             loop {
-                let Ok((mut socket, _)) = listener.accept().await else { return };
+                let Ok((mut socket, _)) = listener.accept().await else {
+                    return;
+                };
                 let handler = handler.clone();
                 tokio::spawn(async move {
                     let mut data = Vec::new();
@@ -251,7 +265,11 @@ mod tests {
                             let head = text[..end].to_string();
                             let length = head
                                 .lines()
-                                .find_map(|l| l.to_lowercase().strip_prefix("content-length:").map(|v| v.trim().parse::<usize>().unwrap_or(0)))
+                                .find_map(|l| {
+                                    l.to_lowercase()
+                                        .strip_prefix("content-length:")
+                                        .map(|v| v.trim().parse::<usize>().unwrap_or(0))
+                                })
                                 .unwrap_or(0);
                             if text.len() >= end + 4 + length {
                                 break (head, text[end + 4..end + 4 + length].to_string());
@@ -287,10 +305,21 @@ mod tests {
 
     #[test]
     fn urls_are_normalized() {
-        assert_eq!(normalize_llama_server_url("http://127.0.0.1:8080/v1/").unwrap(), "http://127.0.0.1:8080");
-        assert_eq!(normalize_llama_server_url("https://example.com/prefix/v1").unwrap(), "https://example.com/prefix");
-        assert_eq!(normalize_llama_server_url(" http://h:1/?a=1#x ").unwrap(), "http://h:1");
-        assert!(normalize_llama_server_url("file:///tmp/llama").unwrap_err().contains("http or https"));
+        assert_eq!(
+            normalize_llama_server_url("http://127.0.0.1:8080/v1/").unwrap(),
+            "http://127.0.0.1:8080"
+        );
+        assert_eq!(
+            normalize_llama_server_url("https://example.com/prefix/v1").unwrap(),
+            "https://example.com/prefix"
+        );
+        assert_eq!(
+            normalize_llama_server_url(" http://h:1/?a=1#x ").unwrap(),
+            "http://h:1"
+        );
+        assert!(normalize_llama_server_url("file:///tmp/llama")
+            .unwrap_err()
+            .contains("http or https"));
         assert_eq!(llama_inference_url("http://h:1/").unwrap(), "http://h:1/v1");
     }
 
@@ -304,10 +333,22 @@ mod tests {
             _ => None,
         };
         let server = resolve_server(&env, None).unwrap().unwrap();
-        assert_eq!(server, LlamaServer { url: "http://env:1".into(), api_key: Some("envkey".into()) });
+        assert_eq!(
+            server,
+            LlamaServer {
+                url: "http://env:1".into(),
+                api_key: Some("envkey".into())
+            }
+        );
         let auth = serde_json::json!({ "llama.cpp": { "type": "api_key", "key": "k", "env": { "LLAMA_BASE_URL": "http://cred:2" } } });
         let server = resolve_server(&env, Some(&auth)).unwrap().unwrap();
-        assert_eq!(server, LlamaServer { url: "http://cred:2".into(), api_key: Some("k".into()) });
+        assert_eq!(
+            server,
+            LlamaServer {
+                url: "http://cred:2".into(),
+                api_key: Some("k".into())
+            }
+        );
         let bad = |name: &str| (name == "LLAMA_BASE_URL").then(|| "ftp://x".to_string());
         assert!(resolve_server(&bad, None).is_err());
     }
@@ -322,7 +363,10 @@ mod tests {
             } else if path.starts_with("/props?model=loaded") {
                 calls.fetch_add(1, Ordering::SeqCst);
                 assert!(path.contains("autoload=false"), "{path}");
-                (200, r#"{"chat_template":"x enable_thinking y"}"#.to_string())
+                (
+                    200,
+                    r#"{"chat_template":"x enable_thinking y"}"#.to_string(),
+                )
             } else if path == "/props" {
                 (200, r#"{"models_autoload":true}"#.to_string())
             } else {
@@ -332,17 +376,27 @@ mod tests {
         .await;
         let client = LlamaClient::new(&format!("{url}/v1"), Some("secret".into())).unwrap();
         let models = discover_models(&client, &HashMap::new()).await.unwrap();
-        let ids: Vec<_> = models.iter().map(|m| m["id"].as_str().unwrap().to_string()).collect();
+        let ids: Vec<_> = models
+            .iter()
+            .map(|m| m["id"].as_str().unwrap().to_string())
+            .collect();
         // `cold` is unloaded without a preset source, so it is not routable.
         assert_eq!(ids, ["loaded", "asleep", "preset"]);
         assert_eq!(models[0]["reasoning"], true);
         assert_eq!(models[0]["contextWindow"], 32768);
         assert_eq!(models[1]["reasoning"], false);
-        assert_eq!(props_calls.load(Ordering::SeqCst), 1, "only loaded models are probed");
+        assert_eq!(
+            props_calls.load(Ordering::SeqCst),
+            1,
+            "only loaded models are probed"
+        );
         assert_eq!(models[0]["baseUrl"], format!("{url}/v1"));
 
         let config = provider_config(
-            &LlamaServer { url: url.clone(), api_key: None },
+            &LlamaServer {
+                url: url.clone(),
+                api_key: None,
+            },
             models,
         );
         assert_eq!(config.name, "llama.cpp");
@@ -382,14 +436,26 @@ mod tests {
         .await;
         let client = LlamaClient::new(&url, None).unwrap();
         assert_eq!(client.list(false).await.unwrap_err(), "bad key");
-        assert_eq!(client.props(None).await.unwrap_err(), "llama.cpp returned HTTP 500");
+        assert_eq!(
+            client.props(None).await.unwrap_err(),
+            "llama.cpp returned HTTP 500"
+        );
 
-        let url = serve(Arc::new(|_, _, _| (200, r#"{"data":[{"id":"x"}]}"#.to_string()))).await;
+        let url = serve(Arc::new(|_, _, _| {
+            (200, r#"{"data":[{"id":"x"}]}"#.to_string())
+        }))
+        .await;
         let client = LlamaClient::new(&url, None).unwrap();
-        assert_eq!(client.list(false).await.unwrap_err(), "Server is not running in llama.cpp router mode");
+        assert_eq!(
+            client.list(false).await.unwrap_err(),
+            "Server is not running in llama.cpp router mode"
+        );
         let url = serve(Arc::new(|_, _, _| (200, "{}".to_string()))).await;
         let client = LlamaClient::new(&url, None).unwrap();
-        assert_eq!(client.list(false).await.unwrap_err(), "llama.cpp returned an invalid model catalog");
+        assert_eq!(
+            client.list(false).await.unwrap_err(),
+            "llama.cpp returned an invalid model catalog"
+        );
     }
 
     #[tokio::test]
@@ -398,7 +464,10 @@ mod tests {
         let url = format!("http://{}", listener.local_addr().unwrap());
         drop(listener);
         let client = LlamaClient::new(&url, None).unwrap();
-        assert_eq!(client.list(false).await.unwrap_err(), "Could not connect to the server.");
+        assert_eq!(
+            client.list(false).await.unwrap_err(),
+            "Could not connect to the server."
+        );
     }
 
     #[tokio::test]
@@ -415,7 +484,10 @@ mod tests {
             ("GET", "/models") => {
                 let n = l.fetch_add(1, Ordering::SeqCst);
                 let status = if n == 0 { "loading" } else { "loaded" };
-                (200, format!(r#"{{"data":[{{"id":"m","status":{{"value":"{status}"}}}}]}}"#))
+                (
+                    200,
+                    format!(r#"{{"data":[{{"id":"m","status":{{"value":"{status}"}}}}]}}"#),
+                )
             }
             _ => (404, "{}".to_string()),
         }))
@@ -455,14 +527,24 @@ mod tests {
         let url = serve(Arc::new(move |method, path, _| match (method, path) {
             ("POST", "/models/unload") => (200, "{}".to_string()),
             ("GET", "/models") => {
-                let status = if l.fetch_add(1, Ordering::SeqCst) == 0 { "loaded" } else { "unloaded" };
-                (200, format!(r#"{{"data":[{{"id":"m","status":{{"value":"{status}"}}}}]}}"#))
+                let status = if l.fetch_add(1, Ordering::SeqCst) == 0 {
+                    "loaded"
+                } else {
+                    "unloaded"
+                };
+                (
+                    200,
+                    format!(r#"{{"data":[{{"id":"m","status":{{"value":"{status}"}}}}]}}"#),
+                )
             }
             _ => (404, "{}".to_string()),
         }))
         .await;
         let client = LlamaClient::new(&url, None).unwrap();
-        client.unload_and_wait("m", &CancellationToken::new()).await.unwrap();
+        client
+            .unload_and_wait("m", &CancellationToken::new())
+            .await
+            .unwrap();
         assert_eq!(lists.load(Ordering::SeqCst), 2);
     }
 
@@ -517,7 +599,8 @@ mod tests {
 
     #[test]
     fn sse_frames_are_split_and_joined() {
-        let mut buffer = "data: {\"a\":1}\r\n\r\nevent: x\ndata: p1\ndata: p2\n\ndata: part".to_string();
+        let mut buffer =
+            "data: {\"a\":1}\r\n\r\nevent: x\ndata: p1\ndata: p2\n\ndata: part".to_string();
         let frames = drain_sse_frames(&mut buffer);
         assert_eq!(frames, ["{\"a\":1}", "p1\np2"]);
         assert_eq!(buffer, "data: part");
@@ -525,7 +608,8 @@ mod tests {
 
     #[test]
     fn progress_parsers() {
-        let load = serde_json::json!({"progress": {"stages": ["a_b", "c"], "current": "c", "value": 0.5}});
+        let load =
+            serde_json::json!({"progress": {"stages": ["a_b", "c"], "current": "c", "value": 0.5}});
         let p = parse_load_progress(&load).unwrap();
         assert_eq!(p.message, "Loading c");
         assert_eq!(p.ratio, Some(0.75));
@@ -550,7 +634,10 @@ mod tests {
         fn signal(&self) -> Option<&pi_ai::AbortSignal> {
             None
         }
-        async fn prompt(&self, prompt: pi_ai::auth::AuthPrompt) -> Result<String, pi_ai::auth::AuthError> {
+        async fn prompt(
+            &self,
+            prompt: pi_ai::auth::AuthPrompt,
+        ) -> Result<String, pi_ai::auth::AuthError> {
             let kind = match prompt {
                 pi_ai::auth::AuthPrompt::Text { message, .. } => format!("text:{message}"),
                 pi_ai::auth::AuthPrompt::Secret { message, .. } => format!("secret:{message}"),
@@ -575,7 +662,14 @@ mod tests {
         };
         let credential = provider::login(&interaction, None).await.unwrap();
         assert_eq!(credential.key.as_deref(), Some("secret"));
-        assert_eq!(credential.env.unwrap().get("LLAMA_BASE_URL").map(String::as_str), Some(url.as_str()));
+        assert_eq!(
+            credential
+                .env
+                .unwrap()
+                .get("LLAMA_BASE_URL")
+                .map(String::as_str),
+            Some(url.as_str())
+        );
         assert_eq!(
             *interaction.prompts.lock().unwrap(),
             ["text:llama.cpp server URL", "secret:API key (optional)"]
@@ -602,7 +696,10 @@ mod tests {
     fn classifier_rows_cover_decision_and_chat_models_and_deserialize() {
         let mut decision = client::LlamaModelInfo {
             id: "dec".into(),
-            status: client::LlamaStatus { value: "loaded".into(), ..Default::default() },
+            status: client::LlamaStatus {
+                value: "loaded".into(),
+                ..Default::default()
+            },
             ..Default::default()
         };
         decision.architecture = Some(client::LlamaArchitecture {
@@ -611,11 +708,18 @@ mod tests {
         });
         let chat = client::LlamaModelInfo {
             id: "chat".into(),
-            status: client::LlamaStatus { value: "sleeping".into(), ..Default::default() },
+            status: client::LlamaStatus {
+                value: "sleeping".into(),
+                ..Default::default()
+            },
             ..Default::default()
         };
-        let cold = client::LlamaModelInfo { id: "cold".into(), ..Default::default() };
-        let rows = provider::classifier_models(&[decision, chat, cold], "http://h:1", false).unwrap();
+        let cold = client::LlamaModelInfo {
+            id: "cold".into(),
+            ..Default::default()
+        };
+        let rows =
+            provider::classifier_models(&[decision, chat, cold], "http://h:1", false).unwrap();
         assert_eq!(rows.len(), 2);
         assert_eq!(rows[0]["api"], "typesafe-system-one");
         assert_eq!(rows[0]["baseUrl"], "http://h:1/v1");
@@ -635,7 +739,12 @@ mod tests {
 
     async fn wait_for_screen(view: &ui::LlamaViewHandle, needle: &str) {
         for _ in 0..200 {
-            let shown: String = view.render(80).iter().map(|l| plain_text(l)).collect::<Vec<_>>().join("\n");
+            let shown: String = view
+                .render(80)
+                .iter()
+                .map(|l| plain_text(l))
+                .collect::<Vec<_>>()
+                .join("\n");
             if shown.contains(needle) {
                 return;
             }
@@ -644,7 +753,10 @@ mod tests {
         panic!("screen never showed {needle:?}");
     }
 
-    async fn next_event(session: &mut LlamaSession, queue: &mut std::collections::VecDeque<SessionEvent>) -> SessionEvent {
+    async fn next_event(
+        session: &mut LlamaSession,
+        queue: &mut std::collections::VecDeque<SessionEvent>,
+    ) -> SessionEvent {
         for _ in 0..200 {
             queue.extend(session.drain());
             if let Some(event) = queue.pop_front() {
@@ -666,20 +778,33 @@ mod tests {
                 (200, "{}".to_string())
             }
             ("GET", p) if p.starts_with("/models") => {
-                let status = if flag.load(Ordering::SeqCst) { "unloaded" } else { "loaded" };
-                (200, format!(r#"{{"data":[{{"id":"m","status":{{"value":"{status}"}}}}]}}"#))
+                let status = if flag.load(Ordering::SeqCst) {
+                    "unloaded"
+                } else {
+                    "loaded"
+                };
+                (
+                    200,
+                    format!(r#"{{"data":[{{"id":"m","status":{{"value":"{status}"}}}}]}}"#),
+                )
             }
             _ => (404, "{}".to_string()),
         }))
         .await;
-        let server = LlamaServer { url: url.clone(), api_key: None };
+        let server = LlamaServer {
+            url: url.clone(),
+            api_key: None,
+        };
         let (mut view, mut session) = LlamaSession::start(server).unwrap();
         let mut queue = std::collections::VecDeque::new();
 
         // Opening the manager reads the catalog: classifiers are published
         // and the loop is told about the chat models.
         match next_event(&mut session, &mut queue).await {
-            SessionEvent::Catalog { catalog, router_autoload } => {
+            SessionEvent::Catalog {
+                catalog,
+                router_autoload,
+            } => {
                 assert_eq!(catalog.len(), 1);
                 assert!(!router_autoload);
             }
@@ -688,7 +813,10 @@ mod tests {
         let published = pi_ai::classifier::provider_classifier_models(LLAMA_PROVIDER_ID);
         assert_eq!(published.len(), 1);
         assert_eq!(published[0].id, "m");
-        assert_eq!(published[0].base_url, url, "chat models use the llama-cpp-classify fallback");
+        assert_eq!(
+            published[0].base_url, url,
+            "chat models use the llama-cpp-classify fallback"
+        );
         assert!(pi_ai::classifier::find_classifier_model(LLAMA_PROVIDER_ID, "m").is_some());
 
         // Enter on the loaded model -> "Unload model?" -> Yes.
@@ -696,7 +824,10 @@ mod tests {
         view.handle_input(Key::new(KeyCode::Enter, KeyModifiers::NONE));
         wait_for_screen(&view, "Unload model?").await;
         view.handle_input(Key::new(KeyCode::Enter, KeyModifiers::NONE));
-        assert!(matches!(next_event(&mut session, &mut queue).await, SessionEvent::Catalog { .. }));
+        assert!(matches!(
+            next_event(&mut session, &mut queue).await,
+            SessionEvent::Catalog { .. }
+        ));
         assert_eq!(
             next_event(&mut session, &mut queue).await,
             SessionEvent::Notify("Unloaded m".to_string(), NotifyLevel::Info)
@@ -740,20 +871,47 @@ mod tests {
     fn apply_catalog_replaces_the_chat_models_in_the_live_catalog() {
         let mut router = crate::provider::ProviderRouter::from_env_with(|_| None);
         let mut models = pi_ai::Models::new();
-        let server = LlamaServer { url: "http://127.0.0.1:9".to_string(), api_key: None };
+        let server = LlamaServer {
+            url: "http://127.0.0.1:9".to_string(),
+            api_key: None,
+        };
         let info = |id: &str, status: &str| LlamaModelInfo {
             id: id.into(),
-            status: LlamaStatus { value: status.into(), ..LlamaStatus::default() },
+            status: LlamaStatus {
+                value: status.into(),
+                ..LlamaStatus::default()
+            },
             ..LlamaModelInfo::default()
         };
         let provider = pi_protocol::ProviderId::new(LLAMA_PROVIDER_ID);
-        apply_catalog(&mut router, &mut models, &server, &[info("a", "loaded"), info("b", "unloaded")], false).unwrap();
+        apply_catalog(
+            &mut router,
+            &mut models,
+            &server,
+            &[info("a", "loaded"), info("b", "unloaded")],
+            false,
+        )
+        .unwrap();
         assert!(models.get_model(&provider, "a").is_some());
         assert!(models.get_model(&provider, "b").is_none());
-        apply_catalog(&mut router, &mut models, &server, &[info("b", "loaded")], false).unwrap();
+        apply_catalog(
+            &mut router,
+            &mut models,
+            &server,
+            &[info("b", "loaded")],
+            false,
+        )
+        .unwrap();
         assert!(models.get_model(&provider, "a").is_none());
         assert!(models.get_model(&provider, "b").is_some());
-        apply_catalog(&mut router, &mut models, &server, &[info("b", "unloaded")], false).unwrap();
+        apply_catalog(
+            &mut router,
+            &mut models,
+            &server,
+            &[info("b", "unloaded")],
+            false,
+        )
+        .unwrap();
         assert!(models.get_model(&provider, "b").is_none());
     }
 }

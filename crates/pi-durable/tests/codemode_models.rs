@@ -60,22 +60,39 @@ impl CodemodeModels for TestModels {
     fn models_of_type(&self, kind: &str, provider: Option<&str>) -> Vec<Value> {
         catalog()
             .into_iter()
-            .filter(|model| model["type"] == kind && provider.is_none_or(|provider| model["provider"] == provider))
+            .filter(|model| {
+                model["type"] == kind
+                    && provider.is_none_or(|provider| model["provider"] == provider)
+            })
             .collect()
     }
 
-    async fn available_of_type(&self, kind: &str, provider: Option<&str>, _context: &Context) -> Result<Vec<Value>> {
+    async fn available_of_type(
+        &self,
+        kind: &str,
+        provider: Option<&str>,
+        _context: &Context,
+    ) -> Result<Vec<Value>> {
         Ok(self.models_of_type(kind, provider))
     }
 
     fn model_of_type(&self, kind: &str, provider: &str, id: &str) -> Option<Value> {
-        catalog().into_iter().find(|model| model["type"] == kind && model["provider"] == provider && model["id"] == id)
+        catalog().into_iter().find(|model| {
+            model["type"] == kind && model["provider"] == provider && model["id"] == id
+        })
     }
 
-    async fn classify(&self, _model: &Value, classifier_context: &Value, _context: &Context) -> Result<Value> {
+    async fn classify(
+        &self,
+        _model: &Value,
+        classifier_context: &Value,
+        _context: &Context,
+    ) -> Result<Value> {
         self.classify.fetch_add(1, Ordering::SeqCst);
         if classifier_context["state"]["fail"] == true {
-            return Ok(json!({"answers": {}, "stopReason": "error", "errorMessage": "quota exceeded"}));
+            return Ok(
+                json!({"answers": {}, "stopReason": "error", "errorMessage": "quota exceeded"}),
+            );
         }
         let now = self.in_flight.fetch_add(1, Ordering::SeqCst) + 1;
         self.max_in_flight.fetch_max(now, Ordering::SeqCst);
@@ -92,9 +109,16 @@ impl CodemodeModels for TestModels {
         Ok(json!({"answers": {"good": {"value": true}}, "usage": usage(), "stopReason": "stop"}))
     }
 
-    async fn generate_images(&self, _model: &Value, _images_context: &Value, _context: &Context) -> Result<Value> {
+    async fn generate_images(
+        &self,
+        _model: &Value,
+        _images_context: &Value,
+        _context: &Context,
+    ) -> Result<Value> {
         self.images.fetch_add(1, Ordering::SeqCst);
-        Ok(json!({"output": [{"type": "image", "data": PNG, "mimeType": "image/png"}], "stopReason": "stop"}))
+        Ok(
+            json!({"output": [{"type": "image", "data": PNG, "mimeType": "image/png"}], "stopReason": "stop"}),
+        )
     }
 }
 
@@ -111,9 +135,20 @@ fn models_chat(at_four: bool, open_gate: bool) -> ModelsChat {
     if open_gate {
         gate.set();
     }
-    let models = Arc::new(TestModels { at_four: AtomicBool::new(at_four), gate: Some(gate.clone()), ..Default::default() });
-    install_extension(&setup, CodemodeToolOptions::new(new_sandbox()).with_models(models.clone()));
-    ModelsChat { setup, models, gate }
+    let models = Arc::new(TestModels {
+        at_four: AtomicBool::new(at_four),
+        gate: Some(gate.clone()),
+        ..Default::default()
+    });
+    install_extension(
+        &setup,
+        CodemodeToolOptions::new(new_sandbox()).with_models(models.clone()),
+    );
+    ModelsChat {
+        setup,
+        models,
+        gate,
+    }
 }
 
 struct Ran {
@@ -122,11 +157,20 @@ struct Ran {
     usage: Option<UsageState>,
 }
 
-async fn run(chat: &ModelsChat, code: &str, env: Option<Arc<dyn pi_durable::env::ExecutionEnv>>) -> Ran {
+async fn run(
+    chat: &ModelsChat,
+    code: &str,
+    env: Option<Arc<dyn pi_durable::env::ExecutionEnv>>,
+) -> Ran {
     chat.setup.faux.respond([script(code), done()]);
     let (harness, root) = open_with(storage(), &chat.setup, env).await;
     harness.resume().unwrap();
-    root.submit(SubmissionDraft::input("go"), ctx()).await.unwrap().wait(ctx()).await.unwrap();
+    root.submit(SubmissionDraft::input("go"), ctx())
+        .await
+        .unwrap()
+        .wait(ctx())
+        .await
+        .unwrap();
     let message = result_message(&all_entries(&root).await);
     let text: String = message["content"]
         .as_array()
@@ -138,9 +182,17 @@ async fn run(chat: &ModelsChat, code: &str, env: Option<Arc<dyn pi_durable::env:
         })
         .collect();
     let text = strip_header(&text);
-    let usage = harness.session().snapshot_as::<UsageState>(usage_doc(), root.id, ctx()).await.unwrap();
+    let usage = harness
+        .session()
+        .snapshot_as::<UsageState>(usage_doc(), root.id, ctx())
+        .await
+        .unwrap();
     harness.close(ctx()).await.unwrap();
-    Ran { text, message, usage }
+    Ran {
+        text,
+        message,
+        usage,
+    }
 }
 
 fn call_rows(message: &Value) -> Vec<(String, String)> {
@@ -148,12 +200,16 @@ fn call_rows(message: &Value) -> Vec<(String, String)> {
         .as_array()
         .unwrap()
         .iter()
-        .map(|call| (call["name"].as_str().unwrap().to_owned(), call["status"].as_str().unwrap().to_owned()))
+        .map(|call| {
+            (
+                call["name"].as_str().unwrap().to_owned(),
+                call["status"].as_str().unwrap().to_owned(),
+            )
+        })
         .collect()
 }
 
-const BOOL_CONTEXT: &str =
-    r#"{ state: {}, questions: { good: { type: "bool", instructions: "?", criteria: { true: "y", false: "n" } } } }"#;
+const BOOL_CONTEXT: &str = r#"{ state: {}, questions: { good: { type: "bool", instructions: "?", criteria: { true: "y", false: "n" } } } }"#;
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn reads_the_model_catalog_without_credentials_in_headers() {
@@ -167,11 +223,17 @@ async fn reads_the_model_catalog_without_credentials_in_headers() {
         None,
     )
     .await;
-    assert_eq!(serde_json::from_str::<Value>(&ran.text).unwrap(), json!([["judge"], "judge", false, ["painter"]]), "{}", ran.text);
+    assert_eq!(
+        serde_json::from_str::<Value>(&ran.text).unwrap(),
+        json!([["judge"], "judge", false, ["painter"]]),
+        "{}",
+        ran.text
+    );
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn classifies_through_an_internal_tool_a_nested_call_with_its_usage_hidden_from_tools_and_listings() {
+async fn classifies_through_an_internal_tool_a_nested_call_with_its_usage_hidden_from_tools_and_listings(
+) {
     let chat = models_chat(false, true);
     let ran = run(
         &chat,
@@ -186,12 +248,22 @@ async fn classifies_through_an_internal_tool_a_nested_call_with_its_usage_hidden
         None,
     )
     .await;
-    assert_eq!(serde_json::from_str::<Value>(&ran.text).unwrap(), json!(["stop", true, false, false, 0, false]), "{}", ran.text);
+    assert_eq!(
+        serde_json::from_str::<Value>(&ran.text).unwrap(),
+        json!(["stop", true, false, false, 0, false]),
+        "{}",
+        ran.text
+    );
     assert_eq!(chat.models.classify.load(Ordering::SeqCst), 1);
-    assert_eq!(call_rows(&ran.message), vec![("models.classify".to_owned(), "ok".to_owned())]);
+    assert_eq!(
+        call_rows(&ran.message),
+        vec![("models.classify".to_owned(), "ok".to_owned())]
+    );
     // Counted once, under the internal tool, by the Harness.
     let usage = ran.usage.unwrap();
-    let total = usage.tools["pi.codemode.models.classify"]["cost"]["total"].as_f64().unwrap();
+    let total = usage.tools["pi.codemode.models.classify"]["cost"]["total"]
+        .as_f64()
+        .unwrap();
     assert!((total - 0.0012).abs() < 1e-9, "{total}");
 }
 
@@ -209,9 +281,17 @@ async fn resolves_a_model_call_that_failed_with_its_result_as_the_coding_agent_d
         None,
     )
     .await;
-    assert_eq!(serde_json::from_str::<Value>(&ran.text).unwrap(), json!(["error", "quota exceeded"]), "{}", ran.text);
+    assert_eq!(
+        serde_json::from_str::<Value>(&ran.text).unwrap(),
+        json!(["error", "quota exceeded"]),
+        "{}",
+        ran.text
+    );
     // The row still shows the failure.
-    assert_eq!(call_rows(&ran.message), vec![("models.classify".to_owned(), "error".to_owned())]);
+    assert_eq!(
+        call_rows(&ran.message),
+        vec![("models.classify".to_owned(), "error".to_owned())]
+    );
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -224,7 +304,11 @@ async fn rejects_a_bad_classifier_context_with_the_expected_shape_before_any_req
         None,
     )
     .await;
-    assert!(ran.text.contains("context.state must be an object"), "{}", ran.text);
+    assert!(
+        ran.text.contains("context.state must be an object"),
+        "{}",
+        ran.text
+    );
     assert!(ran.text.contains("Expected context:"));
     assert_eq!(chat.models.classify.load(Ordering::SeqCst), 0);
 }
@@ -276,7 +360,11 @@ async fn does_not_start_a_model_call_that_waited_for_a_slot_after_the_script_end
         Some(env),
     )
     .await;
-    assert!(ran.text.contains("[Full output: "), "{}", &ran.text[..ran.text.len().min(300)]);
+    assert!(
+        ran.text.contains("[Full output: "),
+        "{}",
+        &ran.text[..ran.text.len().min(300)]
+    );
     assert_eq!(chat.models.classify.load(Ordering::SeqCst), 4);
 }
 
@@ -292,7 +380,9 @@ async fn notes_generated_images_the_script_did_not_show() {
     )
     .await;
     assert!(
-        hidden.text.contains("Note: models.generateImages() returned 1 image that the script did not show"),
+        hidden.text.contains(
+            "Note: models.generateImages() returned 1 image that the script did not show"
+        ),
         "{}",
         hidden.text
     );
@@ -305,5 +395,9 @@ async fn notes_generated_images_the_script_did_not_show() {
     )
     .await;
     assert!(!shown.text.contains("Note:"), "{}", shown.text);
-    assert!(shown.message["content"].as_array().unwrap().iter().any(|item| item["type"] == "image"));
+    assert!(shown.message["content"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|item| item["type"] == "image"));
 }

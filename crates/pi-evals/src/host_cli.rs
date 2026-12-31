@@ -15,7 +15,6 @@ use std::path::PathBuf;
 
 use crate::{run_suites, suite_named, CaseStatus, EvalReport, RunOptions};
 
-
 struct Cli {
     options: RunOptions,
     json: bool,

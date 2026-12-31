@@ -8,8 +8,8 @@ use pi_chord::context::Context;
 
 use super::task::Task;
 use super::types::{
-    CompactionHooks, Extension, GenerationHooks, HookHandlers, HookRegistration, PromptInput, PromptSection,
-    ToolHooks, ToolRegistration, Wrap,
+    CompactionHooks, Extension, GenerationHooks, HookHandlers, HookRegistration, PromptInput,
+    PromptSection, ToolHooks, ToolRegistration, Wrap,
 };
 use crate::error::Result;
 
@@ -51,35 +51,57 @@ where
     F: Fn(PromptInput, Context) -> Fut + Send + Sync + 'static,
     Fut: std::future::Future<Output = Result<Option<String>>> + Send + 'static,
 {
-    PromptSection { key: key.into(), render: Arc::new(move |input, context| Box::pin(render(input, context))), tag: None }
+    PromptSection {
+        key: key.into(),
+        render: Arc::new(move |input, context| Box::pin(render(input, context))),
+        tag: None,
+    }
 }
 
 /// Hooks of `pi.generation`.
 pub fn generation_hook(handlers: impl GenerationHooks + 'static) -> HookRegistration {
-    HookRegistration { task: "pi.generation".into(), handlers: HookHandlers::Generation(Arc::new(handlers)) }
+    HookRegistration {
+        task: "pi.generation".into(),
+        handlers: HookHandlers::Generation(Arc::new(handlers)),
+    }
 }
 
 /// Hooks of `pi.tool`.
 pub fn tool_hook(handlers: impl ToolHooks + 'static) -> HookRegistration {
-    HookRegistration { task: "pi.tool".into(), handlers: HookHandlers::Tool(Arc::new(handlers)) }
+    HookRegistration {
+        task: "pi.tool".into(),
+        handlers: HookHandlers::Tool(Arc::new(handlers)),
+    }
 }
 
 /// Hooks of `pi.compaction`.
 pub fn compaction_hook(handlers: impl CompactionHooks + 'static) -> HookRegistration {
-    HookRegistration { task: "pi.compaction".into(), handlers: HookHandlers::Compaction(Arc::new(handlers)) }
+    HookRegistration {
+        task: "pi.compaction".into(),
+        handlers: HookHandlers::Compaction(Arc::new(handlers)),
+    }
 }
 
 /// Hooks of a custom task, an object its phases downcast.
 pub fn custom_hook(task: &Task, handlers: Arc<dyn Any + Send + Sync>) -> HookRegistration {
-    HookRegistration { task: task.definition.name.clone(), handlers: HookHandlers::Custom(handlers) }
+    HookRegistration {
+        task: task.definition.name.clone(),
+        handlers: HookHandlers::Custom(handlers),
+    }
 }
 
 /// Wrap the tool named `tool` where the extension is selected; an `Err` drops it and is reported.
 pub fn wrap_tool(
     tool: impl Into<String>,
-    wrap: impl Fn(&ToolRegistration) -> std::result::Result<ToolRegistration, String> + Send + Sync + 'static,
+    wrap: impl Fn(&ToolRegistration) -> std::result::Result<ToolRegistration, String>
+        + Send
+        + Sync
+        + 'static,
 ) -> Wrap {
-    Wrap::Tool { tool: tool.into(), wrap: Arc::new(wrap) }
+    Wrap::Tool {
+        tool: tool.into(),
+        wrap: Arc::new(wrap),
+    }
 }
 
 /// Wrap the section `section`; an `Err` drops it and is reported.
@@ -87,5 +109,8 @@ pub fn wrap_section(
     section: impl Into<String>,
     wrap: impl Fn(&PromptSection) -> std::result::Result<PromptSection, String> + Send + Sync + 'static,
 ) -> Wrap {
-    Wrap::Section { section: section.into(), wrap: Arc::new(wrap) }
+    Wrap::Section {
+        section: section.into(),
+        wrap: Arc::new(wrap),
+    }
 }

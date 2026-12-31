@@ -244,8 +244,12 @@ impl OpenAiProvider {
         for (name, value) in self.affinity_headers(model, options) {
             request = request.header(name, value);
         }
-        let request =
-            crate::http::with_attribution_headers(request, &model.provider.0, &self.base_url, options);
+        let request = crate::http::with_attribution_headers(
+            request,
+            &model.provider.0,
+            &self.base_url,
+            options,
+        );
         crate::http::with_option_headers(request, &options.headers)
     }
     /// POST `/chat/completions` with `stream: true` and pipe the SSE

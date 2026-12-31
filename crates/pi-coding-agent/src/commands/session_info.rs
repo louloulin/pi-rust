@@ -230,14 +230,18 @@ pub fn usage_cost_breakdown<'a>(
         };
         totals[index].1.add_usage(Some(usage));
     };
-    let text = |value: &Value, key: &str| value.get(key).and_then(Value::as_str).map(str::to_string);
+    let text =
+        |value: &Value, key: &str| value.get(key).and_then(Value::as_str).map(str::to_string);
     for (kind, payload) in entries {
         match kind {
             "message" => {
-                let Some(message) = payload.get("message") else { continue };
+                let Some(message) = payload.get("message") else {
+                    continue;
+                };
                 match message.get("role").and_then(Value::as_str) {
                     Some("assistant") => {
-                        let model = text(message, "responseModel").or_else(|| text(message, "model"));
+                        let model =
+                            text(message, "responseModel").or_else(|| text(message, "model"));
                         let provider = text(message, "provider").unwrap_or_default();
                         add(
                             format!("{provider}/{}", model.unwrap_or_default()),
@@ -269,7 +273,11 @@ pub fn usage_cost_breakdown<'a>(
         })
         .filter(|entry| entry.cost > 0.0 || entry.tokens > 0)
         .collect();
-    out.sort_by(|a, b| b.cost.partial_cmp(&a.cost).unwrap_or(std::cmp::Ordering::Equal));
+    out.sort_by(|a, b| {
+        b.cost
+            .partial_cmp(&a.cost)
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
     out
 }
 
@@ -509,7 +517,11 @@ mod tests {
                 cache: Some(SessionCacheInfo {
                     mode: CacheWarmingMode::Idle,
                     status: None,
-                    waste: CacheWasteTotals { missed_tokens: 50_000, missed_cost: 0.17, miss_count: 2 },
+                    waste: CacheWasteTotals {
+                        missed_tokens: 50_000,
+                        missed_cost: 0.17,
+                        miss_count: 2,
+                    },
                     breakdown,
                     selected_model: Some("anthropic/sonnet".into()),
                     now_ms: 0,
@@ -517,8 +529,16 @@ mod tests {
             },
             &stats,
         );
-        assert!(text.contains("Cache Warming\nMode: idle\nStatus: Inactive (cache warming unavailable)"), "{text}");
+        assert!(
+            text.contains(
+                "Cache Warming\nMode: idle\nStatus: Inactive (cache warming unavailable)"
+            ),
+            "{text}"
+        );
         assert!(text.contains("  anthropic/sonnet: $0.500 ("), "{text}");
-        assert!(text.contains("Cache Re-billed: $0.170 (50,000 tokens, 2 misses)"), "{text}");
+        assert!(
+            text.contains("Cache Re-billed: $0.170 (50,000 tokens, 2 misses)"),
+            "{text}"
+        );
     }
 }

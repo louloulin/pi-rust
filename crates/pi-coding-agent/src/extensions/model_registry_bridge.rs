@@ -152,7 +152,10 @@ impl RuntimeModelRegistry {
         &self,
         provider: &str,
         options: &Value,
-    ) -> (Option<String>, std::collections::BTreeMap<String, Option<String>>) {
+    ) -> (
+        Option<String>,
+        std::collections::BTreeMap<String, Option<String>>,
+    ) {
         let mut api_key = options
             .get("apiKey")
             .and_then(Value::as_str)
@@ -207,9 +210,12 @@ enum KeyCase {
 /// keys: those are caller data, not field names.
 fn convert_keys(value: Value, case: KeyCase) -> Value {
     match value {
-        Value::Array(items) => {
-            Value::Array(items.into_iter().map(|item| convert_keys(item, case)).collect())
-        }
+        Value::Array(items) => Value::Array(
+            items
+                .into_iter()
+                .map(|item| convert_keys(item, case))
+                .collect(),
+        ),
         Value::Object(map) => Value::Object(
             map.into_iter()
                 .map(|(key, value)| {
@@ -219,7 +225,11 @@ fn convert_keys(value: Value, case: KeyCase) -> Value {
                         KeyCase::Snake => camel_to_snake(&key),
                         KeyCase::Camel => snake_to_camel(&key),
                     };
-                    let value = if verbatim { value } else { convert_keys(value, case) };
+                    let value = if verbatim {
+                        value
+                    } else {
+                        convert_keys(value, case)
+                    };
                     (renamed, value)
                 })
                 .collect(),
@@ -549,12 +559,7 @@ impl ModelRegistryHost for RuntimeModelRegistry {
         serde_json::to_value(result).ok()
     }
 
-    async fn generate_images(
-        &self,
-        model: Value,
-        context: Value,
-        options: Value,
-    ) -> Option<Value> {
+    async fn generate_images(&self, model: Value, context: Value, options: Value) -> Option<Value> {
         let model: pi_ai::images::ImagesModel =
             serde_json::from_value(convert_keys(model, KeyCase::Snake)).ok()?;
         let context: pi_ai::images::ImagesContext =
@@ -576,7 +581,10 @@ impl ModelRegistryHost for RuntimeModelRegistry {
         let result = pi_ai::images::generate_images(&model, &context, &images_options)
             .await
             .ok()?;
-        Some(convert_keys(serde_json::to_value(result).ok()?, KeyCase::Camel))
+        Some(convert_keys(
+            serde_json::to_value(result).ok()?,
+            KeyCase::Camel,
+        ))
     }
 
     async fn refresh(&self, options: Value) -> Value {
@@ -641,8 +649,14 @@ mod tests {
             snake,
             json!({"base_url": "u", "label": "n", "cost": {"cache_read": 1}, "headers": {"X-Api-Key": "k"}})
         );
-        let camel = convert_keys(json!({"stop_reason": "stop", "usage": {"total_tokens": 3}}), KeyCase::Camel);
-        assert_eq!(camel, json!({"stopReason": "stop", "usage": {"totalTokens": 3}}));
+        let camel = convert_keys(
+            json!({"stop_reason": "stop", "usage": {"total_tokens": 3}}),
+            KeyCase::Camel,
+        );
+        assert_eq!(
+            camel,
+            json!({"stopReason": "stop", "usage": {"totalTokens": 3}})
+        );
     }
 
     struct FakeClassifier;
@@ -663,7 +677,10 @@ mod tests {
 
     #[tokio::test]
     async fn classify_runs_the_built_in_adapter_and_declines_unknown_apis() {
-        pi_ai::classifier::register_classifier_api("bridge-test-classifier", Arc::new(FakeClassifier));
+        pi_ai::classifier::register_classifier_api(
+            "bridge-test-classifier",
+            Arc::new(FakeClassifier),
+        );
         let registry = harness(&[]);
         let model = |api: &str| {
             json!({
@@ -674,7 +691,11 @@ mod tests {
         };
         let context = json!({"state": {}, "questions": {}});
         let result = registry
-            .classify(model("bridge-test-classifier"), context.clone(), json!({"apiKey": "k1"}))
+            .classify(
+                model("bridge-test-classifier"),
+                context.clone(),
+                json!({"apiKey": "k1"}),
+            )
             .await
             .expect("registered api is served");
         assert_eq!(result["stopReason"], "stop");
@@ -775,11 +796,17 @@ mod tests {
             |_| None,
         );
         let rows = registry.all_models();
-        let row = rows.iter().find(|row| row["provider"] == "meta-ext").unwrap();
+        let row = rows
+            .iter()
+            .find(|row| row["provider"] == "meta-ext")
+            .unwrap();
         assert_eq!(row["reasoning"], true);
         assert_eq!(row["input"], json!(["text", "image"]));
         assert_eq!(row["compat"]["thinkingFormat"], "qwen-chat-template");
-        assert_eq!(row["thinkingLevelMap"], json!({"off": "off", "low": null, "medium": "medium"}));
+        assert_eq!(
+            row["thinkingLevelMap"],
+            json!({"off": "off", "low": null, "medium": "medium"})
+        );
     }
 
     #[test]

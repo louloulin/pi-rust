@@ -10,7 +10,8 @@ use parking_lot::Mutex;
 use pi_chord::context::AbortSignal;
 use pi_durable::harness::models::PartialSink;
 use pi_durable::harness::{
-    AgentChange, Change, Conversation, Harness, HarnessModels, HarnessOptions, ModelInfo, ModelRef, Models, StreamOptions,
+    AgentChange, Change, Conversation, Harness, HarnessModels, HarnessOptions, ModelInfo, ModelRef,
+    Models, StreamOptions,
 };
 use pi_durable::storage::sqlite::{open_sqlite_storage, NodeSqliteStorageOptions};
 use pi_durable::types::Storage;
@@ -66,8 +67,7 @@ impl HarnessModels for RecModels {
         if options.extra.get("deferred") == Some(&json!(true)) {
             let mut message = assistant_with("", &[], "deferred");
             message["content"] = json!([]);
-            message["deferred"] =
-                json!({"provider": "faux", "modelId": "faux", "api": "faux", "id": "h", "pollAfterMs": self.poll_after_ms});
+            message["deferred"] = json!({"provider": "faux", "modelId": "faux", "api": "faux", "id": "h", "pollAfterMs": self.poll_after_ms});
             return Ok(message);
         }
         if self.slow.load(Ordering::SeqCst) {
@@ -76,7 +76,11 @@ impl HarnessModels for RecModels {
                 text.push('z');
                 on_partial(&assistant_with(&text, &[], "stop"));
                 let aborted = match &options.signal {
-                    Some(signal) => tokio::time::timeout(std::time::Duration::from_millis(5), signal.wait()).await.is_ok(),
+                    Some(signal) => {
+                        tokio::time::timeout(std::time::Duration::from_millis(5), signal.wait())
+                            .await
+                            .is_ok()
+                    }
                     None => {
                         tokio::time::sleep(std::time::Duration::from_millis(5)).await;
                         false
@@ -89,22 +93,42 @@ impl HarnessModels for RecModels {
                 }
             }
         }
-        self.timeouts.lock().push(options.extra.get("timeoutMs").cloned());
+        self.timeouts
+            .lock()
+            .push(options.extra.get("timeoutMs").cloned());
         self.faux.stream(model, messages, options, on_partial).await
     }
 
-    async fn fetch_deferred(&self, _model: &ModelInfo, _handle: &Value, _signal: Option<AbortSignal>) -> Result<Value> {
+    async fn fetch_deferred(
+        &self,
+        _model: &ModelInfo,
+        _handle: &Value,
+        _signal: Option<AbortSignal>,
+    ) -> Result<Value> {
         self.fetches.fetch_add(1, Ordering::SeqCst);
-        Ok(self.deferred_answer.lock().clone().expect("deferred answer"))
+        Ok(self
+            .deferred_answer
+            .lock()
+            .clone()
+            .expect("deferred answer"))
     }
 
-    async fn cancel_deferred(&self, _model: &ModelInfo, _handle: &Value, _signal: Option<AbortSignal>) -> Result<()> {
+    async fn cancel_deferred(
+        &self,
+        _model: &ModelInfo,
+        _handle: &Value,
+        _signal: Option<AbortSignal>,
+    ) -> Result<()> {
         Ok(())
     }
 }
 
 pub async fn sqlite(path: &std::path::Path) -> Arc<dyn Storage> {
-    Arc::new(open_sqlite_storage(path, NodeSqliteStorageOptions::default()).await.expect("open sqlite"))
+    Arc::new(
+        open_sqlite_storage(path, NodeSqliteStorageOptions::default())
+            .await
+            .expect("open sqlite"),
+    )
 }
 
 /// Open a Harness over `storage` with `models` and the setup's settings; `now` overrides the clock.
@@ -119,13 +143,23 @@ pub async fn open_with(
     let reports = setup.reports.clone();
     let mut options = HarnessOptions::new(models, setup.registry.clone());
     options.settings = Some(Arc::new(move || settings.lock().clone()));
-    options.on_report = Some(Arc::new(move |error: &Error| reports.lock().push(error.to_string())));
+    options.on_report = Some(Arc::new(move |error: &Error| {
+        reports.lock().push(error.to_string())
+    }));
     if let Some(now) = now {
         options.now = Some(Arc::new(move || now.load(Ordering::SeqCst)));
     }
-    let harness = Harness::open(storage, options, ctx()).await.expect("open harness");
+    let harness = Harness::open(storage, options, ctx())
+        .await
+        .expect("open harness");
     let root = harness
-        .root(Some(AgentChange { model: Change::Set(ModelRef::new("faux", "faux")), ..Default::default() }), ctx())
+        .root(
+            Some(AgentChange {
+                model: Change::Set(ModelRef::new("faux", "faux")),
+                ..Default::default()
+            }),
+            ctx(),
+        )
         .await
         .expect("root");
     (harness, root)

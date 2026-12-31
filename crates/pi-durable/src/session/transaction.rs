@@ -26,18 +26,20 @@ use super::ordered::OrderedMap;
 use super::session::{LoadedDocument, SessionInner};
 use super::tracker::{Change, DocDraft, Prepared, TrackedDoc};
 use crate::documents::{
-    address_id, check_record_scope, check_record_version, check_stored_record_scope, document_create,
-    materialize_document_value, resolve_address, DocDefinition, DocOwner, DocToken, ResolvedAddress,
+    address_id, check_record_scope, check_record_version, check_stored_record_scope,
+    document_create, materialize_document_value, resolve_address, DocDefinition, DocOwner,
+    DocToken, ResolvedAddress,
 };
 use crate::entries::Entry;
 use crate::error::{Error, Result};
 use crate::ids::{ConversationId, DocumentId, EntryId, Seq, SubmissionId, TaskId};
 use crate::types::{
-    mint, ConversationOwner, ConversationOwnership, ConversationParent, ConversationQuery, ConversationRecord, Cursor,
-    DocumentCommitChange, DocumentContent, DocumentCopySource, DocumentCreate, DocumentQuery, DocumentRecord,
-    DocumentScope, EntryDraft, EntryQuery, EntryRecord, Page, StorageWrite, SubmissionCreate,
-    SubmissionKind, SubmissionRecord, SubmissionSettlement, SubmissionStatus, TaskOptions, TaskOwnership, TaskQuery,
-    TaskRecord, TaskSpec, TaskState, TaskStatus, ROOT_CONVERSATION_ID,
+    mint, ConversationOwner, ConversationOwnership, ConversationParent, ConversationQuery,
+    ConversationRecord, Cursor, DocumentCommitChange, DocumentContent, DocumentCopySource,
+    DocumentCreate, DocumentQuery, DocumentRecord, DocumentScope, EntryDraft, EntryQuery,
+    EntryRecord, Page, StorageWrite, SubmissionCreate, SubmissionKind, SubmissionRecord,
+    SubmissionSettlement, SubmissionStatus, TaskOptions, TaskOwnership, TaskQuery, TaskRecord,
+    TaskSpec, TaskState, TaskStatus, ROOT_CONVERSATION_ID,
 };
 
 const INTERNAL_SCAN_PAGE_SIZE: usize = 256;
@@ -51,15 +53,24 @@ enum SubmissionChange {
 
 /// Complete record after applying one change, or `None` when the record stays as it is. Placement turns a
 /// queued input `placed` and a queued write `done`; only a placed input can be answered. A settled record stays.
-fn apply_submission_change(current: &SubmissionRecord, change: &SubmissionChange) -> Result<Option<SubmissionRecord>> {
-    if matches!(current.status, SubmissionStatus::Done | SubmissionStatus::Unanswered) {
+fn apply_submission_change(
+    current: &SubmissionRecord,
+    change: &SubmissionChange,
+) -> Result<Option<SubmissionRecord>> {
+    if matches!(
+        current.status,
+        SubmissionStatus::Done | SubmissionStatus::Unanswered
+    ) {
         return Ok(None);
     }
     let mut next = current.clone();
     match change {
         SubmissionChange::Place(entry) => {
             if current.status != SubmissionStatus::Queued {
-                return Err(Error::msg(format!("Submission {} is not queued", current.id)));
+                return Err(Error::msg(format!(
+                    "Submission {} is not queued",
+                    current.id
+                )));
             }
             next.status = if current.kind == SubmissionKind::Input {
                 SubmissionStatus::Placed
@@ -70,7 +81,10 @@ fn apply_submission_change(current: &SubmissionRecord, change: &SubmissionChange
         }
         SubmissionChange::Settle(SubmissionSettlement::Done { answer }) => {
             if current.status != SubmissionStatus::Placed {
-                return Err(Error::msg(format!("Submission {} is not a placed input", current.id)));
+                return Err(Error::msg(format!(
+                    "Submission {} is not a placed input",
+                    current.id
+                )));
             }
             next.status = SubmissionStatus::Done;
             next.answer = Some(*answer);
@@ -322,21 +336,31 @@ impl Tx {
 
     /// Committed conversation.
     pub async fn conversation(&self, id: ConversationId) -> Result<Option<ConversationRecord>> {
-        self.read("conversation", self.storage().conversation(id, self.context()))
-            .await
+        self.read(
+            "conversation",
+            self.storage().conversation(id, self.context()),
+        )
+        .await
     }
 
     /// Committed entry (global lookup, not visibility checked).
     pub async fn entry(&self, id: EntryId) -> Result<Option<EntryRecord>> {
         self.read("entry", async {
-            Ok(self.storage().entry(id, self.context()).await?.map(|stored| stored.entry))
+            Ok(self
+                .storage()
+                .entry(id, self.context())
+                .await?
+                .map(|stored| stored.entry))
         })
         .await
     }
 
     /// Committed entry of the typed `kind`; `None` when the entry is absent or has another kind.
     pub async fn entry_of(&self, kind: &Entry, id: EntryId) -> Result<Option<EntryRecord>> {
-        Ok(self.entry(id).await?.filter(|entry| entry.kind == kind.kind()))
+        Ok(self
+            .entry(id)
+            .await?
+            .filter(|entry| entry.kind == kind.kind()))
     }
 
     /// Committed task record.
@@ -353,22 +377,32 @@ impl Tx {
     ) -> Result<Page<ConversationRecord>> {
         self.read(
             "scanConversations",
-            self.storage().scan_conversations(query, limit, cursor, self.context()),
+            self.storage()
+                .scan_conversations(query, limit, cursor, self.context()),
         )
         .await
     }
 
     /// Scan visible entries.
-    pub async fn scan_entries(&self, query: &EntryQuery, limit: usize, cursor: Option<&Cursor>) -> Result<Page<EntryRecord>> {
+    pub async fn scan_entries(
+        &self,
+        query: &EntryQuery,
+        limit: usize,
+        cursor: Option<&Cursor>,
+    ) -> Result<Page<EntryRecord>> {
         self.read(
             "scanEntries",
-            self.storage().scan_entries(query, limit, cursor, self.context()),
+            self.storage()
+                .scan_entries(query, limit, cursor, self.context()),
         )
         .await
     }
 
     /// Newest visible entry of the conversation that carries a `head`.
-    pub async fn latest_head_marker(&self, conversation_id: ConversationId) -> Result<Option<EntryRecord>> {
+    pub async fn latest_head_marker(
+        &self,
+        conversation_id: ConversationId,
+    ) -> Result<Option<EntryRecord>> {
         self.read(
             "latestHeadMarker",
             self.storage()
@@ -378,14 +412,24 @@ impl Tx {
     }
 
     /// Scan tasks.
-    pub async fn scan_tasks(&self, query: &TaskQuery, limit: usize, cursor: Option<&Cursor>) -> Result<Page<TaskRecord>> {
-        self.read("scanTasks", self.storage().scan_tasks(query, limit, cursor, self.context()))
-            .await
+    pub async fn scan_tasks(
+        &self,
+        query: &TaskQuery,
+        limit: usize,
+        cursor: Option<&Cursor>,
+    ) -> Result<Page<TaskRecord>> {
+        self.read(
+            "scanTasks",
+            self.storage()
+                .scan_tasks(query, limit, cursor, self.context()),
+        )
+        .await
     }
 
     /// Committed submission record (internal).
     pub async fn submission(&self, id: SubmissionId) -> Result<Option<SubmissionRecord>> {
-        self.read("submission", self.storage().submission(id, self.context())).await
+        self.read("submission", self.storage().submission(id, self.context()))
+            .await
     }
 
     /// Committed submission with a conversation-scoped request ID.
@@ -405,14 +449,22 @@ impl Tx {
     // ─── Table writes ─────────────────────────────────────────────────────────────────────────
 
     /// Create a conversation with explicitly selected ownership.
-    pub async fn create_conversation(&self, ownership: ConversationOwnership) -> Result<ConversationRecord> {
-        self.write(self.stage_conversation(None, ownership, None)).await
+    pub async fn create_conversation(
+        &self,
+        ownership: ConversationOwnership,
+    ) -> Result<ConversationRecord> {
+        self.write(self.stage_conversation(None, ownership, None))
+            .await
     }
 
     /// Internal final-form bootstrap path for the reserved root identity.
     pub async fn create_root_conversation(&self) -> Result<ConversationRecord> {
-        self.write(self.stage_conversation(None, ConversationOwnership::Ownerless, Some(ROOT_CONVERSATION_ID)))
-            .await
+        self.write(self.stage_conversation(
+            None,
+            ConversationOwnership::Ownerless,
+            Some(ROOT_CONVERSATION_ID),
+        ))
+        .await
     }
 
     /// Create a history fork at one concrete visible entry with explicitly selected ownership.
@@ -453,7 +505,9 @@ impl Tx {
             let task = self.current_task(task_id).await?;
             self.assert_open()?;
             let Some(task) = task else {
-                return Err(Error::msg(format!("Conversation owner task {task_id} does not exist")));
+                return Err(Error::msg(format!(
+                    "Conversation owner task {task_id} does not exist"
+                )));
             };
             owner = Some(ConversationOwner {
                 conversation_id: task.conversation_id,
@@ -464,8 +518,14 @@ impl Tx {
         let copies = match parent {
             None => Vec::new(),
             Some(parent) => {
-                prepare_fork_document_copies(self.storage(), parent.conversation_id, parent.at, id, self.context())
-                    .await?
+                prepare_fork_document_copies(
+                    self.storage(),
+                    parent.conversation_id,
+                    parent.at,
+                    id,
+                    self.context(),
+                )
+                .await?
             }
         };
         self.assert_open()?;
@@ -490,13 +550,19 @@ impl Tx {
                     }),
                 });
                 state.documents.push(entry.clone());
-                state.latest_document_by_address.insert(entry.address_id.clone(), entry);
+                state
+                    .latest_document_by_address
+                    .insert(entry.address_id.clone(), entry);
             }
             if let Some(parent) = parent {
-                state.fork_source_conversation_ids.insert(parent.conversation_id);
+                state
+                    .fork_source_conversation_ids
+                    .insert(parent.conversation_id);
             }
             state.created_conversation_ids.insert(id);
-            state.writes.push(StorageWrite::Conversation { value: record.clone() });
+            state.writes.push(StorageWrite::Conversation {
+                value: record.clone(),
+            });
         }
         self.inner.host.conversation_created(self, &record).await?;
         self.assert_open()?;
@@ -505,7 +571,11 @@ impl Tx {
 
     /// Append an entry. The returned record is Session-owned and immutable; it may be shared with commit
     /// listeners. Use [`Entry::draft`] to build a draft of a typed kind.
-    pub async fn append_entry(&self, conversation_id: ConversationId, draft: EntryDraft) -> Result<EntryRecord> {
+    pub async fn append_entry(
+        &self,
+        conversation_id: ConversationId,
+        draft: EntryDraft,
+    ) -> Result<EntryRecord> {
         self.write(async {
             self.require_conversation(conversation_id).await?;
             self.assert_open()?;
@@ -524,14 +594,21 @@ impl Tx {
                 edits: draft.edits,
                 by_task_id: self.inner.scope.task_id,
             };
-            self.inner.state.lock().writes.push(StorageWrite::Entry { value: record.clone() });
+            self.inner.state.lock().writes.push(StorageWrite::Entry {
+                value: record.clone(),
+            });
             Ok(record)
         })
         .await
     }
 
     /// Create a task record; the owner is validated again against its final candidate during assembly.
-    pub async fn create_task(&self, task: &dyn TaskSpec, input: JsonValue, options: TaskOptions) -> Result<TaskId> {
+    pub async fn create_task(
+        &self,
+        task: &dyn TaskSpec,
+        input: JsonValue,
+        options: TaskOptions,
+    ) -> Result<TaskId> {
         self.write(async {
             let mut owner: Option<TaskRecord> = None;
             if let TaskOwnership::Task(owner_id) = options.ownership {
@@ -543,7 +620,10 @@ impl Tx {
                 if options.background == Some(true) {
                     return Err(Error::type_error("A child task cannot be background"));
                 }
-                if options.conversation_id.is_some_and(|id| id != found.conversation_id) {
+                if options
+                    .conversation_id
+                    .is_some_and(|id| id != found.conversation_id)
+                {
                     return Err(Error::msg(format!(
                         "A child task lives in its owner's conversation {}",
                         found.conversation_id
@@ -555,7 +635,9 @@ impl Tx {
                 .map(|owner| owner.conversation_id)
                 .or(options.conversation_id)
                 .or(self.inner.scope.conversation_id)
-                .ok_or_else(|| Error::type_error("Tx.createTask() requires options.conversationId"))?;
+                .ok_or_else(|| {
+                    Error::type_error("Tx.createTask() requires options.conversationId")
+                })?;
             self.require_conversation(conversation_id).await?;
             self.assert_open()?;
             let checkpoint = task.initial(&input)?;
@@ -571,7 +653,11 @@ impl Tx {
                 background: options.background.unwrap_or(false),
                 abort_requested: false,
                 abort_reason: None,
-                abandon_on_restart: if options.abandon_on_restart == Some(true) { Some(true) } else { None },
+                abandon_on_restart: if options.abandon_on_restart == Some(true) {
+                    Some(true)
+                } else {
+                    None
+                },
                 started_at: None,
                 ended_at: None,
                 state: TaskState::Pending { checkpoint },
@@ -580,7 +666,10 @@ impl Tx {
             self.inner.state.lock().tasks_by_id.insert(
                 id,
                 TransactionTask {
-                    write: Some(TaskWrite { create: true, record }),
+                    write: Some(TaskWrite {
+                        create: true,
+                        record,
+                    }),
                     ..Default::default()
                 },
             );
@@ -598,7 +687,11 @@ impl Tx {
             let id = mint::<SubmissionId>(self.storage()).await?;
             self.assert_open()?;
             let record = create.with_id(id);
-            self.inner.state.lock().submissions.insert(id, record.clone());
+            self.inner
+                .state
+                .lock()
+                .submissions
+                .insert(id, record.clone());
             Ok(record)
         })
         .await
@@ -607,13 +700,19 @@ impl Tx {
     /// Settle a queued or placed submission; only a placed input can be answered, and a settled submission
     /// stays unchanged. Resolved during assembly against this transaction's latest record of the submission,
     /// so it is not a caller table read and works after the first table write.
-    pub fn settle_submission(&self, id: SubmissionId, settlement: SubmissionSettlement) -> Result<()> {
+    pub fn settle_submission(
+        &self,
+        id: SubmissionId,
+        settlement: SubmissionSettlement,
+    ) -> Result<()> {
         let mut state = self.inner.state.lock();
         if state.sealed {
             return Err(Error::msg("Transaction has settled"));
         }
         state.has_table_write = true;
-        state.submission_changes.push((id, SubmissionChange::Settle(settlement)));
+        state
+            .submission_changes
+            .push((id, SubmissionChange::Settle(settlement)));
         Ok(())
     }
 
@@ -624,7 +723,9 @@ impl Tx {
             return Err(Error::msg("Transaction has settled"));
         }
         state.has_table_write = true;
-        state.submission_changes.push((id, SubmissionChange::Place(entry)));
+        state
+            .submission_changes
+            .push((id, SubmissionChange::Place(entry)));
         Ok(())
     }
 
@@ -636,10 +737,14 @@ impl Tx {
         }
         state.has_table_write = true;
         let id = value.id;
-        let task = state.tasks_by_id.get_or_insert_with(id, TransactionTask::default);
+        let task = state
+            .tasks_by_id
+            .get_or_insert_with(id, TransactionTask::default);
         let candidate = task.write.as_ref().map(|write| &write.record);
         if candidate.is_some_and(|candidate| candidate.state.status() == TaskStatus::Terminal) {
-            return Err(Error::msg(format!("Task {id} already has a terminal candidate")));
+            return Err(Error::msg(format!(
+                "Task {id} already has a terminal candidate"
+            )));
         }
         if candidate.is_some_and(|candidate| candidate.conversation_id != value.conversation_id) {
             return Err(Error::msg(format!("Task {id} cannot change conversations")));
@@ -692,7 +797,8 @@ impl Tx {
         key: &str,
         seed: JsonValue,
     ) -> Result<DocDraft> {
-        self.doc_inner(token, owner.into(), Some(key), Some(seed)).await
+        self.doc_inner(token, owner.into(), Some(key), Some(seed))
+            .await
     }
 
     async fn doc_inner(
@@ -727,7 +833,9 @@ impl Tx {
                         }),
                     });
                     state.documents.push(entry.clone());
-                    state.latest_document_by_address.insert(entry.address_id.clone(), entry.clone());
+                    state
+                        .latest_document_by_address
+                        .insert(entry.address_id.clone(), entry.clone());
                     (entry, skip_load)
                 }
             }
@@ -737,11 +845,15 @@ impl Tx {
         let draft = entry
             .draft
             .get_or_try_init(|| async {
-                let is_fork_copy = matches!(entry.state.lock().target, Some(DocumentTarget::ForkCopy { .. }));
+                let is_fork_copy = matches!(
+                    entry.state.lock().target,
+                    Some(DocumentTarget::ForkCopy { .. })
+                );
                 if is_fork_copy {
                     self.acquire_fork_copy(&entry, &definition).await
                 } else {
-                    self.acquire(&entry, &definition, seed.as_ref(), skip_load).await
+                    self.acquire(&entry, &definition, seed.as_ref(), skip_load)
+                        .await
                 }
             })
             .await?;
@@ -755,11 +867,21 @@ impl Tx {
     }
 
     /// Retire one member of a document family.
-    pub async fn retire_doc_family(&self, token: &DocToken, owner: impl Into<DocOwner>, key: &str) -> Result<()> {
+    pub async fn retire_doc_family(
+        &self,
+        token: &DocToken,
+        owner: impl Into<DocOwner>,
+        key: &str,
+    ) -> Result<()> {
         self.retire_inner(token, owner.into(), Some(key)).await
     }
 
-    async fn retire_inner(&self, token: &DocToken, owner: DocOwner, key: Option<&str>) -> Result<()> {
+    async fn retire_inner(
+        &self,
+        token: &DocToken,
+        owner: DocOwner,
+        key: Option<&str>,
+    ) -> Result<()> {
         self.assert_open()?;
         let definition = token.definition.clone();
         let resolved = resolve_address(&definition, owner, key)?;
@@ -796,7 +918,9 @@ impl Tx {
                 }),
             });
             state.documents.push(entry.clone());
-            state.latest_document_by_address.insert(entry.address_id.clone(), entry.clone());
+            state
+                .latest_document_by_address
+                .insert(entry.address_id.clone(), entry.clone());
             entry
         };
         let _op = self.track();
@@ -815,13 +939,23 @@ impl Tx {
         } else {
             self.inner
                 .host
-                .load_document(definition, &entry.address_id, &entry.address, self.context())
+                .load_document(
+                    definition,
+                    &entry.address_id,
+                    &entry.address,
+                    self.context(),
+                )
                 .await?
         };
         self.assert_open()?;
         if let Some(loaded) = loaded {
             check_stored_record_scope(definition, &loaded.record)?;
-            check_record_version(definition, loaded.record.id, &loaded.record.kind, loaded.stored_version())?;
+            check_record_version(
+                definition,
+                loaded.record.id,
+                &loaded.record.kind,
+                loaded.stored_version(),
+            )?;
             let change = loaded.tracker.begin_change();
             let draft = change.draft();
             let mut state = entry.state.lock();
@@ -830,7 +964,9 @@ impl Tx {
             return Ok(draft);
         }
         match entry.address.scope {
-            DocumentScope::Conversation { conversation_id } => self.require_conversation(conversation_id).await?,
+            DocumentScope::Conversation { conversation_id } => {
+                self.require_conversation(conversation_id).await?
+            }
             DocumentScope::Task { task_id } => {
                 let task = self.current_task(task_id).await?;
                 let Some(task) = task else {
@@ -859,15 +995,25 @@ impl Tx {
         Ok(draft)
     }
 
-    async fn acquire_fork_copy(&self, entry: &Arc<DocEntry>, definition: &Arc<DocDefinition>) -> Result<DocDraft> {
+    async fn acquire_fork_copy(
+        &self,
+        entry: &Arc<DocEntry>,
+        definition: &Arc<DocDefinition>,
+    ) -> Result<DocDraft> {
         let (record, source) = match &entry.state.lock().target {
             Some(DocumentTarget::ForkCopy { record, source }) => (record.clone(), *source),
             _ => return Err(Error::msg("Fork copy target is missing")),
         };
-        let stored = self.storage().document(source.id, source.at, self.context()).await?;
+        let stored = self
+            .storage()
+            .document(source.id, source.at, self.context())
+            .await?;
         self.assert_open()?;
         let Some(stored) = stored else {
-            return Err(Error::msg(format!("Fork source document {} cannot be read", source.id)));
+            return Err(Error::msg(format!(
+                "Fork source document {} cannot be read",
+                source.id
+            )));
         };
         if !matches!(stored.record.scope, DocumentScope::Conversation { .. })
             || stored.record.kind != record.kind
@@ -895,12 +1041,20 @@ impl Tx {
         Ok(draft)
     }
 
-    async fn find_retirement(&self, entry: &Arc<DocEntry>, definition: &Arc<DocDefinition>) -> Result<()> {
+    async fn find_retirement(
+        &self,
+        entry: &Arc<DocEntry>,
+        definition: &Arc<DocDefinition>,
+    ) -> Result<()> {
         let record = match self.inner.host.cached(&entry.address_id) {
             Some(cached) => Some(cached.record.clone()),
             None => {
                 self.storage()
-                    .find_document(&entry.address, crate::types::DocumentPoint::Current, self.context())
+                    .find_document(
+                        &entry.address,
+                        crate::types::DocumentPoint::Current,
+                        self.context(),
+                    )
                     .await?
             }
         };
@@ -929,7 +1083,9 @@ impl Tx {
         if self.inner.pending.load(Ordering::Acquire) > 0 {
             self.abort_changes();
             self.drain().await;
-            return Err(Error::msg("Session commit callback settled before its pending Tx operations"));
+            return Err(Error::msg(
+                "Session commit callback settled before its pending Tx operations",
+            ));
         }
         let result = async {
             // Synchronously prepare every open change; this revokes every draft.
@@ -1053,7 +1209,11 @@ impl Tx {
                 });
             } else if let Some(change) = &plan.change {
                 if publish_flag {
-                    let ops = if change.loaded.is_none() { Vec::new() } else { change.ops.clone() };
+                    let ops = if change.loaded.is_none() {
+                        Vec::new()
+                    } else {
+                        change.ops.clone()
+                    };
                     publications.push(DocumentCommitChange::Document {
                         record,
                         conversation_id,
@@ -1148,7 +1308,12 @@ impl Tx {
                 let mut cursor: Option<Cursor> = None;
                 loop {
                     let page = storage
-                        .scan_documents(&query, INTERNAL_SCAN_PAGE_SIZE, cursor.as_ref(), self.context())
+                        .scan_documents(
+                            &query,
+                            INTERNAL_SCAN_PAGE_SIZE,
+                            cursor.as_ref(),
+                            self.context(),
+                        )
                         .await?;
                     for record in page.items {
                         if retiring.contains(&record.id) {
@@ -1210,7 +1375,8 @@ impl Tx {
             }
         }
 
-        let changes: Vec<(SubmissionId, SubmissionChange)> = self.inner.state.lock().submission_changes.clone();
+        let changes: Vec<(SubmissionId, SubmissionChange)> =
+            self.inner.state.lock().submission_changes.clone();
         for (id, change) in changes {
             let known = self.inner.state.lock().submissions.get(&id).cloned();
             let current = match known {
@@ -1228,7 +1394,9 @@ impl Tx {
         let mut state = self.inner.state.lock();
         let mut writes = std::mem::take(&mut state.writes);
         for value in state.submissions.values() {
-            writes.push(StorageWrite::Submission { value: value.clone() });
+            writes.push(StorageWrite::Submission {
+                value: value.clone(),
+            });
         }
         for task in state.tasks_by_id.values() {
             if let Some(write) = &task.write {
@@ -1246,7 +1414,10 @@ impl Tx {
                     let info = crate::types::CheckpointInfo {
                         deltas_since_base: loaded.deltas_since_base(),
                     };
-                    let promote = match (change.definition.as_ref().and_then(|d| d.checkpoint_when()), change.value.as_object()) {
+                    let promote = match (
+                        change.definition.as_ref().and_then(|d| d.checkpoint_when()),
+                        change.value.as_object(),
+                    ) {
                         (Some(predicate), Some(value)) => predicate(value, &change.ops, info),
                         _ => false,
                     };
@@ -1265,7 +1436,9 @@ impl Tx {
                 writes.push(content.clone());
             }
             if plan.retire {
-                writes.push(StorageWrite::DocumentRetire { id: plan.record.id() });
+                writes.push(StorageWrite::DocumentRetire {
+                    id: plan.record.id(),
+                });
             }
         }
         state.plans = plans;
@@ -1304,7 +1477,10 @@ impl Tx {
             };
             let status = task.state.status();
             if matches!(status, TaskStatus::Terminal | TaskStatus::Completing) {
-                return Err(Error::msg(format!("{what} {task_id} is {}", status.as_str())));
+                return Err(Error::msg(format!(
+                    "{what} {task_id} is {}",
+                    status.as_str()
+                )));
             }
             if task.abort_requested {
                 return Err(Error::msg(format!("{what} {task_id} is abort-marked")));
@@ -1329,10 +1505,21 @@ impl Tx {
     }
 
     async fn require_conversation(&self, id: ConversationId) -> Result<()> {
-        if self.inner.state.lock().created_conversation_ids.contains(&id) {
+        if self
+            .inner
+            .state
+            .lock()
+            .created_conversation_ids
+            .contains(&id)
+        {
             return Ok(());
         }
-        if self.storage().conversation(id, self.context()).await?.is_none() {
+        if self
+            .storage()
+            .conversation(id, self.context())
+            .await?
+            .is_none()
+        {
             return Err(Error::msg(format!("Conversation {id} does not exist")));
         }
         Ok(())
@@ -1342,7 +1529,13 @@ impl Tx {
     /// Once set, they carry over from the replaced record; records written before they existed lack them.
     fn stamp_times(&self, mut value: TaskRecord, candidate: Option<&TaskRecord>) -> TaskRecord {
         let status = value.state.status();
-        let now = |stamps: bool| if stamps { Some(self.inner.host.now()) } else { None };
+        let now = |stamps: bool| {
+            if stamps {
+                Some(self.inner.host.now())
+            } else {
+                None
+            }
+        };
         let started_at = candidate
             .and_then(|candidate| candidate.started_at)
             .or(value.started_at)
@@ -1400,8 +1593,15 @@ fn plan_document(document: &Arc<DocEntry>) -> Option<DocumentPlan> {
     let target = state.target.take()?;
     let address_id = document.address_id.clone();
     match target {
-        DocumentTarget::Created { record, version, tracker } => {
-            let prepared = state.prepared.take().expect("a created document was prepared");
+        DocumentTarget::Created {
+            record,
+            version,
+            tracker,
+        } => {
+            let prepared = state
+                .prepared
+                .take()
+                .expect("a created document was prepared");
             let value = prepared.value.clone();
             let ops = prepared.ops.clone();
             let content = DocumentContent::Base {
@@ -1442,8 +1642,14 @@ fn plan_document(document: &Arc<DocEntry>) -> Option<DocumentPlan> {
             conversation_id: None,
         }),
         DocumentTarget::Loaded(loaded) => {
-            let definition = state.definition.clone().expect("a loaded document has its definition");
-            let prepared = state.prepared.take().expect("a loaded document was prepared");
+            let definition = state
+                .definition
+                .clone()
+                .expect("a loaded document has its definition");
+            let prepared = state
+                .prepared
+                .take()
+                .expect("a loaded document was prepared");
             let version = definition.version;
             let id = loaded.record.id;
             // A version change stores a base even without operations; otherwise only a change stores a delta.
@@ -1491,7 +1697,12 @@ fn plan_document(document: &Arc<DocEntry>) -> Option<DocumentPlan> {
 /// Whether adoption publishes the plan: every creation, copy and retirement, and a loaded incarnation that
 /// writes content, which includes a migration-only base so observers of the older shape receive the new value.
 fn publishes(plan: &DocumentPlan) -> bool {
-    plan.retire || plan.change.as_ref().is_none_or(|change| change.loaded.is_none()) || plan.content.is_some()
+    plan.retire
+        || plan
+            .change
+            .as_ref()
+            .is_none_or(|change| change.loaded.is_none())
+        || plan.content.is_some()
 }
 
 fn reject_fork_source_writes(state: &TxState, plans: &[DocumentPlan]) -> Result<()> {
@@ -1506,7 +1717,9 @@ fn reject_fork_source_writes(state: &TxState, plans: &[DocumentPlan]) -> Result<
             )));
         }
         if let DocumentScope::Conversation { conversation_id } = plan.record.scope() {
-            if state.fork_source_conversation_ids.contains(&conversation_id)
+            if state
+                .fork_source_conversation_ids
+                .contains(&conversation_id)
                 && plan.record.fork() == Some(crate::types::ForkPolicy::Current)
             {
                 return Err(Error::msg(format!(

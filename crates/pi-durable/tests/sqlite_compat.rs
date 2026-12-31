@@ -9,8 +9,8 @@ use pi_chord::context::background_context;
 use pi_durable::ids::{ConversationId, DocumentId, EntryId, Seq, SubmissionId, TaskId};
 use pi_durable::storage::sqlite::{open_sqlite_storage, NodeSqliteStorageOptions};
 use pi_durable::types::{
-    DocumentAddress, DocumentPoint, DocumentScope, EntryQuery, ScanOrder, Storage, StorageWrite, TaskQuery,
-    TaskStatus,
+    DocumentAddress, DocumentPoint, DocumentScope, EntryQuery, ScanOrder, Storage, StorageWrite,
+    TaskQuery, TaskStatus,
 };
 use rusqlite::Connection;
 use serde_json::{json, Value};
@@ -111,15 +111,27 @@ fn context() -> &'static pi_chord::context::Context {
 async fn rust_written_schema_matches_the_typescript_ddl() {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("rust.sqlite");
-    let storage = open_sqlite_storage(&path, NodeSqliteStorageOptions::default()).await.unwrap();
+    let storage = open_sqlite_storage(&path, NodeSqliteStorageOptions::default())
+        .await
+        .unwrap();
     storage.close(context()).await.unwrap();
 
     let database = Connection::open(&path).unwrap();
-    let version: i64 = database.query_row("SELECT version FROM durable_schema WHERE singleton = 1", [], |r| r.get(0)).unwrap();
+    let version: i64 = database
+        .query_row(
+            "SELECT version FROM durable_schema WHERE singleton = 1",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
     assert_eq!(version, 1);
     let sql_of = |name: &str| -> String {
         database
-            .query_row("SELECT sql FROM sqlite_master WHERE name = ?", [name], |row| row.get(0))
+            .query_row(
+                "SELECT sql FROM sqlite_master WHERE name = ?",
+                [name],
+                |row| row.get(0),
+            )
             .unwrap_or_else(|error| panic!("{name}: {error}"))
     };
     for (name, ddl) in TS_DDL {
@@ -130,14 +142,24 @@ async fn rust_written_schema_matches_the_typescript_ddl() {
         normalize(&SCHEMA_TABLE_DDL.replace("IF NOT EXISTS ", ""))
     );
     let objects: i64 = database
-        .query_row("SELECT count(*) FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'", [], |r| r.get(0))
+        .query_row(
+            "SELECT count(*) FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'",
+            [],
+            |r| r.get(0),
+        )
         .unwrap();
     assert_eq!(objects as usize, TS_DDL.len() + 1);
     let metadata: (String, i64) = database
-        .query_row("SELECT next_id, next_seq FROM durable_metadata WHERE singleton = 1", [], |r| Ok((r.get(0)?, r.get(1)?)))
+        .query_row(
+            "SELECT next_id, next_seq FROM durable_metadata WHERE singleton = 1",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
         .unwrap();
     assert_eq!(metadata, ("2".to_owned(), 1));
-    let journal: String = database.query_row("PRAGMA journal_mode", [], |r| r.get(0)).unwrap();
+    let journal: String = database
+        .query_row("PRAGMA journal_mode", [], |r| r.get(0))
+        .unwrap();
     assert_eq!(journal, "wal");
 }
 
@@ -150,11 +172,13 @@ async fn opens_and_reads_a_database_written_the_typescript_way() {
         let db = Connection::open(&path).unwrap();
         db.execute_batch("PRAGMA journal_mode = WAL").ok();
         db.execute_batch(SCHEMA_TABLE_DDL).unwrap();
-        db.execute_batch("INSERT OR IGNORE INTO durable_schema (singleton, version) VALUES (1, 0)").unwrap();
+        db.execute_batch("INSERT OR IGNORE INTO durable_schema (singleton, version) VALUES (1, 0)")
+            .unwrap();
         for (_, ddl) in TS_DDL {
             db.execute_batch(ddl).unwrap();
         }
-        db.execute_batch("UPDATE durable_schema SET version = 1 WHERE singleton = 1").unwrap();
+        db.execute_batch("UPDATE durable_schema SET version = 1 WHERE singleton = 1")
+            .unwrap();
         // Rows exactly as applyTableWrite / applyDocumentActions bind them (commit seq 1, next_seq 2).
         db.execute_batch(
             r#"
@@ -185,15 +209,28 @@ async fn opens_and_reads_a_database_written_the_typescript_way() {
         .unwrap();
     }
 
-    let storage = open_sqlite_storage(&path, NodeSqliteStorageOptions::default()).await.unwrap();
+    let storage = open_sqlite_storage(&path, NodeSqliteStorageOptions::default())
+        .await
+        .unwrap();
     assert_eq!(
-        serde_json::to_value(storage.conversation(ConversationId(1), context()).await.unwrap().unwrap()).unwrap(),
+        serde_json::to_value(
+            storage
+                .conversation(ConversationId(1), context())
+                .await
+                .unwrap()
+                .unwrap()
+        )
+        .unwrap(),
         json!({ "id": 1 })
     );
     let stored = storage.entry(EntryId(2), context()).await.unwrap().unwrap();
     assert_eq!(stored.commit_seq, Seq(1));
     assert_eq!(stored.entry.data, Some(json!({ "text": "hi" })));
-    let marker = storage.find_latest_head_marker(ConversationId(1), None, context()).await.unwrap().unwrap();
+    let marker = storage
+        .find_latest_head_marker(ConversationId(1), None, context())
+        .await
+        .unwrap()
+        .unwrap();
     assert_eq!(marker.id, EntryId(2));
     let entries = storage
         .scan_entries(&EntryQuery::new(ConversationId(1)), 10, None, context())
@@ -227,25 +264,52 @@ async fn opens_and_reads_a_database_written_the_typescript_way() {
 
     let address = DocumentAddress {
         kind: "notes".to_owned(),
-        scope: DocumentScope::Conversation { conversation_id: ConversationId(1) },
+        scope: DocumentScope::Conversation {
+            conversation_id: ConversationId(1),
+        },
         key: Some("k1".to_owned()),
     };
-    let found = storage.find_document(&address, DocumentPoint::Current, context()).await.unwrap().unwrap();
+    let found = storage
+        .find_document(&address, DocumentPoint::Current, context())
+        .await
+        .unwrap()
+        .unwrap();
     assert_eq!(found.id, DocumentId(5));
-    let document = storage.document(DocumentId(5), DocumentPoint::Current, context()).await.unwrap().unwrap();
+    let document = storage
+        .document(DocumentId(5), DocumentPoint::Current, context())
+        .await
+        .unwrap()
+        .unwrap();
     assert_eq!(document.version, 2);
     assert_eq!(document.deltas_since_base, 1);
-    assert_eq!(Value::Object(document.value), json!({ "count": 7, "list": ["a"] }));
-    let earlier = storage.document(DocumentId(5), DocumentPoint::At(Seq(1)), context()).await.unwrap().unwrap();
-    assert_eq!(Value::Object(earlier.value), json!({ "count": 0, "list": [] }));
-    assert!(storage.document(DocumentId(6), DocumentPoint::Current, context()).await.unwrap().is_none());
+    assert_eq!(
+        Value::Object(document.value),
+        json!({ "count": 7, "list": ["a"] })
+    );
+    let earlier = storage
+        .document(DocumentId(5), DocumentPoint::At(Seq(1)), context())
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        Value::Object(earlier.value),
+        json!({ "count": 0, "list": [] })
+    );
+    assert!(storage
+        .document(DocumentId(6), DocumentPoint::Current, context())
+        .await
+        .unwrap()
+        .is_none());
 
     // The allocator and sequence continue from the TypeScript metadata.
     assert_eq!(storage.mint_id().await.unwrap(), 7);
     let seq = storage
         .commit(
             &[StorageWrite::Entry {
-                value: serde_json::from_value(json!({ "id": 8, "conversationId": 1, "kind": "later" })).unwrap(),
+                value: serde_json::from_value(
+                    json!({ "id": 8, "conversationId": 1, "kind": "later" }),
+                )
+                .unwrap(),
             }],
             context(),
         )
@@ -264,17 +328,36 @@ async fn opens_and_reads_a_database_written_the_typescript_way() {
         )
         .await
         .unwrap();
-    assert_eq!(order.items.iter().map(|entry| entry.id.0).collect::<Vec<_>>(), vec![2, 8]);
+    assert_eq!(
+        order
+            .items
+            .iter()
+            .map(|entry| entry.id.0)
+            .collect::<Vec<_>>(),
+        vec![2, 8]
+    );
     storage.close(context()).await.unwrap();
 
     // Rust rows keep the TypeScript row encoding (JSON-encoded indexed strings, TEXT next_id).
     let db = Connection::open(&path).unwrap();
     let row: (String, String) = db
-        .query_row("SELECT record, typeof(commit_seq) FROM entries WHERE id = 8", [], |r| Ok((r.get(0)?, r.get(1)?)))
+        .query_row(
+            "SELECT record, typeof(commit_seq) FROM entries WHERE id = 8",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
         .unwrap();
-    assert_eq!(row, (r#"{"id":8,"conversationId":1,"kind":"later"}"#.to_owned(), "integer".to_owned()));
+    assert_eq!(
+        row,
+        (
+            r#"{"id":8,"conversationId":1,"kind":"later"}"#.to_owned(),
+            "integer".to_owned()
+        )
+    );
     let next: (String, i64) = db
-        .query_row("SELECT next_id, next_seq FROM durable_metadata", [], |r| Ok((r.get(0)?, r.get(1)?)))
+        .query_row("SELECT next_id, next_seq FROM durable_metadata", [], |r| {
+            Ok((r.get(0)?, r.get(1)?))
+        })
         .unwrap();
     assert_eq!(next, ("9".to_owned(), 4));
 }

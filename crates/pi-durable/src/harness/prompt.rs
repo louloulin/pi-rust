@@ -1,10 +1,11 @@
 //! System prompt section rendering and positional `pi.system` entry planning. Port of `harness/prompt.ts`.
 
-
 use pi_chord::context::Context;
 use serde_json::{json, Map, Value};
 
-use super::messages::{declarations_equal, get_current_tools, replay_sections, to_tool_declaration, Sections};
+use super::messages::{
+    declarations_equal, get_current_tools, replay_sections, to_tool_declaration, Sections,
+};
 use super::types::{ContextView, PromptInput, PromptSection, ToolRegistration};
 use crate::entries::SYSTEM_ENTRY_KIND;
 use crate::error::{Error, Result};
@@ -24,7 +25,10 @@ pub async fn render_sections(
         let text = match (section.render)(input.clone(), context.clone()).await {
             Ok(text) => text,
             Err(error) => {
-                if context.abort_signal().is_some_and(|signal| signal.is_aborted()) {
+                if context
+                    .abort_signal()
+                    .is_some_and(|signal| signal.is_aborted())
+                {
                     return Err(error);
                 }
                 report(error);
@@ -73,17 +77,32 @@ pub fn plan_system_entries(
     timestamp: u64,
 ) -> Vec<EntryDraft> {
     if let Some(head) = &view.head {
-        if !view.entries.iter().any(|entry| is_system_entry(entry) && entry.id > head.id) {
+        if !view
+            .entries
+            .iter()
+            .any(|entry| is_system_entry(entry) && entry.id > head.id)
+        {
             let edits: Vec<ContextEdit> = view
                 .entries
                 .iter()
                 .filter(|entry| is_system_entry(entry))
-                .map(|entry| ContextEdit { target: entry.id, action: ContextEditAction::Omit, messages: None })
+                .map(|entry| ContextEdit {
+                    target: entry.id,
+                    action: ContextEditAction::Omit,
+                    messages: None,
+                })
                 .collect();
-            let sections: Map<String, Value> = desired.iter().map(|(k, v)| (k.clone(), json!(v))).collect();
+            let sections: Map<String, Value> =
+                desired.iter().map(|(k, v)| (k.clone(), json!(v))).collect();
             let mut baseline = system_entry(
                 Some(sections),
-                Some(ToolChanges { removed: Vec::new(), added: tools.iter().map(|t| to_tool_declaration(&t.declaration())).collect() }),
+                Some(ToolChanges {
+                    removed: Vec::new(),
+                    added: tools
+                        .iter()
+                        .map(|t| to_tool_declaration(&t.declaration()))
+                        .collect(),
+                }),
                 timestamp,
             );
             if !edits.is_empty() {
@@ -95,7 +114,10 @@ pub fn plan_system_entries(
     let sections = plan_sections(&replay_sections(&view.messages), desired);
     let changes = plan_tools(&get_current_tools(&view.messages), tools);
     if changes.removed.is_empty() && changes.added.is_empty() {
-        return sections.into_iter().map(|patch| system_entry(Some(patch), None, timestamp)).collect();
+        return sections
+            .into_iter()
+            .map(|patch| system_entry(Some(patch), None, timestamp))
+            .collect();
     }
     if sections.is_empty() {
         return vec![system_entry(None, Some(changes), timestamp)];
@@ -105,7 +127,13 @@ pub fn plan_system_entries(
     sections
         .into_iter()
         .enumerate()
-        .map(|(index, patch)| system_entry(Some(patch), if index == last { changes.take() } else { None }, timestamp))
+        .map(|(index, patch)| {
+            system_entry(
+                Some(patch),
+                if index == last { changes.take() } else { None },
+                timestamp,
+            )
+        })
         .collect()
 }
 
@@ -114,18 +142,38 @@ pub fn plan_system_entries(
 /// every desired tool re-added in order.
 fn plan_tools(offered: &[Value], desired: &[ToolRegistration]) -> ToolChanges {
     let wanted: Vec<Value> = desired.iter().map(ToolRegistration::declaration).collect();
-    let name_of = |tool: &Value| tool.get("name").and_then(Value::as_str).unwrap_or("").to_owned();
+    let name_of = |tool: &Value| {
+        tool.get("name")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_owned()
+    };
     let kept: Vec<&Value> = offered
         .iter()
-        .filter(|tool| wanted.iter().find(|next| name_of(next) == name_of(tool)).is_some_and(|next| declarations_equal(tool, next)))
+        .filter(|tool| {
+            wanted
+                .iter()
+                .find(|next| name_of(next) == name_of(tool))
+                .is_some_and(|next| declarations_equal(tool, next))
+        })
         .collect();
     let kept_names: Vec<String> = kept.iter().map(|tool| name_of(tool)).collect();
-    let added: Vec<&Value> = wanted.iter().filter(|tool| !kept_names.contains(&name_of(tool))).collect();
-    let replayed: Vec<String> = kept.iter().map(|tool| name_of(tool)).chain(added.iter().map(|tool| name_of(tool))).collect();
+    let added: Vec<&Value> = wanted
+        .iter()
+        .filter(|tool| !kept_names.contains(&name_of(tool)))
+        .collect();
+    let replayed: Vec<String> = kept
+        .iter()
+        .map(|tool| name_of(tool))
+        .chain(added.iter().map(|tool| name_of(tool)))
+        .collect();
     let desired_names: Vec<String> = wanted.iter().map(name_of).collect();
     if replayed != desired_names {
         return ToolChanges {
-            removed: offered.iter().map(|tool| json!({"name": name_of(tool)})).collect(),
+            removed: offered
+                .iter()
+                .map(|tool| json!({"name": name_of(tool)}))
+                .collect(),
             added: wanted.iter().map(to_tool_declaration).collect(),
         };
     }
@@ -146,9 +194,15 @@ fn plan_sections(shown: &Sections, desired: &Sections) -> Vec<Map<String, Value>
         .filter(|key| desired.contains_key(*key))
         .chain(desired.keys().filter(|key| !shown.contains_key(*key)))
         .collect();
-    if patched_order.iter().zip(desired.keys()).any(|(a, b)| *a != b) {
-        let removals: Map<String, Value> = shown.keys().map(|key| (key.clone(), Value::Null)).collect();
-        let additions: Map<String, Value> = desired.iter().map(|(k, v)| (k.clone(), json!(v))).collect();
+    if patched_order
+        .iter()
+        .zip(desired.keys())
+        .any(|(a, b)| *a != b)
+    {
+        let removals: Map<String, Value> =
+            shown.keys().map(|key| (key.clone(), Value::Null)).collect();
+        let additions: Map<String, Value> =
+            desired.iter().map(|(k, v)| (k.clone(), json!(v))).collect();
         return vec![removals, additions];
     }
     let mut patch = Map::new();
@@ -175,7 +229,11 @@ fn plan_sections(shown: &Sections, desired: &Sections) -> Vec<Map<String, Value>
     }
 }
 
-fn system_entry(sections: Option<Map<String, Value>>, tools: Option<ToolChanges>, timestamp: u64) -> EntryDraft {
+fn system_entry(
+    sections: Option<Map<String, Value>>,
+    tools: Option<ToolChanges>,
+    timestamp: u64,
+) -> EntryDraft {
     let mut message = Map::new();
     message.insert("role".into(), json!("system"));
     message.insert("content".into(), json!(""));
@@ -203,4 +261,3 @@ pub fn current_tool_names(messages: &[Value]) -> Vec<String> {
         .filter_map(|tool| tool.get("name").and_then(Value::as_str).map(str::to_owned))
         .collect()
 }
-

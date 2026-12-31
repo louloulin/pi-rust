@@ -12,11 +12,13 @@ pub mod transaction;
 
 pub use forks::{prepare_fork_document_copies, ForkDocumentCopy};
 pub use observation::{
-    CommittedWatch, DeliveryKind, DocumentState, ObservedValue, StateDelivery, WatchListener, MAX_PENDING_WATCH_FRAMES,
+    CommittedWatch, DeliveryKind, DocumentState, ObservedValue, StateDelivery, WatchListener,
+    MAX_PENDING_WATCH_FRAMES,
 };
 pub use session::{
-    contained, create_session, document_retention, set_default_document_retention, CommitListener, DocumentCacheSizes,
-    LineAccess, LineDocument, LoadedDocument, Session, SessionHooks, SessionOptions,
+    contained, create_session, document_retention, set_default_document_retention, CommitListener,
+    DocumentCacheSizes, LineAccess, LineDocument, LoadedDocument, Session, SessionHooks,
+    SessionOptions,
 };
 pub use tracker::{Change, DocDraft, Prepared, TrackedDoc};
-pub use transaction::{Tx, TransactionScope};
+pub use transaction::{TransactionScope, Tx};

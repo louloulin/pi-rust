@@ -20,10 +20,10 @@ use super::scan::{next_cursor, optional_cursor_after, scan_start, ScanStart};
 use crate::error::{Error, Result};
 use crate::ids::{ConversationId, DocumentId, EntryId, Seq, SubmissionId, TaskId};
 use crate::types::{
-    ConversationQuery, ConversationRecord, Cursor, DocumentAddress, DocumentContent, DocumentCreate, DocumentPoint,
-    DocumentQuery, DocumentRecord, DocumentScope, EntryQuery, EntryRecord, Page, ScanOrder, Storage,
-    StorageWrite, StoredDocument, StoredEntry, SubmissionQuery, SubmissionRecord, SubmissionStatus, TaskQuery,
-    TaskRecord, TaskStatus,
+    ConversationQuery, ConversationRecord, Cursor, DocumentAddress, DocumentContent,
+    DocumentCreate, DocumentPoint, DocumentQuery, DocumentRecord, DocumentScope, EntryQuery,
+    EntryRecord, Page, ScanOrder, Storage, StorageWrite, StoredDocument, StoredEntry,
+    SubmissionQuery, SubmissionRecord, SubmissionStatus, TaskQuery, TaskRecord, TaskStatus,
 };
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -86,7 +86,10 @@ const SUBMISSION_STATUSES: [SubmissionStatus; 4] = [
 ];
 
 fn task_status_index(status: TaskStatus) -> usize {
-    TASK_STATUSES.iter().position(|candidate| *candidate == status).unwrap_or(0)
+    TASK_STATUSES
+        .iter()
+        .position(|candidate| *candidate == status)
+        .unwrap_or(0)
 }
 
 fn submission_status_index(status: SubmissionStatus) -> usize {
@@ -185,10 +188,14 @@ fn insert_map_id<K: std::hash::Hash + Eq>(index: &mut HashMap<K, Vec<u64>>, key:
 fn scope_key(scope: &DocumentScope) -> String {
     match scope {
         DocumentScope::Session => Value::Array(vec![Value::from("session")]).to_string(),
-        DocumentScope::Conversation { conversation_id } => {
-            Value::Array(vec![Value::from("conversation"), Value::from(conversation_id.0)]).to_string()
+        DocumentScope::Conversation { conversation_id } => Value::Array(vec![
+            Value::from("conversation"),
+            Value::from(conversation_id.0),
+        ])
+        .to_string(),
+        DocumentScope::Task { task_id } => {
+            Value::Array(vec![Value::from("task"), Value::from(task_id.0)]).to_string()
         }
-        DocumentScope::Task { task_id } => Value::Array(vec![Value::from("task"), Value::from(task_id.0)]).to_string(),
     }
 }
 
@@ -222,13 +229,21 @@ trait HasId {
 macro_rules! has_id {
     ($($ty:ty),*) => {$(impl HasId for $ty { fn id_number(&self) -> u64 { self.id.0 } })*};
 }
-has_id!(ConversationRecord, EntryRecord, TaskRecord, SubmissionRecord, DocumentRecord);
+has_id!(
+    ConversationRecord,
+    EntryRecord,
+    TaskRecord,
+    SubmissionRecord,
+    DocumentRecord
+);
 
 fn page<T: HasId + Clone>(values: Vec<&T>, limit: usize, order: ScanOrder) -> Page<T> {
     let more = values.len() > limit;
     let items: Vec<T> = values.into_iter().take(limit).cloned().collect();
     let next = if more {
-        items.last().map(|last| next_cursor(last.id_number(), order))
+        items
+            .last()
+            .map(|last| next_cursor(last.id_number(), order))
     } else {
         None
     };
@@ -243,7 +258,9 @@ fn scan_indexes(ids: &[u64], start: &ScanStart) -> Vec<usize> {
             (first..ids.len()).collect()
         }
         ScanOrder::Descending => {
-            let end = start.after.map_or(ids.len(), |after| lower_bound(ids, after));
+            let end = start
+                .after
+                .map_or(ids.len(), |after| lower_bound(ids, after));
             (0..end).rev().collect()
         }
     }
@@ -285,12 +302,18 @@ impl MemoryStorage {
 
     /// Validate and detach one commit without changing observable state. `seq` defaults to the next
     /// sequence; an explicit one must strictly increase (recovery replays recorded sequences).
-    pub fn prepare_commit(&self, writes: &[StorageWrite], seq: Option<Seq>) -> Result<PreparedMemoryCommit> {
+    pub fn prepare_commit(
+        &self,
+        writes: &[StorageWrite],
+        seq: Option<Seq>,
+    ) -> Result<PreparedMemoryCommit> {
         let state = self.state.lock();
         assert_open(&state)?;
         let seq = seq.unwrap_or(Seq(state.next_seq));
         if seq.0 < state.next_seq {
-            return Err(Error::msg(format!("Commit sequence {seq} does not strictly increase")));
+            return Err(Error::msg(format!(
+                "Commit sequence {seq} does not strictly increase"
+            )));
         }
         let detached = resolve_document_copies(&state, writes.to_vec())?;
         check_global_ids(&state, &detached)?;
@@ -306,7 +329,12 @@ impl MemoryStorage {
     /// Adopt a prepared commit: apply its writes and advance the sequence.
     pub fn apply(&self, prepared: PreparedMemoryCommit) -> Seq {
         let mut state = self.state.lock();
-        apply_prepared_commit(&mut state, &prepared.writes, &prepared.actions, prepared.seq);
+        apply_prepared_commit(
+            &mut state,
+            &prepared.writes,
+            &prepared.actions,
+            prepared.seq,
+        );
         prepared.seq
     }
 
@@ -325,7 +353,11 @@ fn assert_open(state: &State) -> Result<()> {
     }
 }
 
-fn materialize_document(state: &State, id: DocumentId, at: DocumentPoint) -> Result<Option<StoredDocument>> {
+fn materialize_document(
+    state: &State,
+    id: DocumentId,
+    at: DocumentPoint,
+) -> Result<Option<StoredDocument>> {
     let Some(stored) = state.documents.get(&id.0) else {
         return Ok(None);
     };
@@ -339,11 +371,19 @@ fn materialize_document(state: &State, id: DocumentId, at: DocumentPoint) -> Res
     }
     let revisions: Vec<&DocumentRevision> = match at {
         DocumentPoint::Current => stored.revisions.iter().collect(),
-        DocumentPoint::At(seq) => stored.revisions.iter().filter(|revision| revision.seq <= seq).collect(),
+        DocumentPoint::At(seq) => stored
+            .revisions
+            .iter()
+            .filter(|revision| revision.seq <= seq)
+            .collect(),
     };
-    let base_index = revisions.iter().rposition(|revision| revision.content.is_base());
+    let base_index = revisions
+        .iter()
+        .rposition(|revision| revision.content.is_base());
     let Some(base_index) = base_index else {
-        return Err(Error::msg(format!("Document {id} is missing a required base")));
+        return Err(Error::msg(format!(
+            "Document {id} is missing a required base"
+        )));
     };
     let DocumentContent::Base { version, value } = &revisions[base_index].content else {
         unreachable!("rposition selected a base");
@@ -351,7 +391,10 @@ fn materialize_document(state: &State, id: DocumentId, at: DocumentPoint) -> Res
     let mut current = Value::Object(value.clone());
     for revision in &revisions[base_index + 1..] {
         match &revision.content {
-            DocumentContent::Delta { version: delta_version, ops } if delta_version == version => {
+            DocumentContent::Delta {
+                version: delta_version,
+                ops,
+            } if delta_version == version => {
                 current = apply(Some(current), ops)?;
             }
             _ => {
@@ -373,13 +416,17 @@ fn materialize_document(state: &State, id: DocumentId, at: DocumentPoint) -> Res
 }
 
 fn resolve_document_copies(state: &State, writes: Vec<StorageWrite>) -> Result<Vec<StorageWrite>> {
-    if !writes.iter().any(|write| matches!(write, StorageWrite::DocumentCopy { .. })) {
+    if !writes
+        .iter()
+        .any(|write| matches!(write, StorageWrite::DocumentCopy { .. }))
+    {
         return Ok(writes);
     }
     let mut changed: HashSet<u64> = HashSet::new();
     for write in &writes {
         match write {
-            StorageWrite::DocumentCreate { record, .. } | StorageWrite::DocumentCopy { record, .. } => {
+            StorageWrite::DocumentCreate { record, .. }
+            | StorageWrite::DocumentCopy { record, .. } => {
                 changed.insert(record.id.0);
             }
             StorageWrite::DocumentChange { id, .. } | StorageWrite::DocumentRetire { id } => {
@@ -401,8 +448,10 @@ fn resolve_document_copies(state: &State, writes: Vec<StorageWrite>) -> Result<V
                         source.id
                     )));
                 }
-                let stored = materialize_document(state, source.id, source.at)?
-                    .ok_or_else(|| Error::msg(format!("Fork source document {} cannot be read", source.id)))?;
+                let stored =
+                    materialize_document(state, source.id, source.at)?.ok_or_else(|| {
+                        Error::msg(format!("Fork source document {} cannot be read", source.id))
+                    })?;
                 if !matches!(stored.record.scope, DocumentScope::Conversation { .. })
                     || !matches!(record.scope, DocumentScope::Conversation { .. })
                     || stored.record.kind != record.kind
@@ -423,7 +472,9 @@ fn resolve_document_copies(state: &State, writes: Vec<StorageWrite>) -> Result<V
                     },
                 })
             })();
-            resolved.map_err(|cause| Error::with_cause(format!("Document copy {} was rejected", record.id), cause))
+            resolved.map_err(|cause| {
+                Error::with_cause(format!("Document copy {} was rejected", record.id), cause)
+            })
         })
         .collect()
 }
@@ -437,15 +488,20 @@ fn check_global_ids(state: &State, writes: &[StorageWrite]) -> Result<()> {
             StorageWrite::Entry { value } => (TableName::Entry, value.id.0),
             StorageWrite::Task { value } => (TableName::Task, value.id.0),
             StorageWrite::Submission { value } => (TableName::Submission, value.id.0),
-            StorageWrite::DocumentCreate { record, .. } | StorageWrite::DocumentCopy { record, .. } => {
-                (TableName::Document, record.id.0)
-            }
+            StorageWrite::DocumentCreate { record, .. }
+            | StorageWrite::DocumentCopy { record, .. } => (TableName::Document, record.id.0),
         };
         let existing = state.record_types.get(&id).copied();
         let earlier = claimed.get(&id).copied();
-        if matches!(table, TableName::Conversation | TableName::Entry | TableName::Document) {
+        if matches!(
+            table,
+            TableName::Conversation | TableName::Entry | TableName::Document
+        ) {
             if let Some(existing) = existing {
-                return Err(Error::msg(format!("ID {id} already belongs to {}", existing.as_str())));
+                return Err(Error::msg(format!(
+                    "ID {id} already belongs to {}",
+                    existing.as_str()
+                )));
             }
             if earlier.is_some() {
                 return Err(Error::msg(format!("ID {id} is written more than once")));
@@ -453,12 +509,17 @@ fn check_global_ids(state: &State, writes: &[StorageWrite]) -> Result<()> {
         } else {
             if let Some(existing) = existing {
                 if existing != table {
-                    return Err(Error::msg(format!("ID {id} already belongs to {}", existing.as_str())));
+                    return Err(Error::msg(format!(
+                        "ID {id} already belongs to {}",
+                        existing.as_str()
+                    )));
                 }
             }
             if let Some(earlier) = earlier {
                 if earlier != table {
-                    return Err(Error::msg(format!("ID {id} is written as two record types")));
+                    return Err(Error::msg(format!(
+                        "ID {id} is written as two record types"
+                    )));
                 }
             }
         }
@@ -484,20 +545,26 @@ fn prepare_document_actions(writes: &[StorageWrite]) -> Result<Vec<(DocumentId, 
         match write {
             StorageWrite::DocumentCreate { record, content } => {
                 if action.create.is_some() || action.content.is_some() {
-                    return Err(Error::msg(format!("Document {id} has more than one content command")));
+                    return Err(Error::msg(format!(
+                        "Document {id} has more than one content command"
+                    )));
                 }
                 action.create = Some(record.clone());
                 action.content = Some(content.clone());
             }
             StorageWrite::DocumentChange { content, .. } => {
                 if action.content.is_some() {
-                    return Err(Error::msg(format!("Document {id} has more than one content command")));
+                    return Err(Error::msg(format!(
+                        "Document {id} has more than one content command"
+                    )));
                 }
                 action.content = Some(content.clone());
             }
             StorageWrite::DocumentRetire { .. } => {
                 if action.retire {
-                    return Err(Error::msg(format!("Document {id} is retired more than once")));
+                    return Err(Error::msg(format!(
+                        "Document {id} is retired more than once"
+                    )));
                 }
                 action.retire = true;
             }
@@ -527,7 +594,9 @@ fn check_document_actions(state: &State, actions: &[(DocumentId, DocumentAction)
                 return Err(Error::msg(format!("Document {id} delta has no base")));
             };
             if previous.content.version() != *version {
-                return Err(Error::msg(format!("Document {id} version transition requires a base")));
+                return Err(Error::msg(format!(
+                    "Document {id} version transition requires a base"
+                )));
             }
         }
 
@@ -536,7 +605,10 @@ fn check_document_actions(state: &State, actions: &[(DocumentId, DocumentAction)
             None => existing.expect("checked above").record.address(),
         };
         let key = address_key(&address);
-        let current_id = state.document_addresses.get(&key).and_then(|index| index.current_id);
+        let current_id = state
+            .document_addresses
+            .get(&key)
+            .and_then(|index| index.current_id);
         let live = live_counts.entry(key.clone()).or_insert_with(|| {
             order.push(key.clone());
             i64::from(current_id.is_some())
@@ -550,7 +622,9 @@ fn check_document_actions(state: &State, actions: &[(DocumentId, DocumentAction)
     }
     for key in &order {
         if live_counts[key] > 1 {
-            return Err(Error::msg("Document address already has a current incarnation"));
+            return Err(Error::msg(
+                "Document address already has a current incarnation",
+            ));
         }
     }
     Ok(())
@@ -565,7 +639,9 @@ fn apply_prepared_commit(
     for write in writes {
         match write {
             StorageWrite::Conversation { value } => {
-                state.record_types.insert(value.id.0, TableName::Conversation);
+                state
+                    .record_types
+                    .insert(value.id.0, TableName::Conversation);
                 state.conversations.insert(value.id.0, value.clone());
                 insert_sorted(&mut state.conversation_ids, value.id.0);
                 if let Some(owner) = value.owner {
@@ -574,7 +650,11 @@ fn apply_prepared_commit(
                         owner.conversation_id.0,
                         value.id.0,
                     );
-                    insert_map_id(&mut state.conversation_ids_by_owner_task, owner.task_id.0, value.id.0);
+                    insert_map_id(
+                        &mut state.conversation_ids_by_owner_task,
+                        owner.task_id.0,
+                        value.id.0,
+                    );
                 }
                 state.next_id = state.next_id.max(value.id.0 + 1);
             }
@@ -584,7 +664,11 @@ fn apply_prepared_commit(
                 state.entry_commit_seqs.insert(value.id.0, seq);
                 insert_map_id(&mut state.entry_ids, value.conversation_id.0, value.id.0);
                 if value.head.is_some() {
-                    insert_map_id(&mut state.head_entry_ids, value.conversation_id.0, value.id.0);
+                    insert_map_id(
+                        &mut state.head_entry_ids,
+                        value.conversation_id.0,
+                        value.id.0,
+                    );
                 }
                 state.next_id = state.next_id.max(value.id.0 + 1);
             }
@@ -619,13 +703,25 @@ fn apply_prepared_commit(
                     Some(previous) => {
                         let old_status = submission_status_index(previous.status);
                         if old_status != new_status {
-                            remove_sorted(&mut state.submission_ids_by_status[old_status], value.id.0);
-                            insert_sorted(&mut state.submission_ids_by_status[new_status], value.id.0);
+                            remove_sorted(
+                                &mut state.submission_ids_by_status[old_status],
+                                value.id.0,
+                            );
+                            insert_sorted(
+                                &mut state.submission_ids_by_status[new_status],
+                                value.id.0,
+                            );
                         }
                     }
                 }
-                if let Some(previous_request) = previous.as_ref().and_then(|previous| previous.request_id.as_ref()) {
-                    let conversation = previous.as_ref().map(|previous| previous.conversation_id.0).unwrap_or(0);
+                if let Some(previous_request) = previous
+                    .as_ref()
+                    .and_then(|previous| previous.request_id.as_ref())
+                {
+                    let conversation = previous
+                        .as_ref()
+                        .map(|previous| previous.conversation_id.0)
+                        .unwrap_or(0);
                     if let Some(requests) = state.submission_ids_by_request.get_mut(&conversation) {
                         if requests.get(previous_request) == Some(&value.id.0) {
                             requests.remove(previous_request);
@@ -645,7 +741,9 @@ fn apply_prepared_commit(
                 }
                 state.next_id = state.next_id.max(value.id.0 + 1);
             }
-            StorageWrite::DocumentCopy { .. } => unreachable!("prepared document copy was not resolved"),
+            StorageWrite::DocumentCopy { .. } => {
+                unreachable!("prepared document copy was not resolved")
+            }
             StorageWrite::DocumentCreate { .. }
             | StorageWrite::DocumentChange { .. }
             | StorageWrite::DocumentRetire { .. } => {}
@@ -659,7 +757,10 @@ fn apply_document_actions(state: &mut State, actions: &[(DocumentId, DocumentAct
     for (id, action) in actions {
         if let Some(create) = &action.create {
             let record = create.stamp(seq, action.retire);
-            let content = action.content.clone().expect("a create carries its first content");
+            let content = action
+                .content
+                .clone()
+                .expect("a create carries its first content");
             let key = address_key(&record.address());
             let scope = scope_key(&record.scope);
             state.record_types.insert(id.0, TableName::Document);
@@ -670,11 +771,17 @@ fn apply_document_actions(state: &mut State, actions: &[(DocumentId, DocumentAct
                     revisions: vec![DocumentRevision { content, seq }],
                 },
             );
-            insert_sorted(&mut state.document_addresses.entry(key).or_default().ids, id.0);
+            insert_sorted(
+                &mut state.document_addresses.entry(key).or_default().ids,
+                id.0,
+            );
             insert_sorted(state.document_ids_by_scope.entry(scope).or_default(), id.0);
             state.next_id = state.next_id.max(id.0 + 1);
         } else if let Some(content) = &action.content {
-            let stored = state.documents.get_mut(&id.0).expect("checked before apply");
+            let stored = state
+                .documents
+                .get_mut(&id.0)
+                .expect("checked before apply");
             let revision = DocumentRevision {
                 content: content.clone(),
                 seq,
@@ -686,7 +793,10 @@ fn apply_document_actions(state: &mut State, actions: &[(DocumentId, DocumentAct
             }
         }
 
-        let stored = state.documents.get_mut(&id.0).expect("document exists after create");
+        let stored = state
+            .documents
+            .get_mut(&id.0)
+            .expect("document exists after create");
         if action.retire && action.create.is_none() {
             stored.record.retired_at = Some(seq);
         }
@@ -715,7 +825,9 @@ fn assert_known(state: &State, conversation_id: ConversationId) -> Result<()> {
     if state.conversations.contains_key(&conversation_id.0) {
         Ok(())
     } else {
-        Err(Error::storage_request(format!("Unknown conversation: {conversation_id}")))
+        Err(Error::storage_request(format!(
+            "Unknown conversation: {conversation_id}"
+        )))
     }
 }
 
@@ -731,7 +843,11 @@ fn walk_visible_descending(
     let mut current = conversation_id.0;
     let mut upper = max_entry_id;
     loop {
-        let ids = state.entry_ids.get(&current).map(Vec::as_slice).unwrap_or(&[]);
+        let ids = state
+            .entry_ids
+            .get(&current)
+            .map(Vec::as_slice)
+            .unwrap_or(&[]);
         let mut index = upper_bound(ids, upper);
         while index > 0 {
             index -= 1;
@@ -780,7 +896,11 @@ fn walk_visible_ascending(
         current = parent.conversation_id.0;
     }
     for (segment_conversation, segment_upper) in segments.into_iter().rev() {
-        let ids = state.entry_ids.get(&segment_conversation).map(Vec::as_slice).unwrap_or(&[]);
+        let ids = state
+            .entry_ids
+            .get(&segment_conversation)
+            .map(Vec::as_slice)
+            .unwrap_or(&[]);
         for index in lower_bound(ids, min_entry_id)..ids.len() {
             let id = ids[index];
             if (id as i64) > segment_upper {
@@ -811,7 +931,11 @@ impl Storage for MemoryStorage {
         Ok(id)
     }
 
-    async fn conversation(&self, id: ConversationId, _context: &Context) -> Result<Option<ConversationRecord>> {
+    async fn conversation(
+        &self,
+        id: ConversationId,
+        _context: &Context,
+    ) -> Result<Option<ConversationRecord>> {
         let state = self.state.lock();
         assert_open(&state)?;
         Ok(state.conversations.get(&id.0).cloned())
@@ -828,7 +952,10 @@ impl Storage for MemoryStorage {
         assert_open(&state)?;
         let empty: Vec<u64> = Vec::new();
         let ids: &Vec<u64> = if let Some(task) = query.owner_task_id {
-            state.conversation_ids_by_owner_task.get(&task.0).unwrap_or(&empty)
+            state
+                .conversation_ids_by_owner_task
+                .get(&task.0)
+                .unwrap_or(&empty)
         } else if let Some(conversation) = query.owner_conversation_id {
             state
                 .conversation_ids_by_owner_conversation
@@ -872,10 +999,16 @@ impl Storage for MemoryStorage {
         let state = self.state.lock();
         assert_open(&state)?;
         let mut found: Option<EntryRecord> = None;
-        walk_visible_descending(&state, conversation_id, id.0 as i64, id.0 as i64, &mut |entry| {
-            found = Some(entry.clone());
-            false
-        })?;
+        walk_visible_descending(
+            &state,
+            conversation_id,
+            id.0 as i64,
+            id.0 as i64,
+            &mut |entry| {
+                found = Some(entry.clone());
+                false
+            },
+        )?;
         Ok(found.map(|entry| StoredEntry {
             commit_seq: state.entry_commit_seqs[&entry.id.0],
             entry,
@@ -894,7 +1027,11 @@ impl Storage for MemoryStorage {
         let mut current = conversation_id.0;
         let mut upper = at_or_before_entry_id.map_or(i64::MAX, |id| id.0 as i64);
         loop {
-            let ids = state.head_entry_ids.get(&current).map(Vec::as_slice).unwrap_or(&[]);
+            let ids = state
+                .head_entry_ids
+                .get(&current)
+                .map(Vec::as_slice)
+                .unwrap_or(&[]);
             let index = upper_bound(ids, upper);
             if index > 0 {
                 return Ok(Some(state.entries[&ids[index - 1]].clone()));
@@ -935,8 +1072,12 @@ impl Storage for MemoryStorage {
             visible.len() <= limit
         };
         match start.order {
-            ScanOrder::Descending => walk_visible_descending(&state, query.conversation_id, min, max, &mut visit)?,
-            ScanOrder::Ascending => walk_visible_ascending(&state, query.conversation_id, min, max, &mut visit)?,
+            ScanOrder::Descending => {
+                walk_visible_descending(&state, query.conversation_id, min, max, &mut visit)?
+            }
+            ScanOrder::Ascending => {
+                walk_visible_ascending(&state, query.conversation_id, min, max, &mut visit)?
+            }
         }
         Ok(page(visible.iter().collect(), limit, start.order))
     }
@@ -967,16 +1108,25 @@ impl Storage for MemoryStorage {
                 break;
             }
             let value = &state.tasks[&ids[index]];
-            if query.conversation_id.is_some_and(|id| value.conversation_id != id) {
+            if query
+                .conversation_id
+                .is_some_and(|id| value.conversation_id != id)
+            {
                 continue;
             }
             if query.kind.as_ref().is_some_and(|kind| &value.kind != kind) {
                 continue;
             }
-            if query.abort_requested.is_some_and(|flag| value.abort_requested != flag) {
+            if query
+                .abort_requested
+                .is_some_and(|flag| value.abort_requested != flag)
+            {
                 continue;
             }
-            if query.background.is_some_and(|flag| value.background != flag) {
+            if query
+                .background
+                .is_some_and(|flag| value.background != flag)
+            {
                 continue;
             }
             values.push(value);
@@ -984,7 +1134,11 @@ impl Storage for MemoryStorage {
         Ok(page(values, limit, start.order))
     }
 
-    async fn submission(&self, id: SubmissionId, _context: &Context) -> Result<Option<SubmissionRecord>> {
+    async fn submission(
+        &self,
+        id: SubmissionId,
+        _context: &Context,
+    ) -> Result<Option<SubmissionRecord>> {
         let state = self.state.lock();
         assert_open(&state)?;
         Ok(state.submissions.get(&id.0).cloned())
@@ -1010,7 +1164,10 @@ impl Storage for MemoryStorage {
                 break;
             }
             let value = &state.submissions[&ids[index]];
-            if query.conversation_id.is_some_and(|id| value.conversation_id != id) {
+            if query
+                .conversation_id
+                .is_some_and(|id| value.conversation_id != id)
+            {
                 continue;
             }
             values.push(value);
@@ -1056,7 +1213,12 @@ impl Storage for MemoryStorage {
         Ok(None)
     }
 
-    async fn document(&self, id: DocumentId, at: DocumentPoint, _context: &Context) -> Result<Option<StoredDocument>> {
+    async fn document(
+        &self,
+        id: DocumentId,
+        at: DocumentPoint,
+        _context: &Context,
+    ) -> Result<Option<StoredDocument>> {
         let state = self.state.lock();
         assert_open(&state)?;
         materialize_document(&state, id, at)
@@ -1072,7 +1234,10 @@ impl Storage for MemoryStorage {
         let state = self.state.lock();
         assert_open(&state)?;
         let empty: Vec<u64> = Vec::new();
-        let ids = state.document_ids_by_scope.get(&scope_key(&query.scope)).unwrap_or(&empty);
+        let ids = state
+            .document_ids_by_scope
+            .get(&scope_key(&query.scope))
+            .unwrap_or(&empty);
         let after = optional_cursor_after(cursor)?;
         let first = after.map_or(0, |after| upper_bound(ids, after));
         let mut values: Vec<&DocumentRecord> = Vec::new();
@@ -1104,7 +1269,11 @@ impl MemoryStorage {
     }
 
     /// Materialize a document value synchronously (no context needed).
-    pub fn document_sync(&self, id: DocumentId, at: DocumentPoint) -> Result<Option<StoredDocument>> {
+    pub fn document_sync(
+        &self,
+        id: DocumentId,
+        at: DocumentPoint,
+    ) -> Result<Option<StoredDocument>> {
         let state = self.state.lock();
         assert_open(&state)?;
         materialize_document(&state, id, at)

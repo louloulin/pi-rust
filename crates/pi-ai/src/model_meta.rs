@@ -218,7 +218,9 @@ impl ModelMeta {
                 cache_write: pricing.cache_write_usd(),
             }),
             prompt_cache: find_provider(provider)
-                .filter(|spec| spec.id == "anthropic" && spec.model_api(model_id) == Api::AnthropicMessages)
+                .filter(|spec| {
+                    spec.id == "anthropic" && spec.model_api(model_id) == Api::AnthropicMessages
+                })
                 .map(|_| PromptCacheTtls::ANTHROPIC),
             ..ModelMeta::default()
         });
@@ -351,8 +353,10 @@ mod tests {
             sampling_params: object(serde_json::json!({"top_k": 20, "min_p": 0.1})),
             ..ModelMeta::default()
         };
-        meta.sampling_params_by_thinking_level
-            .insert(ThinkingLevel::High, object(serde_json::json!({"top_k": 40})));
+        meta.sampling_params_by_thinking_level.insert(
+            ThinkingLevel::High,
+            object(serde_json::json!({"top_k": 40})),
+        );
         let request = object(serde_json::json!({"min_p": 0.5}));
         let merged = meta
             .resolve_sampling_params(Some(ThinkingLevel::High), Some(&request))
@@ -362,7 +366,9 @@ mod tests {
         // Off picks no level entry.
         let off = meta.resolve_sampling_params(None, None).unwrap();
         assert_eq!(off["top_k"], 20);
-        assert!(ModelMeta::default().resolve_sampling_params(None, None).is_none());
+        assert!(ModelMeta::default()
+            .resolve_sampling_params(None, None)
+            .is_none());
     }
 
     #[test]

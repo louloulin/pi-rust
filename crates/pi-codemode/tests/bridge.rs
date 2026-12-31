@@ -84,18 +84,31 @@ async fn accepts_well_formed_messages() {
 async fn reports_a_broken_bridge_as_a_sandbox_error() {
     let cases = [
         (done_ok(Some("1"), "null"), "store writes are not an array"),
-        (done_ok(Some("1"), "[1]"), "store writes contain a malformed entry"),
-        (done_ok(Some("1"), r#"[["k", "{"]]"#), "store value for \"k\" is not valid JSON"),
+        (
+            done_ok(Some("1"), "[1]"),
+            "store writes contain a malformed entry",
+        ),
+        (
+            done_ok(Some("1"), r#"[["k", "{"]]"#),
+            "store value for \"k\" is not valid JSON",
+        ),
         (done_ok(Some("{"), "[]"), "return value is not valid JSON"),
         (done_err("5"), "script error is not an object"),
         (done_err("{}"), "script error is malformed"),
     ];
     for (message, reason) in cases {
-        let result = sandbox(vec![message.clone()]).execute("", Default::default()).await.unwrap();
-        let error = result.error().unwrap_or_else(|| panic!("{message:?} should fail"));
+        let result = sandbox(vec![message.clone()])
+            .execute("", Default::default())
+            .await
+            .unwrap();
+        let error = result
+            .error()
+            .unwrap_or_else(|| panic!("{message:?} should fail"));
         assert_eq!(error.kind, CodemodeErrorKind::Sandbox);
         assert!(
-            error.message.contains(&format!("Sandbox bridge broken: {reason}")),
+            error
+                .message
+                .contains(&format!("Sandbox bridge broken: {reason}")),
             "{}",
             error.message
         );
@@ -120,22 +133,39 @@ async fn reports_a_crash_and_a_duplicate_call_id() {
         name: "missing".into(),
         args: None,
     };
-    let duplicate = sandbox(vec![call(1), call(1)]).execute("", Default::default()).await.unwrap();
+    let duplicate = sandbox(vec![call(1), call(1)])
+        .execute("", Default::default())
+        .await
+        .unwrap();
     let error = duplicate.error().unwrap();
     assert_eq!(error.kind, CodemodeErrorKind::Sandbox);
-    assert!(error.message.contains("duplicate call id 1"), "{}", error.message);
+    assert!(
+        error.message.contains("duplicate call id 1"),
+        "{}",
+        error.message
+    );
 }
 
 #[tokio::test]
 async fn a_launcher_failure_is_a_sandbox_error() {
     struct Failing;
     impl VmLauncher for Failing {
-        fn launch(&self, _: VmStartData, _: VmEvents) -> BoxFuture<'static, Result<Box<dyn VmChannel>, String>> {
-            Box::pin(std::future::ready(Err("Failed to load QuickJS: no engine".to_string())))
+        fn launch(
+            &self,
+            _: VmStartData,
+            _: VmEvents,
+        ) -> BoxFuture<'static, Result<Box<dyn VmChannel>, String>> {
+            Box::pin(std::future::ready(Err(
+                "Failed to load QuickJS: no engine".to_string()
+            )))
         }
     }
-    let sandbox = CodemodeSandbox::with_launcher(SandboxOptions::default(), Arc::new(Failing)).unwrap();
-    let result = sandbox.execute("return 1", Default::default()).await.unwrap();
+    let sandbox =
+        CodemodeSandbox::with_launcher(SandboxOptions::default(), Arc::new(Failing)).unwrap();
+    let result = sandbox
+        .execute("return 1", Default::default())
+        .await
+        .unwrap();
     let error = result.error().unwrap();
     assert_eq!(error.kind, CodemodeErrorKind::Sandbox);
     assert_eq!(error.message, "Failed to load QuickJS: no engine");
@@ -158,8 +188,12 @@ fn protocol_messages_round_trip_through_json() {
         },
         done_ok(None, "[]"),
         done_err("{\"message\":\"x\"}"),
-        VmToHost::Crash { message: "x".into() },
-        VmToHost::Started { fingerprint: "f".into() },
+        VmToHost::Crash {
+            message: "x".into(),
+        },
+        VmToHost::Started {
+            fingerprint: "f".into(),
+        },
         VmToHost::Idle { seq: 1, issued: 2 },
     ];
     for message in messages {
@@ -175,5 +209,8 @@ fn protocol_messages_round_trip_through_json() {
         },
     })
     .unwrap();
-    assert_eq!(value, json!({"type": "output", "item": {"type": "text", "text": "t", "console": true}}));
+    assert_eq!(
+        value,
+        json!({"type": "output", "item": {"type": "text", "text": "t", "console": true}})
+    );
 }

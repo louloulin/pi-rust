@@ -138,7 +138,11 @@ fn available_themes_lists_builtins_and_valid_custom_files() {
 
     assert_eq!(
         available_themes(None),
-        vec!["system".to_string(), "dark".to_string(), "light".to_string()]
+        vec![
+            "system".to_string(),
+            "dark".to_string(),
+            "light".to_string()
+        ]
     );
 
     fs::remove_dir_all(&dir).ok();

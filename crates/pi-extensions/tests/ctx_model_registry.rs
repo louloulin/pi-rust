@@ -537,9 +537,15 @@ fn classify_and_generate_images_go_through_the_host_port() {
         .await;
         assert_eq!(details["served"]["stopReason"], "stop");
         // Only serializable options cross; the signal does not.
-        assert_eq!(details["served"]["echoedOptions"], json!({"apiKey": "k", "temperature": 0.5}));
+        assert_eq!(
+            details["served"]["echoedOptions"],
+            json!({"apiKey": "k", "temperature": 0.5})
+        );
         assert_eq!(details["declined"]["stopReason"], "error");
-        assert!(details["declined"]["errorMessage"].as_str().unwrap().contains("nobody"));
+        assert!(details["declined"]["errorMessage"]
+            .as_str()
+            .unwrap()
+            .contains("nobody"));
         assert_eq!(details["images"]["stopReason"], "error");
     });
 }

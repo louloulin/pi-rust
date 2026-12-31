@@ -32,7 +32,8 @@ fn docs(args: &[String]) -> Result<bool, String> {
         artifact_owner: current_owner(),
         run_id: artifact_run_id(),
     };
-    let outcome = run_docs_comparison(&SystemProcessRunner, &cli, &config).map_err(|error| error.0)?;
+    let outcome =
+        run_docs_comparison(&SystemProcessRunner, &cli, &config).map_err(|error| error.0)?;
     Ok(outcome.report.blocked_pairs.is_empty())
 }
 

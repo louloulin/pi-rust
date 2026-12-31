@@ -11,10 +11,10 @@ use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 use pi_chord::context::AbortSignal;
-use serde_json::{json, Map, Value};
+use serde_json::{Map, Value, json};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::process::Command;
-use tokio::sync::{mpsc, oneshot, Notify};
+use tokio::sync::{Notify, mpsc, oneshot};
 use tokio::task::JoinHandle;
 
 /// Frame types (docs/protocol.md).
@@ -51,9 +51,21 @@ impl RemoteError {
             .and_then(Value::as_str)
             .unwrap_or("Remote operation failed")
             .to_owned();
-        let code = fields.get("code").and_then(Value::as_str).unwrap_or("unknown").to_owned();
-        let path = fields.get("path").and_then(Value::as_str).map(str::to_owned);
-        RemoteError { code, message, path, fields }
+        let code = fields
+            .get("code")
+            .and_then(Value::as_str)
+            .unwrap_or("unknown")
+            .to_owned();
+        let path = fields
+            .get("path")
+            .and_then(Value::as_str)
+            .map(str::to_owned);
+        RemoteError {
+            code,
+            message,
+            path,
+            fields,
+        }
     }
 
     fn with(code: &str, message: impl Into<String>, lost: bool) -> Self {
@@ -123,7 +135,12 @@ pub struct RemoteInfo {
 
 impl RemoteInfo {
     fn from_json(json: &Value) -> RemoteInfo {
-        let text = |key: &str| json.get(key).and_then(Value::as_str).unwrap_or_default().to_owned();
+        let text = |key: &str| {
+            json.get(key)
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_owned()
+        };
         RemoteInfo {
             protocol: json.get("protocol").and_then(Value::as_u64).unwrap_or(0),
             version: text("version"),
@@ -138,13 +155,17 @@ impl RemoteInfo {
                 .and_then(Value::as_object)
                 .map(|map| {
                     map.iter()
-                        .filter_map(|(key, value)| value.as_str().map(|value| (key.clone(), value.to_owned())))
+                        .filter_map(|(key, value)| {
+                            value.as_str().map(|value| (key.clone(), value.to_owned()))
+                        })
                         .collect()
                 })
                 .unwrap_or_default(),
             pid: json.get("pid").and_then(Value::as_u64).unwrap_or(0),
             features: json.get("features").and_then(Value::as_array).map(|list| {
-                list.iter().filter_map(|value| value.as_str().map(str::to_owned)).collect()
+                list.iter()
+                    .filter_map(|value| value.as_str().map(str::to_owned))
+                    .collect()
             }),
         }
     }
@@ -187,7 +208,10 @@ pub struct ConnectionOptions {
 
 impl ConnectionOptions {
     pub fn fixed(command: Vec<String>) -> Self {
-        ConnectionOptions { command: DaemonCommand::Fixed(command), on_log: None }
+        ConnectionOptions {
+            command: DaemonCommand::Fixed(command),
+            on_log: None,
+        }
     }
 }
 
@@ -265,7 +289,13 @@ impl Session {
         // Dropping the sender ends the writer task, which closes the daemon's stdin.
         self.writer.lock().unwrap().take();
         self.kill.notify_one();
-        let pending: Vec<Pending> = self.pending.lock().unwrap().drain().map(|(_, pending)| pending).collect();
+        let pending: Vec<Pending> = self
+            .pending
+            .lock()
+            .unwrap()
+            .drain()
+            .map(|(_, pending)| pending)
+            .collect();
         for request in pending {
             let _ = request.tx.send(Err(error.clone()));
         }
@@ -273,7 +303,12 @@ impl Session {
 
     fn dispatch(&self, kind: u8, id: u32, json: Value, payload: Vec<u8>) {
         if kind == EVENT {
-            let callback = self.pending.lock().unwrap().get(&id).and_then(|pending| pending.on_event.clone());
+            let callback = self
+                .pending
+                .lock()
+                .unwrap()
+                .get(&id)
+                .and_then(|pending| pending.on_event.clone());
             if let Some(callback) = callback {
                 callback(&json, &payload);
             }
@@ -282,9 +317,15 @@ impl Session {
         if kind != RESULT && kind != ERROR {
             return;
         }
-        let Some(pending) = self.pending.lock().unwrap().remove(&id) else { return };
+        let Some(pending) = self.pending.lock().unwrap().remove(&id) else {
+            return;
+        };
         let reply = if kind == RESULT {
-            Ok(Reply { json, payload, session: self.id })
+            Ok(Reply {
+                json,
+                payload,
+                session: self.id,
+            })
         } else {
             Err(RemoteError::from_fields(json))
         };
@@ -305,7 +346,10 @@ impl Session {
         }
         let id = self.next_id.fetch_add(1, Ordering::SeqCst);
         let (tx, rx) = oneshot::channel();
-        self.pending.lock().unwrap().insert(id, Pending { tx, on_event });
+        self.pending
+            .lock()
+            .unwrap()
+            .insert(id, Pending { tx, on_event });
         if let Some(on_start) = on_start {
             on_start(id, self.id);
         }
@@ -348,7 +392,11 @@ impl Connection {
     /// Connect if needed and return what the daemon reported about its machine.
     pub async fn info(&self) -> Result<Arc<RemoteInfo>, RemoteError> {
         let session = self.connect().await?;
-        Ok(session.info.get().cloned().expect("a connected session has info"))
+        Ok(session
+            .info
+            .get()
+            .cloned()
+            .expect("a connected session has info"))
     }
 
     /// Connect if needed and return the live session's id.
@@ -356,19 +404,34 @@ impl Connection {
         Ok(self.connect().await?.id)
     }
 
-    pub async fn request(&self, op: &str, json: Value, mut options: RequestOptions) -> Result<Reply, RemoteError> {
+    pub async fn request(
+        &self,
+        op: &str,
+        json: Value,
+        mut options: RequestOptions,
+    ) -> Result<Reply, RemoteError> {
         let session = match options.session {
             Some(wanted) => {
                 let current = self.current.lock().unwrap().clone();
                 match current {
-                    Some(current) if current.id == wanted && current.live.load(Ordering::SeqCst) => current,
+                    Some(current)
+                        if current.id == wanted && current.live.load(Ordering::SeqCst) =>
+                    {
+                        current
+                    }
                     _ => return Err(RemoteError::lost("pi-env connection lost")),
                 }
             }
             None => self.connect().await?,
         };
         let payload = std::mem::take(&mut options.payload);
-        let (id, mut rx) = session.submit(op, json, &payload, options.on_event.take(), options.on_start.take())?;
+        let (id, mut rx) = session.submit(
+            op,
+            json,
+            &payload,
+            options.on_event.take(),
+            options.on_start.take(),
+        )?;
         let signal = options.signal;
         let mut cancel_sent = false;
         loop {
@@ -402,7 +465,9 @@ impl Connection {
         let current = self.current.lock().unwrap().clone();
         match current {
             Some(current) if current.id == session && current.live.load(Ordering::SeqCst) => {
-                current.submit(op, json, payload, None, None).map(|(_, rx)| rx)
+                current
+                    .submit(op, json, payload, None, None)
+                    .map(|(_, rx)| rx)
             }
             _ => Err(RemoteError::lost("pi-env connection lost")),
         }
@@ -578,7 +643,8 @@ impl Connection {
                                 continue;
                             }
                             Some(index) => {
-                                let noise = String::from_utf8_lossy(&buffer[..index]).trim().to_owned();
+                                let noise =
+                                    String::from_utf8_lossy(&buffer[..index]).trim().to_owned();
                                 if !noise.is_empty() {
                                     if let Some(on_log) = &on_log {
                                         on_log(&noise);
@@ -591,7 +657,9 @@ impl Connection {
                     }
                     let mut offset = 0usize;
                     while buffer.len() - offset >= 4 {
-                        let length = u32::from_be_bytes(buffer[offset..offset + 4].try_into().unwrap()) as usize;
+                        let length =
+                            u32::from_be_bytes(buffer[offset..offset + 4].try_into().unwrap())
+                                as usize;
                         if !(9..=MAX_FRAME).contains(&length) {
                             session.teardown(RemoteError::lost("Corrupt frame from pi-env"));
                             return;
@@ -602,7 +670,8 @@ impl Connection {
                         let body = &buffer[offset + 4..offset + 4 + length];
                         let kind = body[0];
                         let id = u32::from_be_bytes(body[1..5].try_into().unwrap());
-                        let json_length = u32::from_be_bytes(body[5..9].try_into().unwrap()) as usize;
+                        let json_length =
+                            u32::from_be_bytes(body[5..9].try_into().unwrap()) as usize;
                         let parsed = if 9 + json_length > length {
                             None
                         } else {
@@ -639,7 +708,8 @@ impl Connection {
         session.tasks.lock().unwrap().extend(tasks);
         let hello = async {
             let (_, rx) = session.submit("hello", json!({ "protocol": 1 }), &[], None, None)?;
-            rx.await.unwrap_or_else(|_| Err(RemoteError::lost("pi-env connection lost")))
+            rx.await
+                .unwrap_or_else(|_| Err(RemoteError::lost("pi-env connection lost")))
         };
         let result = match tokio::time::timeout(START_TIMEOUT, hello).await {
             Ok(result) => result,
@@ -651,11 +721,16 @@ impl Connection {
         match result {
             Ok(reply) => {
                 if reply.json.get("protocol").and_then(Value::as_u64) != Some(1) {
-                    let error = RemoteError::lost(format!("Unsupported protocol {}", reply.json["protocol"]));
+                    let error = RemoteError::lost(format!(
+                        "Unsupported protocol {}",
+                        reply.json["protocol"]
+                    ));
                     session.teardown(error.clone());
                     return Err(error);
                 }
-                let _ = session.info.set(Arc::new(RemoteInfo::from_json(&reply.json)));
+                let _ = session
+                    .info
+                    .set(Arc::new(RemoteInfo::from_json(&reply.json)));
                 session.ready.store(true, Ordering::SeqCst);
                 Ok(session)
             }
@@ -676,7 +751,9 @@ impl Drop for Connection {
 }
 
 fn find(haystack: &[u8], needle: &[u8]) -> Option<usize> {
-    haystack.windows(needle.len()).position(|window| window == needle)
+    haystack
+        .windows(needle.len())
+        .position(|window| window == needle)
 }
 
 fn random_token() -> String {

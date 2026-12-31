@@ -25,7 +25,9 @@ use std::sync::Arc;
 use futures::future::BoxFuture;
 use futures::FutureExt;
 use parking_lot::Mutex;
-use pi_chord::context::{await_with_context, with_abort_signal, AbortController, AbortSignal, Context};
+use pi_chord::context::{
+    await_with_context, with_abort_signal, AbortController, AbortSignal, Context,
+};
 use tokio::sync::watch;
 
 use super::context::ContextRange;
@@ -44,13 +46,17 @@ use crate::error::{Error, Result};
 use crate::ids::{ConversationId, TaskId};
 use crate::session::{Session, Tx};
 use crate::types::{
-    CommitChange, CommitPublication, JoinPolicy, SubmissionQuery, SubmissionStatus, TaskAbortReason, TaskOutcome,
-    TaskOutcomeError, TaskQuery, TaskRecord, TaskState, TaskStatus,
+    CommitChange, CommitPublication, JoinPolicy, SubmissionQuery, SubmissionStatus,
+    TaskAbortReason, TaskOutcome, TaskOutcomeError, TaskQuery, TaskRecord, TaskState, TaskStatus,
 };
 
 const SCAN_PAGE_SIZE: usize = 256;
-const LIVE_STATUSES: [TaskStatus; 4] =
-    [TaskStatus::Pending, TaskStatus::Running, TaskStatus::Waiting, TaskStatus::Completing];
+const LIVE_STATUSES: [TaskStatus; 4] = [
+    TaskStatus::Pending,
+    TaskStatus::Running,
+    TaskStatus::Waiting,
+    TaskStatus::Completing,
+];
 
 /// Terminal outcomes the scheduler writes without running task code: `faulted` and `orphaned`.
 pub type SchedulerOutcome = TaskOutcome;
@@ -73,12 +79,18 @@ pub struct SchedulerOptions {
     /// Model access.
     pub models: Models,
     /// Resolve a conversation's agent against a snapshot; the runtime calls it at most once per phase.
-    pub agent: Arc<dyn Fn(ConversationId, RegistrySnapshot, Context) -> BoxFuture<'static, Result<Agent>> + Send + Sync>,
+    pub agent: Arc<
+        dyn Fn(ConversationId, RegistrySnapshot, Context) -> BoxFuture<'static, Result<Agent>>
+            + Send
+            + Sync,
+    >,
     /// Resolve the settings; read at each access.
     pub settings: Arc<dyn Fn() -> Settings + Send + Sync>,
     /// Build a conversation's environment.
     pub env: Arc<
-        dyn Fn(ConversationId, Context) -> BoxFuture<'static, Result<Option<Arc<dyn ExecutionEnv>>>> + Send + Sync,
+        dyn Fn(ConversationId, Context) -> BoxFuture<'static, Result<Option<Arc<dyn ExecutionEnv>>>>
+            + Send
+            + Sync,
     >,
     /// The clock.
     pub now: Arc<dyn Fn() -> u64 + Send + Sync>,
@@ -86,7 +98,11 @@ pub struct SchedulerOptions {
     pub report: Arc<dyn Fn(Error) + Send + Sync>,
     /// Invocation-bound handle of an existing conversation.
     pub conversation: Arc<
-        dyn Fn(ConversationId, InvocationBinding, Context) -> BoxFuture<'static, Result<Option<ConversationHandle>>>
+        dyn Fn(
+                ConversationId,
+                InvocationBinding,
+                Context,
+            ) -> BoxFuture<'static, Result<Option<ConversationHandle>>>
             + Send
             + Sync,
     >,
@@ -149,7 +165,11 @@ struct TaskNode {
 
 impl TaskNode {
     fn of(record: &TaskRecord) -> Self {
-        TaskNode { conversation_id: record.conversation_id, owner: record.owner, background: record.background }
+        TaskNode {
+            conversation_id: record.conversation_id,
+            owner: record.owner,
+            background: record.background,
+        }
     }
 
     fn parent(&self) -> Up {
@@ -191,7 +211,11 @@ struct Overlay {
 impl Overlay {
     fn of(tx: &Tx) -> Overlay {
         Overlay {
-            tasks: tx.staged_tasks().into_iter().map(|record| (record.id, record)).collect(),
+            tasks: tx
+                .staged_tasks()
+                .into_iter()
+                .map(|record| (record.id, record))
+                .collect(),
             edges: tx
                 .staged_conversations()
                 .into_iter()
@@ -202,8 +226,14 @@ impl Overlay {
 }
 
 enum Fit {
-    Fits { task: Task, migrates: bool },
-    Blocked { reason: BlockedReason, error: Option<String> },
+    Fits {
+        task: Task,
+        migrates: bool,
+    },
+    Blocked {
+        reason: BlockedReason,
+        error: Option<String>,
+    },
 }
 
 enum Resolution {
@@ -248,14 +278,17 @@ struct State {
 
 fn failed_outcome(record: &TaskRecord) -> bool {
     match &record.state {
-        TaskState::Completing { outcome } | TaskState::Terminal { outcome } => !matches!(outcome, TaskOutcome::Completed { .. }),
+        TaskState::Completing { outcome } | TaskState::Terminal { outcome } => {
+            !matches!(outcome, TaskOutcome::Completed { .. })
+        }
         _ => false,
     }
 }
 
 /// A live owner's durable cancellation intent: its abort mark, or a held outcome other than `completed`.
 fn cancellation_intent(record: &TaskRecord) -> bool {
-    record.state.status() != TaskStatus::Terminal && (record.abort_requested || failed_outcome(record))
+    record.state.status() != TaskStatus::Terminal
+        && (record.abort_requested || failed_outcome(record))
 }
 
 fn is_terminal(record: &TaskRecord) -> bool {
@@ -265,7 +298,10 @@ fn is_terminal(record: &TaskRecord) -> bool {
 /// Replace a live record's state; memos disappear once an outcome is decided.
 fn with_state(record: &TaskRecord, state: TaskState) -> TaskRecord {
     let mut next = record.clone();
-    if matches!(state, TaskState::Terminal { .. } | TaskState::Completing { .. }) {
+    if matches!(
+        state,
+        TaskState::Terminal { .. } | TaskState::Completing { .. }
+    ) {
         next.memos = None;
     }
     next.state = state;
@@ -286,7 +322,8 @@ fn checkpoint_value(record: &TaskRecord) -> serde_json::Value {
 
 fn can_reserve(task: &Task, record: &TaskRecord) -> bool {
     let definition = &task.definition;
-    definition.version == record.version || (definition.version > record.version && definition.migrate.is_some())
+    definition.version == record.version
+        || (definition.version > record.version && definition.migrate.is_some())
 }
 
 fn missing_migration(record: &TaskRecord, task: &Task) -> Error {
@@ -301,7 +338,10 @@ impl State {
         if let Some(record) = overlay.and_then(|overlay| overlay.tasks.get(&id)) {
             return Some(TaskNode::of(record));
         }
-        self.live.get(&id).map(TaskNode::of).or_else(|| self.settled.get(&id).cloned())
+        self.live
+            .get(&id)
+            .map(TaskNode::of)
+            .or_else(|| self.settled.get(&id).cloned())
     }
 
     fn edge(&self, id: ConversationId, overlay: Option<&Overlay>) -> Option<Option<TaskId>> {
@@ -311,8 +351,14 @@ impl State {
         self.edges.get(&id).copied()
     }
 
-    fn live_record<'a>(&'a self, id: TaskId, overlay: Option<&'a Overlay>) -> Option<&'a TaskRecord> {
-        overlay.and_then(|overlay| overlay.tasks.get(&id)).or_else(|| self.live.get(&id))
+    fn live_record<'a>(
+        &'a self,
+        id: TaskId,
+        overlay: Option<&'a Overlay>,
+    ) -> Option<&'a TaskRecord> {
+        overlay
+            .and_then(|overlay| overlay.tasks.get(&id))
+            .or_else(|| self.live.get(&id))
     }
 
     /// Walk up from `start`: owner tasks and conversations, ending at an ownerless root or an edge not loaded yet.
@@ -347,13 +393,18 @@ impl State {
 
     /// Every live task, with overlay candidates in place of committed records.
     fn live_records(&self, overlay: Option<&Overlay>) -> Vec<TaskRecord> {
-        let mut records: HashMap<TaskId, &TaskRecord> = self.live.iter().map(|(id, record)| (*id, record)).collect();
+        let mut records: HashMap<TaskId, &TaskRecord> =
+            self.live.iter().map(|(id, record)| (*id, record)).collect();
         if let Some(overlay) = overlay {
             for (id, record) in &overlay.tasks {
                 records.insert(*id, record);
             }
         }
-        let mut live: Vec<TaskRecord> = records.into_values().filter(|record| !is_terminal(record)).cloned().collect();
+        let mut live: Vec<TaskRecord> = records
+            .into_values()
+            .filter(|record| !is_terminal(record))
+            .cloned()
+            .collect();
         live.sort_by_key(|record| record.id);
         live
     }
@@ -400,7 +451,12 @@ impl State {
 
     /// The live ordinary owned work of `owner`: the live non-background tasks below it that a walk down reaches
     /// without entering a background task.
-    fn owned_live(&self, owner: TaskId, overlay: Option<&Overlay>, done: &HashSet<TaskId>) -> Vec<TaskId> {
+    fn owned_live(
+        &self,
+        owner: TaskId,
+        overlay: Option<&Overlay>,
+        done: &HashSet<TaskId>,
+    ) -> Vec<TaskId> {
         self.below_live(Up::Task(owner), false, &|id| !done.contains(&id), overlay)
             .into_iter()
             .filter(|record| !record.background)
@@ -408,7 +464,12 @@ impl State {
             .collect()
     }
 
-    fn has_owned_live(&self, owner: TaskId, overlay: Option<&Overlay>, done: &HashSet<TaskId>) -> bool {
+    fn has_owned_live(
+        &self,
+        owner: TaskId,
+        overlay: Option<&Overlay>,
+        done: &HashSet<TaskId>,
+    ) -> bool {
         !self.owned_live(owner, overlay, done).is_empty()
     }
 
@@ -573,15 +634,25 @@ pub(crate) struct SchedInner {
     pub(crate) session: Session,
     pub(crate) registry: Registry,
     pub(crate) models: Models,
-    pub(crate) agent: Arc<dyn Fn(ConversationId, RegistrySnapshot, Context) -> BoxFuture<'static, Result<Agent>> + Send + Sync>,
+    pub(crate) agent: Arc<
+        dyn Fn(ConversationId, RegistrySnapshot, Context) -> BoxFuture<'static, Result<Agent>>
+            + Send
+            + Sync,
+    >,
     pub(crate) settings: Arc<dyn Fn() -> Settings + Send + Sync>,
     pub(crate) env: Arc<
-        dyn Fn(ConversationId, Context) -> BoxFuture<'static, Result<Option<Arc<dyn ExecutionEnv>>>> + Send + Sync,
+        dyn Fn(ConversationId, Context) -> BoxFuture<'static, Result<Option<Arc<dyn ExecutionEnv>>>>
+            + Send
+            + Sync,
     >,
     pub(crate) now: Arc<dyn Fn() -> u64 + Send + Sync>,
     pub(crate) report: Arc<dyn Fn(Error) + Send + Sync>,
     pub(crate) conversation: Arc<
-        dyn Fn(ConversationId, InvocationBinding, Context) -> BoxFuture<'static, Result<Option<ConversationHandle>>>
+        dyn Fn(
+                ConversationId,
+                InvocationBinding,
+                Context,
+            ) -> BoxFuture<'static, Result<Option<ConversationHandle>>>
             + Send
             + Sync,
     >,
@@ -636,7 +707,10 @@ impl TaskScheduler {
     /// Load live tasks and change surviving `running` tasks back to `pending`. Dispatches nothing.
     pub async fn open(&self, context: &Context) -> Result<()> {
         let me = self.clone();
-        let _unsub = self.inner.session.observe_commits(move |publication, _| me.observe(publication))?;
+        let _unsub = self
+            .inner
+            .session
+            .observe_commits(move |publication, _| me.observe(publication))?;
         let me = self.clone();
         let _unsub2 = self.inner.session.subscribe_close(move || me.seal())?;
         let me = self.clone();
@@ -650,14 +724,21 @@ impl TaskScheduler {
                     // Every table read before the first write.
                     let mut scans = Vec::new();
                     for status in LIVE_STATUSES {
-                        let query = TaskQuery { status: Some(status), ..Default::default() };
+                        let query = TaskQuery {
+                            status: Some(status),
+                            ..Default::default()
+                        };
                         let tx = tx.clone();
-                        scans.push(scan_all(|cursor| {
-                            let tx = tx.clone();
-                            let query = query.clone();
-                            async move { tx.scan_tasks(&query, SCAN_PAGE_SIZE, cursor.as_ref()).await }
-                        })
-                        .await?);
+                        scans.push(
+                            scan_all(|cursor| {
+                                let tx = tx.clone();
+                                let query = query.clone();
+                                async move {
+                                    tx.scan_tasks(&query, SCAN_PAGE_SIZE, cursor.as_ref()).await
+                                }
+                            })
+                            .await?,
+                        );
                     }
                     for records in scans {
                         for record in records {
@@ -667,12 +748,21 @@ impl TaskScheduler {
                                 if record.abandon_on_restart == Some(true) {
                                     state.abandoned.insert(record.id);
                                 }
-                                if let TaskState::Waiting { policy: JoinPolicy::FailFast, .. } = &record.state {
+                                if let TaskState::Waiting {
+                                    policy: JoinPolicy::FailFast,
+                                    ..
+                                } = &record.state
+                                {
                                     state.fail_fast_checks.insert(record.id);
                                 }
                             }
                             if let TaskState::Running { checkpoint } = &record.state {
-                                tx.set_task(with_state(&record, TaskState::Pending { checkpoint: checkpoint.clone() }))?;
+                                tx.set_task(with_state(
+                                    &record,
+                                    TaskState::Pending {
+                                        checkpoint: checkpoint.clone(),
+                                    },
+                                ))?;
                             }
                         }
                     }
@@ -695,7 +785,14 @@ impl TaskScheduler {
     /// Signal every invocation and wait for them; writes nothing. Close calls this after every close listener has
     /// run, so waits a task holds end with the Session's reason, not as cancelled by its signal.
     pub async fn join(&self) {
-        let invocations: Vec<Arc<Invocation>> = self.inner.state.lock().invocations.values().cloned().collect();
+        let invocations: Vec<Arc<Invocation>> = self
+            .inner
+            .state
+            .lock()
+            .invocations
+            .values()
+            .cloned()
+            .collect();
         for invocation in &invocations {
             invocation.controller.abort("Harness is closing");
         }
@@ -708,14 +805,22 @@ impl TaskScheduler {
     /// owns is live, then join the run invocation seen on the line; the commit listener signalled it. A `completing`
     /// task is only marked. With `keep_restart`, as for an owner's own cleanup, a task abandoned after a restart keeps
     /// its mark and waits on.
-    pub async fn abort(&self, id: TaskId, context: &Context, keep_restart: bool) -> Result<AbortTaskResult> {
+    pub async fn abort(
+        &self,
+        id: TaskId,
+        context: &Context,
+        keep_restart: bool,
+    ) -> Result<AbortTaskResult> {
         let me = self.clone();
         let (result, run) = self
             .inner
             .session
             .commit(
                 move |tx| async move {
-                    let current = tx.task(id).await?.ok_or_else(|| Error::msg(format!("Task {id} does not exist")))?;
+                    let current = tx
+                        .task(id)
+                        .await?
+                        .ok_or_else(|| Error::msg(format!("Task {id} does not exist")))?;
                     if current.state.status() == TaskStatus::Terminal {
                         return Ok((AbortTaskResult::Terminal, None));
                     }
@@ -726,14 +831,20 @@ impl TaskScheduler {
                     }
                     if invocation.is_none() && current.state.status() != TaskStatus::Completing {
                         me.load_chains(None, false).await?;
-                        let has_owned = me.inner.state.lock().has_owned_live(id, None, &HashSet::new());
+                        let has_owned =
+                            me.inner
+                                .state
+                                .lock()
+                                .has_owned_live(id, None, &HashSet::new());
                         if !has_owned {
                             let resolution = me.resolve(&current, &me.inner.registry.snapshot());
                             if let Resolution::Blocked { reason } = resolution {
                                 me.terminate(
                                     &tx,
                                     &current,
-                                    TaskOutcome::Orphaned { reason: reason.as_str().to_owned() },
+                                    TaskOutcome::Orphaned {
+                                        reason: reason.as_str().to_owned(),
+                                    },
                                 )
                                 .await?;
                                 return Ok((AbortTaskResult::Marked, None));
@@ -770,7 +881,11 @@ impl TaskScheduler {
     }
 
     /// Resolve with the task's terminal record.
-    pub fn wait_for_task(&self, id: TaskId, context: &Context) -> BoxFuture<'static, Result<TaskRecord>> {
+    pub fn wait_for_task(
+        &self,
+        id: TaskId,
+        context: &Context,
+    ) -> BoxFuture<'static, Result<TaskRecord>> {
         let me = self.clone();
         let context = context.clone();
         let found = self.inner.session.read_on_line(move |line| {
@@ -793,7 +908,11 @@ impl TaskScheduler {
 
     /// Resolve when ordinary traversal from the conversation, or from every ownerless conversation, reaches no live
     /// non-background task.
-    pub fn wait_for_idle(&self, conversation_id: Option<ConversationId>, context: &Context) -> BoxFuture<'static, Result<()>> {
+    pub fn wait_for_idle(
+        &self,
+        conversation_id: Option<ConversationId>,
+        context: &Context,
+    ) -> BoxFuture<'static, Result<()>> {
         if self.inner.state.lock().closing {
             return futures::future::ready(Err(closed_error(&self.inner.session))).boxed();
         }
@@ -807,7 +926,12 @@ impl TaskScheduler {
     /// `Conversation::abort`: in one commit, withdraw the queued inputs and mark every live non-background task that
     /// ordinary traversal from the conversation reaches; resolves once the scope is idle. With `background`,
     /// traversal crosses background boundaries, and the wait also covers every task it reached.
-    pub async fn abort_conversation(&self, conversation_id: ConversationId, background: bool, context: &Context) -> Result<()> {
+    pub async fn abort_conversation(
+        &self,
+        conversation_id: ConversationId,
+        background: bool,
+        context: &Context,
+    ) -> Result<()> {
         let me = self.clone();
         let reached = self
             .inner
@@ -819,7 +943,12 @@ impl TaskScheduler {
                     let mut reached = Vec::new();
                     let below = {
                         let state = me.inner.state.lock();
-                        state.below_live(Up::Conversation(conversation_id), background, &|_| true, None)
+                        state.below_live(
+                            Up::Conversation(conversation_id),
+                            background,
+                            &|_| true,
+                            None,
+                        )
                     };
                     for live in below {
                         if live.background && !background {
@@ -831,7 +960,11 @@ impl TaskScheduler {
                         }
                     }
                     for id in queued {
-                        let in_scope = me.inner.state.lock().in_scope(Up::Conversation(id), scope, background);
+                        let in_scope =
+                            me.inner
+                                .state
+                                .lock()
+                                .in_scope(Up::Conversation(id), scope, background);
                         if in_scope == Some(true) {
                             withdraw_queued_inputs(&tx, id).await?;
                         }
@@ -863,10 +996,14 @@ impl TaskScheduler {
             for change in &publication.changes {
                 if let CommitChange::Conversation(record) = change {
                     if !state.edges.contains_key(&record.id) {
-                        state.edges.insert(record.id, record.owner.as_ref().map(|owner| owner.task_id));
+                        state
+                            .edges
+                            .insert(record.id, record.owner.as_ref().map(|owner| owner.task_id));
                         state.unresolved_conversations.remove(&record.id);
                         if let Some(owner) = &record.owner {
-                            if !state.live.contains_key(&owner.task_id) && !state.settled.contains_key(&owner.task_id) {
+                            if !state.live.contains_key(&owner.task_id)
+                                && !state.settled.contains_key(&owner.task_id)
+                            {
                                 state.unresolved_tasks.insert(owner.task_id);
                             }
                         }
@@ -879,7 +1016,11 @@ impl TaskScheduler {
                 };
                 changed = true;
                 let previous = state.live.get(&record.id).cloned();
-                if failed_outcome(record) && previous.as_ref().is_none_or(|previous| !failed_outcome(previous)) {
+                if failed_outcome(record)
+                    && previous
+                        .as_ref()
+                        .is_none_or(|previous| !failed_outcome(previous))
+                {
                     failed.push(record.id);
                 }
                 state.track(previous.as_ref(), record);
@@ -889,7 +1030,11 @@ impl TaskScheduler {
                     terminal.push(record.clone());
                     continue;
                 }
-                if record.abort_requested && !previous.as_ref().is_some_and(|previous| previous.abort_requested) {
+                if record.abort_requested
+                    && !previous
+                        .as_ref()
+                        .is_some_and(|previous| previous.abort_requested)
+                {
                     state.cascade_pending = true;
                     // Signal a run invocation of the newly marked task; its next step ends it.
                     if let Some(invocation) = state.invocations.get(&record.id) {
@@ -899,16 +1044,28 @@ impl TaskScheduler {
                     }
                 }
                 // A request replacing a `restart` mark upgrades the marks of the work below.
-                if previous.as_ref().is_some_and(|previous| previous.abort_reason.is_some()) && record.abort_reason.is_none() {
+                if previous
+                    .as_ref()
+                    .is_some_and(|previous| previous.abort_reason.is_some())
+                    && record.abort_reason.is_none()
+                {
                     state.cascade_pending = true;
                 }
                 let status = record.state.status();
                 let was = previous.as_ref().map(|previous| previous.state.status());
-                if status == TaskStatus::Completing && was != Some(TaskStatus::Completing) && cancellation_intent(record) {
+                if status == TaskStatus::Completing
+                    && was != Some(TaskStatus::Completing)
+                    && cancellation_intent(record)
+                {
                     state.cascade_pending = true;
                 }
-                if matches!(record.state, TaskState::Waiting { policy: JoinPolicy::FailFast, .. })
-                    && was != Some(TaskStatus::Waiting)
+                if matches!(
+                    record.state,
+                    TaskState::Waiting {
+                        policy: JoinPolicy::FailFast,
+                        ..
+                    }
+                ) && was != Some(TaskStatus::Waiting)
                 {
                     state.fail_fast_checks.insert(record.id);
                 }
@@ -934,14 +1091,18 @@ impl TaskScheduler {
                 let CommitChange::Submission(submission) = change else {
                     continue;
                 };
-                if submission.status != SubmissionStatus::Queued || submission.kind != crate::types::SubmissionKind::Input {
+                if submission.status != SubmissionStatus::Queued
+                    || submission.kind != crate::types::SubmissionKind::Input
+                {
                     continue;
                 }
                 if state.intent.is_empty() {
                     continue;
                 }
                 let conversation = Up::Conversation(submission.conversation_id);
-                if !state.edges.contains_key(&submission.conversation_id) || state.below_cancelled(conversation) {
+                if !state.edges.contains_key(&submission.conversation_id)
+                    || state.below_cancelled(conversation)
+                {
                     state.cascade_pending = true;
                 }
             }
@@ -965,7 +1126,9 @@ impl TaskScheduler {
         }
         let need_reconcile = {
             let state = self.inner.state.lock();
-            state.cascade_pending || !state.fail_fast_checks.is_empty() || !state.finalize_checks.is_empty()
+            state.cascade_pending
+                || !state.fail_fast_checks.is_empty()
+                || !state.finalize_checks.is_empty()
         };
         if need_reconcile {
             self.schedule_reconcile();
@@ -979,7 +1142,9 @@ impl TaskScheduler {
 
     /// `settings.context_retention_ms`, or 0 when the host's settings panic. Kept contexts are only a cache.
     fn context_retention_ms(&self) -> u64 {
-        match std::panic::catch_unwind(AssertUnwindSafe(|| (self.inner.settings)().context_retention_ms)) {
+        match std::panic::catch_unwind(AssertUnwindSafe(|| {
+            (self.inner.settings)().context_retention_ms
+        })) {
             Ok(ms) => ms,
             Err(_) => {
                 (self.inner.report)(Error::msg("settings threw"));
@@ -1005,7 +1170,10 @@ impl TaskScheduler {
             let Some(kept) = state.contexts.get_mut(&conversation_id) else {
                 continue;
             };
-            if kept.idle_since.is_some_and(|since| now.saturating_sub(since) >= retention) {
+            if kept
+                .idle_since
+                .is_some_and(|since| now.saturating_sub(since) >= retention)
+            {
                 state.contexts.remove(&conversation_id);
             } else if !idle {
                 kept.idle_since = None;
@@ -1041,7 +1209,9 @@ impl TaskScheduler {
             let mut state = self.inner.state.lock();
             state.reconcile_scheduled = false;
             let cascade = std::mem::take(&mut state.cascade_pending);
-            let checks: Vec<TaskId> = std::mem::take(&mut state.fail_fast_checks).into_iter().collect();
+            let checks: Vec<TaskId> = std::mem::take(&mut state.fail_fast_checks)
+                .into_iter()
+                .collect();
             (cascade, checks)
         };
         let me = self.clone();
@@ -1056,14 +1226,17 @@ impl TaskScheduler {
                     let queued = me.load_chains(None, cascade).await?;
                     // A cascade from an abandoned owner passes its `restart` reason on; any other intent marks, or
                     // upgrades a `restart` mark, as a request.
-                    let mut marks: HashMap<TaskId, (TaskRecord, Option<TaskAbortReason>)> = HashMap::new();
+                    let mut marks: HashMap<TaskId, (TaskRecord, Option<TaskAbortReason>)> =
+                        HashMap::new();
                     let mut mark = |record: &TaskRecord, reason: Option<TaskAbortReason>| {
                         if let Some((_, staged)) = marks.get(&record.id) {
                             if staged.is_none() {
                                 return;
                             }
                         }
-                        if record.abort_requested && (record.abort_reason.is_none() || reason.is_some()) {
+                        if record.abort_requested
+                            && (record.abort_reason.is_none() || reason.is_some())
+                        {
                             return;
                         }
                         marks.insert(record.id, (record.clone(), reason));
@@ -1076,11 +1249,24 @@ impl TaskScheduler {
                             let Some(owner) = state.live.get(id) else {
                                 continue;
                             };
-                            let restart = owner.abort_reason == Some(TaskAbortReason::Restart) && !failed_outcome(owner);
-                            let below = state.below_live(Up::Task(*id), false, &|candidate| !state.intent.contains(&candidate), None);
+                            let restart = owner.abort_reason == Some(TaskAbortReason::Restart)
+                                && !failed_outcome(owner);
+                            let below = state.below_live(
+                                Up::Task(*id),
+                                false,
+                                &|candidate| !state.intent.contains(&candidate),
+                                None,
+                            );
                             for live in below {
                                 if !live.background {
-                                    mark(&live, if restart { Some(TaskAbortReason::Restart) } else { None });
+                                    mark(
+                                        &live,
+                                        if restart {
+                                            Some(TaskAbortReason::Restart)
+                                        } else {
+                                            None
+                                        },
+                                    );
                                 }
                             }
                         }
@@ -1106,7 +1292,8 @@ impl TaskScheduler {
                             }
                         }
                     }
-                    let mut ordered: Vec<(TaskRecord, Option<TaskAbortReason>)> = marks.into_values().collect();
+                    let mut ordered: Vec<(TaskRecord, Option<TaskAbortReason>)> =
+                        marks.into_values().collect();
                     ordered.sort_by_key(|(record, _)| record.id);
                     for (record, reason) in ordered {
                         tx.set_task(with_abort_mark(&record, reason))?;
@@ -1152,7 +1339,9 @@ impl TaskScheduler {
     async fn finalize(&self, tx: &Tx) -> Result<()> {
         let mut round: Vec<TaskId> = {
             let mut state = self.inner.state.lock();
-            std::mem::take(&mut state.finalize_checks).into_iter().collect()
+            std::mem::take(&mut state.finalize_checks)
+                .into_iter()
+                .collect()
         };
         let mut done: HashSet<TaskId> = HashSet::new();
         let mut overlay = Overlay::of(tx);
@@ -1172,16 +1361,29 @@ impl TaskScheduler {
                 if done.contains(&id) {
                     continue;
                 }
-                if self.inner.state.lock().has_owned_live(id, Some(&overlay), &done) {
+                if self
+                    .inner
+                    .state
+                    .lock()
+                    .has_owned_live(id, Some(&overlay), &done)
+                {
                     continue;
                 }
                 let outcome = outcome.clone();
-                let terminal = with_state(&record, TaskState::Terminal { outcome: outcome.clone() });
+                let terminal = with_state(
+                    &record,
+                    TaskState::Terminal {
+                        outcome: outcome.clone(),
+                    },
+                );
                 tx.set_task(terminal.clone())?;
                 overlay.tasks.insert(id, terminal);
                 done.insert(id);
                 // REMINDER: only the scheduler writes `faulted` and `orphaned`; their cleanup waits for this commit.
-                if matches!(outcome, TaskOutcome::Faulted { .. } | TaskOutcome::Orphaned { .. }) {
+                if matches!(
+                    outcome,
+                    TaskOutcome::Faulted { .. } | TaskOutcome::Orphaned { .. }
+                ) {
                     settle_scheduler_outcome(tx, &record, &outcome).await?;
                 }
                 let above = {
@@ -1202,14 +1404,21 @@ impl TaskScheduler {
     /// Load the owner chains of the tasks and conversations still unresolved, on the Session line. With `queued`,
     /// also the chain of every conversation with queued inputs, which it returns. Reads committed Storage directly,
     /// so it may run inside a commit callback.
-    async fn load_chains(&self, overlay: Option<&Overlay>, queued: bool) -> Result<Vec<ConversationId>> {
+    async fn load_chains(
+        &self,
+        overlay: Option<&Overlay>,
+        queued: bool,
+    ) -> Result<Vec<ConversationId>> {
         if let Some(overlay) = overlay {
             let mut state = self.inner.state.lock();
             for record in overlay.tasks.values() {
                 let node = TaskNode::of(record);
                 match node.parent() {
                     Up::Task(id) => {
-                        if !overlay.tasks.contains_key(&id) && !state.live.contains_key(&id) && !state.settled.contains_key(&id) {
+                        if !overlay.tasks.contains_key(&id)
+                            && !state.live.contains_key(&id)
+                            && !state.settled.contains_key(&id)
+                        {
                             state.unresolved_tasks.insert(id);
                         }
                     }
@@ -1224,15 +1433,27 @@ impl TaskScheduler {
         let mut conversations = Vec::new();
         if queued {
             let submissions = scan_all(|cursor| {
-                let query = SubmissionQuery { status: Some(SubmissionStatus::Queued), ..Default::default() };
+                let query = SubmissionQuery {
+                    status: Some(SubmissionStatus::Queued),
+                    ..Default::default()
+                };
                 async move {
-                    self.storage().scan_submissions(&query, SCAN_PAGE_SIZE, cursor.as_ref(), &self.inner.context).await
+                    self.storage()
+                        .scan_submissions(
+                            &query,
+                            SCAN_PAGE_SIZE,
+                            cursor.as_ref(),
+                            &self.inner.context,
+                        )
+                        .await
                 }
             })
             .await?;
             let mut seen = BTreeSet::new();
             for submission in submissions {
-                if submission.kind == crate::types::SubmissionKind::Input && seen.insert(submission.conversation_id) {
+                if submission.kind == crate::types::SubmissionKind::Input
+                    && seen.insert(submission.conversation_id)
+                {
                     conversations.push(submission.conversation_id);
                 }
             }
@@ -1247,11 +1468,17 @@ impl TaskScheduler {
             let (task, conversation) = {
                 let mut state = self.inner.state.lock();
                 let task = state.unresolved_tasks.pop_first();
-                let conversation = if task.is_none() { state.unresolved_conversations.pop_first() } else { None };
+                let conversation = if task.is_none() {
+                    state.unresolved_conversations.pop_first()
+                } else {
+                    None
+                };
                 (task, conversation)
             };
             if let Some(id) = task {
-                if self.inner.state.lock().live.contains_key(&id) || self.inner.state.lock().settled.contains_key(&id) {
+                if self.inner.state.lock().live.contains_key(&id)
+                    || self.inner.state.lock().settled.contains_key(&id)
+                {
                     continue;
                 }
                 let Some(record) = self.storage().task(id, &self.inner.context).await? else {
@@ -1382,12 +1609,16 @@ impl TaskScheduler {
                             return Ok(Vec::new());
                         }
                     }
-                    let abandoned: Vec<TaskId> = me.inner.state.lock().abandoned.iter().copied().collect();
+                    let abandoned: Vec<TaskId> =
+                        me.inner.state.lock().abandoned.iter().copied().collect();
                     for id in &abandoned {
                         let record = me.inner.state.lock().live.get(id).cloned();
                         if let Some(record) = record {
                             if !record.abort_requested {
-                                tx.set_task(with_abort_mark(&record, Some(TaskAbortReason::Restart)))?;
+                                tx.set_task(with_abort_mark(
+                                    &record,
+                                    Some(TaskAbortReason::Restart),
+                                ))?;
                             }
                         }
                     }
@@ -1397,14 +1628,17 @@ impl TaskScheduler {
                     me.load_chains(None, false).await?;
                     // Taken once per pass, and only when some task is a candidate.
                     let mut snapshot: Option<RegistrySnapshot> = None;
-                    let candidates: Vec<TaskId> = me.inner.state.lock().runnable.iter().copied().collect();
+                    let candidates: Vec<TaskId> =
+                        me.inner.state.lock().runnable.iter().copied().collect();
                     for id in candidates {
                         let record = me.inner.state.lock().live.get(&id).cloned();
                         let Some(record) = record else {
                             me.inner.state.lock().runnable.remove(&id);
                             continue;
                         };
-                        if record.state.status() == TaskStatus::Completing || me.inner.state.lock().invocations.contains_key(&id) {
+                        if record.state.status() == TaskStatus::Completing
+                            || me.inner.state.lock().invocations.contains_key(&id)
+                        {
                             me.inner.state.lock().runnable.remove(&id);
                             continue;
                         }
@@ -1413,37 +1647,65 @@ impl TaskScheduler {
                             me.inner.state.lock().runnable.remove(&id);
                             continue;
                         }
-                        let mode = if record.abort_requested { Mode::Abort } else { Mode::Run };
+                        let mode = if record.abort_requested {
+                            Mode::Abort
+                        } else {
+                            Mode::Run
+                        };
                         // Work below an owner with cancellation intent waits for its cascade mark instead of running
                         // a phase; schedule the cascade, which may not have run yet.
                         if mode == Mode::Run && !record.background {
-                            let cancelled = me.inner.state.lock().below_cancelled(TaskNode::of(&record).parent());
+                            let cancelled = me
+                                .inner
+                                .state
+                                .lock()
+                                .below_cancelled(TaskNode::of(&record).parent());
                             if cancelled {
                                 me.inner.state.lock().cascade_pending = true;
                                 me.schedule_reconcile();
                                 continue;
                             }
                         }
-                        let snapshot = snapshot.get_or_insert_with(|| me.inner.registry.snapshot()).clone();
+                        let snapshot = snapshot
+                            .get_or_insert_with(|| me.inner.registry.snapshot())
+                            .clone();
                         match me.resolve(&record, &snapshot) {
                             Resolution::Blocked { reason } => {
                                 // An abandoned task waits for its definition, so its abort handler can clean up.
                                 if mode == Mode::Abort && record.abort_reason.is_none() {
-                                    me.terminate(&tx, &record, TaskOutcome::Orphaned { reason: reason.as_str().to_owned() })
-                                        .await?;
+                                    me.terminate(
+                                        &tx,
+                                        &record,
+                                        TaskOutcome::Orphaned {
+                                            reason: reason.as_str().to_owned(),
+                                        },
+                                    )
+                                    .await?;
                                 }
                                 continue;
                             }
-                            Resolution::Ready { task, record: resolved } => {
-                                if resolved != record || record.state.status() != TaskStatus::Running {
+                            Resolution::Ready {
+                                task,
+                                record: resolved,
+                            } => {
+                                if resolved != record
+                                    || record.state.status() != TaskStatus::Running
+                                {
                                     let checkpoint = checkpoint_value(&resolved);
-                                    tx.set_task(with_state(&resolved, TaskState::Running { checkpoint }))?;
+                                    tx.set_task(with_state(
+                                        &resolved,
+                                        TaskState::Running { checkpoint },
+                                    ))?;
                                 }
                                 // Registered on the line, so marks and later reservations see it and close joins it;
                                 // `end` makes it a candidate again.
                                 me.inner.state.lock().runnable.remove(&id);
                                 let invocation = me.create_invocation(&record, mode);
-                                collected.lock().push(Reservation { invocation, task, snapshot });
+                                collected.lock().push(Reservation {
+                                    invocation,
+                                    task,
+                                    snapshot,
+                                });
                             }
                         }
                     }
@@ -1507,13 +1769,28 @@ impl TaskScheduler {
     fn resolve(&self, record: &TaskRecord, snapshot: &RegistrySnapshot) -> Resolution {
         match self.fit(record, snapshot.task(&record.kind)) {
             Fit::Blocked { reason, .. } => Resolution::Blocked { reason },
-            Fit::Fits { task, migrates: false } => Resolution::Ready { task, record: record.clone() },
-            Fit::Fits { task, migrates: true } => {
+            Fit::Fits {
+                task,
+                migrates: false,
+            } => Resolution::Ready {
+                task,
+                record: record.clone(),
+            },
+            Fit::Fits {
+                task,
+                migrates: true,
+            } => {
                 let Some(migrate) = task.definition.migrate.clone() else {
                     let error = missing_migration(record, &task);
-                    self.inner.state.lock().failed_migrations.insert(record.id, (task, error.to_string()));
+                    self.inner
+                        .state
+                        .lock()
+                        .failed_migrations
+                        .insert(record.id, (task, error.to_string()));
                     (self.inner.report)(error);
-                    return Resolution::Blocked { reason: BlockedReason::MigrationFailed };
+                    return Resolution::Blocked {
+                        reason: BlockedReason::MigrationFailed,
+                    };
                 };
                 let checkpoint = checkpoint_value(record);
                 match migrate(&record.input, &checkpoint, record.version) {
@@ -1522,18 +1799,29 @@ impl TaskScheduler {
                         migrated.version = task.definition.version;
                         migrated.input = input;
                         migrated.state = match &record.state {
-                            TaskState::Waiting { on, policy, .. } => {
-                                TaskState::Waiting { checkpoint, on: on.clone(), policy: *policy }
-                            }
+                            TaskState::Waiting { on, policy, .. } => TaskState::Waiting {
+                                checkpoint,
+                                on: on.clone(),
+                                policy: *policy,
+                            },
                             TaskState::Running { .. } => TaskState::Running { checkpoint },
                             _ => TaskState::Pending { checkpoint },
                         };
-                        Resolution::Ready { task, record: migrated }
+                        Resolution::Ready {
+                            task,
+                            record: migrated,
+                        }
                     }
                     Err(error) => {
-                        self.inner.state.lock().failed_migrations.insert(record.id, (task, error.to_string()));
+                        self.inner
+                            .state
+                            .lock()
+                            .failed_migrations
+                            .insert(record.id, (task, error.to_string()));
                         (self.inner.report)(error);
-                        Resolution::Blocked { reason: BlockedReason::MigrationFailed }
+                        Resolution::Blocked {
+                            reason: BlockedReason::MigrationFailed,
+                        }
                     }
                 }
             }
@@ -1542,25 +1830,43 @@ impl TaskScheduler {
 
     fn fit(&self, record: &TaskRecord, task: Option<Task>) -> Fit {
         let Some(task) = task else {
-            return Fit::Blocked { reason: BlockedReason::MissingTask, error: None };
+            return Fit::Blocked {
+                reason: BlockedReason::MissingTask,
+                error: None,
+            };
         };
         let version = task.definition.version;
         if version == record.version {
-            return Fit::Fits { task, migrates: false };
+            return Fit::Fits {
+                task,
+                migrates: false,
+            };
         }
         if version < record.version {
-            return Fit::Blocked { reason: BlockedReason::TaskTooOld, error: None };
+            return Fit::Blocked {
+                reason: BlockedReason::TaskTooOld,
+                error: None,
+            };
         }
         if let Some((failed, error)) = self.inner.state.lock().failed_migrations.get(&record.id) {
             if failed.same(&task) {
-                return Fit::Blocked { reason: BlockedReason::MigrationFailed, error: Some(error.clone()) };
+                return Fit::Blocked {
+                    reason: BlockedReason::MigrationFailed,
+                    error: Some(error.clone()),
+                };
             }
         }
-        Fit::Fits { task, migrates: true }
+        Fit::Fits {
+            task,
+            migrates: true,
+        }
     }
 
     /// Scheduling state and every live task with its derived state, read on the Session line. Runs no task code.
-    pub async fn inspect(&self, snapshot: &RegistrySnapshot) -> Result<(Scheduling, Vec<TaskInspection>)> {
+    pub async fn inspect(
+        &self,
+        snapshot: &RegistrySnapshot,
+    ) -> Result<(Scheduling, Vec<TaskInspection>)> {
         self.load_chains(None, false).await?;
         let records: Vec<TaskRecord> = {
             let state = self.inner.state.lock();
@@ -1586,7 +1892,11 @@ impl TaskScheduler {
         Ok((scheduling, tasks))
     }
 
-    fn inspect_task(&self, record: &TaskRecord, snapshot: &RegistrySnapshot) -> TaskInspectionState {
+    fn inspect_task(
+        &self,
+        record: &TaskRecord,
+        snapshot: &RegistrySnapshot,
+    ) -> TaskInspectionState {
         if self.inner.state.lock().invocations.contains_key(&record.id) {
             return TaskInspectionState::Running;
         }
@@ -1622,7 +1932,11 @@ impl TaskScheduler {
             ended: AtomicBool::new(false),
             done: watch::channel(false).0,
         });
-        self.inner.state.lock().invocations.insert(record.id, invocation.clone());
+        self.inner
+            .state
+            .lock()
+            .invocations
+            .insert(record.id, invocation.clone());
         invocation
     }
 
@@ -1639,7 +1953,10 @@ impl TaskScheduler {
             .catch_unwind()
             .await;
             if outcome.is_err() {
-                (me.inner.report)(Error::msg(format!("Task {} invocation panicked", invocation.task_id)));
+                (me.inner.report)(Error::msg(format!(
+                    "Task {} invocation panicked",
+                    invocation.task_id
+                )));
             }
             me.end(&invocation);
             invocation.finish();
@@ -1650,9 +1967,14 @@ impl TaskScheduler {
     /// Run phase handlers, each preceded by a step that decides on the line whether the invocation continues.
     async fn run(&self, reservation: Reservation) -> Result<()> {
         let invocation = reservation.invocation.clone();
-        let phase = Arc::new(Phase::new(reservation.snapshot.clone(), reservation.task.clone()));
+        let phase = Arc::new(Phase::new(
+            reservation.snapshot.clone(),
+            reservation.task.clone(),
+        ));
         let runtime = TaskRuntime::new(self.clone(), invocation.clone(), phase.clone());
-        let state = Arc::new(Mutex::new(RunState { reported: Reported::Unset }));
+        let state = Arc::new(Mutex::new(RunState {
+            reported: Reported::Unset,
+        }));
         let mut previous: Option<PhaseResult> = None;
         loop {
             let me = self.clone();
@@ -1661,7 +1983,13 @@ impl TaskScheduler {
             let state_for_step = state.clone();
             let current = self
                 .step(&invocation, move |tx, current| {
-                    me.decide(tx, current, previous_for_step.as_ref(), &phase_for_step, &state_for_step)
+                    me.decide(
+                        tx,
+                        current,
+                        previous_for_step.as_ref(),
+                        &phase_for_step,
+                        &state_for_step,
+                    )
                 })
                 .await;
             // Close may seal between the decision and dispatch.
@@ -1674,22 +2002,36 @@ impl TaskScheduler {
             let checkpoint = checkpoint_value(&current);
             // Each phase handler resolves its agent afresh, at first use.
             phase.reset_agent();
-            let name = checkpoint.get("phase").and_then(|phase| phase.as_str()).unwrap_or("").to_owned();
+            let name = checkpoint
+                .get("phase")
+                .and_then(|phase| phase.as_str())
+                .unwrap_or("")
+                .to_owned();
             let task = phase.task();
             let handler = task.definition.phases.get(&name).cloned();
             let result = match handler {
                 Some(handler) => {
-                    match AssertUnwindSafe(handler(current, runtime.clone(), invocation.context.clone()))
-                        .catch_unwind()
-                        .await
+                    match AssertUnwindSafe(handler(
+                        current,
+                        runtime.clone(),
+                        invocation.context.clone(),
+                    ))
+                    .catch_unwind()
+                    .await
                     {
                         Ok(result) => result,
                         Err(_) => Err(Error::msg("Task phase panicked")),
                     }
                 }
-                None => Err(Error::msg(format!("Task {} has no phase {name}", invocation.task_id))),
+                None => Err(Error::msg(format!(
+                    "Task {} has no phase {name}",
+                    invocation.task_id
+                ))),
             };
-            previous = Some(PhaseResult { checkpoint, failure: result.err() });
+            previous = Some(PhaseResult {
+                checkpoint,
+                failure: result.err(),
+            });
         }
     }
 
@@ -1709,7 +2051,11 @@ impl TaskScheduler {
         }
         // An owner's cancellation intent ends it too, before its cascade marks it; reservation then holds it back.
         if !current.background {
-            let cancelled = self.inner.state.lock().below_cancelled(TaskNode::of(current).parent());
+            let cancelled = self
+                .inner
+                .state
+                .lock()
+                .below_cancelled(TaskNode::of(current).parent());
             if cancelled {
                 self.inner.state.lock().cascade_pending = true;
                 self.schedule_reconcile();
@@ -1725,7 +2071,11 @@ impl TaskScheduler {
         }
         // 6. no durable progress.
         if checkpoint_value(current) == previous.checkpoint {
-            let name = previous.checkpoint.get("phase").and_then(|phase| phase.as_str()).unwrap_or("");
+            let name = previous
+                .checkpoint
+                .get("phase")
+                .and_then(|phase| phase.as_str())
+                .unwrap_or("");
             return Ok(Decision::Fault(Error::msg(format!(
                 "Task {} phase {name} returned without durable progress",
                 current.kind
@@ -1760,7 +2110,11 @@ impl TaskScheduler {
                     Some(next) => Reported::Task(next.clone()),
                     None => Reported::Missing,
                 };
-                let cause = if next.is_none() { "missing_task" } else { "incompatible_task" };
+                let cause = if next.is_none() {
+                    "missing_task"
+                } else {
+                    "incompatible_task"
+                };
                 (self.inner.report)(Error::msg(format!(
                     "Task {} keeps running under its old {} definition ({cause})",
                     current.id, current.kind
@@ -1773,24 +2127,40 @@ impl TaskScheduler {
     /// Run the abort handler once; rules 1, 2, and 4 apply, and returning without an outcome faults.
     async fn run_abort(&self, reservation: Reservation) -> Result<()> {
         let invocation = reservation.invocation.clone();
-        let current = self.inner.state.lock().live.get(&invocation.task_id).cloned();
+        let current = self
+            .inner
+            .state
+            .lock()
+            .live
+            .get(&invocation.task_id)
+            .cloned();
         let Some(current) = current else {
             return Ok(());
         };
         if self.inner.state.lock().closing {
             return Ok(());
         }
-        let phase = Arc::new(Phase::new(reservation.snapshot.clone(), reservation.task.clone()));
+        let phase = Arc::new(Phase::new(
+            reservation.snapshot.clone(),
+            reservation.task.clone(),
+        ));
         let runtime = TaskRuntime::new(self.clone(), invocation.clone(), phase);
         let abort = reservation.task.definition.abort.clone();
-        let failure = match AssertUnwindSafe(abort(current, runtime, invocation.context.clone())).catch_unwind().await {
+        let failure = match AssertUnwindSafe(abort(current, runtime, invocation.context.clone()))
+            .catch_unwind()
+            .await
+        {
             Ok(Ok(())) => None,
             Ok(Err(error)) => Some(error),
             Err(_) => Some(Error::msg("Abort handler panicked")),
         };
-        let message = format!("Abort handler of task {} returned without a terminal outcome", invocation.task_id);
+        let message = format!(
+            "Abort handler of task {} returned without a terminal outcome",
+            invocation.task_id
+        );
         let fault = failure.unwrap_or_else(|| Error::msg(message));
-        self.step(&invocation, move |_, _| Ok(Decision::Fault(fault.clone()))).await;
+        self.step(&invocation, move |_, _| Ok(Decision::Fault(fault.clone())))
+            .await;
         Ok(())
     }
 
@@ -1810,7 +2180,8 @@ impl TaskScheduler {
             .commit_with(
                 move |tx| async move {
                     let found = me.inner.state.lock().live.get(&inv.task_id).cloned();
-                    let current = found.filter(|record| record.state.status() == TaskStatus::Running);
+                    let current =
+                        found.filter(|record| record.state.status() == TaskStatus::Running);
                     let closing = me.inner.state.lock().closing;
                     let decision = match (&current, closing) {
                         (Some(current), false) => decide(&tx, current)?,
@@ -1829,7 +2200,12 @@ impl TaskScheduler {
                                 me.terminate(
                                     &tx,
                                     &current,
-                                    TaskOutcome::Faulted { error: TaskOutcomeError { message, detail: None } },
+                                    TaskOutcome::Faulted {
+                                        error: TaskOutcomeError {
+                                            message,
+                                            detail: None,
+                                        },
+                                    },
                                 )
                                 .await?;
                             }
@@ -1858,12 +2234,21 @@ impl TaskScheduler {
     async fn terminate(&self, tx: &Tx, record: &TaskRecord, outcome: TaskOutcome) -> Result<()> {
         let overlay = Overlay::of(tx);
         self.load_chains(Some(&overlay), false).await?;
-        let owned = self.inner.state.lock().has_owned_live(record.id, Some(&overlay), &HashSet::new());
+        let owned =
+            self.inner
+                .state
+                .lock()
+                .has_owned_live(record.id, Some(&overlay), &HashSet::new());
         if owned {
             tx.set_task(with_state(record, TaskState::Completing { outcome }))?;
             return Ok(());
         }
-        tx.set_task(with_state(record, TaskState::Terminal { outcome: outcome.clone() }))?;
+        tx.set_task(with_state(
+            record,
+            TaskState::Terminal {
+                outcome: outcome.clone(),
+            },
+        ))?;
         settle_scheduler_outcome(tx, record, &outcome).await
     }
 
@@ -1878,9 +2263,21 @@ impl TaskScheduler {
         next: NextTaskState,
     ) -> Result<()> {
         match next {
-            NextTaskState::Waiting { checkpoint, on, policy } => {
-                self.validate_wait(tx, invocation, current, &on, policy).await?;
-                tx.set_task(with_state(current, TaskState::Waiting { checkpoint, on, policy }))
+            NextTaskState::Waiting {
+                checkpoint,
+                on,
+                policy,
+            } => {
+                self.validate_wait(tx, invocation, current, &on, policy)
+                    .await?;
+                tx.set_task(with_state(
+                    current,
+                    TaskState::Waiting {
+                        checkpoint,
+                        on,
+                        policy,
+                    },
+                ))
             }
             NextTaskState::Running { checkpoint } => {
                 tx.set_task(with_state(current, TaskState::Running { checkpoint }))
@@ -1888,7 +2285,11 @@ impl TaskScheduler {
             NextTaskState::Terminal { outcome } => {
                 let overlay = Overlay::of(tx);
                 self.load_chains(Some(&overlay), false).await?;
-                if self.inner.state.lock().has_owned_live(current.id, Some(&overlay), &HashSet::new()) {
+                if self.inner.state.lock().has_owned_live(
+                    current.id,
+                    Some(&overlay),
+                    &HashSet::new(),
+                ) {
                     return tx.set_task(with_state(current, TaskState::Completing { outcome }));
                 }
                 tx.set_task(with_state(current, TaskState::Terminal { outcome }))
@@ -1908,13 +2309,20 @@ impl TaskScheduler {
         policy: JoinPolicy,
     ) -> Result<()> {
         if invocation.mode == Mode::Abort {
-            return Err(Error::msg(format!("Abort handler of task {} cannot wait", current.id)));
+            return Err(Error::msg(format!(
+                "Abort handler of task {} cannot wait",
+                current.id
+            )));
         }
         let overlay = Overlay::of(tx);
         let mut targets = Vec::new();
         for id in on {
             let member = {
-                let staged = overlay.tasks.get(id).cloned().or_else(|| self.inner.state.lock().live.get(id).cloned());
+                let staged = overlay
+                    .tasks
+                    .get(id)
+                    .cloned()
+                    .or_else(|| self.inner.state.lock().live.get(id).cloned());
                 match staged {
                     Some(record) => Some(record),
                     None => self.storage().task(*id, &self.inner.context).await?,
@@ -1939,8 +2347,10 @@ impl TaskScheduler {
             return Ok(());
         }
         if let Some(cycle) = self.wait_cycle(current.id, &targets, &overlay).await? {
-            let path: Vec<String> =
-                std::iter::once(current.id).chain(cycle.iter().copied()).map(|id| id.to_string()).collect();
+            let path: Vec<String> = std::iter::once(current.id)
+                .chain(cycle.iter().copied())
+                .map(|id| id.to_string())
+                .collect();
             return Err(Error::msg(format!(
                 "Task {} cannot wait on {}: {} is a wait cycle",
                 current.id,
@@ -1954,13 +2364,21 @@ impl TaskScheduler {
     /// The path from a member of `on` back to `task` in the wait-for graph, if the wait would close a cycle. An edge
     /// X -> Y means X cannot settle before Y: Y is in the `on` of waiting X that is not abort-marked, or Y is live
     /// ordinary owned work of X, which holds X as `completing`.
-    async fn wait_cycle(&self, task: TaskId, on: &[TaskId], overlay: &Overlay) -> Result<Option<Vec<TaskId>>> {
+    async fn wait_cycle(
+        &self,
+        task: TaskId,
+        on: &[TaskId],
+        overlay: &Overlay,
+    ) -> Result<Option<Vec<TaskId>>> {
         // Owned work is found by walks down, which need the chains of every live task loaded.
         self.load_chains(Some(overlay), false).await?;
         let mut from: HashMap<TaskId, Option<TaskId>> = HashMap::new();
         let mut walked: HashSet<TaskId> = HashSet::new();
         let mut pending: Vec<TaskId> = Vec::new();
-        let reach = |id: TaskId, via: Option<TaskId>, from: &mut HashMap<TaskId, Option<TaskId>>, pending: &mut Vec<TaskId>| {
+        let reach = |id: TaskId,
+                     via: Option<TaskId>,
+                     from: &mut HashMap<TaskId, Option<TaskId>>,
+                     pending: &mut Vec<TaskId>| {
             if from.contains_key(&id) {
                 return;
             }
@@ -1986,7 +2404,12 @@ impl TaskScheduler {
                 let below = if walked.contains(&id) {
                     Vec::new()
                 } else {
-                    state.below_live(Up::Task(id), false, &|candidate| !walked.contains(&candidate), Some(overlay))
+                    state.below_live(
+                        Up::Task(id),
+                        false,
+                        &|candidate| !walked.contains(&candidate),
+                        Some(overlay),
+                    )
                 };
                 (record, below)
             };
@@ -2031,7 +2454,11 @@ impl TaskScheduler {
         }
         {
             let mut state = self.inner.state.lock();
-            if state.invocations.get(&invocation.task_id).is_some_and(|current| Arc::ptr_eq(current, invocation)) {
+            if state
+                .invocations
+                .get(&invocation.task_id)
+                .is_some_and(|current| Arc::ptr_eq(current, invocation))
+            {
                 state.invocations.remove(&invocation.task_id);
                 if state.live.contains_key(&invocation.task_id) {
                     state.runnable.insert(invocation.task_id);
@@ -2039,7 +2466,9 @@ impl TaskScheduler {
             }
         }
         // Pending waits bound to the invocation, such as a tool's wait_for_task(), reject with it.
-        invocation.controller.abort(invocation.ended_error().to_string());
+        invocation
+            .controller
+            .abort(invocation.ended_error().to_string());
     }
 
     // ─── runtime support ─────────────────────────────────────────────────────
@@ -2054,32 +2483,67 @@ impl TaskScheduler {
 
     pub(crate) fn owned_records(&self, owner: TaskId) -> Vec<TaskRecord> {
         let state = self.inner.state.lock();
-        let mut owned: Vec<TaskRecord> = state.live.values().filter(|record| record.owner == Some(owner)).cloned().collect();
+        let mut owned: Vec<TaskRecord> = state
+            .live
+            .values()
+            .filter(|record| record.owner == Some(owner))
+            .cloned()
+            .collect();
         owned.sort_by_key(|record| record.id);
         owned
     }
 
     pub(crate) fn kept_context(&self, conversation_id: ConversationId) -> Option<ContextRange> {
-        self.inner.state.lock().contexts.get(&conversation_id).map(|kept| kept.range.clone())
+        self.inner
+            .state
+            .lock()
+            .contexts
+            .get(&conversation_id)
+            .map(|kept| kept.range.clone())
     }
 
     /// Keep a range read through a runtime unless the invocation ended or a newer one is kept already.
-    pub(crate) fn keep_context(&self, conversation_id: ConversationId, range: ContextRange, invocation: &Invocation) {
+    pub(crate) fn keep_context(
+        &self,
+        conversation_id: ConversationId,
+        range: ContextRange,
+        invocation: &Invocation,
+    ) {
         let retention = self.context_retention_ms();
         let now = (self.inner.now)();
         let mut state = self.inner.state.lock();
         if state.closing || invocation.is_ended() {
             return;
         }
-        if state.contexts.get(&conversation_id).is_some_and(|kept| kept.range.bounds.tail > range.bounds.tail) {
+        if state
+            .contexts
+            .get(&conversation_id)
+            .is_some_and(|kept| kept.range.bounds.tail > range.bounds.tail)
+        {
             return;
         }
         // A read of another, idle conversation starts or continues its retention period.
         if !state.idle(Some(conversation_id)) {
-            state.contexts.insert(conversation_id, KeptContext { range, idle_since: None });
+            state.contexts.insert(
+                conversation_id,
+                KeptContext {
+                    range,
+                    idle_since: None,
+                },
+            );
         } else if retention > 0 {
-            let since = state.contexts.get(&conversation_id).and_then(|kept| kept.idle_since).unwrap_or(now);
-            state.contexts.insert(conversation_id, KeptContext { range, idle_since: Some(since) });
+            let since = state
+                .contexts
+                .get(&conversation_id)
+                .and_then(|kept| kept.idle_since)
+                .unwrap_or(now);
+            state.contexts.insert(
+                conversation_id,
+                KeptContext {
+                    range,
+                    idle_since: Some(since),
+                },
+            );
         }
     }
 
@@ -2113,10 +2577,17 @@ impl TaskScheduler {
                     return Err(Error::msg(format!("Task {} is terminal", inv.task_id)));
                 };
                 if current.state.status() != TaskStatus::Running {
-                    return Err(Error::msg(format!("Task {} is {}", inv.task_id, current.state.status().as_str())));
+                    return Err(Error::msg(format!(
+                        "Task {} is {}",
+                        inv.task_id,
+                        current.state.status().as_str()
+                    )));
                 }
                 if inv.mode == Mode::Run && current.abort_requested {
-                    return Err(Error::msg(format!("Task {} has a durable abort mark", inv.task_id)));
+                    return Err(Error::msg(format!(
+                        "Task {} has a durable abort mark",
+                        inv.task_id
+                    )));
                 }
                 change(tx, current).await
             },

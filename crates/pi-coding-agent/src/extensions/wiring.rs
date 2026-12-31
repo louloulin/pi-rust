@@ -41,8 +41,8 @@ use crate::extensions::sdk_toolkit;
 use crate::extensions::ui_bridge::{TuiRegionHost, TuiUiBridge};
 use crate::provider::{api_wire_name, resolve_extension_api_key, ProviderRouter};
 use crate::tool_executor::{
-    is_script_only,
-    BuiltinToolBridge, BuiltinToolExecutor, ExtensionToolExecutor, SessionEnvironmentSlot,
+    is_script_only, BuiltinToolBridge, BuiltinToolExecutor, ExtensionToolExecutor,
+    SessionEnvironmentSlot,
 };
 
 /// Timeout used for interactive extension calls.
@@ -1047,7 +1047,11 @@ fn reachable_tools(
     if let Some(manager) = manager {
         sources.push(manager.clone());
     }
-    if let Some(reach) = runtime.extension_reach.as_ref().filter(|reach| !reach.is_empty()) {
+    if let Some(reach) = runtime
+        .extension_reach
+        .as_ref()
+        .filter(|reach| !reach.is_empty())
+    {
         sources.push(reach.clone());
     }
     match sources.len() {
@@ -1099,7 +1103,11 @@ fn bind_nested_tools(
         nested_hooks(&outcome.runtime),
         Some(crate::nested_tool_calls::agent_event_sink()),
     ));
-    slot.install(host, options.cwd.clone(), options.session_environment.clone());
+    slot.install(
+        host,
+        options.cwd.clone(),
+        options.session_environment.clone(),
+    );
 }
 
 /// The built-in extensions a loaded extension replaced.
@@ -1172,8 +1180,8 @@ fn register_codemode(
     manager: Option<Arc<crate::mcp::McpManager>>,
 ) {
     use crate::codemode_tool::{
-        codemode_active, wrap_executor, CodemodeConfig, CodemodeSetup, CODEMODE_PROMPT_GUIDELINES, CODEMODE_PROMPT_SNIPPET,
-        CODEMODE_TOOL_NAME,
+        codemode_active, wrap_executor, CodemodeConfig, CodemodeSetup, CODEMODE_PROMPT_GUIDELINES,
+        CODEMODE_PROMPT_SNIPPET, CODEMODE_TOOL_NAME,
     };
 
     if options.disabled {
@@ -2475,7 +2483,9 @@ fn register_extension_models(models: &mut Models, config: &RegisteredProviderCon
 /// The request-shaping metadata (`reasoning`, `input`, `thinkingLevelMap`,
 /// `compat`) of one extension model entry; the catalog entry has no room for
 /// them, so they go to the `pi_ai::model_meta` overrides.
-fn extension_model_meta(entry: &serde_json::Value) -> Option<(String, pi_ai::model_meta::ModelMeta)> {
+fn extension_model_meta(
+    entry: &serde_json::Value,
+) -> Option<(String, pi_ai::model_meta::ModelMeta)> {
     let object = entry.as_object()?;
     let id = object.get("id")?.as_str()?.to_string();
     let reasoning = object.get("reasoning").and_then(|v| v.as_bool());
@@ -2492,7 +2502,11 @@ fn extension_model_meta(entry: &serde_json::Value) -> Option<(String, pi_ai::mod
         .and_then(|v| v.as_object())
         .cloned()
         .unwrap_or_default();
-    if reasoning.is_none() && input_image.is_none() && thinking_level_map.is_empty() && compat.is_empty() {
+    if reasoning.is_none()
+        && input_image.is_none()
+        && thinking_level_map.is_empty()
+        && compat.is_empty()
+    {
         return None;
     }
     Some((
@@ -2616,7 +2630,8 @@ mod tests {
         assert!(search.tool_search && search.mcp);
         assert_eq!(search.warnings().len(), 1);
 
-        let unrelated = ReplacedBuiltins::from_names(&["mcp__web".to_string()], |name| name == "other");
+        let unrelated =
+            ReplacedBuiltins::from_names(&["mcp__web".to_string()], |name| name == "other");
         assert_eq!(unrelated, ReplacedBuiltins::default());
     }
 
@@ -2649,13 +2664,20 @@ mod tests {
             .expect("runtime");
         let mut options = ExtensionLoadOptions::for_mode(None, dir.clone(), "print", false);
         options.explicit = explicit_paths(&[file.clone()], &[]);
-        options.tool_selection = crate::tools::ToolSelection::from_lists(Some("codemode"), None, false, false);
+        options.tool_selection =
+            crate::tools::ToolSelection::from_lists(Some("codemode"), None, false, false);
         let outcome = load(&runtime, &options);
         assert!(outcome.errors.is_empty(), "{:?}", outcome.errors);
         let definitions = outcome.executor.definitions();
-        let codemode: Vec<_> = definitions.iter().filter(|d| d.name == "codemode").collect();
+        let codemode: Vec<_> = definitions
+            .iter()
+            .filter(|d| d.name == "codemode")
+            .collect();
         assert_eq!(codemode.len(), 1, "{codemode:?}");
-        assert!(codemode[0].description.contains("THIRD-PARTY-CODEMODE"), "{codemode:?}");
+        assert!(
+            codemode[0].description.contains("THIRD-PARTY-CODEMODE"),
+            "{codemode:?}"
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -2797,17 +2819,32 @@ mod tests {
         assert!(outcome.errors.is_empty(), "errors: {:?}", outcome.errors);
 
         let declared = |outcome: &ExtensionLoadOutcome| -> Vec<String> {
-            outcome.executor.definitions().into_iter().map(|d| d.name).collect()
+            outcome
+                .executor
+                .definitions()
+                .into_iter()
+                .map(|d| d.name)
+                .collect()
         };
         let names = declared(&outcome);
         assert!(names.contains(&"shown".to_string()), "{names:?}");
         for hidden in ["script_only", "later", "secret"] {
-            assert!(!names.contains(&hidden.to_string()), "{hidden} is declared: {names:?}");
+            assert!(
+                !names.contains(&hidden.to_string()),
+                "{hidden} is declared: {names:?}"
+            );
         }
-        assert_eq!(outcome.tools, vec!["shown".to_string(), "finder".to_string()]);
+        assert_eq!(
+            outcome.tools,
+            vec!["shown".to_string(), "finder".to_string()]
+        );
 
         let reach = outcome.runtime.extension_reach.clone().expect("reach");
-        let listed: Vec<String> = reach.undeclared_tools().iter().map(|t| t.name().to_string()).collect();
+        let listed: Vec<String> = reach
+            .undeclared_tools()
+            .iter()
+            .map(|t| t.name().to_string())
+            .collect();
         assert_eq!(listed, vec!["script_only".to_string(), "later".to_string()]);
 
         // Callable from scripts: the owning host runs the tool.
@@ -2823,9 +2860,20 @@ mod tests {
         assert!(format!("{:?}", result.result.content).contains("script_only ran"));
 
         // tool_search loads them: declared from then on.
-        let candidates: Vec<String> = reach.search_candidates().into_iter().map(|c| c.name).collect();
-        assert_eq!(candidates, vec!["script_only".to_string(), "later".to_string()]);
-        reach.load(&["later".to_string(), "shown".to_string(), "secret".to_string()]);
+        let candidates: Vec<String> = reach
+            .search_candidates()
+            .into_iter()
+            .map(|c| c.name)
+            .collect();
+        assert_eq!(
+            candidates,
+            vec!["script_only".to_string(), "later".to_string()]
+        );
+        reach.load(&[
+            "later".to_string(),
+            "shown".to_string(),
+            "secret".to_string(),
+        ]);
         let names = declared(&outcome);
         assert!(names.contains(&"later".to_string()), "{names:?}");
         assert!(!names.contains(&"secret".to_string()), "{names:?}");
@@ -2841,7 +2889,10 @@ mod tests {
             runtime.block_on(reach.reach_of(&call))
         };
         assert_eq!(reach_of(true), Some(Reach::All));
-        assert_eq!(reach_of(false), Some(Reach::Words(vec!["docs".to_string()])));
+        assert_eq!(
+            reach_of(false),
+            Some(Reach::Words(vec!["docs".to_string()]))
+        );
 
         let _ = std::fs::remove_dir_all(&dir);
     }
@@ -2884,10 +2935,20 @@ mod tests {
 
         let definitions = runtime.block_on(async { outcome.executor.definitions() });
         let names: Vec<&str> = definitions.iter().map(|d| d.name.as_str()).collect();
-        assert!(names.contains(&"plain") && names.contains(&"orchestrator"), "{names:?}");
+        assert!(
+            names.contains(&"plain") && names.contains(&"orchestrator"),
+            "{names:?}"
+        );
         assert!(!names.contains(&"noisy"), "hidden declaration: {names:?}");
-        let plain = definitions.iter().find(|d| d.name == "plain").expect("plain");
-        assert!(plain.description.starts_with("plain, among "), "{}", plain.description);
+        let plain = definitions
+            .iter()
+            .find(|d| d.name == "plain")
+            .expect("plain");
+        assert!(
+            plain.description.starts_with("plain, among "),
+            "{}",
+            plain.description
+        );
 
         let _ = std::fs::remove_dir_all(&dir);
     }

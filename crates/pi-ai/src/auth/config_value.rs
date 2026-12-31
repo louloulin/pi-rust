@@ -87,10 +87,7 @@ pub fn config_value_env_var_names(config: &str) -> Vec<String> {
 }
 
 /// Env vars the template needs that are unset (`getMissingConfigValueEnvVarNames`).
-pub fn missing_config_value_env_var_names(
-    config: &str,
-    env: Option<&ProviderEnv>,
-) -> Vec<String> {
+pub fn missing_config_value_env_var_names(config: &str, env: Option<&ProviderEnv>) -> Vec<String> {
     config_value_env_var_names(config)
         .into_iter()
         .filter(|name| lookup_env(name, env).is_none())
@@ -294,9 +291,6 @@ mod tests {
         );
         assert_eq!(resolve_config_value("!exit 3", None), None);
         assert_eq!(resolve_config_value("!true", None), None);
-        assert_eq!(
-            resolve_config_value("$$!x", None).as_deref(),
-            Some("$!x")
-        );
+        assert_eq!(resolve_config_value("$$!x", None).as_deref(), Some("$!x"));
     }
 }

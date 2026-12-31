@@ -303,7 +303,8 @@ pub fn merge_sampling_params(
     options: &crate::types::SimpleStreamOptions,
 ) {
     let meta = crate::model_meta::model_meta(model);
-    let Some(params) = meta.resolve_sampling_params(options.reasoning, options.sampling_params.as_ref())
+    let Some(params) =
+        meta.resolve_sampling_params(options.reasoning, options.sampling_params.as_ref())
     else {
         return;
     };
@@ -354,12 +355,10 @@ pub async fn send(
     options: &crate::types::SimpleStreamOptions,
 ) -> Result<reqwest::Response, crate::types::StreamError> {
     match options.timeout_ms.filter(|ms| *ms > 0) {
-        Some(ms) => {
-            match tokio::time::timeout(Duration::from_millis(ms), request.send()).await {
-                Ok(response) => Ok(response?),
-                Err(_) => Err(crate::types::StreamError::Timeout(ms)),
-            }
-        }
+        Some(ms) => match tokio::time::timeout(Duration::from_millis(ms), request.send()).await {
+            Ok(response) => Ok(response?),
+            Err(_) => Err(crate::types::StreamError::Timeout(ms)),
+        },
         None => Ok(request.send().await?),
     }
 }
@@ -529,7 +528,11 @@ mod tests {
         };
         assert_eq!(
             names("openrouter", "https://openrouter.ai/api/v1", true),
-            ["HTTP-Referer", "X-OpenRouter-Title", "X-OpenRouter-Categories"]
+            [
+                "HTTP-Referer",
+                "X-OpenRouter-Title",
+                "X-OpenRouter-Categories"
+            ]
         );
         // `includes`, not host equality, for OpenRouter.
         assert_eq!(
@@ -553,7 +556,11 @@ mod tests {
             ),
             ("custom", "https://gateway.ai.cloudflare.com/v1/a/b"),
         ] {
-            assert_eq!(names(provider, url, true), ["User-Agent"], "{provider} {url}");
+            assert_eq!(
+                names(provider, url, true),
+                ["User-Agent"],
+                "{provider} {url}"
+            );
         }
         assert!(names("openai", "https://api.openai.com/v1", true).is_empty());
         assert!(names("openrouter", "https://openrouter.ai/api/v1", false).is_empty());

@@ -28,12 +28,15 @@ impl StreamFn for Scripted {
         _options: &SimpleStreamOptions,
     ) -> Result<AssistantMessageEventStream, StreamError> {
         self.seen.lock().push(ctx.clone());
-        let events: Vec<Result<AssistantMessageEvent, StreamError>> = self.events.clone().into_iter().map(Ok).collect();
+        let events: Vec<Result<AssistantMessageEvent, StreamError>> =
+            self.events.clone().into_iter().map(Ok).collect();
         Ok(Box::pin(stream::iter(events)))
     }
 }
 
-fn adapter(events: Vec<AssistantMessageEvent>) -> (PiAiModels, Arc<Scripted>, pi_durable::harness::ModelInfo) {
+fn adapter(
+    events: Vec<AssistantMessageEvent>,
+) -> (PiAiModels, Arc<Scripted>, pi_durable::harness::ModelInfo) {
     let mut catalog = pi_ai::Models::new();
     catalog.set_provider(
         ProviderId::new("p"),
@@ -46,7 +49,10 @@ fn adapter(events: Vec<AssistantMessageEvent>) -> (PiAiModels, Arc<Scripted>, pi
             max_output_tokens: 100,
         }],
     );
-    let scripted = Arc::new(Scripted { events, seen: Mutex::new(Vec::new()) });
+    let scripted = Arc::new(Scripted {
+        events,
+        seen: Mutex::new(Vec::new()),
+    });
     let models = PiAiModels::new(catalog, scripted.clone());
     let info = models.get_model("p", "m").unwrap();
     (models, scripted, info)
@@ -58,15 +64,28 @@ async fn partials_and_final_keep_thinking_and_tool_calls_and_set_duration() {
         AssistantMessageEvent::ThinkingDelta { delta: "hm".into() },
         AssistantMessageEvent::ThinkingDelta { delta: "m".into() },
         AssistantMessageEvent::TextDelta { delta: "hi".into() },
-        AssistantMessageEvent::ToolCallDelta { index: 0, id: Some("c1".into()), name: Some("echo".into()), arguments_delta: Some("{\"a\":".into()) },
-        AssistantMessageEvent::ToolCallDelta { index: 0, id: None, name: None, arguments_delta: Some("1}".into()) },
+        AssistantMessageEvent::ToolCallDelta {
+            index: 0,
+            id: Some("c1".into()),
+            name: Some("echo".into()),
+            arguments_delta: Some("{\"a\":".into()),
+        },
+        AssistantMessageEvent::ToolCallDelta {
+            index: 0,
+            id: None,
+            name: None,
+            arguments_delta: Some("1}".into()),
+        },
         AssistantMessageEvent::Aborted,
     ]);
     let partials: Mutex<Vec<Value>> = Mutex::new(Vec::new());
     let message = models
-        .stream(&info, &[json!({"role": "user", "content": "x", "timestamp": 1})], &StreamOptions::default(), &|partial| {
-            partials.lock().push(partial.clone())
-        })
+        .stream(
+            &info,
+            &[json!({"role": "user", "content": "x", "timestamp": 1})],
+            &StreamOptions::default(),
+            &|partial| partials.lock().push(partial.clone()),
+        )
         .await
         .unwrap();
     let last = partials.lock().last().unwrap().clone();
@@ -85,20 +104,35 @@ async fn partials_and_final_keep_thinking_and_tool_calls_and_set_duration() {
 
 #[tokio::test]
 async fn done_message_has_duration_and_redacted_thinking_round_trips() {
-    let thinking = Content::Thinking(pi_protocol::ThinkingContent { thinking: String::new(), signature: Some("sig".into()), redacted: true });
+    let thinking = Content::Thinking(pi_protocol::ThinkingContent {
+        thinking: String::new(),
+        signature: Some("sig".into()),
+        redacted: true,
+    });
     let (models, scripted, info) = adapter(vec![AssistantMessageEvent::Done {
         content: vec![thinking, Content::text("ok")],
         stop_reason: StopReason::Stop,
         usage: Usage::default(),
     }]);
     let message = models
-        .stream(&info, &[json!({"role": "user", "content": "x", "timestamp": 1})], &StreamOptions::default(), &|_| {})
+        .stream(
+            &info,
+            &[json!({"role": "user", "content": "x", "timestamp": 1})],
+            &StreamOptions::default(),
+            &|_| {},
+        )
         .await
         .unwrap();
     assert!(message["durationMs"].is_u64());
-    assert_eq!(message["content"][0], json!({"type": "thinking", "thinking": "", "thinkingSignature": "sig", "redacted": true}));
+    assert_eq!(
+        message["content"][0],
+        json!({"type": "thinking", "thinking": "", "thinkingSignature": "sig", "redacted": true})
+    );
     // Replaying the message sends the redacted flag back.
-    let context = to_protocol_context(&[json!({"role": "user", "content": "x", "timestamp": 1}), message]);
+    let context = to_protocol_context(&[
+        json!({"role": "user", "content": "x", "timestamp": 1}),
+        message,
+    ]);
     assert!(matches!(&context.messages[1].content[0], Content::Thinking(t) if t.redacted));
     assert_eq!(scripted.seen.lock().len(), 1);
 }

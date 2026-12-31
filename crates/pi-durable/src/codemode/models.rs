@@ -27,16 +27,25 @@ pub const CLASSIFY_TOOL: &str = "pi.codemode.models.classify";
 pub const GENERATE_IMAGES_TOOL: &str = "pi.codemode.models.generateImages";
 
 /// The global a script calls, with the internal tool behind it.
-pub const MODEL_CALLS: [(&str, &str); 2] =
-    [("models.classify", CLASSIFY_TOOL), ("models.generateImages", GENERATE_IMAGES_TOOL)];
+pub const MODEL_CALLS: [(&str, &str); 2] = [
+    ("models.classify", CLASSIFY_TOOL),
+    ("models.generateImages", GENERATE_IMAGES_TOOL),
+];
 
 /// The internal tool behind a model call global.
 pub fn model_call_tool(global: &str) -> Option<&'static str> {
-    MODEL_CALLS.iter().find(|(name, _)| *name == global).map(|(_, tool)| *tool)
+    MODEL_CALLS
+        .iter()
+        .find(|(name, _)| *name == global)
+        .map(|(_, tool)| *tool)
 }
 
 /// The catalog functions, host globals of the `models` namespace.
-pub const CATALOG_GLOBALS: [&str; 3] = ["models.getModelsOfType", "models.getAvailableOfType", "models.getModelOfType"];
+pub const CATALOG_GLOBALS: [&str; 3] = [
+    "models.getModelsOfType",
+    "models.getAvailableOfType",
+    "models.getModelOfType",
+];
 
 /// `models.classify()` and `models.generateImages()` calls one script may have in flight; the rest wait.
 pub const MAX_CONCURRENT_MODEL_CALLS: usize = 4;
@@ -51,17 +60,32 @@ pub trait CodemodeModels: Send + Sync {
     fn models_of_type(&self, kind: &str, provider: Option<&str>) -> Vec<Value>;
 
     /// The models of `kind` that have configured auth.
-    async fn available_of_type(&self, kind: &str, provider: Option<&str>, context: &Context) -> Result<Vec<Value>>;
+    async fn available_of_type(
+        &self,
+        kind: &str,
+        provider: Option<&str>,
+        context: &Context,
+    ) -> Result<Vec<Value>>;
 
     /// One model.
     fn model_of_type(&self, kind: &str, provider: &str, id: &str) -> Option<Value>;
 
     /// Run a classifier model; the whole result (`stopReason`, `answers`, `errorMessage`, `usage`, ...). Provider
     /// failures are results with another `stopReason`, not errors.
-    async fn classify(&self, model: &Value, classifier_context: &Value, context: &Context) -> Result<Value>;
+    async fn classify(
+        &self,
+        model: &Value,
+        classifier_context: &Value,
+        context: &Context,
+    ) -> Result<Value>;
 
     /// Run an image model; the whole result (`stopReason`, `output`, `errorMessage`, `usage`, ...).
-    async fn generate_images(&self, model: &Value, images_context: &Value, context: &Context) -> Result<Value>;
+    async fn generate_images(
+        &self,
+        model: &Value,
+        images_context: &Value,
+        context: &Context,
+    ) -> Result<Value>;
 }
 
 /// Shared handle to a model layer for code mode.
@@ -92,13 +116,22 @@ fn describe_value(value: Option<&Value>) -> String {
     match value {
         None => "undefined".to_owned(),
         Some(Value::Null) => "null".to_owned(),
-        Some(Value::Array(items)) => (if items.is_empty() { "an empty array" } else { "an array" }).to_owned(),
+        Some(Value::Array(items)) => (if items.is_empty() {
+            "an empty array"
+        } else {
+            "an array"
+        })
+        .to_owned(),
         Some(Value::Object(object)) => {
             if object.is_empty() {
                 return "{}".to_owned();
             }
             let keys: Vec<&str> = object.keys().take(6).map(String::as_str).collect();
-            format!("{{ {}{} }}", keys.join(", "), if object.len() > 6 { ", ..." } else { "" })
+            format!(
+                "{{ {}{} }}",
+                keys.join(", "),
+                if object.len() > 6 { ", ..." } else { "" }
+            )
         }
         Some(Value::String(_)) => "a string".to_owned(),
         Some(Value::Number(_)) => "a number".to_owned(),
@@ -108,7 +141,11 @@ fn describe_value(value: Option<&Value>) -> String {
 
 /// `an image`, `a classifier`.
 fn with_article(word: &str) -> String {
-    let article = if word.starts_with(['a', 'e', 'i', 'o', 'u']) { "an" } else { "a" };
+    let article = if word.starts_with(['a', 'e', 'i', 'o', 'u']) {
+        "an"
+    } else {
+        "a"
+    };
     format!("{article} {word}")
 }
 
@@ -119,7 +156,9 @@ fn to_model_type(value: Option<&Value>) -> Result<&'static str> {
         }
     }
     let shown = value.map_or_else(|| "undefined".to_owned(), |value| value.to_string());
-    Err(Error::msg(format!("Unknown model type {shown}. Use \"chat\", \"image\", or \"classifier\".")))
+    Err(Error::msg(format!(
+        "Unknown model type {shown}. Use \"chat\", \"image\", or \"classifier\"."
+    )))
 }
 
 fn to_provider(value: Option<&Value>) -> Result<Option<&str>> {
@@ -153,14 +192,23 @@ pub async fn catalog_call(
     let (kind, provider, id) = (list.first(), list.get(1), list.get(2));
     if name == "models.getModelsOfType" {
         let found = models.models_of_type(to_model_type(kind)?, to_provider(provider)?);
-        return Ok(Some(Value::Array(found.into_iter().map(to_model_info).collect())));
+        return Ok(Some(Value::Array(
+            found.into_iter().map(to_model_info).collect(),
+        )));
     }
     if name == "models.getAvailableOfType" {
-        let found = models.available_of_type(to_model_type(kind)?, to_provider(provider)?, context).await?;
-        return Ok(Some(Value::Array(found.into_iter().map(to_model_info).collect())));
+        let found = models
+            .available_of_type(to_model_type(kind)?, to_provider(provider)?, context)
+            .await?;
+        return Ok(Some(Value::Array(
+            found.into_iter().map(to_model_info).collect(),
+        )));
     }
     let (Some(Value::String(provider)), Some(Value::String(id))) = (provider, id) else {
-        let shown: Vec<String> = list.iter().map(|value| describe_value(Some(value))).collect();
+        let shown: Vec<String> = list
+            .iter()
+            .map(|value| describe_value(Some(value)))
+            .collect();
         return Err(Error::msg(format!(
             "models.getModelOfType(type, provider, id) expects three strings, got ({}). The provider and the id are separate arguments, for example models.getModelOfType(\"classifier\", \"typesafe\", \"jev-latest\").",
             shown.join(", ")
@@ -178,16 +226,29 @@ fn is_strings(values: &[&Value]) -> bool {
 
 /// Check a script's classifier context, so mistakes fail with the expected shape instead of a provider error.
 fn check_classifier_context(context: Option<&Value>) -> Result<()> {
-    let fail = |problem: String| Error::msg(format!("models.classify() {problem}. Expected context: {CLASSIFIER_CONTEXT_SHAPE}."));
+    let fail = |problem: String| {
+        Error::msg(format!(
+            "models.classify() {problem}. Expected context: {CLASSIFIER_CONTEXT_SHAPE}."
+        ))
+    };
     let Some(object) = record(context) else {
-        return Err(fail(format!("expects a context object as its second argument, got {}", describe_value(context))));
+        return Err(fail(format!(
+            "expects a context object as its second argument, got {}",
+            describe_value(context)
+        )));
     };
     if !is_record(object.get("state")) {
-        return Err(fail(format!("context.state must be an object, got {}", describe_value(object.get("state")))));
+        return Err(fail(format!(
+            "context.state must be an object, got {}",
+            describe_value(object.get("state"))
+        )));
     }
     if let Some(images) = object.get("images") {
         let Value::Array(images) = images else {
-            return Err(fail(format!("context.images must be an array, got {}", describe_value(Some(images)))));
+            return Err(fail(format!(
+                "context.images must be an array, got {}",
+                describe_value(Some(images))
+            )));
         };
         for (index, image) in images.iter().enumerate() {
             let valid = record(Some(image)).is_some_and(|image| {
@@ -213,15 +274,22 @@ fn check_classifier_context(context: Option<&Value>) -> Result<()> {
     for (id, question) in questions {
         let at = format!("context.questions.{id}");
         let Some(question_object) = record(Some(question)) else {
-            return Err(fail(format!("{at} must be a question object, got {}", describe_value(Some(question)))));
+            return Err(fail(format!(
+                "{at} must be a question object, got {}",
+                describe_value(Some(question))
+            )));
         };
-        if !question_object.get("instructions").is_some_and(Value::is_string) {
+        if !question_object
+            .get("instructions")
+            .is_some_and(Value::is_string)
+        {
             return Err(fail(format!("{at}.instructions must be a string")));
         }
         let criteria = question_object.get("criteria");
         match question_object.get("type").and_then(Value::as_str) {
             Some("choice") => {
-                let valid = record(criteria).is_some_and(|criteria| is_strings(&criteria.values().collect::<Vec<_>>()));
+                let valid = record(criteria)
+                    .is_some_and(|criteria| is_strings(&criteria.values().collect::<Vec<_>>()));
                 if !valid {
                     return Err(fail(format!(
                         "{at} is a \"choice\" question, so criteria must map each label to its meaning"
@@ -238,7 +306,8 @@ fn check_classifier_context(context: Option<&Value>) -> Result<()> {
             }
             Some("bool") => {
                 let valid = record(criteria).is_some_and(|criteria| {
-                    criteria.get("true").is_some_and(Value::is_string) && criteria.get("false").is_some_and(Value::is_string)
+                    criteria.get("true").is_some_and(Value::is_string)
+                        && criteria.get("false").is_some_and(Value::is_string)
                 });
                 if !valid {
                     return Err(fail(format!(
@@ -247,8 +316,12 @@ fn check_classifier_context(context: Option<&Value>) -> Result<()> {
                 }
             }
             _ => {
-                let shown = question_object.get("type").map_or_else(|| "undefined".to_owned(), |value| value.to_string());
-                return Err(fail(format!("{at}.type must be \"choice\", \"score\", or \"bool\", got {shown}")));
+                let shown = question_object
+                    .get("type")
+                    .map_or_else(|| "undefined".to_owned(), |value| value.to_string());
+                return Err(fail(format!(
+                    "{at}.type must be \"choice\", \"score\", or \"bool\", got {shown}"
+                )));
             }
         }
     }
@@ -263,17 +336,31 @@ fn check_images_context(context: Option<&Value>) -> Result<()> {
         ))
     };
     let Some(object) = record(context) else {
-        return Err(fail(format!("expects a context object as its second argument, got {}", describe_value(context))));
+        return Err(fail(format!(
+            "expects a context object as its second argument, got {}",
+            describe_value(context)
+        )));
     };
     let input = object.get("input");
-    let Some(blocks) = input.and_then(Value::as_array).filter(|blocks| !blocks.is_empty()) else {
-        return Err(fail(format!("context.input must be a non-empty array of blocks, got {}", describe_value(input))));
+    let Some(blocks) = input
+        .and_then(Value::as_array)
+        .filter(|blocks| !blocks.is_empty())
+    else {
+        return Err(fail(format!(
+            "context.input must be a non-empty array of blocks, got {}",
+            describe_value(input)
+        )));
     };
     for (index, block) in blocks.iter().enumerate() {
-        let valid = record(Some(block)).is_some_and(|block| match block.get("type").and_then(Value::as_str) {
-            Some("text") => block.get("text").is_some_and(Value::is_string),
-            Some("image") => block.get("data").is_some_and(Value::is_string) && block.get("mimeType").is_some_and(Value::is_string),
-            _ => false,
+        let valid = record(Some(block)).is_some_and(|block| {
+            match block.get("type").and_then(Value::as_str) {
+                Some("text") => block.get("text").is_some_and(Value::is_string),
+                Some("image") => {
+                    block.get("data").is_some_and(Value::is_string)
+                        && block.get("mimeType").is_some_and(Value::is_string)
+                }
+                _ => false,
+            }
         });
         if !valid {
             return Err(fail(format!(
@@ -287,9 +374,16 @@ fn check_images_context(context: Option<&Value>) -> Result<()> {
 
 /// Resolve the script's model by provider and id only, so a script-supplied base URL or headers never receive the
 /// credentials, with errors that say what to do.
-fn resolve_model(name: &str, kind: &str, model: Option<&Value>, models: &dyn CodemodeModels) -> Result<Value> {
-    let list_hint = format!("List the {kind} models you can use with models.getAvailableOfType(\"{kind}\").");
-    let ids = record(model).and_then(|model| Some((model.get("provider")?.as_str()?, model.get("id")?.as_str()?)));
+fn resolve_model(
+    name: &str,
+    kind: &str,
+    model: Option<&Value>,
+    models: &dyn CodemodeModels,
+) -> Result<Value> {
+    let list_hint =
+        format!("List the {kind} models you can use with models.getAvailableOfType(\"{kind}\").");
+    let ids = record(model)
+        .and_then(|model| Some((model.get("provider")?.as_str()?, model.get("id")?.as_str()?)));
     let Some((provider, id)) = ids else {
         let undefined_hint = if matches!(model, None | Some(Value::Null)) {
             " models.getModelOfType() returns undefined for an unknown provider or id."
@@ -305,23 +399,43 @@ fn resolve_model(name: &str, kind: &str, model: Option<&Value>, models: &dyn Cod
     if let Some(resolved) = models.model_of_type(kind, provider, id) {
         return Ok(resolved);
     }
-    let actual = MODEL_TYPES.iter().find(|other| **other != kind && models.model_of_type(other, provider, id).is_some());
+    let actual = MODEL_TYPES
+        .iter()
+        .find(|other| **other != kind && models.model_of_type(other, provider, id).is_some());
     Err(Error::msg(match actual {
-        Some(actual) => format!("\"{provider}/{id}\" is {} model, not {} model. {list_hint}", with_article(actual), with_article(kind)),
+        Some(actual) => format!(
+            "\"{provider}/{id}\" is {} model, not {} model. {list_hint}",
+            with_article(actual),
+            with_article(kind)
+        ),
         None => format!("Unknown {kind} model \"{provider}/{id}\". {list_hint}"),
     }))
 }
 
 /// The result of a model call as the tool returns it: the whole result for the script, usage counted by the Harness.
 fn model_result(label: &str, result: Value) -> ToolExecutionResult {
-    let stop_reason = result.get("stopReason").and_then(Value::as_str).unwrap_or("").to_owned();
+    let stop_reason = result
+        .get("stopReason")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_owned();
     let ok = stop_reason == "stop";
-    let message = result.get("errorMessage").and_then(Value::as_str).unwrap_or("");
-    let text = if ok { format!("{label} done") } else { format!("{label} {stop_reason}: {message}") };
+    let message = result
+        .get("errorMessage")
+        .and_then(Value::as_str)
+        .unwrap_or("");
+    let text = if ok {
+        format!("{label} done")
+    } else {
+        format!("{label} {stop_reason}: {message}")
+    };
     ToolExecutionResult {
         output: Some(vec![json!({"type": "text", "text": text})]),
         is_error: (!ok).then_some(true),
-        usage: result.get("usage").filter(|usage| !usage.is_null()).cloned(),
+        usage: result
+            .get("usage")
+            .filter(|usage| !usage.is_null())
+            .cloned(),
         structured_output: Some(result),
         ..Default::default()
     }
@@ -332,7 +446,13 @@ fn model_call_parameters() -> Value {
 }
 
 fn label_of(model: &Value) -> String {
-    let field = |name: &str| model.get(name).and_then(Value::as_str).unwrap_or("").to_owned();
+    let field = |name: &str| {
+        model
+            .get(name)
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_owned()
+    };
     format!("{}/{}", field("provider"), field("id"))
 }
 
@@ -346,11 +466,19 @@ pub fn create_model_tools(models: SharedCodemodeModels) -> Vec<ToolRegistration>
         move |args, _api, context| {
             let models = classify_models.clone();
             async move {
-                let model = resolve_model("models.classify", "classifier", args.get("model"), models.as_ref())?;
+                let model = resolve_model(
+                    "models.classify",
+                    "classifier",
+                    args.get("model"),
+                    models.as_ref(),
+                )?;
                 check_classifier_context(args.get("context"))?;
                 let context_value = args.get("context").cloned().unwrap_or(Value::Null);
                 let result = models.classify(&model, &context_value, &context).await?;
-                Ok(model_result(&format!("classify {}", label_of(&model)), result))
+                Ok(model_result(
+                    &format!("classify {}", label_of(&model)),
+                    result,
+                ))
             }
         },
     );
@@ -363,11 +491,21 @@ pub fn create_model_tools(models: SharedCodemodeModels) -> Vec<ToolRegistration>
         move |args, _api, context| {
             let models = models.clone();
             async move {
-                let model = resolve_model("models.generateImages", "image", args.get("model"), models.as_ref())?;
+                let model = resolve_model(
+                    "models.generateImages",
+                    "image",
+                    args.get("model"),
+                    models.as_ref(),
+                )?;
                 check_images_context(args.get("context"))?;
                 let context_value = args.get("context").cloned().unwrap_or(Value::Null);
-                let result = models.generate_images(&model, &context_value, &context).await?;
-                Ok(model_result(&format!("generateImages {}", label_of(&model)), result))
+                let result = models
+                    .generate_images(&model, &context_value, &context)
+                    .await?;
+                Ok(model_result(
+                    &format!("generateImages {}", label_of(&model)),
+                    result,
+                ))
             }
         },
     );

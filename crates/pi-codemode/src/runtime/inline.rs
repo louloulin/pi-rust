@@ -134,7 +134,8 @@ impl VmLauncher for InlineLauncher {
             let polls = Arc::new(AtomicU64::new(0));
 
             let interrupt = {
-                let (stopped, settled, exhausted) = (stopped.clone(), settled.clone(), exhausted.clone());
+                let (stopped, settled, exhausted) =
+                    (stopped.clone(), settled.clone(), exhausted.clone());
                 Arc::new(move || {
                     if stopped.load(Ordering::SeqCst)
                         || settled.load(Ordering::SeqCst)
@@ -150,7 +151,8 @@ impl VmLauncher for InlineLauncher {
                 })
             };
             let post = {
-                let (stopped, settled, exhausted) = (stopped.clone(), settled.clone(), exhausted.clone());
+                let (stopped, settled, exhausted) =
+                    (stopped.clone(), settled.clone(), exhausted.clone());
                 Arc::new(move |message: VmToHost| {
                     let terminal = message.is_terminal();
                     // Only the first terminal message counts: a crash caused by interrupting a

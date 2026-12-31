@@ -75,7 +75,11 @@ impl CohereV2Provider {
     /// `{base_url}/v2/chat`, trailing slashes collapsed.
     pub fn build_url(&self) -> String {
         let base = self.base_url.trim().trim_end_matches('/');
-        let base = if base.is_empty() { DEFAULT_BASE_URL } else { base };
+        let base = if base.is_empty() {
+            DEFAULT_BASE_URL
+        } else {
+            base
+        };
         // A base URL that already names the version is not doubled.
         let base = base.strip_suffix("/v2").unwrap_or(base);
         format!("{base}/v2/chat")
@@ -415,7 +419,10 @@ impl CohereSseStream {
     fn handle_event(&mut self, data: &str) -> Result<(), StreamError> {
         let event: Value = serde_json::from_str(data)
             .map_err(|error| StreamError::Malformed(format!("cohere SSE JSON: {error}: {data}")))?;
-        let kind = event.get("type").and_then(Value::as_str).unwrap_or_default();
+        let kind = event
+            .get("type")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
         let index = event.get("index").and_then(Value::as_u64).unwrap_or(0) as usize;
         let message = event.pointer("/delta/message");
         match kind {
@@ -432,16 +439,22 @@ impl CohereSseStream {
             "content-delta" => {
                 self.ensure_started();
                 let content = message.and_then(|m| m.get("content"));
-                if let Some(thinking) = content.and_then(|c| c.get("thinking")).and_then(Value::as_str) {
+                if let Some(thinking) = content
+                    .and_then(|c| c.get("thinking"))
+                    .and_then(Value::as_str)
+                {
                     if let Content::Thinking(block) =
                         self.block_mut(index, || Content::thinking("", None))
                     {
                         block.thinking.push_str(thinking);
                     }
-                    self.pending.push_back(Ok(AssistantMessageEvent::ThinkingDelta {
-                        delta: thinking.to_string(),
-                    }));
-                } else if let Some(text) = content.and_then(|c| c.get("text")).and_then(Value::as_str) {
+                    self.pending
+                        .push_back(Ok(AssistantMessageEvent::ThinkingDelta {
+                            delta: thinking.to_string(),
+                        }));
+                } else if let Some(text) =
+                    content.and_then(|c| c.get("text")).and_then(Value::as_str)
+                {
                     if let Content::Text(block) = self.block_mut(index, || Content::text("")) {
                         block.text.push_str(text);
                     }
@@ -452,7 +465,10 @@ impl CohereSseStream {
             }
             "tool-plan-delta" => {
                 self.ensure_started();
-                if let Some(plan) = message.and_then(|m| m.get("tool_plan")).and_then(Value::as_str) {
+                if let Some(plan) = message
+                    .and_then(|m| m.get("tool_plan"))
+                    .and_then(Value::as_str)
+                {
                     // The plan precedes the calls; keep it as its own block.
                     if let Content::Text(block) = self.block_mut(usize::MAX, || Content::text("")) {
                         block.text.push_str(plan);
@@ -486,12 +502,13 @@ impl CohereSseStream {
                     name: name.clone(),
                     arguments: arguments.clone(),
                 });
-                self.pending.push_back(Ok(AssistantMessageEvent::ToolCallDelta {
-                    index: index as u32,
-                    id: Some(id).filter(|id| !id.is_empty()),
-                    name: Some(name).filter(|name| !name.is_empty()),
-                    arguments_delta: Some(arguments).filter(|a| !a.is_empty()),
-                }));
+                self.pending
+                    .push_back(Ok(AssistantMessageEvent::ToolCallDelta {
+                        index: index as u32,
+                        id: Some(id).filter(|id| !id.is_empty()),
+                        name: Some(name).filter(|name| !name.is_empty()),
+                        arguments_delta: Some(arguments).filter(|a| !a.is_empty()),
+                    }));
             }
             "tool-call-delta" => {
                 self.ensure_started();
@@ -499,16 +516,23 @@ impl CohereSseStream {
                     .and_then(|m| m.pointer("/tool_calls/function/arguments"))
                     .and_then(Value::as_str)
                     .unwrap_or_default();
-                if let Some(call) = self.state.tool_calls.iter_mut().rev().find(|c| c.index == index) {
+                if let Some(call) = self
+                    .state
+                    .tool_calls
+                    .iter_mut()
+                    .rev()
+                    .find(|c| c.index == index)
+                {
                     call.arguments.push_str(fragment);
                 }
                 if !fragment.is_empty() {
-                    self.pending.push_back(Ok(AssistantMessageEvent::ToolCallDelta {
-                        index: index as u32,
-                        id: None,
-                        name: None,
-                        arguments_delta: Some(fragment.to_string()),
-                    }));
+                    self.pending
+                        .push_back(Ok(AssistantMessageEvent::ToolCallDelta {
+                            index: index as u32,
+                            id: None,
+                            name: None,
+                            arguments_delta: Some(fragment.to_string()),
+                        }));
                 }
             }
             "message-end" => {
@@ -544,7 +568,11 @@ impl CohereSseStream {
                 let message = event
                     .get("error")
                     .or_else(|| event.get("message"))
-                    .and_then(|m| m.as_str().map(str::to_string).or_else(|| Some(m.to_string())))
+                    .and_then(|m| {
+                        m.as_str()
+                            .map(str::to_string)
+                            .or_else(|| Some(m.to_string()))
+                    })
                     .unwrap_or_else(|| "Cohere stream error".to_string());
                 self.ensure_started();
                 self.pending
@@ -596,7 +624,12 @@ impl CohereSseStream {
             None if !self.state.tool_calls.is_empty() => StopReason::ToolUse,
             None => StopReason::Stop,
         };
-        if stop_reason == StopReason::Error && !matches!(self.pending.back(), Some(Ok(AssistantMessageEvent::Error { .. }))) {
+        if stop_reason == StopReason::Error
+            && !matches!(
+                self.pending.back(),
+                Some(Ok(AssistantMessageEvent::Error { .. }))
+            )
+        {
             self.pending.push_back(Ok(AssistantMessageEvent::Error {
                 message: format!("Provider stopped with: {}", reason.unwrap_or("error")),
             }));
@@ -709,7 +742,9 @@ mod tests {
             role: Role::Tool,
             content: vec![Content::ToolResult(ToolResult {
                 tool_call_id: "c1".into(),
-                content: Box::new(Content::Text(TextContent { text: "file".into() })),
+                content: Box::new(Content::Text(TextContent {
+                    text: "file".into(),
+                })),
                 ..ToolResult::default()
             })],
             model: None,
@@ -724,9 +759,18 @@ mod tests {
         let body = CohereV2Provider::build_request(&model(), &ctx, &SimpleStreamOptions::default())
             .unwrap();
         assert_eq!(body["stream"], true);
-        assert_eq!(body["messages"][0], json!({"role": "system", "content": "be brief"}));
-        assert_eq!(body["messages"][1], json!({"role": "user", "content": "hi"}));
-        assert_eq!(body["messages"][2]["tool_calls"][0]["function"]["name"], "read");
+        assert_eq!(
+            body["messages"][0],
+            json!({"role": "system", "content": "be brief"})
+        );
+        assert_eq!(
+            body["messages"][1],
+            json!({"role": "user", "content": "hi"})
+        );
+        assert_eq!(
+            body["messages"][2]["tool_calls"][0]["function"]["name"],
+            "read"
+        );
         assert_eq!(
             body["messages"][2]["tool_calls"][0]["function"]["arguments"],
             "{\"path\":\"a\"}"
@@ -747,10 +791,18 @@ mod tests {
             "data: {\"type\":\"content-delta\",\"index\":1,\"delta\":{\"message\":{\"content\":{\"text\":\"lo\"}}}}\n\n",
             "data: {\"type\":\"message-end\",\"delta\":{\"finish_reason\":\"COMPLETE\",\"usage\":{\"tokens\":{\"input_tokens\":10,\"output_tokens\":4}}}}\n\n",
         ]);
-        assert!(matches!(&events[0], AssistantMessageEvent::Start { model } if model == "command-a-03-2025"));
-        assert!(matches!(&events[1], AssistantMessageEvent::ThinkingDelta { delta } if delta == "hm"));
+        assert!(
+            matches!(&events[0], AssistantMessageEvent::Start { model } if model == "command-a-03-2025")
+        );
+        assert!(
+            matches!(&events[1], AssistantMessageEvent::ThinkingDelta { delta } if delta == "hm")
+        );
         match events.last().unwrap() {
-            AssistantMessageEvent::Done { content, stop_reason, usage } => {
+            AssistantMessageEvent::Done {
+                content,
+                stop_reason,
+                usage,
+            } => {
                 assert_eq!(*stop_reason, StopReason::Stop);
                 assert_eq!((usage.input, usage.output, usage.total), (10, 4, 14));
                 assert_eq!(
@@ -771,7 +823,11 @@ mod tests {
             "data: {\"type\":\"message-end\",\"delta\":{\"finish_reason\":\"TOOL_CALL\",\"usage\":{\"billed_units\":{\"input_tokens\":1,\"output_tokens\":2}}}}\n\n",
         ]);
         match events.last().unwrap() {
-            AssistantMessageEvent::Done { content, stop_reason, usage } => {
+            AssistantMessageEvent::Done {
+                content,
+                stop_reason,
+                usage,
+            } => {
                 assert_eq!(*stop_reason, StopReason::ToolUse);
                 assert_eq!(usage.output, 2, "billed_units is the fallback");
                 assert_eq!(
@@ -789,9 +845,8 @@ mod tests {
 
     #[test]
     fn error_finish_reasons_emit_an_error_event_before_done() {
-        let events = run(&[
-            "data: {\"type\":\"message-end\",\"delta\":{\"finish_reason\":\"ERROR\"}}\n\n",
-        ]);
+        let events =
+            run(&["data: {\"type\":\"message-end\",\"delta\":{\"finish_reason\":\"ERROR\"}}\n\n"]);
         let kinds: Vec<_> = events
             .iter()
             .map(|event| match event {
@@ -811,7 +866,10 @@ mod tests {
         ]);
         assert!(matches!(
             events.last().unwrap(),
-            AssistantMessageEvent::Done { stop_reason: StopReason::Stop, .. }
+            AssistantMessageEvent::Done {
+                stop_reason: StopReason::Stop,
+                ..
+            }
         ));
     }
 }

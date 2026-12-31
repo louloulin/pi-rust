@@ -16,7 +16,9 @@ use crate::error::{Error, Result};
 use crate::ids::{ConversationId, EntryId, SubmissionId, TaskId};
 use crate::session::Session;
 use crate::session::Tx;
-use crate::types::{ConversationRecord, EntryDraft, EntryRecord, JsonObject, SubmissionRecord, TaskRecord};
+use crate::types::{
+    ConversationRecord, EntryDraft, EntryRecord, JsonObject, SubmissionRecord, TaskRecord,
+};
 
 /// Provider and model ID resolved through the model layer.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -31,7 +33,10 @@ pub struct ModelRef {
 impl ModelRef {
     /// A reference.
     pub fn new(provider: impl Into<String>, model_id: impl Into<String>) -> Self {
-        ModelRef { provider: provider.into(), model_id: model_id.into() }
+        ModelRef {
+            provider: provider.into(),
+            model_id: model_id.into(),
+        }
     }
 }
 
@@ -94,12 +99,18 @@ pub enum SubmissionDraft {
 impl SubmissionDraft {
     /// An input of string content.
     pub fn input(content: impl Into<String>) -> Self {
-        SubmissionDraft::Input(InputSubmissionDraft { content: Value::String(content.into()), ..Default::default() })
+        SubmissionDraft::Input(InputSubmissionDraft {
+            content: Value::String(content.into()),
+            ..Default::default()
+        })
     }
 
     /// A write of `entry`.
     pub fn write(entry: EntryDraft) -> Self {
-        SubmissionDraft::Write(WriteSubmissionDraft { request_id: None, entry })
+        SubmissionDraft::Write(WriteSubmissionDraft {
+            request_id: None,
+            entry,
+        })
     }
 
     /// Set the deduplication key.
@@ -172,7 +183,11 @@ pub struct ToolDiagnostic {
 impl ToolDiagnostic {
     /// An error diagnostic with a code.
     pub fn error(code: &str, message: impl Into<String>) -> Self {
-        ToolDiagnostic { severity: "error".into(), message: message.into(), code: Some(code.into()) }
+        ToolDiagnostic {
+            severity: "error".into(),
+            message: message.into(),
+            code: Some(code.into()),
+        }
     }
 }
 
@@ -200,7 +215,9 @@ impl ToolExecutionResult {
     /// A result with one text block.
     pub fn text(text: impl Into<String>) -> Self {
         ToolExecutionResult {
-            output: Some(vec![serde_json::json!({"type": "text", "text": text.into()})]),
+            output: Some(vec![
+                serde_json::json!({"type": "text", "text": text.into()}),
+            ]),
             ..Default::default()
         }
     }
@@ -213,7 +230,11 @@ pub struct NestedToolExecutionResult {
     /// The nested call's tool task.
     pub task_id: TaskId,
     /// The tool's value for programs; a stored `null` stays `Some(Null)`.
-    #[serde(default, deserialize_with = "crate::serde_util::present_value::deserialize", skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "crate::serde_util::present_value::deserialize",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub structured_output: Option<Value>,
     /// Whether the call failed.
     pub is_error: bool,
@@ -395,13 +416,18 @@ pub struct ToolOutputLimits {
 
 /// Executes a tool call.
 pub type ToolExecuteFn = Arc<
-    dyn Fn(JsonObject, super::tool::ToolExecutionApi, Context) -> BoxFuture<'static, Result<ToolExecutionResult>>
+    dyn Fn(
+            JsonObject,
+            super::tool::ToolExecutionApi,
+            Context,
+        ) -> BoxFuture<'static, Result<ToolExecutionResult>>
         + Send
         + Sync,
 >;
 
 /// Repairs arguments before validation.
-pub type PrepareArgumentsFn = Arc<dyn Fn(&Value) -> std::result::Result<Value, String> + Send + Sync>;
+pub type PrepareArgumentsFn =
+    Arc<dyn Fn(&Value) -> std::result::Result<Value, String> + Send + Sync>;
 
 /// Executable tool registered in a registry. Only `name`, `description` and `parameters` enter the transcript.
 #[derive(Clone)]
@@ -432,7 +458,12 @@ pub struct ToolRegistration {
 
 impl ToolRegistration {
     /// A tool with an object schema without properties.
-    pub fn new<F, Fut>(name: impl Into<String>, description: impl Into<String>, parameters: Value, execute: F) -> Self
+    pub fn new<F, Fut>(
+        name: impl Into<String>,
+        description: impl Into<String>,
+        parameters: Value,
+        execute: F,
+    ) -> Self
     where
         F: Fn(JsonObject, super::tool::ToolExecutionApi, Context) -> Fut + Send + Sync + 'static,
         Fut: std::future::Future<Output = Result<ToolExecutionResult>> + Send + 'static,
@@ -454,7 +485,9 @@ impl ToolRegistration {
 
     /// Whether `caller` may call the tool.
     pub fn callable_by(&self, caller: Caller) -> bool {
-        self.callers.as_ref().is_none_or(|callers| callers.contains(&caller))
+        self.callers
+            .as_ref()
+            .is_none_or(|callers| callers.contains(&caller))
     }
 
     /// The tool as the transcript declares it (`toToolDeclaration`).
@@ -482,8 +515,11 @@ pub struct EnvTarget {
 }
 
 /// Builds a conversation's environment at each use.
-pub type EnvFn =
-    Arc<dyn Fn(EnvTarget, Context) -> BoxFuture<'static, Result<Option<Arc<dyn ExecutionEnv>>>> + Send + Sync>;
+pub type EnvFn = Arc<
+    dyn Fn(EnvTarget, Context) -> BoxFuture<'static, Result<Option<Arc<dyn ExecutionEnv>>>>
+        + Send
+        + Sync,
+>;
 
 /// Input to system prompt section rendering for one request preparation.
 #[derive(Clone)]
@@ -501,7 +537,8 @@ pub struct PromptInput {
 }
 
 /// Renders a section.
-pub type RenderFn = Arc<dyn Fn(PromptInput, Context) -> BoxFuture<'static, Result<Option<String>>> + Send + Sync>;
+pub type RenderFn =
+    Arc<dyn Fn(PromptInput, Context) -> BoxFuture<'static, Result<Option<String>>> + Send + Sync>;
 
 /// One system prompt section; the agent's sections render in order before each request.
 #[derive(Clone)]
@@ -537,9 +574,11 @@ pub struct HookRegistration {
 }
 
 /// Wraps a tool; `Err` drops the target and is reported.
-pub type ToolWrapFn = Arc<dyn Fn(&ToolRegistration) -> std::result::Result<ToolRegistration, String> + Send + Sync>;
+pub type ToolWrapFn =
+    Arc<dyn Fn(&ToolRegistration) -> std::result::Result<ToolRegistration, String> + Send + Sync>;
 /// Wraps a section.
-pub type SectionWrapFn = Arc<dyn Fn(&PromptSection) -> std::result::Result<PromptSection, String> + Send + Sync>;
+pub type SectionWrapFn =
+    Arc<dyn Fn(&PromptSection) -> std::result::Result<PromptSection, String> + Send + Sync>;
 
 /// Built by `wrap_tool()` and `wrap_section()`; targets a tool name or a section key. Wrappers are pure.
 #[derive(Clone)]
@@ -579,14 +618,19 @@ pub struct Extension {
 
 impl std::fmt::Debug for Extension {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Extension").field("name", &self.name).finish_non_exhaustive()
+        f.debug_struct("Extension")
+            .field("name", &self.name)
+            .finish_non_exhaustive()
     }
 }
 
 impl Extension {
     /// An empty extension.
     pub fn new(name: impl Into<String>) -> Self {
-        Extension { name: name.into(), ..Default::default() }
+        Extension {
+            name: name.into(),
+            ..Default::default()
+        }
     }
 }
 
@@ -780,7 +824,8 @@ pub type ConversationCreatedFn =
     Arc<dyn Fn(Tx, ConversationRecord) -> BoxFuture<'static, Result<()>> + Send + Sync>;
 
 /// Runs inside the creating commit, after the creation hook and the `agent` change.
-pub type ConversationInit = Box<dyn FnOnce(Tx, ConversationId) -> BoxFuture<'static, Result<()>> + Send>;
+pub type ConversationInit =
+    Box<dyn FnOnce(Tx, ConversationId) -> BoxFuture<'static, Result<()>> + Send>;
 
 /// Options of conversation creation and forking.
 pub struct ConversationCreateOptions {
@@ -795,7 +840,11 @@ pub struct ConversationCreateOptions {
 impl ConversationCreateOptions {
     /// Options with only the ownership.
     pub fn new(ownership: crate::types::ConversationOwnership) -> Self {
-        ConversationCreateOptions { ownership, agent: None, init: None }
+        ConversationCreateOptions {
+            ownership,
+            agent: None,
+            init: None,
+        }
     }
 }
 
@@ -910,7 +959,12 @@ impl HookApi {
     }
 
     /// Store `candidate` unless a memo already exists; return the durable winner.
-    pub async fn memo_or_set(&self, name: &str, candidate: Value, context: &Context) -> Result<Value> {
+    pub async fn memo_or_set(
+        &self,
+        name: &str,
+        candidate: Value,
+        context: &Context,
+    ) -> Result<Value> {
         self.runtime.memo_or_set(name, candidate, context).await
     }
 
@@ -924,15 +978,30 @@ impl HookApi {
 #[async_trait::async_trait]
 pub trait GenerationHooks: Send + Sync {
     /// Before every request attempt, including recovery; the result is used for that request only.
-    async fn before_request(&self, _messages: &[Value], _api: &HookApi, _context: &Context) -> Result<Option<Vec<Value>>> {
+    async fn before_request(
+        &self,
+        _messages: &[Value],
+        _api: &HookApi,
+        _context: &Context,
+    ) -> Result<Option<Vec<Value>>> {
         Ok(None)
     }
     /// Every terminal provider message, before classification.
-    async fn after_response(&self, _message: &Value, _api: &HookApi, _context: &Context) -> Result<()> {
+    async fn after_response(
+        &self,
+        _message: &Value,
+        _api: &HookApi,
+        _context: &Context,
+    ) -> Result<()> {
         Ok(())
     }
     /// A final answer; the first `Some` appends a user message and continues the run.
-    async fn on_yield(&self, _answer: &Value, _api: &HookApi, _context: &Context) -> Result<Option<UserInput>> {
+    async fn on_yield(
+        &self,
+        _answer: &Value,
+        _api: &HookApi,
+        _context: &Context,
+    ) -> Result<Option<UserInput>> {
         Ok(None)
     }
     /// After every tool of the round is terminal; `results` are the round's result entries in call order.

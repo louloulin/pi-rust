@@ -10,7 +10,8 @@ use async_trait::async_trait;
 use futures::StreamExt;
 use pi_chord::context::AbortSignal;
 use pi_protocol::{
-    AssistantMessageEvent, Content, Message, ProviderId, Role, StopReason, ToolDefinition, ToolResult as ProtocolToolResult,
+    AssistantMessageEvent, Content, Message, ProviderId, Role, StopReason, ToolDefinition,
+    ToolResult as ProtocolToolResult,
 };
 use serde_json::{json, Value};
 
@@ -71,13 +72,26 @@ pub trait HarnessModels: Send + Sync {
     /// `stopReason` is `deferred` (`provider`, `modelId`, `api`, `id`, optional `expiresAt`, `pollAfterMs`, `data`).
     /// Returns the terminal assistant message, which may be deferred again. The Rust `pi-ai` has no deferred
     /// responses, so the default fails; a model layer that emits `deferred` messages overrides it.
-    async fn fetch_deferred(&self, model: &ModelInfo, handle: &Value, signal: Option<AbortSignal>) -> Result<Value> {
+    async fn fetch_deferred(
+        &self,
+        model: &ModelInfo,
+        handle: &Value,
+        signal: Option<AbortSignal>,
+    ) -> Result<Value> {
         let _ = (handle, signal);
-        Err(Error::msg(format!("Model {}/{} does not support deferred responses", model.provider, model.id)))
+        Err(Error::msg(format!(
+            "Model {}/{} does not support deferred responses",
+            model.provider, model.id
+        )))
     }
 
     /// Cancel a deferred response at the provider. The default does nothing.
-    async fn cancel_deferred(&self, model: &ModelInfo, handle: &Value, signal: Option<AbortSignal>) -> Result<()> {
+    async fn cancel_deferred(
+        &self,
+        model: &ModelInfo,
+        handle: &Value,
+        signal: Option<AbortSignal>,
+    ) -> Result<()> {
         let _ = (model, handle, signal);
         Ok(())
     }
@@ -112,19 +126,47 @@ fn convert_blocks(blocks: &[Value]) -> Vec<Content> {
     blocks
         .iter()
         .filter_map(|block| match block.get("type").and_then(Value::as_str)? {
-            "text" => Some(Content::text(block.get("text").and_then(Value::as_str).unwrap_or(""))),
+            "text" => Some(Content::text(
+                block.get("text").and_then(Value::as_str).unwrap_or(""),
+            )),
             "thinking" => Some(Content::Thinking(pi_protocol::ThinkingContent {
-                thinking: block.get("thinking").and_then(Value::as_str).unwrap_or("").to_owned(),
-                signature: block.get("thinkingSignature").and_then(Value::as_str).map(str::to_owned),
-                redacted: block.get("redacted").and_then(Value::as_bool).unwrap_or(false),
+                thinking: block
+                    .get("thinking")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .to_owned(),
+                signature: block
+                    .get("thinkingSignature")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned),
+                redacted: block
+                    .get("redacted")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false),
             })),
             "image" => Some(Content::Image(pi_protocol::ImageContent {
-                mime_type: block.get("mimeType").and_then(Value::as_str).unwrap_or("").to_owned(),
-                data: block.get("data").and_then(Value::as_str).unwrap_or("").to_owned(),
+                mime_type: block
+                    .get("mimeType")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .to_owned(),
+                data: block
+                    .get("data")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .to_owned(),
             })),
             "toolCall" => Some(Content::ToolCall(pi_protocol::ToolCall {
-                id: block.get("id").and_then(Value::as_str).unwrap_or("").to_owned(),
-                name: block.get("name").and_then(Value::as_str).unwrap_or("").to_owned(),
+                id: block
+                    .get("id")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .to_owned(),
+                name: block
+                    .get("name")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .to_owned(),
                 arguments: block.get("arguments").cloned().unwrap_or_else(|| json!({})),
             })),
             _ => None,
@@ -163,7 +205,9 @@ fn tool_result_content(content: &Value) -> (Content, Vec<pi_protocol::ImageConte
 pub fn to_protocol_context(messages: &[Value]) -> pi_protocol::Context {
     let mut prompt: Vec<String> = Vec::new();
     for message in messages.iter().filter(|message| role(message) == "system") {
-        let content = system_message_text(&json!({"content": message.get("content").cloned().unwrap_or(Value::Null)}));
+        let content = system_message_text(
+            &json!({"content": message.get("content").cloned().unwrap_or(Value::Null)}),
+        );
         if !content.is_empty() {
             prompt.push(content);
         }
@@ -172,9 +216,21 @@ pub fn to_protocol_context(messages: &[Value]) -> pi_protocol::Context {
     let tools = get_current_tools(messages)
         .into_iter()
         .map(|tool| ToolDefinition {
-            name: tool.get("name").and_then(Value::as_str).unwrap_or("").to_owned(),
-            label: tool.get("name").and_then(Value::as_str).unwrap_or("").to_owned(),
-            description: tool.get("description").and_then(Value::as_str).unwrap_or("").to_owned(),
+            name: tool
+                .get("name")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_owned(),
+            label: tool
+                .get("name")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_owned(),
+            description: tool
+                .get("description")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_owned(),
             parameters: tool.get("parameters").cloned().unwrap_or_else(|| json!({})),
             metadata: None,
         })
@@ -191,20 +247,38 @@ pub fn to_protocol_context(messages: &[Value]) -> pi_protocol::Context {
             "assistant" => context.messages.push(Message {
                 role: Role::Assistant,
                 content: convert_content(message.get("content").unwrap_or(&Value::Null)),
-                model: message.get("model").and_then(Value::as_str).map(str::to_owned),
+                model: message
+                    .get("model")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned),
             }),
             "toolResult" => {
-                let (content, images) = tool_result_content(message.get("content").unwrap_or(&Value::Null));
+                let (content, images) =
+                    tool_result_content(message.get("content").unwrap_or(&Value::Null));
                 context.messages.push(Message {
                     role: Role::Tool,
                     content: vec![Content::ToolResult(ProtocolToolResult {
-                        tool_call_id: message.get("toolCallId").and_then(Value::as_str).unwrap_or("").to_owned(),
+                        tool_call_id: message
+                            .get("toolCallId")
+                            .and_then(Value::as_str)
+                            .unwrap_or("")
+                            .to_owned(),
                         content: Box::new(content),
-                        is_error: message.get("isError").and_then(Value::as_bool).unwrap_or(false),
+                        is_error: message
+                            .get("isError")
+                            .and_then(Value::as_bool)
+                            .unwrap_or(false),
                         details: message.get("details").cloned(),
-                        added_tool_names: message.get("addedToolNames").and_then(Value::as_array).map(|names| {
-                            names.iter().filter_map(Value::as_str).map(str::to_owned).collect()
-                        }),
+                        added_tool_names: message
+                            .get("addedToolNames")
+                            .and_then(Value::as_array)
+                            .map(|names| {
+                                names
+                                    .iter()
+                                    .filter_map(Value::as_str)
+                                    .map(str::to_owned)
+                                    .collect()
+                            }),
                         images,
                     })],
                     model: None,
@@ -252,11 +326,16 @@ fn stop_reason_name(reason: StopReason) -> &'static str {
 #[async_trait]
 impl HarnessModels for PiAiModels {
     fn get_model(&self, provider: &str, model_id: &str) -> Option<ModelInfo> {
-        let model = self.models.get_model(&ProviderId::new(provider), model_id)?;
+        let model = self
+            .models
+            .get_model(&ProviderId::new(provider), model_id)?;
         Some(ModelInfo {
             provider: provider.to_owned(),
             id: model.id.clone(),
-            api: serde_json::to_value(model.api).ok().and_then(|value| value.as_str().map(str::to_owned)).unwrap_or_default(),
+            api: serde_json::to_value(model.api)
+                .ok()
+                .and_then(|value| value.as_str().map(str::to_owned))
+                .unwrap_or_default(),
             context_window: u64::from(model.context_window),
             max_tokens: u64::from(model.max_output_tokens),
         })
@@ -272,13 +351,21 @@ impl HarnessModels for PiAiModels {
         let protocol_model = self
             .models
             .get_model(&ProviderId::new(model.provider.clone()), &model.id)
-            .ok_or_else(|| Error::msg(format!("Model {}/{} is not available", model.provider, model.id)))?
+            .ok_or_else(|| {
+                Error::msg(format!(
+                    "Model {}/{} is not available",
+                    model.provider, model.id
+                ))
+            })?
             .clone();
         let context = to_protocol_context(messages);
         let mut stream_options = pi_ai::SimpleStreamOptions::new();
         stream_options.session_id = options.session_id.clone();
         stream_options.max_tokens = options.max_tokens.map(|tokens| tokens as u32);
-        stream_options.reasoning = options.reasoning.as_deref().and_then(|level| level.parse().ok());
+        stream_options.reasoning = options
+            .reasoning
+            .as_deref()
+            .and_then(|level| level.parse().ok());
         let token = tokio_util::sync::CancellationToken::new();
         let _guard = token.clone().drop_guard();
         if let Some(signal) = &options.signal {
@@ -294,7 +381,11 @@ impl HarnessModels for PiAiModels {
         stream_options.signal = Some(pi_ai::AbortSignal::native(token));
         let timestamp = (self.now)();
         let started = std::time::Instant::now();
-        let assistant = |content: &[Content], reason: &str, usage: Option<Value>, error: Option<String>, finished: bool| {
+        let assistant = |content: &[Content],
+                         reason: &str,
+                         usage: Option<Value>,
+                         error: Option<String>,
+                         finished: bool| {
             let mut message = json!({
                 "role": "assistant",
                 "content": content_to_json(content),
@@ -314,9 +405,21 @@ impl HarnessModels for PiAiModels {
             }
             message
         };
-        let mut stream = match self.stream_fn.stream_simple(&protocol_model, &context, &stream_options).await {
+        let mut stream = match self
+            .stream_fn
+            .stream_simple(&protocol_model, &context, &stream_options)
+            .await
+        {
             Ok(stream) => stream,
-            Err(error) => return Ok(assistant(&[], "error", None, Some(error.to_string()), false)),
+            Err(error) => {
+                return Ok(assistant(
+                    &[],
+                    "error",
+                    None,
+                    Some(error.to_string()),
+                    false,
+                ))
+            }
         };
         // The response so far, in arrival order: text, thinking, and tool-call blocks.
         let mut blocks: Vec<Content> = Vec::new();
@@ -337,7 +440,12 @@ impl HarnessModels for PiAiModels {
                     }
                     on_partial(&assistant(&blocks, "stop", None, None, false));
                 }
-                Ok(AssistantMessageEvent::ToolCallDelta { index, id, name, arguments_delta }) => {
+                Ok(AssistantMessageEvent::ToolCallDelta {
+                    index,
+                    id,
+                    name,
+                    arguments_delta,
+                }) => {
                     let (position, arguments) = call_slots.entry(index).or_insert_with(|| {
                         blocks.push(Content::ToolCall(pi_protocol::ToolCall {
                             id: String::new(),
@@ -362,9 +470,19 @@ impl HarnessModels for PiAiModels {
                     }
                     on_partial(&assistant(&blocks, "stop", None, None, false));
                 }
-                Ok(AssistantMessageEvent::Done { content, stop_reason, usage }) => {
+                Ok(AssistantMessageEvent::Done {
+                    content,
+                    stop_reason,
+                    usage,
+                }) => {
                     let usage = serde_json::to_value(usage).ok();
-                    return Ok(assistant(&content, stop_reason_name(stop_reason), usage, None, true));
+                    return Ok(assistant(
+                        &content,
+                        stop_reason_name(stop_reason),
+                        usage,
+                        None,
+                        true,
+                    ));
                 }
                 Ok(AssistantMessageEvent::Aborted) => {
                     return Ok(assistant(&blocks, "aborted", None, None, true));
@@ -373,7 +491,15 @@ impl HarnessModels for PiAiModels {
                     return Ok(assistant(&blocks, "error", None, Some(message), true));
                 }
                 Ok(_) => {}
-                Err(error) => return Ok(assistant(&blocks, "error", None, Some(error.to_string()), true)),
+                Err(error) => {
+                    return Ok(assistant(
+                        &blocks,
+                        "error",
+                        None,
+                        Some(error.to_string()),
+                        true,
+                    ))
+                }
             }
         }
         Ok(assistant(&blocks, "stop", None, None, true))

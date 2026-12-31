@@ -85,6 +85,10 @@ async fn does_not_expose_retained_state_through_a_prepared_commit() {
     }
 
     assert_eq!(storage.apply(prepared), Seq(2));
-    let stored = storage.entry(entry_id, context).await.expect("read").expect("entry");
+    let stored = storage
+        .entry(entry_id, context)
+        .await
+        .expect("read")
+        .expect("entry");
     assert_eq!(stored.entry.data, Some(json!({ "nested": [1] })));
 }
