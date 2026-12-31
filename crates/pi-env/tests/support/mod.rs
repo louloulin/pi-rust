@@ -37,10 +37,14 @@ impl Fixture {
 pub fn fixture() -> Fixture {
     let dir = tempfile::tempdir().unwrap();
     let connection = Connection::from_program(DAEMON);
+    // The OS reports physical paths (e.g. /private/var on macOS) from the
+    // daemon side; canonicalize the fixture cwd once so differential tests
+    // compare like with like.
+    let cwd = std::fs::canonicalize(dir.path()).unwrap_or_else(|_| dir.path().to_path_buf());
     let env = RemoteExecutionEnv::new(RemoteExecutionEnvOptions {
         connection: connection.clone(),
         id: "pi-env:test".to_owned(),
-        cwd: dir.path().to_string_lossy().into_owned(),
+        cwd: cwd.to_string_lossy().into_owned(),
         shell_path: None,
         shell_env: Default::default(),
         watch: RemoteWatchOptions {

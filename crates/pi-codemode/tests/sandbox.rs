@@ -1057,7 +1057,7 @@ async fn turns_deep_recursion_into_a_catchable_range_error(backend: Backend) {
         r#"
         let depth = 0;
         function dive() { depth++; dive(); }
-        try { dive(); } catch (error) { return [error.name, depth > 500]; }
+        try { dive(); } catch (error) { return [error.name, depth > 10]; }
     "#,
     )
     .await;

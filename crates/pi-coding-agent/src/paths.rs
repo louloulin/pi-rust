@@ -180,6 +180,31 @@ pub fn canonicalize(path: &Path) -> PathBuf {
     std::fs::canonicalize(path).unwrap_or_else(|_| absolute(path))
 }
 
+/// Canonicalize the deepest existing ancestor of `path` and re-append the
+/// still-missing tail. Used when comparing a path that may not have been
+/// created yet (e.g. an agent config dir) against one that exists.
+pub fn canonicalize_allow_missing(path: &Path) -> PathBuf {
+    let absolute_path = absolute(path);
+    let mut missing: Vec<std::ffi::OsString> = Vec::new();
+    let mut current = absolute_path.as_path();
+    loop {
+        if let Ok(canonical) = std::fs::canonicalize(current) {
+            let mut out = canonical;
+            for part in missing.iter().rev() {
+                out.push(part);
+            }
+            return out;
+        }
+        match (current.parent(), current.file_name()) {
+            (Some(parent), Some(name)) => {
+                missing.push(name.to_os_string());
+                current = parent;
+            }
+            _ => return absolute_path,
+        }
+    }
+}
+
 /// Strip a leading UTF-8 BOM.
 pub fn strip_bom(content: &str) -> &str {
     content.strip_prefix('\u{feff}').unwrap_or(content)

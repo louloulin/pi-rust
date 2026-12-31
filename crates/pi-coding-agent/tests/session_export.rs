@@ -282,10 +282,16 @@ fn export_is_reachable_from_both_the_slash_and_cli_surfaces() {
         ])
     );
 
-    // The optional second value must not swallow the next flag.
+    // `--export` takes one value and must not swallow the next flag;
+    // upstream `--print` is a boolean flag and `hi` is a positional message.
     let cli = Cli::try_parse_from_args(["pi", "--export", "session.jsonl", "--print", "hi"])
         .expect("parses");
-    assert_eq!(cli.print.as_deref(), Some("hi"));
+    assert_eq!(
+        cli.export.as_deref(),
+        Some([PathBuf::from("session.jsonl")].as_slice())
+    );
+    assert_eq!(cli.print.as_deref(), Some(""));
+    assert_eq!(cli.messages, vec!["hi".to_string()]);
 }
 
 #[test]
