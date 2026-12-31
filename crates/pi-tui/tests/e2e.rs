@@ -101,10 +101,18 @@ async fn busy_flag_clears_and_turn_usage_is_exposed_once() {
     assert!(!app.is_busy(), "a fresh App is idle");
     assert!(app.take_turn_usage().is_none());
 
+    // Hold the agent lock across `submit` and the busy check. The spawned
+    // turn takes the same lock first, so holding it keeps the task from
+    // running the (instant) faux turn to completion before the assertion
+    // on the multi-thread runtime, where a worker is free to pick it up
+    // at once. `submit` itself marks the turn busy without waiting for the
+    // task, which is the guarantee being asserted here.
+    let held = agent.lock().await;
     app.submit(agent.clone(), "hello".to_string());
     // `submit` marks the turn busy synchronously, before the spawned task
     // gets a chance to run.
     assert!(app.is_busy(), "a submitted prompt is in flight");
+    drop(held);
 
     for _ in 0..200 {
         tokio::time::sleep(Duration::from_millis(10)).await;
