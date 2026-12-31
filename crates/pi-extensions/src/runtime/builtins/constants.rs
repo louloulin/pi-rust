@@ -678,9 +678,8 @@ mod tests {
         assert_eq!(value("O_RDONLY") | value("O_SYMLINK"), c::O_SYMLINK as i64);
         assert_eq!(
             value("O_CREAT") | value("O_EXCL") | value("O_WRONLY"),
-            (crate::fs_descriptors::O_CREAT
-                | crate::fs_descriptors::O_EXCL
-                | c::O_WRONLY as u32) as i64
+            (crate::fs_descriptors::O_CREAT | crate::fs_descriptors::O_EXCL | c::O_WRONLY as u32)
+                as i64
         );
         assert_eq!(value("S_IFMT") & value("S_IFREG"), value("S_IFREG"));
     }
