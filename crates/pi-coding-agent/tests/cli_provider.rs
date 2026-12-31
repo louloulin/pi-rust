@@ -465,8 +465,24 @@ fn missing_gemini_key_exits_1_and_names_the_env_var() {
 
 #[test]
 fn print_mode_defaults_to_faux_without_credentials() {
-    // The default model stays faux, so print mode still works offline.
-    let output = pi(&["--print", "hello"]);
+    // Upstream no longer silently selects faux with no credentials: it reports
+    // the actionable no-models message. Faux is still reachable explicitly.
+    let bare = pi(&["--print", "hello"]);
+    assert_eq!(bare.status.code(), Some(1));
+    assert!(
+        String::from_utf8_lossy(&bare.stderr).contains("No models available"),
+        "stderr: {}",
+        String::from_utf8_lossy(&bare.stderr)
+    );
+
+    let output = pi(&[
+        "--provider",
+        "faux",
+        "--model",
+        "faux-model",
+        "--print",
+        "hello",
+    ]);
     assert!(output.status.success(), "stderr: {}", stderr(&output));
     assert!(
         String::from_utf8_lossy(&output.stdout).contains("(faux) hello"),
@@ -544,7 +560,7 @@ fn list_models_includes_the_openai_compatible_family() {
         "openrouter/moonshotai/kimi-k2.6",
         "together/deepseek-ai/DeepSeek-V4-Pro",
         "fireworks/accounts/fireworks/models/kimi-k3",
-        "nvidia/nvidia/nemotron-3-super-120b-a12b",
+        "nvidia/nemotron-3-super-120b-a12b",
         "huggingface/moonshotai/Kimi-K2.6",
         "baseten/zai-org/GLM-5.2",
         "xiaomi/mimo-v2.5-pro",

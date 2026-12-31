@@ -36,8 +36,19 @@ jobs:
       - name: cargo check
         run: cargo check --workspace --all-targets --locked
 
+      - name: Check out pinned upstream extension examples
+        uses: actions/checkout@v4
+        with:
+          repository: badlogic/pi-mono
+          ref: c1810bf70f5e75558f12bdbff51bf94921ae686b
+          path: upstream-examples
+          sparse-checkout: packages/coding-agent/examples/extensions
+          persist-credentials: false
+
       - name: cargo test
-        run: cargo test --workspace --locked --no-fail-fast
+        env:
+          PI_UPSTREAM_EXTENSION_EXAMPLES: ${{ github.workspace }}/upstream-examples/packages/coding-agent/examples/extensions
+        run: cargo test -j 2 --workspace --locked --no-fail-fast
 
   extension-coverage:
     name: extension API coverage
@@ -82,8 +93,8 @@ jobs:
 
       # The repo path is an argument: the default `pi-rust` assumes the
       # checkout is a directory of that name inside the current directory,
-      # which is never true on a runner. `--check` fails on a wired-set
-      # regression in either direction.
+      # which is never true on a runner. `--check` fails if a previously
+      # wired module is no longer wired.
       - name: extension module coverage
         run: python3 scripts/extension_module_coverage.py . --check
 

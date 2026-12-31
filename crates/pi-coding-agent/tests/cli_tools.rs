@@ -382,7 +382,7 @@ fn print_mode_executes_the_bash_tool_and_feeds_the_result_back() {
         "expected a bash tool_execution_start event:\n{events}"
     );
     assert!(
-        events.contains("\"type\":\"tool_execution_end\"") && events.contains("\"is_error\":false"),
+        events.contains("\"type\":\"tool_execution_end\"") && events.contains("\"isError\":false"),
         "expected a successful tool_execution_end event:\n{events}"
     );
 }
@@ -411,13 +411,13 @@ fn print_mode_surfaces_real_tool_failures_as_error_results() {
 
     let events = stdout(&output);
     assert!(
-        events.contains("\"type\":\"tool_execution_end\"") && events.contains("\"is_error\":true"),
+        events.contains("\"type\":\"tool_execution_end\"") && events.contains("\"isError\":true"),
         "a non-zero shell exit must surface as an error result:\n{events}"
     );
 
     assert_eq!(bodies.len(), 2, "requests: {bodies:#?}");
     assert!(
-        bodies[1].contains("[exit code 3]"),
+        bodies[1].contains("Command exited with code 3"),
         "the real failure message must reach the model:\n{}",
         bodies[1]
     );

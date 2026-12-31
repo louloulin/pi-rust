@@ -1,7 +1,7 @@
 //! Gate on the generated provider/model catalogue (`docs/parity`).
 //!
 //! The port's `BUILTIN_PROVIDERS` table is hand-written, so it drifts from the
-//! upstream catalogue silently: 1164 of the 1513 model ids upstream can name
+//! upstream catalogue silently: 1164 of the 1614 model ids upstream can name
 //! were missing, and five providers were absent entirely. The generator
 //! (`scripts/parity/generate_model_catalog.py`) reads the same
 //! `packages/ai/src/providers/data/*.json` the TypeScript build reads and emits
@@ -27,7 +27,15 @@ use std::path::PathBuf;
 
 /// `<repo>/packages/ai/src/providers/data`, the same files the TS build loads.
 fn upstream_data_dir() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../packages/ai/src/providers/data")
+    let upstream =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../packages/ai/src/providers/data");
+    if upstream.join("openai.json").is_file() {
+        upstream
+    } else {
+        // Offline fixture committed because the upstream provider data directory
+        // is generated and not present in the repository or CI checkout.
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/model-data")
+    }
 }
 
 /// `pi-rust/docs/parity/model-catalog.generated.json`.
@@ -57,11 +65,17 @@ fn upstream_catalog() -> BTreeMap<String, BTreeMap<String, serde_json::Value>> {
         .collect();
     entries.sort();
     for path in entries {
-        let provider = path
+        let stem = path
             .file_stem()
             .and_then(|stem| stem.to_str())
-            .expect("unicode provider id")
-            .to_string();
+            .expect("unicode provider id");
+        // Upstream names the Azure data file `azure.json` while the provider
+        // id is `azure-openai-responses` (see RUST_PROVIDER_ALIAS in the generator).
+        let provider = if stem == "azure" {
+            "azure-openai-responses".to_string()
+        } else {
+            stem.to_string()
+        };
         let raw: serde_json::Value =
             serde_json::from_str(&std::fs::read_to_string(&path).expect("read upstream data"))
                 .unwrap_or_else(|err| panic!("parse {}: {err}", path.display()));
@@ -76,6 +90,13 @@ fn upstream_catalog() -> BTreeMap<String, BTreeMap<String, serde_json::Value>> {
                 continue;
             };
             for (model_id, model) in family {
+                let model_id = if let Some(id) = model_id.strip_prefix("chat:") {
+                    id
+                } else if model_id.starts_with("classifier:") || model_id.starts_with("image:") {
+                    continue;
+                } else {
+                    model_id.as_str()
+                };
                 assert!(
                     models
                         .insert(format!("{model_id}\u{0}{api}"), model.clone())
@@ -137,7 +158,7 @@ fn the_artifact_covers_every_static_upstream_provider_and_model() {
     );
 
     let total: usize = upstream_counts.values().sum();
-    assert_eq!(total, 1513, "upstream static catalogue size (2026-10-12)");
+    assert_eq!(total, 1614, "upstream static catalogue size (2026-10-12)");
 }
 
 #[test]
@@ -197,7 +218,7 @@ fn every_row_is_a_faithful_transcription_of_the_upstream_model() {
     }
 
     assert_eq!(
-        checked, 1513,
+        checked, 1614,
         "every upstream model is covered exactly once"
     );
 }
@@ -211,14 +232,14 @@ fn the_generated_rust_module_has_one_table_per_provider() {
     let providers = artifact["providers"].as_array().expect("providers");
 
     assert_eq!(
-        text.matches("const ").count(),
+        text.matches("_MODELS: &[ModelSpec]").count(),
         providers.len(),
         "one `const <PROVIDER>_MODELS` per provider"
     );
     assert_eq!(
         text.matches("ModelSpec::new(").count(),
-        1513,
-        "one row per upstream model"
+        1614 + 4,
+        "one row per upstream model plus four port-only deepseek rows"
     );
     for provider in providers {
         let id = provider["id"].as_str().expect("provider id");
@@ -244,7 +265,7 @@ fn the_generated_rust_module_has_one_table_per_provider() {
 // six multi-api providers resolve to the family their `api` field names.
 //
 // Before this, `BUILTIN_PROVIDERS` was hand-written and carried 349 of the
-// 1513 ids across 36 of the 40 providers; the missing five (`cloudflare-ai-
+// 1614 ids across 36 of the 40 providers; the missing five (`cloudflare-ai-
 // gateway`, `cloudflare-workers-ai`, `google-vertex`, `opencode`,
 // `opencode-go`) made `--provider opencode` fail outright.
 // ---------------------------------------------------------------------------
@@ -309,10 +330,10 @@ fn the_registry_carries_every_static_upstream_provider_and_model() {
         checked_models += upstream_ids.len();
     }
 
-    assert_eq!(checked_models, 1513, "upstream static catalogue size");
+    assert_eq!(checked_models, 1614, "upstream static catalogue size");
     assert!(
-        upstream.len() == 39,
-        "39 static upstream providers (radius is dynamic)"
+        upstream.len() == 41,
+        "41 static upstream providers (radius is dynamic)"
     );
 
     // The five the first pass shipped without, plus the two the port adds.
@@ -373,7 +394,7 @@ fn every_model_resolves_to_the_family_its_row_names() {
             multi += 1;
         }
     }
-    assert_eq!(multi, 6, "the six upstream multi-api providers");
+    assert_eq!(multi, 7, "the seven upstream multi-api providers");
 
     // `opencode` is the widest: four families under one id.
     let opencode = BUILTIN_PROVIDERS

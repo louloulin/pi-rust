@@ -68,11 +68,6 @@ const ALLOWED_OVERLAPS: &[(&str, &str, &str)] = &[
         "overlay-scoped: /scoped-models",
     ),
     (
-        "app.models.save",
-        "ctrl+s",
-        "overlay-scoped: /scoped-models",
-    ),
-    (
         "app.session.delete",
         "ctrl+d",
         "overlay-scoped: /resume picker",
@@ -81,16 +76,6 @@ const ALLOWED_OVERLAPS: &[(&str, &str, &str)] = &[
         "app.session.rename",
         "ctrl+r",
         "overlay-scoped: /resume picker",
-    ),
-    (
-        "app.session.toggleSort",
-        "ctrl+s",
-        "overlay-scoped: /resume picker",
-    ),
-    (
-        "app.thinking.save",
-        "ctrl+s",
-        "overlay-scoped: /thinking picker",
     ),
     (
         "app.tree.filter.all",

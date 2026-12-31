@@ -268,10 +268,15 @@ fn real_bash_shows_the_tail_and_an_earlier_lines_hint() {
             let dir = fresh_tmp("bash-tail");
             let args =
                 json!({ "command": "for i in 1 2 3 4 5 6 7 8 9 10 11 12; do echo line-$i; done" });
-            let output = BashTool
+            let mut output = BashTool
                 .execute(args.clone(), AbortLike::none())
                 .await
                 .expect("bash succeeds");
+            // The agent loop stamps the measured call duration on the result
+            // before rendering; without it the tool itself returns no details.
+            let mut stamped = output.details.take().unwrap_or_else(|| json!({}));
+            stamped["elapsed_ms"] = json!(250);
+            output.details = Some(stamped);
 
             let mut session = ToolRenderSession::new(&dir);
             let call_lines = session.call(&call("c1", "bash", args), false);
@@ -291,8 +296,8 @@ fn real_bash_shows_the_tail_and_an_earlier_lines_hint() {
                 plain.contains("... (7 earlier lines, Ctrl+O to expand)"),
                 "{plain:?}"
             );
-            // The duration comes from the tool's own `details.elapsed_ms`.
-            assert!(plain.contains("Took "), "{plain:?}");
+            // The duration carrier is `details.elapsed_ms`.
+            assert!(plain.contains("Took 0.2s"), "{plain:?}");
 
             // Expanded shows the whole captured output.
             let expanded_args = json!({ "command": "echo first; echo last" });
@@ -319,10 +324,15 @@ fn real_bash_folds_its_own_truncation_footer_into_one_warning() {
             let dir = fresh_tmp("bash-truncated");
             // Well past the 2000-line / 50KB tail limits.
             let args = json!({ "command": "for i in $(seq 1 3000); do echo padding-$i; done" });
-            let output = BashTool
+            let mut output = BashTool
                 .execute(args.clone(), AbortLike::none())
                 .await
                 .expect("bash succeeds");
+            // The agent loop stamps the measured call duration on the result
+            // before rendering; without it the tool itself returns no details.
+            let mut stamped = output.details.take().unwrap_or_else(|| json!({}));
+            stamped["elapsed_ms"] = json!(250);
+            output.details = Some(stamped);
 
             let mut session = ToolRenderSession::new(&dir);
             session.call(&call("c1", "bash", args.clone()), false);

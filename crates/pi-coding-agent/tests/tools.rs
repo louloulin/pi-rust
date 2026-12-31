@@ -49,9 +49,11 @@ async fn bash_runs_ls() {
     assert!(text.contains("alpha.txt"), "missing alpha.txt in: {text}");
     assert!(text.contains("beta.txt"), "missing beta.txt in: {text}");
 
-    let details = out.details.expect("details present");
-    assert_eq!(details["timed_out"], json!(false));
-    assert_eq!(details["exit_code"], json!(0));
+    assert!(
+        out.details.is_none(),
+        "upstream returns no bash details when the output was not truncated, got {:?}",
+        out.details
+    );
 }
 
 #[tokio::test]
@@ -71,7 +73,7 @@ async fn bash_reports_non_zero_exit() {
         "stderr should surface in error: {msg}"
     );
     assert!(
-        msg.contains("[exit code 7]"),
+        msg.contains("Command exited with code 7"),
         "exit code should surface in error: {msg}"
     );
 }
@@ -83,12 +85,9 @@ async fn bash_respects_cwd() {
 
     let tool = BashTool;
     let out = tool
-        .execute(
-            json!({
-                "command": "ls",
-                "cwd": dir.display().to_string(),
-            }),
-            AbortLike::none(),
+        .execute_with_context(
+            json!({ "command": "ls" }),
+            pi_coding_agent::tools::ToolContext::new(dir.clone(), AbortLike::none()),
         )
         .await
         .expect("ls in cwd should succeed");
@@ -129,10 +128,7 @@ async fn write_and_read_roundtrip() {
 }
 
 /// The 24-byte PNG header the `pi-tui` fixtures use (320x240).
-const PNG_HEADER: [u8; 24] = [
-    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
-    0x00, 0x00, 0x01, 0x40, 0x00, 0x00, 0x00, 0xf0,
-];
+const PNG_HEADER: &[u8] = include_bytes!("fixtures/sample-320x240.png");
 
 #[tokio::test]
 async fn read_image_file_returns_a_text_note_and_an_image_block() {
@@ -154,7 +150,10 @@ async fn read_image_file_returns_a_text_note_and_an_image_block() {
     match &output.content[1] {
         Content::Image(image) => {
             assert_eq!(image.mime_type, "image/png");
-            assert_eq!(image.data, "iVBORw0KGgoAAAANSUhEUgAAAUAAAADw");
+            assert_eq!(
+                image.data,
+                include_str!("fixtures/sample-320x240.png.b64").trim()
+            );
         }
         other => panic!("expected an image block, got {other:?}"),
     }
@@ -681,19 +680,11 @@ async fn standard_tools_returns_seven() {
     // (read/write/edit) fall through to the agent loop default
     // (Parallel) and that's fine — they don't share state.
     for tool in &tools {
-        match tool.name() {
-            "bash" | "find" | "grep" | "ls" => assert_eq!(
-                tool.execution_mode(),
-                Some(pi_protocol::ToolExecutionMode::Sequential),
-                "{} should declare Sequential execution",
-                tool.name()
-            ),
-            _ => assert!(
-                tool.execution_mode().is_none(),
-                "{} should default to Parallel (None)",
-                tool.name()
-            ),
-        }
+        assert!(
+            tool.execution_mode().is_none(),
+            "{}: upstream tool definitions no longer declare executionMode; the loop applies its own scheduling default",
+            tool.name()
+        );
     }
 }
 
@@ -765,9 +756,9 @@ async fn read_truncates_files_exceeding_the_line_limit() {
 
     let details = out.details.expect("details");
     assert_eq!(details["truncation"]["truncated"], true);
-    assert_eq!(details["truncation"]["truncated_by"], "lines");
-    assert_eq!(details["truncation"]["total_lines"], 2500);
-    assert_eq!(details["truncation"]["output_lines"], 2000);
+    assert_eq!(details["truncation"]["truncatedBy"], "lines");
+    assert_eq!(details["truncation"]["totalLines"], 2500);
+    assert_eq!(details["truncation"]["outputLines"], 2000);
 }
 
 #[tokio::test]
@@ -797,10 +788,10 @@ async fn read_truncates_when_the_byte_limit_is_hit() {
     );
     assert!(text.contains(" to continue.]"));
     let details = out.details.expect("details");
-    assert_eq!(details["truncation"]["truncated_by"], "bytes");
-    assert_eq!(details["truncation"]["total_lines"], 500);
+    assert_eq!(details["truncation"]["truncatedBy"], "bytes");
+    assert_eq!(details["truncation"]["totalLines"], 500);
     assert_eq!(
-        details["truncation"]["output_bytes"],
+        details["truncation"]["outputBytes"],
         details["truncation"]["content"].as_str().unwrap().len()
     );
 }
@@ -912,8 +903,8 @@ async fn read_points_at_a_bash_fallback_for_an_over_long_first_line() {
     );
     assert!(text.contains("| head -c 51200]"));
     let details = out.details.expect("details");
-    assert_eq!(details["truncation"]["first_line_exceeds_limit"], true);
-    assert_eq!(details["truncation"]["output_lines"], 0);
+    assert_eq!(details["truncation"]["firstLineExceedsLimit"], true);
+    assert_eq!(details["truncation"]["outputLines"], 0);
 }
 
 #[tokio::test]
@@ -945,12 +936,11 @@ async fn bash_leaves_short_output_inline() {
     assert!(text.starts_with("1\n2\n"));
     assert!(text.trim_end().ends_with("10"));
     assert!(!text.contains("Full output:"), "unexpected notice: {text}");
-    let details = out.details.expect("details");
     assert!(
-        details.get("truncation").is_none(),
-        "short output must not report truncation: {details}"
+        out.details.is_none(),
+        "short output must not report details: {:?}",
+        out.details
     );
-    assert!(details["full_output_path"].is_null());
 }
 
 #[tokio::test]
@@ -966,11 +956,11 @@ async fn bash_truncates_by_line_count_and_spills_the_full_output() {
 
     let details = out.details.expect("details");
     assert_eq!(details["truncation"]["truncated"], true);
-    assert_eq!(details["truncation"]["truncated_by"], "lines");
-    assert_eq!(details["truncation"]["total_lines"], 5000);
-    assert_eq!(details["truncation"]["output_lines"], 2000);
+    assert_eq!(details["truncation"]["truncatedBy"], "lines");
+    assert_eq!(details["truncation"]["totalLines"], 5000);
+    assert_eq!(details["truncation"]["outputLines"], 2000);
 
-    let spill = details["full_output_path"]
+    let spill = details["fullOutputPath"]
         .as_str()
         .expect("spill path")
         .to_string();
@@ -998,17 +988,17 @@ async fn bash_truncates_by_byte_limit_and_spills_the_full_output() {
     );
 
     let details = out.details.expect("details");
-    assert_eq!(details["truncation"]["truncated_by"], "bytes");
-    assert_eq!(details["truncation"]["last_line_partial"], true);
-    assert_eq!(details["truncation"]["output_bytes"], 50 * 1024);
+    assert_eq!(details["truncation"]["truncatedBy"], "bytes");
+    assert_eq!(details["truncation"]["lastLinePartial"], true);
+    assert_eq!(details["truncation"]["outputBytes"], 50 * 1024);
 
-    let spill = details["full_output_path"]
+    let spill = details["fullOutputPath"]
         .as_str()
         .expect("spill path")
         .to_string();
     let spilled = std::fs::read_to_string(&spill).expect("spilled output");
-    // 100000 bytes of `x`, plus the newline `combine_output` appends.
-    assert_eq!(spilled.len(), 100001);
+    // The spilled file preserves the command's raw 100000 bytes (no trailing newline).
+    assert_eq!(spilled.len(), 100000);
     assert!(spilled.starts_with("xxx"));
     let _ = std::fs::remove_file(&spill);
 }
@@ -1025,7 +1015,7 @@ async fn bash_reports_partial_output_when_the_timeout_fires() {
 
     let msg = err.to_string();
     assert!(
-        msg.contains("command exceeded timeout of 1s"),
+        msg.contains("Command timed out after 1 seconds"),
         "missing timeout status: {msg}"
     );
     // The partial stdout that had already been flushed is preserved.

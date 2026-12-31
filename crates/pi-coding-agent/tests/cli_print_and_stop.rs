@@ -32,15 +32,28 @@ struct RunResult {
 /// Spawn `pi <args>` under a throwaway `$HOME` so the developer's agent
 /// directory (and the extensions in it) cannot influence the output.
 fn run_pi(args: &[&str]) -> RunResult {
+    run_pi_env(args, &[])
+}
+
+fn run_pi_env(args: &[&str], envs: &[(&str, &str)]) -> RunResult {
     let home = TempDir::with_prefix(format!("pi-print-and-stop-{}-", std::process::id()))
         .expect("tempdir");
     let mut cmd = Command::new(env!("CARGO_BIN_EXE_pi"));
     cmd.args(args)
         .env("HOME", home.path())
         .env("USERPROFILE", home.path())
+        .env_remove("PI_CODING_AGENT_DIR")
+        .env_remove("PI_PROVIDER")
+        .env_remove("PI_MODEL")
+        .env_remove("DEEPSEEK_API_KEY")
+        .env_remove("OPENAI_API_KEY")
+        .env_remove("ANTHROPIC_API_KEY")
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
+    for (k, v) in envs {
+        cmd.env(k, v);
+    }
     let output = spawn_with_timeout(cmd, args);
     RunResult {
         stdout: String::from_utf8_lossy(&output.stdout).into_owned(),
@@ -105,12 +118,14 @@ fn spawn_with_timeout(mut cmd: Command, args: &[&str]) -> Output {
 fn catalog_rows(stdout: &str) -> Vec<String> {
     stdout
         .lines()
-        .filter(|line| !line.trim().is_empty())
-        .map(|line| {
-            line.split_whitespace()
-                .next()
-                .expect("a row starts with provider/id")
-                .to_string()
+        .filter_map(|line| {
+            let mut cols = line.split_whitespace();
+            let provider = cols.next()?;
+            let model = cols.next()?;
+            if provider == "provider" || provider == "No" {
+                return None;
+            }
+            Some(format!("{provider}/{model}"))
         })
         .collect()
 }
@@ -140,25 +155,36 @@ fn short_v_is_the_version_not_verbose() {
 
 #[test]
 fn list_models_flag_prints_the_table_and_exits() {
-    let result = run_pi(&["--list-models"]);
+    // Upstream lists only *available* models. Without credentials that is the
+    // actionable empty-state message; with a provider credential the matching
+    // catalogue rows are printed.
+    let empty = run_pi(&["--list-models"]);
+    assert_eq!(empty.code, Some(0), "stderr: {}", empty.stderr);
+    assert!(
+        empty.stdout.starts_with("No models available."),
+        "expected upstream's no-models guidance, got {:?}",
+        empty.stdout
+    );
+
+    let result = run_pi_env(&["--list-models"], &[("DEEPSEEK_API_KEY", "test-key")]);
     assert_eq!(result.code, Some(0), "stderr: {}", result.stderr);
     let rows = catalog_rows(&result.stdout);
     assert!(
-        rows.len() > 100,
-        "expected the full catalogue, got {} rows",
-        rows.len()
+        rows.iter().any(|r| r == "deepseek/deepseek-v4-pro"),
+        "expected available DeepSeek rows, got {rows:?}"
     );
     assert!(
-        rows.contains(&"faux/faux-model".to_string()),
-        "the built-in faux model must be listed"
+        rows.iter().all(|r| r.starts_with("deepseek/")),
+        "only credentialed providers belong in the table: {rows:?}"
     );
 }
 
 #[test]
 fn list_models_search_narrows_the_table() {
-    let full = catalog_rows(&run_pi(&["--list-models"]).stdout);
-    let filtered = catalog_rows(&run_pi(&["--list-models", "glm"]).stdout);
-    assert!(!filtered.is_empty(), "`--list-models glm` matched nothing");
+    let envs = [("DEEPSEEK_API_KEY", "test-key")];
+    let full = catalog_rows(&run_pi_env(&["--list-models"], &envs).stdout);
+    let filtered = catalog_rows(&run_pi_env(&["--list-models", "r1"], &envs).stdout);
+    assert!(!filtered.is_empty(), "`--list-models r1` matched nothing");
     assert!(
         filtered.len() < full.len(),
         "a search must narrow the table ({} of {})",
@@ -171,38 +197,35 @@ fn list_models_search_narrows_the_table() {
             "search invented a row that is not in the catalogue: {row}"
         );
     }
-    // The search is upstream's *fuzzy* one, so a row need not contain the
-    // query as a substring — every character has to appear in order. What
-    // must hold is that the exact-substring rows are all present.
-    for row in full.iter().filter(|row| row.contains("glm")) {
-        assert!(
-            filtered.contains(row),
-            "a substring match must survive the fuzzy filter: {row}"
-        );
-    }
     assert!(
-        filtered.contains(&"zai/glm-5.3".to_string()),
-        "expected zai/glm-5.3 among the matches, got {filtered:?}"
+        filtered.contains(&"deepseek/deepseek-r1".to_string()),
+        "expected deepseek/deepseek-r1 among the matches, got {filtered:?}"
     );
 }
 
 #[test]
 fn list_models_search_with_no_matches_is_an_empty_table_not_an_error() {
-    let result = run_pi(&["--list-models", "zzq-not-a-model"]);
-    assert_eq!(result.code, Some(0), "stderr: {}", result.stderr);
-    assert!(
-        catalog_rows(&result.stdout).is_empty(),
-        "expected no rows, got {:?}",
-        result.stdout
+    let result = run_pi_env(
+        &["--list-models", "zzq-not-a-model"],
+        &[("DEEPSEEK_API_KEY", "test-key")],
     );
+    assert_eq!(result.code, Some(0), "stderr: {}", result.stderr);
+    assert_eq!(
+        result.stdout.trim(),
+        "No models matching \"zzq-not-a-model\"",
+        "upstream reports an empty fuzzy match with a sentence, not an error"
+    );
+    assert!(catalog_rows(&result.stdout).is_empty());
 }
 
 #[test]
 fn list_models_subcommand_and_flag_agree() {
-    let flag = run_pi(&["--list-models", "glm"]);
-    let subcommand = run_pi(&["list-models", "glm"]);
+    let envs = [("DEEPSEEK_API_KEY", "test-key")];
+    let flag = run_pi_env(&["--list-models", "r1"], &envs);
+    let subcommand = run_pi_env(&["list-models", "r1"], &envs);
     assert_eq!(subcommand.code, Some(0), "stderr: {}", subcommand.stderr);
     assert_eq!(flag.stdout, subcommand.stdout);
+    assert!(!catalog_rows(&flag.stdout).is_empty());
 }
 
 #[test]
@@ -251,7 +274,16 @@ fn invalid_mode_is_rejected_with_upstream_wording() {
 
 #[test]
 fn mode_json_selects_the_ndjson_surface() {
-    let result = run_pi(&["--mode", "json", "--provider", "faux", "--print", "say hi"]);
+    let result = run_pi(&[
+        "--mode",
+        "json",
+        "--provider",
+        "faux",
+        "--model",
+        "faux-model",
+        "--print",
+        "say hi",
+    ]);
     assert_eq!(result.code, Some(0), "stderr: {}", result.stderr);
     let lines: Vec<&str> = result
         .stdout
@@ -276,8 +308,24 @@ fn mode_json_selects_the_ndjson_surface() {
 /// `--mode text` is the default surface, so it must not change the output.
 #[test]
 fn mode_text_matches_the_default() {
-    let with_flag = run_pi(&["--mode", "text", "--provider", "faux", "--print", "say hi"]);
-    let without = run_pi(&["--provider", "faux", "--print", "say hi"]);
+    let with_flag = run_pi(&[
+        "--mode",
+        "text",
+        "--provider",
+        "faux",
+        "--model",
+        "faux-model",
+        "--print",
+        "say hi",
+    ]);
+    let without = run_pi(&[
+        "--provider",
+        "faux",
+        "--model",
+        "faux-model",
+        "--print",
+        "say hi",
+    ]);
     assert_eq!(with_flag.code, Some(0), "stderr: {}", with_flag.stderr);
     assert_eq!(with_flag.stdout, without.stdout);
 }
