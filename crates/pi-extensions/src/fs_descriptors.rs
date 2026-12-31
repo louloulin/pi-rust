@@ -275,8 +275,10 @@ pub(crate) fn parse_flags(flags: &str) -> Option<OpenMode> {
 /// the host publishes have to be the recorded ones on both. They are
 /// transcribed here, once, and mapped onto the platform's own `open(2)`
 /// bits when the file is opened (`OpenMode` is that mapping).
-// On Windows the bits are the CRT's (`_O_APPEND` etc., what libuv publishes
-// as `UV_FS_O_*` and `node:fs`'s `constants` reports there).
+// Node publishes the same numbers on Windows: `fs.constants` there reports
+// `O_CREAT` 512, `O_EXCL` 2048, `O_TRUNC` 1024 and `O_APPEND` 8 as well.
+// (The MSVC CRT's own `_O_*` bits are 256, 1024, 512 and 8 -- those are
+// what `open(2)` wants on Windows, and `OpenMode` is what maps onto them.)
 #[cfg(unix)]
 pub(crate) const O_APPEND: u32 = 0o10;
 #[cfg(unix)]
@@ -286,13 +288,13 @@ pub(crate) const O_TRUNC: u32 = 0o2000;
 #[cfg(unix)]
 pub(crate) const O_EXCL: u32 = 0o4000;
 #[cfg(windows)]
-const O_APPEND: u32 = 0x0008;
+pub(crate) const O_APPEND: u32 = 0o10;
 #[cfg(windows)]
-const O_CREAT: u32 = 0x0100;
+pub(crate) const O_CREAT: u32 = 0o1000;
 #[cfg(windows)]
-const O_TRUNC: u32 = 0x0200;
+pub(crate) const O_TRUNC: u32 = 0o2000;
 #[cfg(windows)]
-const O_EXCL: u32 = 0x0400;
+pub(crate) const O_EXCL: u32 = 0o4000;
 const KNOWN_O_FLAGS: u32 = 0o3 | O_APPEND | O_CREAT | O_TRUNC | O_EXCL;
 
 /// Parse a numeric `flags` argument, the other form node accepts.
@@ -359,6 +361,7 @@ pub(crate) fn open(
     }
     .map_err(DescriptorError::Connector)?;
 
+    #[allow(unused_mut)]
     let mut options = mode.to_options();
     #[cfg(unix)]
     {
