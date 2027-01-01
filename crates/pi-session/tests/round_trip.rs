@@ -401,5 +401,8 @@ fn round_trip_cache_warm_usage_entry() {
     let reader = SessionReader::open(&path).expect("open reader");
     let entries = reader.iter_entries("cw").expect("entries");
     assert_eq!(entries.len(), 1);
-    assert_eq!(pi_protocol::UsageEntry::from_entry(&entries[0].entry), Some(sent));
+    assert_eq!(
+        pi_protocol::UsageEntry::from_entry(&entries[0].entry),
+        Some(sent)
+    );
 }

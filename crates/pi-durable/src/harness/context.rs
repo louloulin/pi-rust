@@ -15,7 +15,8 @@ use crate::session::Session;
 use crate::types::{ContextEdit, ContextEditAction, Cursor, EntryQuery, EntryRecord, Storage};
 
 const SCAN_PAGE_SIZE: usize = 256;
-const MISSING_RESULT_TEXT: &str = "Tool result unavailable: history ends before this call completed.";
+const MISSING_RESULT_TEXT: &str =
+    "Tool result unavailable: history ends before this call completed.";
 
 fn excluded_stop_reason(message: &Value) -> bool {
     role(message) == "assistant" && matches!(stop_reason(message), "aborted" | "error" | "deferred")
@@ -41,20 +42,30 @@ pub async fn capture_context_bounds(
 ) -> Result<Option<ContextBounds>> {
     let tail = match at {
         None => {
-            let page = storage.scan_entries(&EntryQuery::new(conversation_id), 1, None, context).await?;
+            let page = storage
+                .scan_entries(&EntryQuery::new(conversation_id), 1, None, context)
+                .await?;
             match page.items.first() {
                 Some(entry) => entry.id,
                 None => return Ok(None),
             }
         }
         Some(at) => {
-            if storage.visible_entry(conversation_id, at, context).await?.is_none() {
-                return Err(Error::msg(format!("Entry {at} is not visible from conversation {conversation_id}")));
+            if storage
+                .visible_entry(conversation_id, at, context)
+                .await?
+                .is_none()
+            {
+                return Err(Error::msg(format!(
+                    "Entry {at} is not visible from conversation {conversation_id}"
+                )));
             }
             at
         }
     };
-    let head = storage.find_latest_head_marker(conversation_id, Some(tail), context).await?;
+    let head = storage
+        .find_latest_head_marker(conversation_id, Some(tail), context)
+        .await?;
     Ok(Some(ContextBounds { head, tail }))
 }
 
@@ -95,20 +106,42 @@ pub async fn read_context_from(
     };
     let storage = session.storage();
     let range = match previous {
-        Some(previous) if previous.bounds.head.as_ref().map(|head| head.id) == bounds.head.as_ref().map(|head| head.id) => {
+        Some(previous)
+            if previous.bounds.head.as_ref().map(|head| head.id)
+                == bounds.head.as_ref().map(|head| head.id) =>
+        {
             if bounds.tail == previous.bounds.tail {
                 previous.clone()
             } else if bounds.tail < previous.bounds.tail {
-                let kept = previous.entries.iter().filter(|entry| entry.id <= bounds.tail).cloned().collect();
+                let kept = previous
+                    .entries
+                    .iter()
+                    .filter(|entry| entry.id <= bounds.tail)
+                    .cloned()
+                    .collect();
                 derive_range(bounds, kept)
             } else {
                 let min = EntryId(previous.bounds.tail.0 + 1);
-                let added = scan_range(storage, conversation_id, Some(min), Some(bounds.tail), context).await?;
+                let added = scan_range(
+                    storage,
+                    conversation_id,
+                    Some(min),
+                    Some(bounds.tail),
+                    context,
+                )
+                .await?;
                 extend_range(previous, bounds, added)
             }
         }
         _ => {
-            let scanned = scan_range(storage, conversation_id, range_min(&bounds), Some(bounds.tail), context).await?;
+            let scanned = scan_range(
+                storage,
+                conversation_id,
+                range_min(&bounds),
+                Some(bounds.tail),
+                context,
+            )
+            .await?;
             derive_range(bounds, scanned)
         }
     };
@@ -153,7 +186,14 @@ pub async fn derive_context(
     let Some(bounds) = bounds else {
         return Ok(ContextView::default());
     };
-    let entries = scan_range(storage, conversation_id, range_min(bounds), Some(bounds.tail), context).await?;
+    let entries = scan_range(
+        storage,
+        conversation_id,
+        range_min(bounds),
+        Some(bounds.tail),
+        context,
+    )
+    .await?;
     Ok(derive_range(bounds.clone(), entries).view)
 }
 
@@ -166,26 +206,49 @@ fn derive_range(bounds: ContextBounds, entries: Vec<EntryRecord>) -> ContextRang
         }
     }
     let active = select_active(bounds.head.as_ref(), &entries);
-    let contributions: Vec<Vec<Value>> = active.iter().map(|entry| contribute(entry, edits.get(&entry.id))).collect();
+    let contributions: Vec<Vec<Value>> = active
+        .iter()
+        .map(|entry| contribute(entry, edits.get(&entry.id)))
+        .collect();
     let flat: Vec<Value> = contributions.iter().flatten().cloned().collect();
     let (settled, open) = settle(Vec::new(), flat);
     let baseline = find_baseline(bounds.head.as_ref(), &active);
     let mut ordered = settled.clone();
     ordered.extend(order_tool_results(&open));
     let messages = lead_with_system(ordered, &baseline);
-    let view = ContextView { head: bounds.head.clone(), entries: active, contributions, messages };
-    ContextRange { bounds, entries, view, edited: edits.keys().copied().collect(), settled, open, baseline }
+    let view = ContextView {
+        head: bounds.head.clone(),
+        entries: active,
+        contributions,
+        messages,
+    };
+    ContextRange {
+        bounds,
+        entries,
+        view,
+        edited: edits.keys().copied().collect(),
+        settled,
+        open,
+        baseline,
+    }
 }
 
 /// `previous` extended by the entries `added` after its tail under the same head marker: only their contributions and
 /// the open messages are derived. An added edit can change an earlier entry, so it derives the whole range again.
-fn extend_range(previous: &ContextRange, bounds: ContextBounds, added: Vec<EntryRecord>) -> ContextRange {
+fn extend_range(
+    previous: &ContextRange,
+    bounds: ContextBounds,
+    added: Vec<EntryRecord>,
+) -> ContextRange {
     let mut entries = previous.entries.clone();
     entries.extend(added.iter().cloned());
-    if added.iter().any(|entry| entry.edits.is_some() || entry.head.is_some() || previous.edited.contains(&entry.id)) {
+    if added.iter().any(|entry| {
+        entry.edits.is_some() || entry.head.is_some() || previous.edited.contains(&entry.id)
+    }) {
         return derive_range(bounds, entries);
     }
-    let contributions: Vec<Vec<Value>> = added.iter().map(|entry| contribute(entry, None)).collect();
+    let contributions: Vec<Vec<Value>> =
+        added.iter().map(|entry| contribute(entry, None)).collect();
     let mut open_input = previous.open.clone();
     open_input.extend(contributions.iter().flatten().cloned());
     let (settled, open) = settle(previous.settled.clone(), open_input);
@@ -206,7 +269,15 @@ fn extend_range(previous: &ContextRange, bounds: ContextBounds, added: Vec<Entry
         contributions: view_contributions,
         messages: lead_with_system(ordered, &baseline),
     };
-    ContextRange { bounds, entries, view, edited: previous.edited.clone(), settled, open, baseline }
+    ContextRange {
+        bounds,
+        entries,
+        view,
+        edited: previous.edited.clone(),
+        settled,
+        open,
+        baseline,
+    }
 }
 
 /// The baseline among `entries`, oldest first: the system message of the first `pi.system` entry after the head
@@ -217,7 +288,12 @@ fn find_baseline(head: Option<&EntryRecord>, entries: &[EntryRecord]) -> Baselin
             continue;
         }
         if entry.kind == SYSTEM_ENTRY_KIND {
-            return match entry.model.iter().flatten().find(|message| role(message) == "system") {
+            return match entry
+                .model
+                .iter()
+                .flatten()
+                .find(|message| role(message) == "system")
+            {
                 Some(message) => Baseline::Message(message.clone()),
                 None => Baseline::Absent,
             };
@@ -234,20 +310,28 @@ fn carries_system_message(entry: &EntryRecord) -> bool {
     let is_system = |message: &Value| role(message) == "system";
     entry.model.iter().flatten().any(is_system)
         || entry.edits.iter().flatten().any(|edit| {
-            edit.action == ContextEditAction::Replace && edit.messages.iter().flatten().any(is_system)
+            edit.action == ContextEditAction::Replace
+                && edit.messages.iter().flatten().any(is_system)
         })
 }
 
 /// Move the first system message to the front when only user messages precede it, or when it is the baseline's.
 fn lead_with_system(messages: Vec<Value>, baseline: &Baseline) -> Vec<Value> {
-    let Some(index) = messages.iter().position(|message| role(message) == "system") else {
+    let Some(index) = messages
+        .iter()
+        .position(|message| role(message) == "system")
+    else {
         return messages;
     };
     if index == 0 {
         return messages;
     }
     let is_baseline = matches!(baseline, Baseline::Message(message) if *message == messages[index]);
-    if !is_baseline && messages[..index].iter().any(|message| role(message) != "user") {
+    if !is_baseline
+        && messages[..index]
+            .iter()
+            .any(|message| role(message) != "user")
+    {
         return messages;
     }
     let mut result = Vec::with_capacity(messages.len());
@@ -264,12 +348,17 @@ fn contribute(entry: &EntryRecord, edit: Option<&ContextEdit>) -> Vec<Value> {
         Some(edit) => edit.messages.clone().unwrap_or_default(),
         None => entry.model.clone().unwrap_or_default(),
     };
-    contributed.into_iter().filter(|message| !excluded_stop_reason(message)).collect()
+    contributed
+        .into_iter()
+        .filter(|message| !excluded_stop_reason(message))
+        .collect()
 }
 
 /// Move the ordered messages before the last assistant message of `open` to `settled`.
 fn settle(mut settled: Vec<Value>, open: Vec<Value>) -> (Vec<Value>, Vec<Value>) {
-    let last = open.iter().rposition(|message| role(message) == "assistant");
+    let last = open
+        .iter()
+        .rposition(|message| role(message) == "assistant");
     match last {
         Some(last) if last > 0 => {
             settled.extend(order_tool_results(&open[..last]));
@@ -289,7 +378,14 @@ pub async fn active_entries(
     let Some(bounds) = bounds else {
         return Ok(Vec::new());
     };
-    let entries = scan_range(storage, conversation_id, range_min(bounds), Some(bounds.tail), context).await?;
+    let entries = scan_range(
+        storage,
+        conversation_id,
+        range_min(bounds),
+        Some(bounds.tail),
+        context,
+    )
+    .await?;
     Ok(select_active(bounds.head.as_ref(), &entries))
 }
 
@@ -311,7 +407,9 @@ async fn scan_range(
         let mut query = EntryQuery::new(conversation_id);
         query.min_entry_id = min;
         query.max_entry_id = max;
-        let page = storage.scan_entries(&query, SCAN_PAGE_SIZE, cursor.as_ref(), context).await?;
+        let page = storage
+            .scan_entries(&query, SCAN_PAGE_SIZE, cursor.as_ref(), context)
+            .await?;
         entries.extend(page.items);
         match page.next {
             Some(next) => cursor = Some(next),

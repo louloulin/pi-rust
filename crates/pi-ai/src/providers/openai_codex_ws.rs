@@ -228,15 +228,19 @@ fn connect(
     for (name, value) in headers {
         let name = tungstenite::http::HeaderName::from_bytes(name.as_bytes())
             .map_err(|error| error.to_string())?;
-        let value = tungstenite::http::HeaderValue::from_str(value)
-            .map_err(|error| error.to_string())?;
+        let value =
+            tungstenite::http::HeaderValue::from_str(value).map_err(|error| error.to_string())?;
         request.headers_mut().insert(name, value);
     }
     let uri = request.uri().clone();
     let host = uri.host().ok_or("WebSocket URL has no host")?.to_string();
     let port = uri
         .port_u16()
-        .unwrap_or(if uri.scheme_str() == Some("wss") { 443 } else { 80 });
+        .unwrap_or(if uri.scheme_str() == Some("wss") {
+            443
+        } else {
+            80
+        });
     let address = (host.as_str(), port)
         .to_socket_addrs()
         .map_err(|error| error.to_string())?
@@ -254,7 +258,10 @@ fn connect(
     }
     let stream = stream.ok_or_else(|| {
         if last_error.contains("timed out") {
-            format!("WebSocket connect timeout after {}ms", connect_timeout.as_millis())
+            format!(
+                "WebSocket connect timeout after {}ms",
+                connect_timeout.as_millis()
+            )
         } else {
             last_error
         }
@@ -263,8 +270,8 @@ fn connect(
     // The handshake must not hang on a silent peer either.
     let _ = stream.set_read_timeout(Some(connect_timeout));
     let _ = stream.set_write_timeout(Some(connect_timeout));
-    let (socket, _response) = tungstenite::client_tls(request, stream)
-        .map_err(|error| error.to_string())?;
+    let (socket, _response) =
+        tungstenite::client_tls(request, stream).map_err(|error| error.to_string())?;
     match socket.get_ref() {
         MaybeTlsStream::Plain(stream) => {
             let _ = stream.set_read_timeout(Some(READ_POLL));
@@ -489,7 +496,10 @@ mod tests {
 
     #[test]
     fn urls_switch_scheme() {
-        assert_eq!(websocket_url("https://x/codex/responses"), "wss://x/codex/responses");
+        assert_eq!(
+            websocket_url("https://x/codex/responses"),
+            "wss://x/codex/responses"
+        );
         assert_eq!(websocket_url("http://127.0.0.1:1/c"), "ws://127.0.0.1:1/c");
     }
 

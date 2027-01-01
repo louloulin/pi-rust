@@ -13,9 +13,10 @@ use pi_durable::ids::{ConversationId, DocumentId, EntryId, Seq, SubmissionId, Ta
 use pi_durable::storage::sqlite::{open_sqlite_storage, NodeSqliteStorageOptions, SqliteStorage};
 use pi_durable::testing::{run_storage_conformance, StorageProvider, UseStorage};
 use pi_durable::types::{
-    mint, ConversationQuery, ConversationRecord, Cursor, DocumentAddress, DocumentContent, DocumentCreate,
-    DocumentPoint, DocumentQuery, DocumentRecord, EntryQuery, EntryRecord, Page, Storage, StorageWrite,
-    StoredDocument, StoredEntry, SubmissionQuery, SubmissionRecord, TaskQuery, TaskRecord, ROOT_CONVERSATION_ID,
+    mint, ConversationQuery, ConversationRecord, Cursor, DocumentAddress, DocumentContent,
+    DocumentCreate, DocumentPoint, DocumentQuery, DocumentRecord, EntryQuery, EntryRecord, Page,
+    Storage, StorageWrite, StoredDocument, StoredEntry, SubmissionQuery, SubmissionRecord,
+    TaskQuery, TaskRecord, ROOT_CONVERSATION_ID,
 };
 use rusqlite::{Connection, OpenFlags};
 use serde_json::{json, Value};
@@ -37,7 +38,9 @@ fn read_only(path: &Path) -> Connection {
 }
 
 fn scalar(connection: &Connection, sql: &str) -> i64 {
-    connection.query_row(sql, [], |row| row.get(0)).expect("scalar")
+    connection
+        .query_row(sql, [], |row| row.get(0))
+        .expect("scalar")
 }
 
 fn entry(id: u64, conversation_id: ConversationId, data: Option<Value>) -> EntryRecord {
@@ -85,11 +88,14 @@ fn pending_task(id: u64) -> TaskRecord {
 }
 
 fn session_document(id: u64, kind: &str) -> DocumentCreate {
-    serde_json::from_value(json!({ "id": id, "kind": kind, "scope": { "kind": "session" } })).expect("create")
+    serde_json::from_value(json!({ "id": id, "kind": kind, "scope": { "kind": "session" } }))
+        .expect("create")
 }
 
 fn base(version: u32, value: Value) -> DocumentContent {
-    let Value::Object(value) = value else { panic!("base value must be an object") };
+    let Value::Object(value) = value else {
+        panic!("base value must be an object")
+    };
     DocumentContent::Base { version, value }
 }
 
@@ -119,7 +125,9 @@ async fn commit(storage: &dyn Storage, writes: Vec<StorageWrite>) -> Seq {
 }
 
 async fn open(path: &Path) -> SqliteStorage {
-    open_sqlite_storage(path, options()).await.expect("open storage")
+    open_sqlite_storage(path, options())
+        .await
+        .expect("open storage")
 }
 
 fn error_text(result: Result<impl std::fmt::Debug>) -> String {
@@ -176,7 +184,11 @@ impl Storage for ReopeningStorage {
         self.current().mint_id().await
     }
 
-    async fn conversation(&self, id: ConversationId, c: &Context) -> Result<Option<ConversationRecord>> {
+    async fn conversation(
+        &self,
+        id: ConversationId,
+        c: &Context,
+    ) -> Result<Option<ConversationRecord>> {
         self.current().conversation(id, c).await
     }
 
@@ -187,14 +199,21 @@ impl Storage for ReopeningStorage {
         cursor: Option<&Cursor>,
         c: &Context,
     ) -> Result<Page<ConversationRecord>> {
-        self.current().scan_conversations(query, limit, cursor, c).await
+        self.current()
+            .scan_conversations(query, limit, cursor, c)
+            .await
     }
 
     async fn entry(&self, id: EntryId, c: &Context) -> Result<Option<StoredEntry>> {
         self.current().entry(id, c).await
     }
 
-    async fn visible_entry(&self, conversation_id: ConversationId, id: EntryId, c: &Context) -> Result<Option<StoredEntry>> {
+    async fn visible_entry(
+        &self,
+        conversation_id: ConversationId,
+        id: EntryId,
+        c: &Context,
+    ) -> Result<Option<StoredEntry>> {
         self.current().visible_entry(conversation_id, id, c).await
     }
 
@@ -244,7 +263,9 @@ impl Storage for ReopeningStorage {
         cursor: Option<&Cursor>,
         c: &Context,
     ) -> Result<Page<SubmissionRecord>> {
-        self.current().scan_submissions(query, limit, cursor, c).await
+        self.current()
+            .scan_submissions(query, limit, cursor, c)
+            .await
     }
 
     async fn submission_by_request(
@@ -253,7 +274,9 @@ impl Storage for ReopeningStorage {
         request_id: &str,
         c: &Context,
     ) -> Result<Option<SubmissionRecord>> {
-        self.current().submission_by_request(conversation_id, request_id, c).await
+        self.current()
+            .submission_by_request(conversation_id, request_id, c)
+            .await
     }
 
     async fn find_document(
@@ -265,7 +288,12 @@ impl Storage for ReopeningStorage {
         self.current().find_document(address, at, c).await
     }
 
-    async fn document(&self, id: DocumentId, at: DocumentPoint, c: &Context) -> Result<Option<StoredDocument>> {
+    async fn document(
+        &self,
+        id: DocumentId,
+        at: DocumentPoint,
+        c: &Context,
+    ) -> Result<Option<StoredDocument>> {
         self.current().document(id, at, c).await
     }
 
@@ -325,7 +353,10 @@ async fn persists_records_sequence_allocation_and_global_id_allocation_across_re
     let storage = open(&path).await;
     assert_eq!(create_root(&storage).await, Seq(1));
     let entry_id: EntryId = mint(&storage).await.unwrap();
-    assert_eq!(commit(&storage, vec![entry_write(entry_id.0, None)]).await, Seq(2));
+    assert_eq!(
+        commit(&storage, vec![entry_write(entry_id.0, None)]).await,
+        Seq(2)
+    );
     storage.close(context()).await.unwrap();
 
     let reopened = open(&path).await;
@@ -336,10 +367,19 @@ async fn persists_records_sequence_allocation_and_global_id_allocation_across_re
             commit_seq: Seq(2),
         })
     );
-    assert_eq!(mint::<EntryId>(&reopened).await.unwrap(), EntryId(entry_id.0 + 1));
+    assert_eq!(
+        mint::<EntryId>(&reopened).await.unwrap(),
+        EntryId(entry_id.0 + 1)
+    );
     let task_id = reopened.mint_id().await.unwrap();
     assert_eq!(
-        commit(&reopened, vec![StorageWrite::Task { value: pending_task(task_id) }]).await,
+        commit(
+            &reopened,
+            vec![StorageWrite::Task {
+                value: pending_task(task_id)
+            }]
+        )
+        .await,
         Seq(3)
     );
     reopened.close(context()).await.unwrap();
@@ -352,7 +392,8 @@ async fn namespaces_tables_and_indexes_with_a_prefix_across_reopen() {
     let path = db_path(&directory);
     {
         let host = Connection::open(&path).unwrap();
-        host.execute_batch("CREATE TABLE tasks (text TEXT)").unwrap();
+        host.execute_batch("CREATE TABLE tasks (text TEXT)")
+            .unwrap();
     }
     let prefixed = || NodeSqliteStorageOptions {
         prefix: Some("pi_".to_owned()),
@@ -364,7 +405,10 @@ async fn namespaces_tables_and_indexes_with_a_prefix_across_reopen() {
 
     let reopened = open_sqlite_storage(&path, prefixed()).await.unwrap();
     assert_eq!(
-        reopened.conversation(ROOT_CONVERSATION_ID, context()).await.unwrap(),
+        reopened
+            .conversation(ROOT_CONVERSATION_ID, context())
+            .await
+            .unwrap(),
         Some(ConversationRecord {
             id: ROOT_CONVERSATION_ID,
             parent: None,
@@ -380,7 +424,10 @@ async fn namespaces_tables_and_indexes_with_a_prefix_across_reopen() {
         .unwrap()
         .collect::<std::result::Result<_, _>>()
         .unwrap();
-    let unprefixed: Vec<&String> = names.iter().filter(|name| !name.starts_with("pi_")).collect();
+    let unprefixed: Vec<&String> = names
+        .iter()
+        .filter(|name| !name.starts_with("pi_"))
+        .collect();
     assert_eq!(unprefixed, vec!["tasks"]);
     assert!(names.iter().any(|name| name == "pi_tasks"));
     reopened.close(context()).await.unwrap();
@@ -423,7 +470,8 @@ async fn rejects_persisted_metadata_corruption_on_reopen() {
         .unwrap()
         .execute_batch("DELETE FROM durable_metadata")
         .unwrap();
-    assert!(error_text(open_sqlite_storage(&path, options()).await).contains("Durable SQLite metadata is missing"));
+    assert!(error_text(open_sqlite_storage(&path, options()).await)
+        .contains("Durable SQLite metadata is missing"));
 }
 
 // "rejects a document whose required base is missing"
@@ -434,12 +482,25 @@ async fn rejects_a_document_whose_required_base_is_missing() {
     let storage = open(&path).await;
     create_root(&storage).await;
     let id = storage.mint_id().await.unwrap();
-    commit(&storage, vec![create_document(id, "corrupt", base(1, json!({ "retained": true })))]).await;
+    commit(
+        &storage,
+        vec![create_document(
+            id,
+            "corrupt",
+            base(1, json!({ "retained": true })),
+        )],
+    )
+    .await;
     Connection::open(&path)
         .unwrap()
-        .execute("DELETE FROM document_revisions WHERE document_id = ?", [id as i64])
+        .execute(
+            "DELETE FROM document_revisions WHERE document_id = ?",
+            [id as i64],
+        )
         .unwrap();
-    let result = storage.document(DocumentId(id), DocumentPoint::Current, context()).await;
+    let result = storage
+        .document(DocumentId(id), DocumentPoint::Current, context())
+        .await;
     assert!(error_text(result).contains(&format!("Document {id} is missing a required base")));
     storage.close(context()).await.unwrap();
 }
@@ -448,7 +509,8 @@ async fn rejects_a_document_whose_required_base_is_missing() {
 // Deviation: the TypeScript case also applies a `["m", ["rows"], [1, 0]]` reorder op; the Rust pi-chord
 // delta port has no `m` op (see the report), so that op is left out.
 #[tokio::test]
-async fn replays_detached_root_replacements_and_follow_up_edits_while_rejecting_corrupt_operations() {
+async fn replays_detached_root_replacements_and_follow_up_edits_while_rejecting_corrupt_operations()
+{
     let directory = tempfile::tempdir().unwrap();
     let path = db_path(&directory);
     let storage = open(&path).await;
@@ -456,14 +518,21 @@ async fn replays_detached_root_replacements_and_follow_up_edits_while_rejecting_
     let id = storage.mint_id().await.unwrap();
     commit(
         &storage,
-        vec![create_document(id, "replay", base(1, json!({ "nested": { "value": 1 }, "rows": [] })))],
+        vec![create_document(
+            id,
+            "replay",
+            base(1, json!({ "nested": { "value": 1 }, "rows": [] })),
+        )],
     )
     .await;
     commit(
         &storage,
         vec![change_document(
             id,
-            delta(1, json!([["r", { "nested": { "value": 2 }, "rows": [{ "id": 1 }] }]])),
+            delta(
+                1,
+                json!([["r", { "nested": { "value": 2 }, "rows": [{ "id": 1 }] }]]),
+            ),
         )],
     )
     .await;
@@ -483,17 +552,28 @@ async fn replays_detached_root_replacements_and_follow_up_edits_while_rejecting_
     .await;
     commit(
         &storage,
-        vec![change_document(id, delta(1, json!([["s", ["nested", "value"], 4]])))],
+        vec![change_document(
+            id,
+            delta(1, json!([["s", ["nested", "value"], 4]])),
+        )],
     )
     .await;
 
     let expected = json!({ "nested": { "value": 4 }, "rows": [{ "id": 1 }, { "id": 2 }] });
-    let mut first = storage.document(DocumentId(id), DocumentPoint::Current, context()).await.unwrap().unwrap();
+    let mut first = storage
+        .document(DocumentId(id), DocumentPoint::Current, context())
+        .await
+        .unwrap()
+        .unwrap();
     assert_eq!(Value::Object(first.value.clone()), expected);
     assert_eq!(first.deltas_since_base, 3);
     // Mutating a returned value never reaches storage.
     first.value["nested"]["value"] = json!(99);
-    let second = storage.document(DocumentId(id), DocumentPoint::Current, context()).await.unwrap().unwrap();
+    let second = storage
+        .document(DocumentId(id), DocumentPoint::Current, context())
+        .await
+        .unwrap()
+        .unwrap();
     assert_eq!(Value::Object(second.value), expected);
 
     Connection::open(&path)
@@ -504,7 +584,9 @@ async fn replays_detached_root_replacements_and_follow_up_edits_while_rejecting_
             rusqlite::params![r#"[["unknown"]]"#, id as i64, id as i64],
         )
         .unwrap();
-    let result = storage.document(DocumentId(id), DocumentPoint::Current, context()).await;
+    let result = storage
+        .document(DocumentId(id), DocumentPoint::Current, context())
+        .await;
     assert!(error_text(result).contains("unknown op verb"));
     storage.close(context()).await.unwrap();
 }
@@ -528,20 +610,46 @@ async fn rolls_sql_rows_and_sequence_allocation_back_as_one_transaction() {
         .unwrap();
     let result = storage
         .commit(
-            &[entry_write(transient_id, None), StorageWrite::Task { value: pending_task(transient_task_id) }],
+            &[
+                entry_write(transient_id, None),
+                StorageWrite::Task {
+                    value: pending_task(transient_task_id),
+                },
+            ],
             context(),
         )
         .await;
     assert!(error_text(result).contains("controlled task failure"));
-    assert_eq!(storage.entry(EntryId(transient_id), context()).await.unwrap(), None);
-    assert_eq!(storage.task(TaskId(transient_task_id), context()).await.unwrap(), None);
+    assert_eq!(
+        storage
+            .entry(EntryId(transient_id), context())
+            .await
+            .unwrap(),
+        None
+    );
+    assert_eq!(
+        storage
+            .task(TaskId(transient_task_id), context())
+            .await
+            .unwrap(),
+        None
+    );
     let committed_id = storage.mint_id().await.unwrap();
-    assert_eq!(commit(&storage, vec![entry_write(committed_id, None)]).await, Seq(2));
+    assert_eq!(
+        commit(&storage, vec![entry_write(committed_id, None)]).await,
+        Seq(2)
+    );
 
     let db = read_only(&path);
     assert_eq!(scalar(&db, "SELECT count(*) FROM entries"), 1);
     assert_eq!(scalar(&db, "SELECT count(*) FROM record_ids"), 2);
-    assert_eq!(scalar(&db, "SELECT next_seq FROM durable_metadata WHERE singleton = 1"), 3);
+    assert_eq!(
+        scalar(
+            &db,
+            "SELECT next_seq FROM durable_metadata WHERE singleton = 1"
+        ),
+        3
+    );
     drop(db);
     storage.close(context()).await.unwrap();
 }
@@ -586,13 +694,21 @@ async fn reconstructs_recent_and_ancient_rewindable_points_after_reopen() {
     storage.close(context()).await.unwrap();
     let reopened = open(&path).await;
     let at = |seq: Seq| reopened.document(DocumentId(id), DocumentPoint::At(seq), context());
-    assert_eq!(Value::Object(at(ancient_at).await.unwrap().unwrap().value), json!({ "count": 5 }));
-    assert_eq!(Value::Object(at(recent_at).await.unwrap().unwrap().value), json!({ "count": 40 }));
+    assert_eq!(
+        Value::Object(at(ancient_at).await.unwrap().unwrap().value),
+        json!({ "count": 5 })
+    );
+    assert_eq!(
+        Value::Object(at(recent_at).await.unwrap().unwrap().value),
+        json!({ "count": 40 })
+    );
     reopened.close(context()).await.unwrap();
 }
 
 fn plan(connection: &Connection, sql: &str, params: impl rusqlite::Params) -> String {
-    let mut statement = connection.prepare(&format!("EXPLAIN QUERY PLAN {sql}")).unwrap();
+    let mut statement = connection
+        .prepare(&format!("EXPLAIN QUERY PLAN {sql}"))
+        .unwrap();
     let rows: Vec<String> = statement
         .query_map(params, |row| row.get::<_, String>(3))
         .unwrap()
@@ -659,18 +775,50 @@ async fn uses_indexes_for_exact_addresses_exact_scopes_entry_history_and_documen
             rusqlite::params![1, 5, 10],
         ),
     ];
-    assert!(details[0].contains("documents_by_address"), "{}", details[0]);
-    assert!(details[1].contains("documents_by_address"), "{}", details[1]);
-    assert!(details[2].contains("documents_by_scope_kind"), "{}", details[2]);
-    assert!(details[3].contains("entries_by_conversation"), "{}", details[3]);
-    assert!(details[4].contains("entry_heads_by_conversation"), "{}", details[4]);
+    assert!(
+        details[0].contains("documents_by_address"),
+        "{}",
+        details[0]
+    );
+    assert!(
+        details[1].contains("documents_by_address"),
+        "{}",
+        details[1]
+    );
+    assert!(
+        details[2].contains("documents_by_scope_kind"),
+        "{}",
+        details[2]
+    );
+    assert!(
+        details[3].contains("entries_by_conversation"),
+        "{}",
+        details[3]
+    );
+    assert!(
+        details[4].contains("entry_heads_by_conversation"),
+        "{}",
+        details[4]
+    );
     assert!(details[5].contains("tasks_by_status"), "{}", details[5]);
-    assert!(details[6].contains("document_revisions_by_kind"), "{}", details[6]);
-    assert!(details[7].contains("sqlite_autoindex_document_revisions_1"), "{}", details[7]);
+    assert!(
+        details[6].contains("document_revisions_by_kind"),
+        "{}",
+        details[6]
+    );
+    assert!(
+        details[7].contains("sqlite_autoindex_document_revisions_1"),
+        "{}",
+        details[7]
+    );
     for detail in &details[..3] {
         assert!(!detail.contains("SCAN documents"), "{detail}");
     }
-    assert!(!details[7].contains("SCAN document_revisions"), "{}", details[7]);
+    assert!(
+        !details[7].contains("SCAN document_revisions"),
+        "{}",
+        details[7]
+    );
 }
 
 fn revision_count(path: &Path, document_id: u64) -> i64 {
@@ -691,9 +839,24 @@ async fn reclaims_current_only_revisions_only_after_a_base_or_retirement() {
     let storage = open(&path).await;
     create_root(&storage).await;
     let id = storage.mint_id().await.unwrap();
-    commit(&storage, vec![create_document(id, "latest", base(1, json!({ "count": 0 })))]).await;
+    commit(
+        &storage,
+        vec![create_document(
+            id,
+            "latest",
+            base(1, json!({ "count": 0 })),
+        )],
+    )
+    .await;
     for count in 1..=10 {
-        commit(&storage, vec![change_document(id, delta(1, json!([["s", ["count"], count]])))]).await;
+        commit(
+            &storage,
+            vec![change_document(
+                id,
+                delta(1, json!([["s", ["count"], count]])),
+            )],
+        )
+        .await;
     }
     assert_eq!(revision_count(&path, id), 11);
     let content: String = read_only(&path)
@@ -703,12 +866,30 @@ async fn reclaims_current_only_revisions_only_after_a_base_or_retirement() {
             |row| row.get(0),
         )
         .unwrap();
-    assert_eq!(serde_json::from_str::<Value>(&content).unwrap(), json!([["s", ["count"], 10]]));
-    commit(&storage, vec![change_document(id, base(1, json!({ "count": 11 })))]).await;
+    assert_eq!(
+        serde_json::from_str::<Value>(&content).unwrap(),
+        json!([["s", ["count"], 10]])
+    );
+    commit(
+        &storage,
+        vec![change_document(id, base(1, json!({ "count": 11 })))],
+    )
+    .await;
     assert_eq!(revision_count(&path, id), 1);
-    commit(&storage, vec![change_document(id, delta(1, json!([["r", { "count": 12 }]])))]).await;
+    commit(
+        &storage,
+        vec![change_document(
+            id,
+            delta(1, json!([["r", { "count": 12 }]])),
+        )],
+    )
+    .await;
     assert_eq!(revision_count(&path, id), 2);
-    commit(&storage, vec![StorageWrite::DocumentRetire { id: DocumentId(id) }]).await;
+    commit(
+        &storage,
+        vec![StorageWrite::DocumentRetire { id: DocumentId(id) }],
+    )
+    .await;
     assert_eq!(revision_count(&path, id), 0);
     storage.close(context()).await.unwrap();
 }
@@ -730,7 +911,14 @@ async fn auto_checkpoints_wal_frames_and_truncates_the_wal_on_close() {
     create_root(&storage).await;
     for index in 0..20 {
         let id = storage.mint_id().await.unwrap();
-        commit(&storage, vec![entry_write(id, Some(json!({ "text": "x".repeat(32 * 1024), "index": index })))]).await;
+        commit(
+            &storage,
+            vec![entry_write(
+                id,
+                Some(json!({ "text": "x".repeat(32 * 1024), "index": index })),
+            )],
+        )
+        .await;
     }
     let wal_path = PathBuf::from(format!("{}-wal", path.display()));
     assert!(std::fs::metadata(&wal_path).unwrap().len() < 512 * 1024);
@@ -750,17 +938,36 @@ async fn reuses_pages_released_by_current_only_checkpoints() {
     create_root(&storage).await;
     let id = storage.mint_id().await.unwrap();
     let large = "x".repeat(512 * 1024);
-    commit(&storage, vec![create_document(id, "reuse", base(1, json!({ "text": large })))]).await;
-    commit(&storage, vec![change_document(id, base(1, json!({ "text": "small" })))]).await;
+    commit(
+        &storage,
+        vec![create_document(
+            id,
+            "reuse",
+            base(1, json!({ "text": large })),
+        )],
+    )
+    .await;
+    commit(
+        &storage,
+        vec![change_document(id, base(1, json!({ "text": "small" })))],
+    )
+    .await;
     let (pages_after_delete, free_after_delete) = {
         let before = read_only(&path);
         (
             scalar(&before, "SELECT page_count FROM pragma_page_count()"),
-            scalar(&before, "SELECT freelist_count FROM pragma_freelist_count()"),
+            scalar(
+                &before,
+                "SELECT freelist_count FROM pragma_freelist_count()",
+            ),
         )
     };
     assert!(free_after_delete > 0);
-    commit(&storage, vec![change_document(id, base(1, json!({ "text": large })))]).await;
+    commit(
+        &storage,
+        vec![change_document(id, base(1, json!({ "text": large })))],
+    )
+    .await;
     let after = read_only(&path);
     let pages_after_reuse = scalar(&after, "SELECT page_count FROM pragma_page_count()");
     let free_after_reuse = scalar(&after, "SELECT freelist_count FROM pragma_freelist_count()");
@@ -779,7 +986,14 @@ async fn keeps_representative_row_and_document_storage_bounded() {
     create_root(&storage).await;
     for index in 0..100 {
         let id = storage.mint_id().await.unwrap();
-        commit(&storage, vec![entry_write(id, Some(json!({ "index": index, "text": "x".repeat(1_024) })))]).await;
+        commit(
+            &storage,
+            vec![entry_write(
+                id,
+                Some(json!({ "index": index, "text": "x".repeat(1_024) })),
+            )],
+        )
+        .await;
     }
     let document_id = storage.mint_id().await.unwrap();
     let record: DocumentCreate = serde_json::from_value(json!({
@@ -799,7 +1013,14 @@ async fn keeps_representative_row_and_document_storage_bounded() {
     )
     .await;
     for count in 1..=100 {
-        commit(&storage, vec![change_document(document_id, delta(1, json!([["s", ["count"], count]])))]).await;
+        commit(
+            &storage,
+            vec![change_document(
+                document_id,
+                delta(1, json!([["s", ["count"], count]])),
+            )],
+        )
+        .await;
     }
     storage.close(context()).await.unwrap();
     assert!(std::fs::metadata(&path).unwrap().len() < 1024 * 1024);
@@ -847,10 +1068,16 @@ async fn serializes_concurrent_commits_and_reads() {
         let storage = storage.clone();
         tasks.push(tokio::spawn(async move {
             let seq = storage
-                .commit(&[entry_write(1000 + index, Some(json!({ "index": index })))], context())
+                .commit(
+                    &[entry_write(1000 + index, Some(json!({ "index": index })))],
+                    context(),
+                )
                 .await
                 .expect("commit");
-            let read = storage.entry(EntryId(1000 + index), context()).await.expect("read");
+            let read = storage
+                .entry(EntryId(1000 + index), context())
+                .await
+                .expect("read");
             assert_eq!(read.expect("own commit is visible").commit_seq, seq);
             seq
         }));
@@ -895,7 +1122,14 @@ async fn lets_admitted_multi_query_reads_finish_before_storage_closes() {
         storage.close(context()),
         storage.close(context()),
     );
-    assert_eq!(scan.unwrap().items.iter().map(|item| item.id).collect::<Vec<_>>(), vec![EntryId(2)]);
+    assert_eq!(
+        scan.unwrap()
+            .items
+            .iter()
+            .map(|item| item.id)
+            .collect::<Vec<_>>(),
+        vec![EntryId(2)]
+    );
     assert_eq!(visible.unwrap().unwrap().entry.kind, "message");
     assert_eq!(head.unwrap(), None);
     closed.unwrap();
@@ -914,7 +1148,12 @@ async fn adopts_ids_only_after_a_successful_commit() {
     assert_eq!(storage.mint_id().await.unwrap(), 101);
     let rejected = storage
         .commit(
-            &[entry_write(200, None), StorageWrite::Task { value: pending_task(100) }],
+            &[
+                entry_write(200, None),
+                StorageWrite::Task {
+                    value: pending_task(100),
+                },
+            ],
             context(),
         )
         .await;
@@ -931,28 +1170,44 @@ async fn adopts_ids_only_after_a_successful_commit() {
 async fn reads_a_document_from_one_committed_state_while_a_commit_replaces_its_base() {
     for round in 0..16 {
         let storage = Arc::new(open_sqlite_storage(":memory:", options()).await.unwrap());
-        commit(storage.as_ref(), vec![create_document(5, "replaced", base(1, json!({ "value": 1 })))]).await;
+        commit(
+            storage.as_ref(),
+            vec![create_document(
+                5,
+                "replaced",
+                base(1, json!({ "value": 1 })),
+            )],
+        )
+        .await;
         let reader = {
             let storage = storage.clone();
             tokio::spawn(async move {
                 for _ in 0..round {
                     tokio::task::yield_now().await;
                 }
-                storage.document(DocumentId(5), DocumentPoint::Current, context()).await
+                storage
+                    .document(DocumentId(5), DocumentPoint::Current, context())
+                    .await
             })
         };
         let writer = {
             let storage = storage.clone();
             tokio::spawn(async move {
                 storage
-                    .commit(&[change_document(5, base(1, json!({ "value": 2 })))], context())
+                    .commit(
+                        &[change_document(5, base(1, json!({ "value": 2 })))],
+                        context(),
+                    )
                     .await
             })
         };
         let stored = reader.await.unwrap().unwrap().unwrap();
         writer.await.unwrap().unwrap();
         let value = Value::Object(stored.value);
-        assert!(value == json!({ "value": 1 }) || value == json!({ "value": 2 }), "{value}");
+        assert!(
+            value == json!({ "value": 1 }) || value == json!({ "value": 2 }),
+            "{value}"
+        );
         storage.close(context()).await.unwrap();
     }
 }
@@ -983,7 +1238,10 @@ async fn document_copy_resolves_the_source_inside_the_commit() {
         &storage,
         vec![
             StorageWrite::Conversation {
-                value: serde_json::from_value(json!({ "id": 9, "parent": { "conversationId": 1, "at": 1 } })).unwrap(),
+                value: serde_json::from_value(
+                    json!({ "id": 9, "parent": { "conversationId": 1, "at": 1 } }),
+                )
+                .unwrap(),
             },
             StorageWrite::DocumentCreate {
                 record: record(10, 1),
@@ -992,7 +1250,11 @@ async fn document_copy_resolves_the_source_inside_the_commit() {
         ],
     )
     .await;
-    let source_at = commit(&storage, vec![change_document(10, delta(3, json!([["s", ["n"], 2]])))]).await;
+    let source_at = commit(
+        &storage,
+        vec![change_document(10, delta(3, json!([["s", ["n"], 2]])))],
+    )
+    .await;
     commit(
         &storage,
         vec![StorageWrite::DocumentCopy {
@@ -1004,8 +1266,15 @@ async fn document_copy_resolves_the_source_inside_the_commit() {
         }],
     )
     .await;
-    let copy = storage.document(DocumentId(11), DocumentPoint::Current, context()).await.unwrap().unwrap();
-    assert_eq!((copy.version, Value::Object(copy.value)), (3, json!({ "n": 2 })));
+    let copy = storage
+        .document(DocumentId(11), DocumentPoint::Current, context())
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        (copy.version, Value::Object(copy.value)),
+        (3, json!({ "n": 2 }))
+    );
 
     let bad = storage
         .commit(
@@ -1021,7 +1290,17 @@ async fn document_copy_resolves_the_source_inside_the_commit() {
         .await;
     let error: Error = bad.expect_err("copy of an unknown source is rejected");
     assert_eq!(error.to_string(), "Document copy 12 was rejected");
-    assert_eq!(error.cause().unwrap().to_string(), "Fork source document 99 cannot be read");
-    assert_eq!(storage.document(DocumentId(12), DocumentPoint::Current, context()).await.unwrap().map(|d| d.version), None);
+    assert_eq!(
+        error.cause().unwrap().to_string(),
+        "Fork source document 99 cannot be read"
+    );
+    assert_eq!(
+        storage
+            .document(DocumentId(12), DocumentPoint::Current, context())
+            .await
+            .unwrap()
+            .map(|d| d.version),
+        None
+    );
     storage.close(context()).await.unwrap();
 }

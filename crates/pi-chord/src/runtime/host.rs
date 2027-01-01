@@ -25,7 +25,7 @@ use super::publish::enqueue;
 use super::registry::{Registry, RegistryConflict};
 use super::sched::{CancelToken, Outcome, Remove, Runtime};
 use super::schema::{canonical_identity, canonical_json, deep_equal, normalize};
-use super::service::{Decls, Factory, Service, ServeOptions};
+use super::service::{Decls, Factory, ServeOptions, Service};
 use super::types::GetOptions;
 
 /// An installed registry table: key and value in registration order.
@@ -129,7 +129,10 @@ impl RegistryView {
     /// Table of `ctx.code_version`, or of the current code version without
     /// ctx.
     pub fn table(&self, ctx: Option<&Ctx>) -> ChordResult<RegistryTable> {
-        let host = self.host.upgrade().expect("the host outlives its registry views");
+        let host = self
+            .host
+            .upgrade()
+            .expect("the host outlives its registry views");
         let version = match ctx {
             None => Rc::clone(&host.current.borrow()),
             Some(ctx) => host
@@ -160,7 +163,10 @@ impl RegistryView {
     /// Called with the current table immediately and whenever a new table is
     /// installed.
     pub fn subscribe(&self, listener: TableListener) -> Remove {
-        let host = self.host.upgrade().expect("the host outlives its registry views");
+        let host = self
+            .host
+            .upgrade()
+            .expect("the host outlives its registry views");
         let name = self.registry.name.clone();
         host.subscribers
             .borrow_mut()
@@ -423,7 +429,11 @@ impl HostImpl {
     fn serve_into(&self, version: &CodeVersionState, service: Rc<Service>) -> ChordResult<()> {
         let name = service.contract.name.clone();
         if version.services.borrow().contains_key(&name) {
-            return Err(invalid("duplicate", format!("{name} is already served"), None));
+            return Err(invalid(
+                "duplicate",
+                format!("{name} is already served"),
+                None,
+            ));
         }
         if let Some(placement) = &service.contract.description.host {
             if !placement.placed_on(&self.name) {
@@ -484,7 +494,11 @@ impl HostImpl {
     /// Where an object of a remote type lives when that is another host: its
     /// name and the input normalized with the caller's contract. `None`: here
     /// (and every local type).
-    fn elsewhere(&self, contract: &Contract, input: &Value) -> ChordResult<Option<(String, Value)>> {
+    fn elsewhere(
+        &self,
+        contract: &Contract,
+        input: &Value,
+    ) -> ChordResult<Option<(String, Value)>> {
         let Some(placement) = &contract.description.host else {
             return Ok(None);
         };
@@ -543,7 +557,11 @@ impl HostImpl {
         let identity = canonical_identity(&contract.input, &normalized);
         let mut principal = principal.clone();
         if service.host_lifetime() {
-            let empty = normalize(&contract.input, &serde_json::json!({}), &format!("{name} input"))?;
+            let empty = normalize(
+                &contract.input,
+                &serde_json::json!({}),
+                &format!("{name} input"),
+            )?;
             if identity != canonical_identity(&contract.input, &empty) {
                 return Err(invalid(
                     "input",
@@ -553,7 +571,10 @@ impl HostImpl {
             }
             principal = self.principal.clone();
         }
-        let address = format!("{name}\u{0}{identity}\u{0}{}", self.principal_part(&principal));
+        let address = format!(
+            "{name}\u{0}{identity}\u{0}{}",
+            self.principal_part(&principal)
+        );
         Ok((address, normalized, principal))
     }
 
@@ -602,7 +623,11 @@ impl HostImpl {
         let service = self
             .binding_service(&contract.name, candidate)
             .ok_or_else(|| self.unknown_type(&contract.name))?;
-        bind(&service.contract, service.options.accepts.as_ref(), contract)?;
+        bind(
+            &service.contract,
+            service.options.accepts.as_ref(),
+            contract,
+        )?;
         let principal = options
             .as_ref()
             .and_then(|o| o.principal.clone())
@@ -615,7 +640,10 @@ impl HostImpl {
             if at != self.name {
                 return Err(invalid(
                     "placement",
-                    format!("{} with this input lives on {at}, not {}", contract.name, self.name),
+                    format!(
+                        "{} with this input lives on {at}, not {}",
+                        contract.name, self.name
+                    ),
                     None,
                 ));
             }
@@ -644,7 +672,10 @@ impl HostImpl {
                 ));
             }
             let dying = self.dying.borrow().get(&address).cloned();
-            if dying.as_ref().is_some_and(|d| d.status() == ObjectStatus::Disposed) {
+            if dying
+                .as_ref()
+                .is_some_and(|d| d.status() == ObjectStatus::Disposed)
+            {
                 self.dying.borrow_mut().remove(&address);
             }
             let created = ObjectImpl::new(
@@ -811,7 +842,11 @@ impl HostImpl {
     /// A root ended: end its leases.
     pub fn end_root(&self, root_id: &str) {
         self.local.borrow_mut().remove(root_id);
-        let touched = self.touches.borrow_mut().remove(root_id).unwrap_or_default();
+        let touched = self
+            .touches
+            .borrow_mut()
+            .remove(root_id)
+            .unwrap_or_default();
         for object in touched {
             object.root_ended(root_id);
         }
@@ -837,7 +872,9 @@ impl HostImpl {
         let mut by_registry: HashMap<String, Vec<(String, Slot)>> = HashMap::new();
         for (object, decls) in entries {
             for registration in decls.borrow().registrations.values() {
-                let slots = by_registry.entry(registration.registry.name.clone()).or_default();
+                let slots = by_registry
+                    .entry(registration.registry.name.clone())
+                    .or_default();
                 match slots.iter_mut().find(|(key, _)| *key == registration.key) {
                     Some((_, existing)) => {
                         if !Rc::ptr_eq(&existing.1, object)
@@ -954,8 +991,14 @@ impl HostImpl {
             .map(|(name, listeners)| (name.clone(), listeners.clone()))
             .collect();
         for (name, listeners) in subscribers {
-            let next = tables.get(&name).cloned().unwrap_or_else(|| Rc::clone(&empty));
-            let previous = before.get(&name).cloned().unwrap_or_else(|| Rc::clone(&empty));
+            let next = tables
+                .get(&name)
+                .cloned()
+                .unwrap_or_else(|| Rc::clone(&empty));
+            let previous = before
+                .get(&name)
+                .cloned()
+                .unwrap_or_else(|| Rc::clone(&empty));
             if !all && same_table(&previous, &next) {
                 continue;
             }
@@ -985,7 +1028,8 @@ impl HostImpl {
         let host = Rc::clone(self);
         let contract = Rc::clone(contract);
         Box::pin(async move {
-            let reference = host.acquire(&contract, input, options, RefOwner::External, None, false)?;
+            let reference =
+                host.acquire(&contract, input, options, RefOwner::External, None, false)?;
             let signals: Vec<CancelToken> = signal.into_iter().collect();
             await_ready(&host, &reference, &signals, host.ready_timeout()).await?;
             Ok(reference)
@@ -1028,10 +1072,8 @@ impl HostImpl {
         let host = Rc::clone(self);
         Box::pin(async move {
             host.host_objects.borrow_mut().clear();
-            let reason = ChordError::new(
-                ChordErrorCode::Gone,
-                format!("host {} closed", host.name),
-            );
+            let reason =
+                ChordError::new(ChordErrorCode::Gone, format!("host {} closed", host.name));
             let objects: Vec<Rc<ObjectImpl>> = host.objects.borrow().values().cloned().collect();
             dispose_holders_first(objects, reason, "host close: disposal failed").await
         })
@@ -1127,7 +1169,10 @@ async fn dispose_holders_first(
                 format!("{message}: {count} errors"),
             );
             error.details = Some(Value::Array(
-                errors.iter().map(|e| Value::String(e.to_string())).collect(),
+                errors
+                    .iter()
+                    .map(|e| Value::String(e.to_string()))
+                    .collect(),
             ));
             Err(error)
         }

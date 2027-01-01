@@ -169,7 +169,11 @@ pub fn evaluate_decision(
     let rates = &model.rates;
     let tokens = prompt_tokens as f64;
     let hit_cost = rates.cache_read * tokens / 1e6;
-    let miss_price = if rates.cache_write > 0.0 { rates.cache_write } else { rates.input };
+    let miss_price = if rates.cache_write > 0.0 {
+        rates.cache_write
+    } else {
+        rates.input
+    };
     let cache_miss_cost = miss_price * tokens / 1e6;
     let warm_cost = hit_cost + rates.output / 1e6;
     let miss_cost = (cache_miss_cost - hit_cost).max(0.0);
@@ -338,7 +342,9 @@ impl Inner {
 impl Shared {
     /// Arm the timer for `run_id`'s next refresh, or stop at a safety limit.
     fn schedule(self: &Arc<Self>, inner: &mut Inner) {
-        let Some(run) = inner.run.as_mut() else { return };
+        let Some(run) = inner.run.as_mut() else {
+            return;
+        };
         run.extension_override = false;
         let now = now_ms();
         run.next_warm_at = now + run.delay_ms;
@@ -347,7 +353,10 @@ impl Shared {
         // refresh is likely a full-price cache write, not a warm.
         run.refresh_deadline_at = run.next_warm_at + (run.ttl_ms - run.delay_ms) / 2;
         let (horizon, reason) = match run.phase {
-            WarmingPhase::Idle => (MAX_IDLE_WARMING_AGE_MS, "30-minute idle safety limit reached"),
+            WarmingPhase::Idle => (
+                MAX_IDLE_WARMING_AGE_MS,
+                "30-minute idle safety limit reached",
+            ),
             WarmingPhase::Streaming => (MAX_WARMING_AGE_MS, "one-hour safety limit reached"),
         };
         let deadline = run.started_at + horizon;
@@ -378,9 +387,8 @@ impl Shared {
         let Some(run) = inner.run.as_ref().filter(|r| r.id == id) else {
             return false;
         };
-        let reason = mode_stop_reason((self.get_mode)(), run.phase).or_else(|| {
-            (!(run.request.is_current)()).then_some("conversation context changed")
-        });
+        let reason = mode_stop_reason((self.get_mode)(), run.phase)
+            .or_else(|| (!(run.request.is_current)()).then_some("conversation context changed"));
         match reason {
             None => true,
             Some(reason) => {
@@ -404,13 +412,19 @@ impl Shared {
     async fn refresh(self: Arc<Self>, id: u64) {
         let (decision, transport, cancel) = {
             let mut inner = self.inner.lock();
-            let Some(run) = inner.run.as_mut().filter(|r| r.id == id) else { return };
+            let Some(run) = inner.run.as_mut().filter(|r| r.id == id) else {
+                return;
+            };
             run.timer_armed = false;
             if !self.validate(&mut inner, id) || Self::deadline_missed(&mut inner, id) {
                 return;
             }
             let run = inner.run.as_ref().expect("validated");
-            (self.evaluate(run), Arc::clone(&run.request.transport), run.cancel.clone())
+            (
+                self.evaluate(run),
+                Arc::clone(&run.request.transport),
+                run.cancel.clone(),
+            )
         };
 
         let mut action = decision.action;
@@ -509,7 +523,11 @@ impl CacheWarmer {
             return CacheWarmingStatus::inactive("cache economics unavailable");
         }
         CacheWarmingStatus {
-            state: if run.timer_armed { WarmingState::Scheduled } else { WarmingState::Refreshing },
+            state: if run.timer_armed {
+                WarmingState::Scheduled
+            } else {
+                WarmingState::Refreshing
+            },
             reason: None,
             next_warm_at: Some(run.next_warm_at),
             decision: Some(decision),
@@ -564,7 +582,9 @@ impl CacheWarmer {
     /// The agent run ended: stop in `streaming` mode, go idle otherwise.
     pub fn on_agent_settled(&self) {
         let mut inner = self.shared.inner.lock();
-        let Some(run) = inner.run.as_mut() else { return };
+        let Some(run) = inner.run.as_mut() else {
+            return;
+        };
         if (self.shared.get_mode)() == CacheWarmingMode::Streaming {
             inner.stop("agent run settled", None);
             return;
@@ -619,7 +639,11 @@ fn format_economics(decision: &CacheWarmingDecision) -> String {
         }
         WarmingPhase::Idle => format!("{probability}% continuation probability"),
     };
-    let comparison = if decision.action == CacheWarmingAction::Warm { ">=" } else { "<" };
+    let comparison = if decision.action == CacheWarmingAction::Warm {
+        ">="
+    } else {
+        "<"
+    };
     format!(
         "{probability_text}, expected savings {} {comparison} ${MINIMUM_EXPECTED_SAVINGS:.3}",
         format_dollars(decision.expected_savings)
@@ -651,7 +675,10 @@ fn format_decision_time(next_warm_at: Option<i64>, now: i64) -> String {
 /// One-line status for `/session`.
 pub fn format_cache_warming_status(status: &CacheWarmingStatus, now: i64) -> String {
     let inactive_reason = || {
-        format!("Inactive ({})", status.reason.as_deref().unwrap_or("unknown reason"))
+        format!(
+            "Inactive ({})",
+            status.reason.as_deref().unwrap_or("unknown reason")
+        )
     };
     // A decision is attached once pi (or an extension) acted on it.
     let Some(decision) = status.decision.as_ref() else {
@@ -666,13 +693,20 @@ pub fn format_cache_warming_status(status: &CacheWarmingStatus, now: i64) -> Str
     let details = if status.extension_override {
         format!("extension override, {}", format_economics(decision))
     } else {
-        format!("{} -> {}", format_economics(decision), decision.action.as_str())
+        format!(
+            "{} -> {}",
+            format_economics(decision),
+            decision.action.as_str()
+        )
     };
     match status.state {
         WarmingState::Inactive => format!("Stopped ({details})"),
         WarmingState::Refreshing => format!("Warming cache ({details})"),
         WarmingState::Scheduled => {
-            format!("{} ({details})", format_decision_time(status.next_warm_at, now))
+            format!(
+                "{} ({details})",
+                format_decision_time(status.next_warm_at, now)
+            )
         }
     }
 }
@@ -695,7 +729,12 @@ mod tests {
 
     fn model() -> CacheWarmModel {
         CacheWarmModel {
-            rates: ModelRates { input: 3.0, output: 15.0, cache_read: 0.3, cache_write: 3.75 },
+            rates: ModelRates {
+                input: 3.0,
+                output: 15.0,
+                cache_read: 0.3,
+                cache_write: 3.75,
+            },
             short_ttl_secs: Some(300),
             long_ttl_secs: Some(3600),
             budget_thinking: false,
@@ -712,8 +751,14 @@ mod tests {
     #[test]
     fn ttl_follows_the_retention_tier() {
         let m = model();
-        assert_eq!(prompt_cache_ttl_ms(&m, CacheRetention::Short), Some(300_000));
-        assert_eq!(prompt_cache_ttl_ms(&m, CacheRetention::Long), Some(3_600_000));
+        assert_eq!(
+            prompt_cache_ttl_ms(&m, CacheRetention::Short),
+            Some(300_000)
+        );
+        assert_eq!(
+            prompt_cache_ttl_ms(&m, CacheRetention::Long),
+            Some(3_600_000)
+        );
         assert_eq!(prompt_cache_ttl_ms(&m, CacheRetention::None), None);
     }
 
@@ -781,7 +826,10 @@ mod tests {
     async fn start_schedules_and_status_reports_the_decision() {
         let sent = Arc::new(AtomicUsize::new(0));
         let w = warmer(CacheWarmingMode::Streaming, None, Default::default());
-        assert_eq!(w.status().reason.as_deref(), Some("waiting for first request"));
+        assert_eq!(
+            w.status().reason.as_deref(),
+            Some("waiting for first request")
+        );
         w.start(request(&sent, model()));
         let status = w.status();
         assert_eq!(status.state, WarmingState::Scheduled);
@@ -796,17 +844,26 @@ mod tests {
         let sent = Arc::new(AtomicUsize::new(0));
         let off = warmer(CacheWarmingMode::Off, None, Default::default());
         off.start(request(&sent, model()));
-        assert_eq!(off.status().reason.as_deref(), Some("cache warming disabled"));
+        assert_eq!(
+            off.status().reason.as_deref(),
+            Some("cache warming disabled")
+        );
 
         let w = warmer(CacheWarmingMode::Idle, None, Default::default());
         let mut no_ttl = model();
         no_ttl.short_ttl_secs = None;
         w.start(request(&sent, no_ttl));
-        assert_eq!(w.status().reason.as_deref(), Some("cache lifetime unavailable"));
+        assert_eq!(
+            w.status().reason.as_deref(),
+            Some("cache lifetime unavailable")
+        );
         let mut req = request(&sent, model());
         req.retention = CacheRetention::None;
         w.start(req);
-        assert_eq!(w.status().reason.as_deref(), Some("request disabled prompt caching"));
+        assert_eq!(
+            w.status().reason.as_deref(),
+            Some("request disabled prompt caching")
+        );
     }
 
     #[tokio::test]
@@ -831,7 +888,11 @@ mod tests {
             *seen2.lock() = Some(event);
             Box::pin(async { Some(CacheWarmingAction::Stop) })
         });
-        let w = warmer(CacheWarmingMode::Streaming, Some(decide), Default::default());
+        let w = warmer(
+            CacheWarmingMode::Streaming,
+            Some(decide),
+            Default::default(),
+        );
         w.start(request(&sent, model()));
         let id = w.shared.inner.lock().run.as_ref().unwrap().id;
         Arc::clone(&w.shared).refresh(id).await;
@@ -843,7 +904,8 @@ mod tests {
             ExtensionEvent::CacheWarmingDecision { action, .. } => assert_eq!(action, "warm"),
             other => panic!("unexpected event {other:?}"),
         }
-        assert!(format_cache_warming_status(&status, now_ms()).starts_with("Stopped (extension override"));
+        assert!(format_cache_warming_status(&status, now_ms())
+            .starts_with("Stopped (extension override"));
     }
 
     #[tokio::test]
@@ -859,7 +921,10 @@ mod tests {
         current.store(false, Ordering::SeqCst);
         Arc::clone(&w.shared).refresh(id).await;
         assert_eq!(sent.load(Ordering::SeqCst), 0);
-        assert_eq!(w.status().reason.as_deref(), Some("conversation context changed"));
+        assert_eq!(
+            w.status().reason.as_deref(),
+            Some("conversation context changed")
+        );
     }
 
     #[test]
@@ -873,10 +938,21 @@ mod tests {
             extension_override: false,
         };
         let text = format_cache_warming_status(&status, 1_000_000);
-        assert!(text.starts_with("Decision in 1m 2s (100% continuation probability while agent is running"), "{text}");
+        assert!(
+            text.starts_with(
+                "Decision in 1m 2s (100% continuation probability while agent is running"
+            ),
+            "{text}"
+        );
         assert!(text.ends_with("-> warm)"), "{text}");
-        assert_eq!(format_cache_warming_usage(None, 0.0601), "Cache warmed: $0.0601");
-        assert_eq!(format_cache_warming_usage(Some("extension override"), 0.06), "Cache warmed (extension override): $0.060");
+        assert_eq!(
+            format_cache_warming_usage(None, 0.0601),
+            "Cache warmed: $0.0601"
+        );
+        assert_eq!(
+            format_cache_warming_usage(Some("extension override"), 0.06),
+            "Cache warmed (extension override): $0.060"
+        );
         assert_eq!(
             format_cache_warming_status(&CacheWarmingStatus::inactive("x"), 0),
             "Inactive (x)"

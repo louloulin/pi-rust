@@ -34,5 +34,6 @@ pub(crate) fn throw(error: FileError) -> Error {
 
 /// The call's execution environment; a tool without one fails with an ordinary error result.
 pub fn require_env(host: &dyn super::ToolHost) -> Result<Arc<dyn ExecutionEnv>> {
-    host.env().ok_or_else(|| Error::msg("No execution environment is configured"))
+    host.env()
+        .ok_or_else(|| Error::msg("No execution environment is configured"))
 }

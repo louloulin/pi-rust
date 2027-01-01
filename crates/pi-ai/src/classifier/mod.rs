@@ -44,8 +44,8 @@ pub use catalog::{
 pub use llama_cpp::LlamaCppClassifier;
 pub use openai_decisions::OpenAiDecisionsClassifier;
 pub use registry::{
-    classifier_for_api, find_classifier_model, provider_classifier_models,
-    register_classifier_api, set_provider_classifier_models,
+    classifier_for_api, find_classifier_model, provider_classifier_models, register_classifier_api,
+    set_provider_classifier_models,
 };
 pub use shared::calculate_classifier_cost;
 pub use system_one::{CloudflareWorkersAiSystemOneClassifier, TypesafeSystemOneClassifier};
@@ -129,4 +129,3 @@ pub async fn classify(
     options.api_key = resolve_api_key(&model, &options);
     adapter.classify(&model, context, &options).await
 }
-

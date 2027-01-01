@@ -170,7 +170,8 @@ fn overlay_row_col_margin_edges_and_non_capturing_reach_the_host() {
             "",
         ))
         .await;
-        let (_, _, options) = wait_for(|| region.opened.lock().expect("lock").first().cloned()).await;
+        let (_, _, options) =
+            wait_for(|| region.opened.lock().expect("lock").first().cloned()).await;
         assert!(options.overlay);
         assert_eq!(options.row, Some(UiCustomPosition::Abs(3)));
         assert_eq!(options.col, Some(UiCustomPosition::Percent(250)));
@@ -194,7 +195,8 @@ fn overlay_row_col_margin_edges_and_non_capturing_reach_the_host() {
 fn a_numeric_margin_applies_to_every_edge_and_defaults_are_inert() {
     rt().block_on(async {
         let (_host, region) = run(&overlay_fixture("{ margin: 2 }", "")).await;
-        let (_, _, options) = wait_for(|| region.opened.lock().expect("lock").first().cloned()).await;
+        let (_, _, options) =
+            wait_for(|| region.opened.lock().expect("lock").first().cloned()).await;
         assert_eq!(
             options.margin,
             UiCustomMargin {
@@ -302,8 +304,7 @@ fn overlay_handle_focus_unfocus_set_hidden_and_getters_use_the_host() {
 #[test]
 fn wants_key_release_travels_with_the_render() {
     rt().block_on(async {
-        let (_host, region) = run(
-            r#"
+        let (_host, region) = run(r#"
             module.exports = function (pi) {
                 pi.on("session_start", async function (_event, ctx) {
                     ctx.ui.custom(function () {
@@ -311,8 +312,7 @@ fn wants_key_release_travels_with_the_render() {
                                  handleInput: function (data) { globalThis.__last = data; } };
                     }, { overlay: true });
                 });
-            };"#,
-        )
+            };"#)
         .await;
         let (_, component, _) =
             wait_for(|| region.opened.lock().expect("lock").first().cloned()).await;

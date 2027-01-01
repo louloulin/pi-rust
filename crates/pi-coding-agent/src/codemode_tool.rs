@@ -1359,7 +1359,11 @@ impl CodemodeHost {
             }
             Route::Undeclared(tool) => {
                 let owned = match &self.reachable {
-                    Some(reachable) => reachable.execute_undeclared(&prepared, signal.clone()).await,
+                    Some(reachable) => {
+                        reachable
+                            .execute_undeclared(&prepared, signal.clone())
+                            .await
+                    }
                     None => None,
                 };
                 match owned {

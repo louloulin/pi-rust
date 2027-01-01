@@ -30,7 +30,9 @@ pub mod usage;
 pub mod util;
 pub mod view;
 
-pub use define::{compaction_hook, custom_hook, generation_hook, section, tool_hook, wrap_section, wrap_tool};
+pub use define::{
+    compaction_hook, custom_hook, generation_hook, section, tool_hook, wrap_section, wrap_tool,
+};
 pub use events::{watch_events, AgentEvent, AgentEventStream};
 pub use harness::{BoundSubmission, Conversation, ConversationHandle, Harness};
 pub use models::{HarnessModels, ModelInfo, Models, PiAiModels, StreamOptions};

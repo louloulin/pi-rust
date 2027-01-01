@@ -370,7 +370,14 @@ fn request_body_carries_system_and_tools() {
 
     let v = serde_json::to_value(&req).expect("serialize");
     assert_eq!(v["model"], "claude-haiku-4-5");
-    assert_eq!(v["system"], "be terse");
+    let system = v["system"].as_array().expect("system block array");
+    assert_eq!(system.len(), 1, "one system block");
+    assert_eq!(system[0]["type"], "text");
+    assert_eq!(system[0]["text"], "be terse");
+    assert_eq!(
+        system[0]["cache_control"]["type"], "ephemeral",
+        "the system block carries the prompt-cache breakpoint"
+    );
     assert_eq!(v["max_tokens"], 256);
     assert!((v["temperature"].as_f64().unwrap() - 0.5).abs() < 1e-6);
     assert_eq!(v["stream"], true);

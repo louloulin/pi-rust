@@ -23,12 +23,17 @@ use crate::ids::{ConversationId, TaskId};
 use crate::session::observation::{StateCore, WatchCore};
 use crate::session::{contained, CommittedWatch, DocumentState, Session};
 use crate::types::{
-    CommitChange, CommitPublication, ConversationQuery, JoinPolicy, TaskQuery, TaskRecord, TaskState, TaskStatus,
+    CommitChange, CommitPublication, ConversationQuery, JoinPolicy, TaskQuery, TaskRecord,
+    TaskState, TaskStatus,
 };
 
 const SCAN_PAGE_SIZE: usize = 256;
-const LIVE_STATUSES: [TaskStatus; 4] =
-    [TaskStatus::Pending, TaskStatus::Running, TaskStatus::Waiting, TaskStatus::Completing];
+const LIVE_STATUSES: [TaskStatus; 4] = [
+    TaskStatus::Pending,
+    TaskStatus::Running,
+    TaskStatus::Waiting,
+    TaskStatus::Completing,
+];
 
 /// A live task's durable status without its checkpoint and outcome payloads.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -125,7 +130,9 @@ impl TaskGraphView {
             next_observer: AtomicU64::new(1),
         });
         let on_commit = inner.clone();
-        let _ = session.observe_commits(move |publication, context| advance(&on_commit, publication, context))?;
+        let _ = session.observe_commits(move |publication, context| {
+            advance(&on_commit, publication, context)
+        })?;
         let on_close = inner.clone();
         let _ = session.subscribe_close(move || {
             on_close.closed.store(true, Ordering::Release);
@@ -134,7 +141,10 @@ impl TaskGraphView {
             for (_, observer) in mount.map(|mount| mount.observers).unwrap_or_default() {
                 let failure = failure.clone();
                 let session = on_close.session.clone();
-                contained(move || observer.close_session(failure), move |error| session.report(&error));
+                contained(
+                    move || observer.close_session(failure),
+                    move |error| session.report(&error),
+                );
             }
         })?;
         Ok(TaskGraphView { inner })
@@ -143,7 +153,9 @@ impl TaskGraphView {
     /// A disposable read-only state of the graph; its value is the graph JSON (see [`TaskGraph`]).
     pub async fn state(&self, context: &Context) -> Result<DocumentState> {
         let (observer, _) = self
-            .attach(context, |value, detach| StateObserver(StateCore::new(value, Box::new(move || detach()))))
+            .attach(context, |value, detach| {
+                StateObserver(StateCore::new(value, Box::new(move || detach())))
+            })
             .await?;
         Ok(DocumentState::new(observer.0))
     }
@@ -192,7 +204,9 @@ impl TaskGraphView {
                         Arc::new(move || {
                             let mut guard = inner.mount.lock();
                             if let Some(mount) = guard.as_mut() {
-                                mount.observers.retain(|(candidate, _)| *candidate != observer_id);
+                                mount
+                                    .observers
+                                    .retain(|(candidate, _)| *candidate != observer_id);
                                 if mount.observers.is_empty() {
                                     *guard = None;
                                 }
@@ -204,12 +218,20 @@ impl TaskGraphView {
                     if inner.closed.load(Ordering::Acquire) {
                         return Err(closed_error(&inner.session));
                     }
-                    if let Some(reason) = job_context.abort_signal().and_then(|signal| signal.reason()) {
+                    if let Some(reason) = job_context
+                        .abort_signal()
+                        .and_then(|signal| signal.reason())
+                    {
                         return Err(Error::Aborted(pi_chord::context::AbortError::new(reason)));
                     }
                     let mut guard = inner.mount.lock();
-                    let mount = guard.get_or_insert_with(|| Mount { value, observers: Vec::new() });
-                    mount.observers.push((observer_id, Arc::new(observer.clone())));
+                    let mount = guard.get_or_insert_with(|| Mount {
+                        value,
+                        observers: Vec::new(),
+                    });
+                    mount
+                        .observers
+                        .push((observer_id, Arc::new(observer.clone())));
                     Ok((observer, detach))
                 }
                 .boxed()
@@ -222,11 +244,18 @@ async fn build(line: &crate::session::LineAccess, context: &Context) -> Result<V
     let storage = line.storage();
     let mut records: Vec<TaskRecord> = Vec::new();
     for status in LIVE_STATUSES {
-        let query = TaskQuery { status: Some(status), ..Default::default() };
+        let query = TaskQuery {
+            status: Some(status),
+            ..Default::default()
+        };
         records.extend(
             scan_all(|cursor| {
                 let query = query.clone();
-                async move { storage.scan_tasks(&query, SCAN_PAGE_SIZE, cursor.as_ref(), context).await }
+                async move {
+                    storage
+                        .scan_tasks(&query, SCAN_PAGE_SIZE, cursor.as_ref(), context)
+                        .await
+                }
             })
             .await?,
         );
@@ -234,13 +263,21 @@ async fn build(line: &crate::session::LineAccess, context: &Context) -> Result<V
     records.sort_by_key(|record| record.id);
     let mut tasks = serde_json::Map::new();
     for record in &records {
-        let query = ConversationQuery { owner_task_id: Some(record.id), ..Default::default() };
+        let query = ConversationQuery {
+            owner_task_id: Some(record.id),
+            ..Default::default()
+        };
         let owned = scan_all(|cursor| {
             let query = query.clone();
-            async move { storage.scan_conversations(&query, SCAN_PAGE_SIZE, cursor.as_ref(), context).await }
+            async move {
+                storage
+                    .scan_conversations(&query, SCAN_PAGE_SIZE, cursor.as_ref(), context)
+                    .await
+            }
         })
         .await?;
-        let mut conversations: Vec<ConversationId> = owned.iter().map(|conversation| conversation.id).collect();
+        let mut conversations: Vec<ConversationId> =
+            owned.iter().map(|conversation| conversation.id).collect();
         conversations.sort();
         tasks.insert(record.id.to_string(), node_of(record, &conversations));
     }
@@ -256,14 +293,17 @@ fn advance(inner: &Arc<GraphInner>, publication: &CommitPublication, context: &C
     let mut ops: Vec<Op> = Vec::new();
     // Nodes this publication set or deleted, over the mount's value.
     let mut changed: HashMap<String, Option<Value>> = HashMap::new();
-    let node = |changed: &HashMap<String, Option<Value>>, value: &Value, key: &str| -> Option<Value> {
-        match changed.get(key) {
-            Some(node) => node.clone(),
-            None => value["tasks"].get(key).cloned(),
-        }
-    };
+    let node =
+        |changed: &HashMap<String, Option<Value>>, value: &Value, key: &str| -> Option<Value> {
+            match changed.get(key) {
+                Some(node) => node.clone(),
+                None => value["tasks"].get(key).cloned(),
+            }
+        };
     for change in &publication.changes {
-        let CommitChange::Task(record) = change else { continue };
+        let CommitChange::Task(record) = change else {
+            continue;
+        };
         let key = record.id.to_string();
         let previous = node(&changed, &mount.value, &key);
         let path = NonEmptyPath::from_keys(&["tasks", &key]);
@@ -290,8 +330,12 @@ fn advance(inner: &Arc<GraphInner>, publication: &CommitPublication, context: &C
     // within a publication is unspecified, so each owner's list is sorted again.
     let mut created: Vec<(String, Vec<ConversationId>)> = Vec::new();
     for change in &publication.changes {
-        let CommitChange::Conversation(conversation) = change else { continue };
-        let Some(owner) = &conversation.owner else { continue };
+        let CommitChange::Conversation(conversation) = change else {
+            continue;
+        };
+        let Some(owner) = &conversation.owner else {
+            continue;
+        };
         let key = owner.task_id.to_string();
         if node(&changed, &mount.value, &key).is_none() {
             continue;
@@ -319,18 +363,27 @@ fn advance(inner: &Arc<GraphInner>, publication: &CommitPublication, context: &C
         Ok(next) => mount.value = Arc::new(next),
         Err(error) => {
             drop(guard);
-            inner.session.report(&Error::msg(format!("Task graph failed to advance: {error}")));
+            inner.session.report(&Error::msg(format!(
+                "Task graph failed to advance: {error}"
+            )));
             return;
         }
     }
     let value = mount.value.clone();
-    let observers: Vec<Arc<dyn ViewObserver>> = mount.observers.iter().map(|(_, observer)| observer.clone()).collect();
+    let observers: Vec<Arc<dyn ViewObserver>> = mount
+        .observers
+        .iter()
+        .map(|(_, observer)| observer.clone())
+        .collect();
     drop(guard);
     let frame_context = without_abort_signal(context);
     for observer in observers {
         let (value, ops, context) = (value.clone(), ops.clone(), frame_context.clone());
         let session = inner.session.clone();
-        contained(move || observer.advance(&value, &ops, &context), move |error| session.report(&error));
+        contained(
+            move || observer.advance(&value, &ops, &context),
+            move |error| session.report(&error),
+        );
     }
 }
 
@@ -351,17 +404,29 @@ fn node_of(record: &TaskRecord, conversations: &[ConversationId]) -> Value {
 fn state_of(record: &TaskRecord) -> TaskGraphState {
     let phase = |checkpoint: &Value| checkpoint["phase"].as_str().unwrap_or_default().to_owned();
     match &record.state {
-        TaskState::Pending { checkpoint } => TaskGraphState::Pending { phase: phase(checkpoint) },
-        TaskState::Running { checkpoint } => TaskGraphState::Running { phase: phase(checkpoint) },
-        TaskState::Waiting { checkpoint, on, policy } => {
-            TaskGraphState::Waiting { phase: phase(checkpoint), on: on.clone(), policy: *policy }
-        }
-        // Terminal records never reach here: they leave the graph.
-        TaskState::Completing { outcome } | TaskState::Terminal { outcome } => TaskGraphState::Completing {
-            outcome: serde_json::to_value(outcome)
-                .ok()
-                .and_then(|value| value["status"].as_str().map(str::to_owned))
-                .unwrap_or_default(),
+        TaskState::Pending { checkpoint } => TaskGraphState::Pending {
+            phase: phase(checkpoint),
         },
+        TaskState::Running { checkpoint } => TaskGraphState::Running {
+            phase: phase(checkpoint),
+        },
+        TaskState::Waiting {
+            checkpoint,
+            on,
+            policy,
+        } => TaskGraphState::Waiting {
+            phase: phase(checkpoint),
+            on: on.clone(),
+            policy: *policy,
+        },
+        // Terminal records never reach here: they leave the graph.
+        TaskState::Completing { outcome } | TaskState::Terminal { outcome } => {
+            TaskGraphState::Completing {
+                outcome: serde_json::to_value(outcome)
+                    .ok()
+                    .and_then(|value| value["status"].as_str().map(str::to_owned))
+                    .unwrap_or_default(),
+            }
+        }
     }
 }

@@ -14,8 +14,14 @@ async fn deterministic_runs_in_utc_and_execute_uses_the_host_timezone() {
     let run = sandbox
         .start(code, CodemodeRunOptions::new(0.0, 1, Arc::new(|_| {})))
         .unwrap();
-    assert_eq!(run.result().await.value(), Some(&json!([0, 0, "undefined", "undefined"])));
+    assert_eq!(
+        run.result().await.value(),
+        Some(&json!([0, 0, "undefined", "undefined"]))
+    );
     // execute() is unchanged: the host's timezone and every intrinsic.
     let plain = sandbox.execute(code, Default::default()).await.unwrap();
-    assert_eq!(plain.value(), Some(&json!([5, -330, "function", "function"])));
+    assert_eq!(
+        plain.value(),
+        Some(&json!([5, -330, "function", "function"]))
+    );
 }

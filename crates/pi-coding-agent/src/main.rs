@@ -1628,6 +1628,19 @@ fn main() -> ExitCode {
             }
         }
         ModeTarget::Packages => {
+            if let Some(Command::ListModels { search, output }) = cli.command.as_ref() {
+                if *output == OutputFormat::Text {
+                    if let Some(search) = search.as_deref().filter(|search| !search.is_empty()) {
+                        pi_coding_agent::cli_cmds::list_models::list_models(
+                            &models,
+                            Some(search),
+                            &|model| model.provider.0 != "faux" && router.require(model).is_ok(),
+                            &no_models_available_message(),
+                        );
+                        return ExitCode::SUCCESS;
+                    }
+                }
+            }
             let package_command = match cli.command.as_ref() {
                 Some(Command::Version { output }) => PackageCommand::Version { output: *output },
                 Some(Command::UpdateModels) => PackageCommand::UpdateModels,

@@ -33,7 +33,8 @@ use crate::ids::{ConversationId, DocumentId};
 use crate::session::observation::{StateCore, WatchCore};
 use crate::session::{contained, CommittedWatch, DocumentState, LineAccess, Session};
 use crate::types::{
-    CommitChange, CommitPublication, ConversationRecord, DocumentCommitChange, EntryRecord, JsonObject,
+    CommitChange, CommitPublication, ConversationRecord, DocumentCommitChange, EntryRecord,
+    JsonObject,
 };
 
 /// Structural mount of one conversation's active transcript and built-in documents.
@@ -118,7 +119,13 @@ pub(crate) fn govern_watch(watch: &CommittedWatch, context: &Context) -> Result<
 pub type Detach = Arc<dyn Fn() + Send + Sync>;
 
 fn mounted_tokens() -> [&'static DocToken; 5] {
-    [agent_doc(), live_doc(), inbox_doc(), provider_doc(), usage_doc()]
+    [
+        agent_doc(),
+        live_doc(),
+        inbox_doc(),
+        provider_doc(),
+        usage_doc(),
+    ]
 }
 
 struct Mount {
@@ -162,13 +169,21 @@ impl ConversationViews {
         let on_close = inner.clone();
         let _ = session.subscribe_close(move || {
             on_close.closed.store(true, Ordering::Release);
-            let mounts: Vec<Mount> = on_close.mounts.lock().drain().map(|(_, mount)| mount).collect();
+            let mounts: Vec<Mount> = on_close
+                .mounts
+                .lock()
+                .drain()
+                .map(|(_, mount)| mount)
+                .collect();
             let failure = on_close.session.failure();
             for mount in mounts {
                 for (_, observer) in mount.observers {
                     let failure = failure.clone();
                     let session = on_close.session.clone();
-                    contained(move || observer.close_session(failure), move |error| session.report(&error));
+                    contained(
+                        move || observer.close_session(failure),
+                        move |error| session.report(&error),
+                    );
                 }
             }
         })?;
@@ -187,7 +202,9 @@ impl ConversationViews {
                 id,
                 context,
                 |_, _| async { Ok(()) }.boxed(),
-                |value, detach, ()| StateObserver(StateCore::new(value, Box::new(move || detach()))),
+                |value, detach, ()| {
+                    StateObserver(StateCore::new(value, Box::new(move || detach())))
+                },
             )
             .await?;
         Ok(DocumentState::new(observer.0))
@@ -236,11 +253,16 @@ impl ConversationViews {
             .read_on_line(move |line| {
                 async move {
                     let line = Arc::new(line);
-                    let existing = inner.mounts.lock().get(&id).map(|mount| mount.value.clone());
+                    let existing = inner
+                        .mounts
+                        .lock()
+                        .get(&id)
+                        .map(|mount| mount.value.clone());
                     let (value, built) = match existing {
                         Some(value) => (value, None),
                         None => {
-                            let (value, docs) = build(&inner.session, &line, id, &job_context).await?;
+                            let (value, docs) =
+                                build(&inner.session, &line, id, &job_context).await?;
                             (value, Some(docs))
                         }
                     };
@@ -251,7 +273,9 @@ impl ConversationViews {
                         Arc::new(move || {
                             let mut mounts = inner.mounts.lock();
                             if let Some(mount) = mounts.get_mut(&id) {
-                                mount.observers.retain(|(candidate, _)| *candidate != observer_id);
+                                mount
+                                    .observers
+                                    .retain(|(candidate, _)| *candidate != observer_id);
                                 if mount.observers.is_empty() {
                                     mounts.remove(&id);
                                 }
@@ -271,9 +295,15 @@ impl ConversationViews {
                     let mut mounts = inner.mounts.lock();
                     let mount = mounts.entry(id).or_insert_with(|| {
                         let docs = built.unwrap_or_default();
-                        Mount { value, docs, observers: Vec::new() }
+                        Mount {
+                            value,
+                            docs,
+                            observers: Vec::new(),
+                        }
                     });
-                    mount.observers.push((observer_id, Arc::new(observer.clone())));
+                    mount
+                        .observers
+                        .push((observer_id, Arc::new(observer.clone())));
                     Ok((observer, detach))
                 }
                 .boxed()
@@ -297,11 +327,17 @@ async fn build(
     let mut docs = serde_json::Map::new();
     let mut incarnations = HashMap::new();
     for token in mounted_tokens() {
-        let Some(loaded) = session.conversation_document_on_line(token, id, context).await? else {
+        let Some(loaded) = session
+            .conversation_document_on_line(token, id, context)
+            .await?
+        else {
             continue;
         };
         docs.insert(token.definition.kind.clone(), (*loaded.value).clone());
-        incarnations.insert(token.definition.kind.clone(), (loaded.record.id, loaded.version));
+        incarnations.insert(
+            token.definition.kind.clone(),
+            (loaded.record.id, loaded.version),
+        );
     }
     let value = serde_json::json!({
         "conversation": serde_json::to_value(&conversation)?,
@@ -313,18 +349,31 @@ async fn build(
 
 /// Derive the mount's operations from one publication, apply them, and hand the revision to every observer; one that
 /// panics is reported, and the others still get it.
-fn advance(inner: &Arc<ViewsInner>, id: ConversationId, publication: &CommitPublication, context: &Context) {
+fn advance(
+    inner: &Arc<ViewsInner>,
+    id: ConversationId,
+    publication: &CommitPublication,
+    context: &Context,
+) {
     let mut mounts = inner.mounts.lock();
     let Some(mount) = mounts.get_mut(&id) else {
         return;
     };
-    let mounted_kinds: Vec<String> = mounted_tokens().iter().map(|token| token.definition.kind.clone()).collect();
+    let mounted_kinds: Vec<String> = mounted_tokens()
+        .iter()
+        .map(|token| token.definition.kind.clone())
+        .collect();
     let mut doc_ops: Vec<Op> = Vec::new();
     let mut entry_ops: Vec<Op> = Vec::new();
     // Shadow of the entries' (id, head), to place head markers; entry writes are published in ID order.
     let mut shadow: Vec<(u64, Option<u64>)> = mount.value["entries"]
         .as_array()
-        .map(|entries| entries.iter().map(|entry| (entry["id"].as_u64().unwrap_or(0), entry["head"].as_u64())).collect())
+        .map(|entries| {
+            entries
+                .iter()
+                .map(|entry| (entry["id"].as_u64().unwrap_or(0), entry["head"].as_u64()))
+                .collect()
+        })
         .unwrap_or_default();
     for change in &publication.changes {
         match change {
@@ -345,7 +394,9 @@ fn advance(inner: &Arc<ViewsInner>, id: ConversationId, publication: &CommitPubl
                         // in front.
                         let kept = shadow
                             .iter()
-                            .position(|(entry_id, head)| head.is_none() && *entry_id >= target.0 as u64)
+                            .position(|(entry_id, head)| {
+                                head.is_none() && *entry_id >= target.0 as u64
+                            })
                             .unwrap_or(shadow.len());
                         entry_ops.push(Op::Patch {
                             path: vec![Seg::key("entries")],
@@ -357,9 +408,13 @@ fn advance(inner: &Arc<ViewsInner>, id: ConversationId, publication: &CommitPubl
                     }
                 }
             }
-            CommitChange::Document(DocumentCommitChange::Document { record, conversation_id, version, value, ops })
-                if *conversation_id == Some(id) =>
-            {
+            CommitChange::Document(DocumentCommitChange::Document {
+                record,
+                conversation_id,
+                version,
+                value,
+                ops,
+            }) if *conversation_id == Some(id) => {
                 if !mounted_kinds.contains(&record.kind) || record.key.is_some() {
                     continue;
                 }
@@ -396,24 +451,44 @@ fn advance(inner: &Arc<ViewsInner>, id: ConversationId, publication: &CommitPubl
             Ok(next) => mount.value = Arc::new(next),
             Err(error) => {
                 drop(mounts);
-                inner.session.report(&Error::msg(format!("View mount of conversation {id} failed to advance: {error}")));
+                inner.session.report(&Error::msg(format!(
+                    "View mount of conversation {id} failed to advance: {error}"
+                )));
                 return;
             }
         }
     }
     let after = mount.value.clone();
-    let observers: Vec<Arc<dyn ViewObserver>> = mount.observers.iter().map(|(_, observer)| observer.clone()).collect();
+    let observers: Vec<Arc<dyn ViewObserver>> = mount
+        .observers
+        .iter()
+        .map(|(_, observer)| observer.clone())
+        .collect();
     drop(mounts);
     if !ops.is_empty() {
         for observer in &observers {
-            let (observer, after, ops, context) = (observer.clone(), after.clone(), ops.clone(), frame_context.clone());
+            let (observer, after, ops, context) = (
+                observer.clone(),
+                after.clone(),
+                ops.clone(),
+                frame_context.clone(),
+            );
             let session = inner.session.clone();
-            contained(move || observer.advance(&after, &ops, &context), move |error| session.report(&error));
+            contained(
+                move || observer.advance(&after, &ops, &context),
+                move |error| session.report(&error),
+            );
         }
     }
     for observer in &observers {
-        let (observer, before, after, ops, publication, context) =
-            (observer.clone(), before.clone(), after.clone(), ops.clone(), publication.clone(), frame_context.clone());
+        let (observer, before, after, ops, publication, context) = (
+            observer.clone(),
+            before.clone(),
+            after.clone(),
+            ops.clone(),
+            publication.clone(),
+            frame_context.clone(),
+        );
         let session = inner.session.clone();
         contained(
             move || observer.publication(&before, &after, &ops, &publication, &context),
@@ -438,9 +513,20 @@ fn prefixed(op: &Op, prefix: &NonEmptyPath) -> Op {
         Op::Delete(path) => Op::Delete(non_empty(path)),
         Op::Append(path, text) => Op::Append(non_empty(path), text.clone()),
         Op::Truncate(path, count) => Op::Truncate(non_empty(path), *count),
-        Op::Patch { path, index, remove, items } => {
-            Op::Patch { path: at(path), index: *index, remove: *remove, items: items.clone() }
-        }
-        Op::Reorder { path, permutation } => Op::Reorder { path: at(path), permutation: permutation.clone() },
+        Op::Patch {
+            path,
+            index,
+            remove,
+            items,
+        } => Op::Patch {
+            path: at(path),
+            index: *index,
+            remove: *remove,
+            items: items.clone(),
+        },
+        Op::Reorder { path, permutation } => Op::Reorder {
+            path: at(path),
+            permutation: permutation.clone(),
+        },
     }
 }

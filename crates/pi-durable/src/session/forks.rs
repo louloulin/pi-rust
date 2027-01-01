@@ -8,8 +8,8 @@ use crate::documents::address_id;
 use crate::error::{Error, Result};
 use crate::ids::{ConversationId, DocumentId, EntryId};
 use crate::types::{
-    mint, DocumentCopySource, DocumentCreate, DocumentPoint, DocumentQuery, DocumentScope, ForkPolicy, HistoryPolicy,
-    Storage,
+    mint, DocumentCopySource, DocumentCreate, DocumentPoint, DocumentQuery, DocumentScope,
+    ForkPolicy, HistoryPolicy, Storage,
 };
 
 const SCAN_PAGE_SIZE: usize = 256;
@@ -34,7 +34,11 @@ pub async fn prepare_fork_document_copies(
     let entry = storage
         .visible_entry(parent_conversation_id, at, context)
         .await?
-        .ok_or_else(|| Error::msg(format!("Entry {at} is not visible from conversation {parent_conversation_id}")))?;
+        .ok_or_else(|| {
+            Error::msg(format!(
+                "Entry {at} is not visible from conversation {parent_conversation_id}"
+            ))
+        })?;
 
     let mut copies = Vec::new();
     let mut copied_addresses = HashSet::new();
@@ -87,7 +91,9 @@ async fn collect_copies(
             .scan_documents(&query, SCAN_PAGE_SIZE, cursor.as_ref(), context)
             .await?;
         for source in &page.items {
-            if !matches!(source.scope, DocumentScope::Conversation { .. }) || source.fork != Some(policy) {
+            if !matches!(source.scope, DocumentScope::Conversation { .. })
+                || source.fork != Some(policy)
+            {
                 continue;
             }
             let id = mint::<DocumentId>(storage).await?;
@@ -110,7 +116,9 @@ async fn collect_copies(
                     None => record.kind.clone(),
                     Some(key) => format!("{}/{}", record.kind, key),
                 };
-                return Err(Error::msg(format!("Fork selects multiple source documents for {member}")));
+                return Err(Error::msg(format!(
+                    "Fork selects multiple source documents for {member}"
+                )));
             }
             copies.push(ForkDocumentCopy {
                 record,

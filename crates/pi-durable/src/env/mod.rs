@@ -85,7 +85,11 @@ pub struct FileError {
 
 impl FileError {
     pub fn new(code: FileErrorCode, message: impl Into<String>, path: Option<&str>) -> Self {
-        FileError { code, message: message.into(), path: path.map(str::to_owned) }
+        FileError {
+            code,
+            message: message.into(),
+            path: path.map(str::to_owned),
+        }
     }
 }
 
@@ -143,7 +147,11 @@ pub struct ExecutionError {
 
 impl ExecutionError {
     pub fn new(code: ExecutionErrorCode, message: impl Into<String>) -> Self {
-        ExecutionError { code, message: message.into(), spill_path: None }
+        ExecutionError {
+            code,
+            message: message.into(),
+            spill_path: None,
+        }
     }
 }
 
@@ -197,7 +205,12 @@ pub struct LineScan {
 pub trait BinaryReader: Send + Sync {
     async fn info(&self, context: &Context) -> Result<FileInfo, FileError>;
     /// Up to `length` bytes at `offset`; fewer only at end of file.
-    async fn read(&self, offset: u64, length: usize, context: &Context) -> Result<Vec<u8>, FileError>;
+    async fn read(
+        &self,
+        offset: u64,
+        length: usize,
+        context: &Context,
+    ) -> Result<Vec<u8>, FileError>;
     /// Locate lines `[start_line, end_line)` (`end_line` `None`: to the end), 0-based.
     async fn scan_lines(
         &self,
@@ -392,11 +405,31 @@ pub trait FileSystem: Send + Sync {
         no_follow: bool,
         context: &Context,
     ) -> Result<Arc<dyn BinaryReader>, FileError>;
-    async fn write_file(&self, path: &str, content: FileContent, context: &Context) -> Result<(), FileError>;
-    async fn append_file(&self, path: &str, content: FileContent, context: &Context) -> Result<(), FileError>;
-    async fn truncate_file(&self, path: &str, size: u64, context: &Context) -> Result<(), FileError>;
+    async fn write_file(
+        &self,
+        path: &str,
+        content: FileContent,
+        context: &Context,
+    ) -> Result<(), FileError>;
+    async fn append_file(
+        &self,
+        path: &str,
+        content: FileContent,
+        context: &Context,
+    ) -> Result<(), FileError>;
+    async fn truncate_file(
+        &self,
+        path: &str,
+        size: u64,
+        context: &Context,
+    ) -> Result<(), FileError>;
     async fn flush_file(&self, path: &str, context: &Context) -> Result<(), FileError>;
-    async fn rename_file(&self, source: &str, destination: &str, context: &Context) -> Result<(), FileError>;
+    async fn rename_file(
+        &self,
+        source: &str,
+        destination: &str,
+        context: &Context,
+    ) -> Result<(), FileError>;
     async fn file_info(&self, path: &str, context: &Context) -> Result<FileInfo, FileError>;
     async fn list_dir(&self, path: &str, context: &Context) -> Result<Vec<FileInfo>, FileError>;
     /// Optional; the default fails with `not_supported`.
@@ -407,9 +440,17 @@ pub trait FileSystem: Send + Sync {
         context: &Context,
     ) -> Result<FileListing, FileError> {
         let _ = (options, context);
-        Err(FileError::new(FileErrorCode::NotSupported, "listFiles is not supported", Some(path)))
+        Err(FileError::new(
+            FileErrorCode::NotSupported,
+            "listFiles is not supported",
+            Some(path),
+        ))
     }
-    async fn open_dir_reader(&self, path: &str, context: &Context) -> Result<Box<dyn DirReader>, FileError>;
+    async fn open_dir_reader(
+        &self,
+        path: &str,
+        context: &Context,
+    ) -> Result<Box<dyn DirReader>, FileError>;
     async fn watch(
         &self,
         targets: &[WatchTarget],
@@ -418,10 +459,28 @@ pub trait FileSystem: Send + Sync {
     ) -> Result<Box<dyn FileWatcher>, FileError>;
     async fn canonical_path(&self, path: &str, context: &Context) -> Result<String, FileError>;
     async fn exists(&self, path: &str, context: &Context) -> Result<bool, FileError>;
-    async fn create_dir(&self, path: &str, options: CreateDirOptions, context: &Context) -> Result<(), FileError>;
-    async fn remove(&self, path: &str, options: RemoveOptions, context: &Context) -> Result<(), FileError>;
-    async fn create_temp_dir(&self, prefix: Option<&str>, context: &Context) -> Result<String, FileError>;
-    async fn create_temp_file(&self, options: &TempFileOptions, context: &Context) -> Result<String, FileError>;
+    async fn create_dir(
+        &self,
+        path: &str,
+        options: CreateDirOptions,
+        context: &Context,
+    ) -> Result<(), FileError>;
+    async fn remove(
+        &self,
+        path: &str,
+        options: RemoveOptions,
+        context: &Context,
+    ) -> Result<(), FileError>;
+    async fn create_temp_dir(
+        &self,
+        prefix: Option<&str>,
+        context: &Context,
+    ) -> Result<String, FileError>;
+    async fn create_temp_file(
+        &self,
+        options: &TempFileOptions,
+        context: &Context,
+    ) -> Result<String, FileError>;
     async fn cleanup(&self, context: &Context);
 }
 

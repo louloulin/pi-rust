@@ -13,11 +13,14 @@ use futures::FutureExt;
 use parking_lot::Mutex;
 use pi_chord::context::Context;
 use pi_durable::harness::task::checkpoint_of;
-use pi_durable::harness::{define_task, Conversation, Extension, Harness, NextTaskState, Task, TaskRuntime};
+use pi_durable::harness::{
+    define_task, Conversation, Extension, Harness, NextTaskState, Task, TaskRuntime,
+};
 use pi_durable::ids::TaskId;
 use pi_durable::session::Tx;
 use pi_durable::types::{
-    JoinPolicy, TaskOptions, TaskOutcome, TaskOutcomeError, TaskOwnership, TaskRecord, TaskState, TaskStatus, Storage,
+    JoinPolicy, Storage, TaskOptions, TaskOutcome, TaskOutcomeError, TaskOwnership, TaskRecord,
+    TaskState, TaskStatus,
 };
 use pi_durable::{Error, Result};
 use serde_json::json;
@@ -34,7 +37,8 @@ pub enum Ending {
 }
 
 pub type RunFn = Arc<dyn Fn(TaskRuntime, Context) -> BoxFuture<'static, Result<()>> + Send + Sync>;
-pub type ResumeFn = Arc<dyn Fn(TaskRuntime, Context, u64) -> BoxFuture<'static, Result<()>> + Send + Sync>;
+pub type ResumeFn =
+    Arc<dyn Fn(TaskRuntime, Context, u64) -> BoxFuture<'static, Result<()>> + Send + Sync>;
 
 /// Per-name behavior of `Node`; unscripted parts use the defaults.
 #[derive(Default, Clone)]
@@ -87,7 +91,12 @@ impl Fx {
 
     /// Log lines starting with `prefix`.
     pub fn log_with(&self, prefix: &str) -> Vec<String> {
-        self.log.lock().iter().filter(|line| line.starts_with(prefix)).cloned().collect()
+        self.log
+            .lock()
+            .iter()
+            .filter(|line| line.starts_with(prefix))
+            .cloned()
+            .collect()
     }
 
     fn behavior(&self, name: &str) -> Behavior {
@@ -103,7 +112,9 @@ impl Fx {
         F: Fn(TaskRuntime, Context) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = Result<()>> + Send + 'static,
     {
-        self.edit(name, |behavior| behavior.run = Some(Arc::new(move |rt, ctx| run(rt, ctx).boxed())));
+        self.edit(name, |behavior| {
+            behavior.run = Some(Arc::new(move |rt, ctx| run(rt, ctx).boxed()))
+        });
     }
 
     pub fn script_resume<F, Fut>(&self, name: &str, resume: F)
@@ -111,7 +122,11 @@ impl Fx {
         F: Fn(TaskRuntime, Context, u64) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = Result<()>> + Send + 'static,
     {
-        self.edit(name, |behavior| behavior.resume = Some(Arc::new(move |rt, ctx, round| resume(rt, ctx, round).boxed())));
+        self.edit(name, |behavior| {
+            behavior.resume = Some(Arc::new(move |rt, ctx, round| {
+                resume(rt, ctx, round).boxed()
+            }))
+        });
     }
 
     pub fn script_abort<F, Fut>(&self, name: &str, abort: F)
@@ -119,7 +134,9 @@ impl Fx {
         F: Fn(TaskRuntime, Context) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = Result<()>> + Send + 'static,
     {
-        self.edit(name, |behavior| behavior.abort = Some(Arc::new(move |rt, ctx| abort(rt, ctx).boxed())));
+        self.edit(name, |behavior| {
+            behavior.abort = Some(Arc::new(move |rt, ctx| abort(rt, ctx).boxed()))
+        });
     }
 
     /// `name` waits for the gate `abort.<name>` in its abort handler, then ends aborted.
@@ -143,7 +160,9 @@ pub fn name_of(task: &TaskRecord) -> String {
 
 /// Commit `next` as the task's state.
 pub async fn set(runtime: &TaskRuntime, context: &Context, next: NextTaskState) -> Result<()> {
-    runtime.commit(move |_, _| async move { Ok(Some(next)) }, context).await
+    runtime
+        .commit(move |_, _| async move { Ok(Some(next)) }, context)
+        .await
 }
 
 pub fn end(ending: Ending, name: &str) -> NextTaskState {
@@ -155,17 +174,28 @@ pub fn end(ending: Ending, name: &str) -> NextTaskState {
 
 /// A terminal `aborted` state carrying the task name as its result.
 pub fn aborted_with(name: &str) -> NextTaskState {
-    NextTaskState::Terminal { outcome: TaskOutcome::Aborted { reason: None, result: Some(json!(name)) } }
+    NextTaskState::Terminal {
+        outcome: TaskOutcome::Aborted {
+            reason: None,
+            result: Some(json!(name)),
+        },
+    }
 }
 
 /// Wait on `on`, resuming in round `round`.
 pub fn wait_on(on: &[TaskId], policy: JoinPolicy, round: u64) -> NextTaskState {
-    NextTaskState::Waiting { checkpoint: json!({"phase": "resume", "round": round}), on: on.to_vec(), policy }
+    NextTaskState::Waiting {
+        checkpoint: json!({"phase": "resume", "round": round}),
+        on: on.to_vec(),
+        policy,
+    }
 }
 
 /// Keep running in the `resume` phase of round `round`.
 pub fn resume_running(round: u64) -> NextTaskState {
-    NextTaskState::Running { checkpoint: json!({"phase": "resume", "round": round}) }
+    NextTaskState::Running {
+        checkpoint: json!({"phase": "resume", "round": round}),
+    }
 }
 
 pub fn own() -> TaskOptions {
@@ -177,28 +207,44 @@ pub fn owned(owner: TaskId) -> TaskOptions {
 }
 
 pub fn own_in(conversation: pi_durable::ids::ConversationId) -> TaskOptions {
-    TaskOptions { conversation_id: Some(conversation), ..own() }
+    TaskOptions {
+        conversation_id: Some(conversation),
+        ..own()
+    }
 }
 
 pub fn background() -> TaskOptions {
-    TaskOptions { background: Some(true), ..own() }
+    TaskOptions {
+        background: Some(true),
+        ..own()
+    }
 }
 
 /// A child task named `name`, owned by `owner`.
 pub async fn spawn_child(tx: &Tx, fx: &Fx, owner: TaskId, name: &str) -> Result<TaskId> {
-    tx.create_task(&fx.node(), json!({"name": name}), owned(owner)).await
+    tx.create_task(&fx.node(), json!({"name": name}), owned(owner))
+        .await
 }
 
 /// Create a `Node` named `name` in `tx`, owned as `options` says.
 pub async fn create_node(tx: &Tx, fx: &Fx, name: &str, options: TaskOptions) -> Result<TaskId> {
-    tx.create_task(&fx.node(), json!({"name": name}), options).await
+    tx.create_task(&fx.node(), json!({"name": name}), options)
+        .await
 }
 
-pub async fn start(conversation: &Conversation, fx: &Fx, name: &str, options: TaskOptions) -> TaskId {
+pub async fn start(
+    conversation: &Conversation,
+    fx: &Fx,
+    name: &str,
+    options: TaskOptions,
+) -> TaskId {
     let node = fx.node();
     let name = name.to_owned();
     conversation
-        .commit(move |tx| async move { tx.create_task(&node, json!({"name": name}), options).await }, ctx())
+        .commit(
+            move |tx| async move { tx.create_task(&node, json!({"name": name}), options).await },
+            ctx(),
+        )
         .await
         .unwrap()
 }
@@ -298,29 +344,49 @@ impl Env {
     pub async fn on(storage: Arc<dyn Storage>) -> Env {
         let fx = Fx::new();
         let setup = setup();
-        install(&setup.registry, Extension::new("tasks").with_task(fx.node()));
+        install(
+            &setup.registry,
+            Extension::new("tasks").with_task(fx.node()),
+        );
         let (harness, root) = boot(storage, &setup).await;
-        Env { fx, setup, harness, root }
+        Env {
+            fx,
+            setup,
+            harness,
+            root,
+        }
     }
 
     /// A fresh `Fx` and `Setup` with the node task installed, before any Harness opens (for seeding records).
     pub fn parts() -> (Fx, Setup) {
         let fx = Fx::new();
         let setup = setup();
-        install(&setup.registry, Extension::new("tasks").with_task(fx.node()));
+        install(
+            &setup.registry,
+            Extension::new("tasks").with_task(fx.node()),
+        );
         (fx, setup)
     }
 
     /// Open a Harness over `storage` with ready `parts`.
     pub async fn with(fx: Fx, setup: Setup, storage: Arc<dyn Storage>) -> Env {
         let (harness, root) = boot(storage, &setup).await;
-        Env { fx, setup, harness, root }
+        Env {
+            fx,
+            setup,
+            harness,
+            root,
+        }
     }
 
     /// Open a new Harness over `storage` with the same registry and gates.
     pub async fn reopened(self, storage: Arc<dyn Storage>) -> Env {
         let (harness, root) = boot(storage, &self.setup).await;
-        Env { harness, root, ..self }
+        Env {
+            harness,
+            root,
+            ..self
+        }
     }
 
     pub async fn close(&self) {
@@ -331,7 +397,12 @@ impl Env {
         start(&self.root, &self.fx, name, own()).await
     }
 
-    pub async fn start_as(&self, conversation: &Conversation, name: &str, options: TaskOptions) -> TaskId {
+    pub async fn start_as(
+        &self,
+        conversation: &Conversation,
+        name: &str,
+        options: TaskOptions,
+    ) -> TaskId {
         start(conversation, &self.fx, name, options).await
     }
 
@@ -344,7 +415,11 @@ impl Env {
     }
 
     pub async fn record(&self, id: TaskId) -> TaskRecord {
-        self.harness.get_task(id, ctx()).await.unwrap().expect("task exists")
+        self.harness
+            .get_task(id, ctx())
+            .await
+            .unwrap()
+            .expect("task exists")
     }
 
     /// The outcome status once `id` is terminal.
@@ -356,7 +431,13 @@ impl Env {
         let harness = self.harness.clone();
         wait_for(|| {
             let harness = harness.clone();
-            async move { harness.get_task(id, ctx()).await.unwrap().is_some_and(|record| record.state.status() == status) }
+            async move {
+                harness
+                    .get_task(id, ctx())
+                    .await
+                    .unwrap()
+                    .is_some_and(|record| record.state.status() == status)
+            }
         })
         .await;
     }
@@ -375,7 +456,13 @@ impl Env {
         let harness = self.harness.clone();
         wait_for(|| {
             let harness = harness.clone();
-            async move { harness.get_task(id, ctx()).await.unwrap().is_some_and(|record| record.abort_requested) }
+            async move {
+                harness
+                    .get_task(id, ctx())
+                    .await
+                    .unwrap()
+                    .is_some_and(|record| record.abort_requested)
+            }
         })
         .await;
     }
@@ -398,7 +485,15 @@ pub async fn until_slot(slot: &Slot) {
 }
 
 pub fn failed_state(message: &str) -> TaskState {
-    TaskState::Terminal { outcome: TaskOutcome::Failed { error: TaskOutcomeError { message: message.into(), detail: None }, result: None } }
+    TaskState::Terminal {
+        outcome: TaskOutcome::Failed {
+            error: TaskOutcomeError {
+                message: message.into(),
+                detail: None,
+            },
+            result: None,
+        },
+    }
 }
 
 pub fn outcome_name(outcome: &TaskOutcome) -> &'static str {
@@ -435,7 +530,10 @@ pub struct Found {
 
 /// Script `parent` to spawn `children` in one commit and wait on them with `policy`; it records their outcomes.
 pub fn parent_of(fx: &Fx, parent: &str, children: &[&str], policy: JoinPolicy) -> Found {
-    let found = Found { ids: Arc::new(Mutex::new(Vec::new())), outcomes: Arc::new(Mutex::new(Vec::new())) };
+    let found = Found {
+        ids: Arc::new(Mutex::new(Vec::new())),
+        outcomes: Arc::new(Mutex::new(Vec::new())),
+    };
     let children: Vec<String> = children.iter().map(|name| (*name).to_owned()).collect();
     {
         let (fx, found) = (fx.clone(), found.clone());
@@ -461,15 +559,19 @@ pub fn parent_of(fx: &Fx, parent: &str, children: &[&str], policy: JoinPolicy) -
     }
     {
         let (fx, found, parent) = (fx.clone(), found.clone(), parent.to_owned());
-        fx.clone().script_resume(&parent.clone(), move |runtime, context, _| {
-            let (found, parent) = (found.clone(), parent.clone());
-            async move {
-                let ids = found.ids.lock().clone();
-                let outcomes = runtime.outcomes(&ids, &context).await?;
-                *found.outcomes.lock() = outcomes.iter().map(|outcome| outcome_name(outcome).to_owned()).collect();
-                set(&runtime, &context, end(Ending::Completed, &parent)).await
-            }
-        });
+        fx.clone()
+            .script_resume(&parent.clone(), move |runtime, context, _| {
+                let (found, parent) = (found.clone(), parent.clone());
+                async move {
+                    let ids = found.ids.lock().clone();
+                    let outcomes = runtime.outcomes(&ids, &context).await?;
+                    *found.outcomes.lock() = outcomes
+                        .iter()
+                        .map(|outcome| outcome_name(outcome).to_owned())
+                        .collect();
+                    set(&runtime, &context, end(Ending::Completed, &parent)).await
+                }
+            });
     }
     found
 }

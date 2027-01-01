@@ -50,6 +50,8 @@ pub mod agent_session;
 pub mod app_mode;
 pub mod cache_stats;
 pub mod cache_warmer;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod catalog_refresh;
 pub mod cli;
 pub mod cli_argv;
 pub mod cli_cmds;
@@ -76,8 +78,6 @@ pub mod llama;
 pub mod markdown_transform;
 pub mod mcp;
 pub mod migrations;
-#[cfg(not(target_arch = "wasm32"))]
-pub mod catalog_refresh;
 pub mod model_resolver;
 pub mod model_select;
 pub mod nested_tool_calls;

@@ -280,7 +280,10 @@ fn reorder_supports_root_arrays_and_nested_paths() {
     .unwrap();
     let expected = json!({ "rows": [{ "id": 2, "label": "moved" }, { "id": 1 }, { "id": 3 }] });
     assert_eq!(apply(Some(nested.clone()), &batch).unwrap(), expected);
-    assert_eq!(apply_immutable(Some(nested.clone()), &batch).unwrap(), expected);
+    assert_eq!(
+        apply_immutable(Some(nested.clone()), &batch).unwrap(),
+        expected
+    );
     assert_eq!(nested["rows"][0], json!({ "id": 1 }));
 }
 

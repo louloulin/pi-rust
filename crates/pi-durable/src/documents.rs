@@ -12,8 +12,8 @@ use pi_chord::json::JsonValue;
 use crate::error::{Error, Result};
 use crate::ids::{ConversationId, DocumentId, TaskId};
 use crate::types::{
-    CheckpointInfo, DocumentAddress, DocumentCreate, DocumentRecord, DocumentScope, DocumentSemantics, ForkPolicy,
-    HistoryPolicy, JsonObject, StoredDocument,
+    CheckpointInfo, DocumentAddress, DocumentCreate, DocumentRecord, DocumentScope,
+    DocumentSemantics, ForkPolicy, HistoryPolicy, JsonObject, StoredDocument,
 };
 
 /// Computes the first value of a document; a family member receives its seed.
@@ -148,7 +148,10 @@ impl DocBuilder {
     }
 
     /// Convert a stored value of an older version.
-    pub fn migrate(mut self, migrate: impl Fn(JsonObject, u32) -> Result<JsonObject> + Send + Sync + 'static) -> Self {
+    pub fn migrate(
+        mut self,
+        migrate: impl Fn(JsonObject, u32) -> Result<JsonObject> + Send + Sync + 'static,
+    ) -> Self {
         self.migrate = Some(Arc::new(migrate));
         self
     }
@@ -225,11 +228,17 @@ pub struct ResolvedAddress {
 }
 
 /// Resolve the owner and family key of an access against a definition.
-pub fn resolve_address(definition: &DocDefinition, owner: DocOwner, key: Option<&str>) -> Result<ResolvedAddress> {
+pub fn resolve_address(
+    definition: &DocDefinition,
+    owner: DocOwner,
+    key: Option<&str>,
+) -> Result<ResolvedAddress> {
     let scope = match definition.semantics {
         DocumentSemantics::Session => DocumentScope::Session,
         DocumentSemantics::Conversation { .. } => match owner {
-            DocOwner::Conversation(conversation_id) => DocumentScope::Conversation { conversation_id },
+            DocOwner::Conversation(conversation_id) => {
+                DocumentScope::Conversation { conversation_id }
+            }
             _ => {
                 return Err(Error::type_error(format!(
                     "Document {} requires a conversation ID",
@@ -239,13 +248,23 @@ pub fn resolve_address(definition: &DocDefinition, owner: DocOwner, key: Option<
         },
         DocumentSemantics::Task => match owner {
             DocOwner::Task(task_id) => DocumentScope::Task { task_id },
-            _ => return Err(Error::type_error(format!("Document {} requires a task ID", definition.kind))),
+            _ => {
+                return Err(Error::type_error(format!(
+                    "Document {} requires a task ID",
+                    definition.kind
+                )))
+            }
         },
     };
     let key = if definition.family {
         match key {
             Some(key) => Some(key.to_owned()),
-            None => return Err(Error::type_error(format!("Document {} requires a key", definition.kind))),
+            None => {
+                return Err(Error::type_error(format!(
+                    "Document {} requires a key",
+                    definition.kind
+                )))
+            }
         }
     } else {
         None
@@ -263,15 +282,30 @@ pub fn resolve_address(definition: &DocDefinition, owner: DocOwner, key: Option<
 pub fn address_id(address: &DocumentAddress) -> String {
     let (scope, owner) = match address.scope {
         DocumentScope::Session => ("session", JsonValue::Null),
-        DocumentScope::Conversation { conversation_id } => ("conversation", JsonValue::from(conversation_id.0)),
+        DocumentScope::Conversation { conversation_id } => {
+            ("conversation", JsonValue::from(conversation_id.0))
+        }
         DocumentScope::Task { task_id } => ("task", JsonValue::from(task_id.0)),
     };
-    let key = address.key.as_ref().map_or(JsonValue::Null, |key| JsonValue::String(key.clone()));
-    JsonValue::Array(vec![JsonValue::String(address.kind.clone()), JsonValue::from(scope), owner, key]).to_string()
+    let key = address
+        .key
+        .as_ref()
+        .map_or(JsonValue::Null, |key| JsonValue::String(key.clone()));
+    JsonValue::Array(vec![
+        JsonValue::String(address.kind.clone()),
+        JsonValue::from(scope),
+        owner,
+        key,
+    ])
+    .to_string()
 }
 
 /// Build the storage create record for a new incarnation at an address.
-pub fn document_create(definition: &DocDefinition, address: &DocumentAddress, id: DocumentId) -> DocumentCreate {
+pub fn document_create(
+    definition: &DocDefinition,
+    address: &DocumentAddress,
+    id: DocumentId,
+) -> DocumentCreate {
     DocumentCreate {
         id,
         kind: address.kind.clone(),
@@ -313,12 +347,20 @@ pub fn check_record_scope(definition: &DocDefinition, record: &DocumentCreate) -
 }
 
 /// [`check_record_scope`] for a committed record.
-pub fn check_stored_record_scope(definition: &DocDefinition, record: &DocumentRecord) -> Result<()> {
+pub fn check_stored_record_scope(
+    definition: &DocDefinition,
+    record: &DocumentRecord,
+) -> Result<()> {
     check_record_scope(definition, &record.to_create())
 }
 
 /// Reject typed access to a stored version the supplied definition cannot use.
-pub fn check_record_version(definition: &DocDefinition, id: DocumentId, kind: &str, version: u32) -> Result<()> {
+pub fn check_record_version(
+    definition: &DocDefinition,
+    id: DocumentId,
+    kind: &str,
+    version: u32,
+) -> Result<()> {
     if version > definition.version {
         return Err(Error::msg(format!(
             "Document {id} ({kind}) has newer version {version} than {}",
@@ -334,7 +376,10 @@ pub fn check_record_version(definition: &DocDefinition, id: DocumentId, kind: &s
 }
 
 /// Validate and materialize a detached stored value for typed access.
-pub fn materialize_document(definition: &DocDefinition, stored: &StoredDocument) -> Result<JsonObject> {
+pub fn materialize_document(
+    definition: &DocDefinition,
+    stored: &StoredDocument,
+) -> Result<JsonObject> {
     materialize_document_value(
         definition,
         &stored.record.to_create(),

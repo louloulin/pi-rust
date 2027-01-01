@@ -352,7 +352,9 @@ pub struct RemoteCatalogRequest<'a> {
 fn is_supported_model_type(model: &serde_json::Value) -> bool {
     match model.get("type") {
         None | Some(serde_json::Value::Null) => true,
-        Some(serde_json::Value::String(kind)) => REMOTE_CATALOG_MODEL_TYPES.contains(&kind.as_str()),
+        Some(serde_json::Value::String(kind)) => {
+            REMOTE_CATALOG_MODEL_TYPES.contains(&kind.as_str())
+        }
         Some(_) => false,
     }
 }
@@ -369,11 +371,19 @@ pub fn parse_remote_catalog(
             Some(serde_json::Value::Array(items)) => items.iter().collect(),
             _ => map.values().collect(),
         },
-        _ => return Err(format!("Invalid model catalog for provider \"{provider_id}\"")),
+        _ => {
+            return Err(format!(
+                "Invalid model catalog for provider \"{provider_id}\""
+            ))
+        }
     };
     Ok(entries
         .into_iter()
-        .filter(|entry| entry.as_object().is_some_and(|object| object.contains_key("id")))
+        .filter(|entry| {
+            entry
+                .as_object()
+                .is_some_and(|object| object.contains_key("id"))
+        })
         .filter(|entry| is_supported_model_type(entry))
         .map(|entry| {
             let mut model = entry.clone();
@@ -581,7 +591,11 @@ pub async fn refresh_remote_catalog(
         checked_at: Some(checked_at),
         etag,
     };
-    let overlay = remote_catalog_models(Some(&entry), request.provider_id, request.local_generated_at);
+    let overlay = remote_catalog_models(
+        Some(&entry),
+        request.provider_id,
+        request.local_generated_at,
+    );
     Ok(RemoteCatalogRefresh {
         persist: Some(entry),
         overlay: Some(overlay),
@@ -626,27 +640,37 @@ pub async fn refresh_remote_catalogs(
     user_agent: &str,
 ) -> RemoteCatalogsRefresh {
     let mut result = RemoteCatalogsRefresh::default();
-    let mut file: serde_json::Map<String, serde_json::Value> = match std::fs::read_to_string(store_path) {
-        Ok(raw) => match serde_json::from_str(&raw) {
-            Ok(file) => file,
+    let mut file: serde_json::Map<String, serde_json::Value> =
+        match std::fs::read_to_string(store_path) {
+            Ok(raw) => match serde_json::from_str(&raw) {
+                Ok(file) => file,
+                Err(error) => {
+                    let message = format!("{}: {error}", store_path.display());
+                    result.errors = provider_ids
+                        .iter()
+                        .map(|id| (id.clone(), message.clone()))
+                        .collect();
+                    return result;
+                }
+            },
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => serde_json::Map::new(),
             Err(error) => {
                 let message = format!("{}: {error}", store_path.display());
-                result.errors = provider_ids.iter().map(|id| (id.clone(), message.clone())).collect();
+                result.errors = provider_ids
+                    .iter()
+                    .map(|id| (id.clone(), message.clone()))
+                    .collect();
                 return result;
             }
-        },
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => serde_json::Map::new(),
-        Err(error) => {
-            let message = format!("{}: {error}", store_path.display());
-            result.errors = provider_ids.iter().map(|id| (id.clone(), message.clone())).collect();
-            return result;
-        }
-    };
+        };
     let client = match crate::http::builder().build() {
         Ok(client) => client,
         Err(error) => {
             let message = format!("build client: {error}");
-            result.errors = provider_ids.iter().map(|id| (id.clone(), message.clone())).collect();
+            result.errors = provider_ids
+                .iter()
+                .map(|id| (id.clone(), message.clone()))
+                .collect();
             return result;
         }
     };
@@ -701,8 +725,12 @@ fn write_store_file(
     path: &Path,
     file: &serde_json::Map<String, serde_json::Value>,
 ) -> Result<(), String> {
-    if let Some(parent) = path.parent().filter(|parent| !parent.as_os_str().is_empty()) {
-        std::fs::create_dir_all(parent).map_err(|error| format!("create {}: {error}", parent.display()))?;
+    if let Some(parent) = path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+    {
+        std::fs::create_dir_all(parent)
+            .map_err(|error| format!("create {}: {error}", parent.display()))?;
     }
     let raw = serde_json::to_string_pretty(file).map_err(|error| error.to_string())?;
     let tmp = path.with_extension("json.tmp");
@@ -1043,7 +1071,9 @@ mod tests {
                 };
                 let mut buf = [0u8; 4096];
                 let n = socket.read(&mut buf).await.unwrap_or(0);
-                log.lock().await.push(String::from_utf8_lossy(&buf[..n]).to_string());
+                log.lock()
+                    .await
+                    .push(String::from_utf8_lossy(&buf[..n]).to_string());
                 let mut head = format!(
                     "HTTP/1.1 {status} X\r\nContent-Length: {}\r\nContent-Type: application/json\r\nConnection: close\r\n",
                     body.len()
@@ -1072,7 +1102,10 @@ mod tests {
     }
 
     fn client() -> reqwest::Client {
-        reqwest::Client::builder().no_proxy().build().expect("client")
+        reqwest::Client::builder()
+            .no_proxy()
+            .build()
+            .expect("client")
     }
 
     #[test]
@@ -1127,13 +1160,20 @@ mod tests {
         assert_eq!(entry.checked_at, Some(10_000));
         assert_eq!(entry.last_modified, Some(1_792_567_680_000));
         assert_eq!(first.overlay.expect("overlay").len(), 1);
-        assert!(!seen.lock().await[0].to_lowercase().contains("if-none-match"));
-        assert!(seen.lock().await[0].contains("/api/models/providers/p%2Fx?types=chat,image,classifier"));
+        assert!(!seen.lock().await[0]
+            .to_lowercase()
+            .contains("if-none-match"));
+        assert!(seen.lock().await[0]
+            .contains("/api/models/providers/p%2Fx?types=chat,image,classifier"));
 
         // Inside the window: no request, nothing to do.
         let gated = refresh_remote_catalog(
             &client(),
-            &request(&base, 10_000 + REMOTE_CATALOG_REFRESH_INTERVAL_MS - 1, local),
+            &request(
+                &base,
+                10_000 + REMOTE_CATALOG_REFRESH_INTERVAL_MS - 1,
+                local,
+            ),
             Some(&entry),
         )
         .await
@@ -1142,15 +1182,18 @@ mod tests {
 
         // After the window: revalidates with the etag; 304 only moves checkedAt.
         let later = 10_000 + REMOTE_CATALOG_REFRESH_INTERVAL_MS;
-        let unchanged = refresh_remote_catalog(&client(), &request(&base, later, local), Some(&entry))
-            .await
-            .expect("304");
+        let unchanged =
+            refresh_remote_catalog(&client(), &request(&base, later, local), Some(&entry))
+                .await
+                .expect("304");
         let persisted = unchanged.persist.expect("persist");
         assert_eq!(persisted.checked_at, Some(later));
         assert_eq!(persisted.models, entry.models);
         assert_eq!(persisted.etag, entry.etag);
         assert!(unchanged.overlay.is_none());
-        assert!(seen.lock().await[1].to_lowercase().contains("if-none-match: \"v1\""));
+        assert!(seen.lock().await[1]
+            .to_lowercase()
+            .contains("if-none-match: \"v1\""));
     }
 
     #[tokio::test(flavor = "current_thread")]
@@ -1175,7 +1218,10 @@ mod tests {
             .expect("404");
         let entry = missing.persist.expect("persist");
         assert!(entry.models.is_empty());
-        assert_eq!((entry.last_modified, entry.etag.clone(), entry.checked_at), (Some(0), None, Some(now)));
+        assert_eq!(
+            (entry.last_modified, entry.etag.clone(), entry.checked_at),
+            (Some(0), None, Some(now))
+        );
         // 404 with a stored entry keeps its models but drops the validator.
         let missing = refresh_remote_catalog(&client(), &request(&base, now, None), Some(&stored))
             .await
@@ -1202,13 +1248,10 @@ mod tests {
         )])
         .await;
         let base = format!("http://127.0.0.1:{port}");
-        let refresh = refresh_remote_catalog(
-            &client(),
-            &request(&base, 1, Some(1_792_567_680_001)),
-            None,
-        )
-        .await
-        .expect("refresh");
+        let refresh =
+            refresh_remote_catalog(&client(), &request(&base, 1, Some(1_792_567_680_001)), None)
+                .await
+                .expect("refresh");
         assert_eq!(refresh.overlay, Some(Vec::new()));
         assert_eq!(refresh.persist.expect("persist").models.len(), 1);
     }
@@ -1230,7 +1273,9 @@ mod tests {
         )
         .await
         .expect("refresh");
-        assert!(!seen.lock().await[0].to_lowercase().contains("if-none-match"));
+        assert!(!seen.lock().await[0]
+            .to_lowercase()
+            .contains("if-none-match"));
     }
 
     // Silence unused-import lints when the heavy network tests above are

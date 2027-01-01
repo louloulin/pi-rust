@@ -11,8 +11,8 @@ use serde_json::{json, Map, Value};
 use super::env::require_env;
 use super::{js_number, ToolHost};
 use crate::env::{
-    ExecutionError, ExecutionErrorCode, OutputCallback, ShellCommand, ShellExecOptions, ShellExecResult,
-    ShellOutputInfo, ShellOutputSkip, ShellOutputWindow, ShellSpillOptions,
+    ExecutionError, ExecutionErrorCode, OutputCallback, ShellCommand, ShellExecOptions,
+    ShellExecResult, ShellOutputInfo, ShellOutputSkip, ShellOutputWindow, ShellSpillOptions,
 };
 use crate::error::{Error, Result};
 use crate::harness::output::{OutputSkip, Retain};
@@ -36,7 +36,8 @@ pub struct ShellStructuredOutput {
 
 impl ShellStructuredOutput {
     fn to_value(&self) -> Value {
-        let mut value = json!({"output": self.output, "truncated": self.truncated, "exitCode": self.exit_code});
+        let mut value =
+            json!({"output": self.output, "truncated": self.truncated, "exitCode": self.exit_code});
         if let Some(path) = &self.full_output_path {
             value["fullOutputPath"] = json!(path);
         }
@@ -59,7 +60,13 @@ pub struct BashExecution {
 
 /// Changes a command before it runs.
 pub type BashPrepare = Arc<
-    dyn for<'a> Fn(&'a mut BashExecution, &'a dyn ToolHost, &'a Context) -> BoxFuture<'a, Result<()>> + Send + Sync,
+    dyn for<'a> Fn(
+            &'a mut BashExecution,
+            &'a dyn ToolHost,
+            &'a Context,
+        ) -> BoxFuture<'a, Result<()>>
+        + Send
+        + Sync,
 >;
 
 /// Options of `bash`.
@@ -87,10 +94,15 @@ fn validate_timeout(timeout: Option<f64>) -> Result<()> {
         return Ok(());
     };
     if !timeout.is_finite() || timeout <= 0.0 {
-        return Err(Error::msg("Invalid timeout: must be a finite number of seconds"));
+        return Err(Error::msg(
+            "Invalid timeout: must be a finite number of seconds",
+        ));
     }
     if timeout > MAX_TIMEOUT_SECONDS {
-        return Err(Error::msg(format!("Invalid timeout: maximum is {} seconds", js_number(MAX_TIMEOUT_SECONDS))));
+        return Err(Error::msg(format!(
+            "Invalid timeout: maximum is {} seconds",
+            js_number(MAX_TIMEOUT_SECONDS)
+        )));
     }
     Ok(())
 }
@@ -142,11 +154,13 @@ async fn run_command(
     let delivery: Arc<Mutex<Option<Error>>> = Arc::new(Mutex::new(None));
     let on_output: OutputCallback = {
         let delivery = delivery.clone();
-        Arc::new(move |text: &str, _context: &Context, info: &ShellOutputInfo| {
-            if let Err(error) = sink(text, info.skipped.as_ref().map(skip_of)) {
-                delivery.lock().get_or_insert(error);
-            }
-        })
+        Arc::new(
+            move |text: &str, _context: &Context, info: &ShellOutputInfo| {
+                if let Err(error) = sink(text, info.skipped.as_ref().map(skip_of)) {
+                    delivery.lock().get_or_insert(error);
+                }
+            },
+        )
     };
     let window = host.output_window().map(|window| ShellOutputWindow {
         max_bytes: window.max_bytes as u64,
@@ -162,13 +176,17 @@ async fn run_command(
             inherit_env: Some(execution.inherit_env),
             timeout_ms: timeout.map(|seconds| ((seconds * 1000.0).round() as u64).max(1)),
             on_output: Some(on_output.clone()),
-            spill: Some(ShellSpillOptions { after_bytes: DEFAULT_MAX_BYTES as u64, after_lines: DEFAULT_MAX_LINES as u64 }),
+            spill: Some(ShellSpillOptions {
+                after_bytes: DEFAULT_MAX_BYTES as u64,
+                after_lines: DEFAULT_MAX_LINES as u64,
+            }),
             // An environment may then omit output outside the retained tail and report the omission.
             window,
         };
         let executed = crate::env::Shell::exec(env.as_ref(), command, &options, context).await;
         // A program that could not start produced no output; the next form may.
-        let started = !matches!(&executed, Err(error) if error.code == ExecutionErrorCode::SpawnError);
+        let started =
+            !matches!(&executed, Err(error) if error.code == ExecutionErrorCode::SpawnError);
         result = Some(executed);
         if started {
             break;
@@ -196,20 +214,31 @@ async fn run_command(
         Err(error) => {
             let reason = context.abort_signal().and_then(|signal| signal.reason());
             return Err(match (error.code, timeout) {
-                (ExecutionErrorCode::Aborted, _) if reason.is_some() => Error::Aborted(AbortError::new(reason.unwrap())),
-                (ExecutionErrorCode::Timeout, Some(timeout)) => {
-                    Error::msg(format!("Command timed out after {} seconds", js_number(timeout)))
+                (ExecutionErrorCode::Aborted, _) if reason.is_some() => {
+                    Error::Aborted(AbortError::new(reason.unwrap()))
                 }
+                (ExecutionErrorCode::Timeout, Some(timeout)) => Error::msg(format!(
+                    "Command timed out after {} seconds",
+                    js_number(timeout)
+                )),
                 (ExecutionErrorCode::Aborted, _) => Error::msg("Command aborted"),
                 _ => Error::msg(error.message),
             });
         }
     };
     let (output, truncated) = host.retained_output()?;
-    let structured = ShellStructuredOutput { output, truncated, full_output_path: spill_path, exit_code: done.exit_code };
+    let structured = ShellStructuredOutput {
+        output,
+        truncated,
+        full_output_path: spill_path,
+        exit_code: done.exit_code,
+    };
     let structured_output = Some(structured.to_value());
     if done.exit_code == 0 {
-        return Ok(ToolExecutionResult { structured_output, ..Default::default() });
+        return Ok(ToolExecutionResult {
+            structured_output,
+            ..Default::default()
+        });
     }
     Ok(ToolExecutionResult {
         structured_output,
@@ -248,8 +277,14 @@ fn shell_structured_output_schema() -> Value {
 }
 
 fn parse_shell_args(args: &Map<String, Value>, tool: &str) -> Result<(String, Option<f64>)> {
-    let command = args.get("command").and_then(Value::as_str).ok_or_else(|| Error::msg(format!("{tool}: command must be a string")))?;
-    Ok((command.to_owned(), args.get("timeout").and_then(Value::as_f64)))
+    let command = args
+        .get("command")
+        .and_then(Value::as_str)
+        .ok_or_else(|| Error::msg(format!("{tool}: command must be a string")))?;
+    Ok((
+        command.to_owned(),
+        args.get("timeout").and_then(Value::as_f64),
+    ))
 }
 
 fn shell_description(shell: &str) -> String {
@@ -259,7 +294,12 @@ fn shell_description(shell: &str) -> String {
     )
 }
 
-fn tail_tool(name: &str, shell: &str, what: &str, execute: crate::harness::types::ToolExecuteFn) -> ToolRegistration {
+fn tail_tool(
+    name: &str,
+    shell: &str,
+    what: &str,
+    execute: crate::harness::types::ToolExecuteFn,
+) -> ToolRegistration {
     ToolRegistration {
         name: name.into(),
         description: shell_description(shell),
@@ -270,7 +310,10 @@ fn tail_tool(name: &str, shell: &str, what: &str, execute: crate::harness::types
         structured_output_schema: Some(shell_structured_output_schema()),
         callers: None,
         deferred: false,
-        output_limits: Some(ToolOutputLimits { retain: Some(Retain::Tail), ..Default::default() }),
+        output_limits: Some(ToolOutputLimits {
+            retain: Some(Retain::Tail),
+            ..Default::default()
+        }),
         execute,
     }
 }
@@ -305,13 +348,33 @@ pub async fn bash(
     context: &Context,
 ) -> Result<ToolExecutionResult> {
     validate_timeout(timeout)?;
-    let execution = prepare_execution(command, options.command_prefix.as_deref(), options.prepare.as_ref(), host, context).await?;
-    run_command(&[ShellCommand::Line(execution.command.clone())], &execution, timeout, host, context).await
+    let execution = prepare_execution(
+        command,
+        options.command_prefix.as_deref(),
+        options.prepare.as_ref(),
+        host,
+        context,
+    )
+    .await?;
+    run_command(
+        &[ShellCommand::Line(execution.command.clone())],
+        &execution,
+        timeout,
+        host,
+        context,
+    )
+    .await
 }
 
 /// Output in UTF-8 whatever the console's code page, as the coding agent's `powershell` tool does.
 const UTF8_OUTPUT: &str = "try { [Console]::OutputEncoding=[System.Text.Encoding]::UTF8 } catch {}";
-const POWERSHELL_ARGS: [&str; 5] = ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command"];
+const POWERSHELL_ARGS: [&str; 5] = [
+    "-NoProfile",
+    "-NonInteractive",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-Command",
+];
 
 /// Runs a PowerShell command, like `bash` but through PowerShell instead of the environment's shell: `pwsh`
 /// (PowerShell 7), else Windows PowerShell, started directly with the command as an argument, so no other shell parses
@@ -341,9 +404,19 @@ pub async fn powershell(
     context: &Context,
 ) -> Result<ToolExecutionResult> {
     validate_timeout(timeout)?;
-    let execution = prepare_execution(command, options.command_prefix.as_deref(), options.prepare.as_ref(), host, context).await?;
+    let execution = prepare_execution(
+        command,
+        options.command_prefix.as_deref(),
+        options.prepare.as_ref(),
+        host,
+        context,
+    )
+    .await?;
     let script = format!("{UTF8_OUTPUT}\n{}", execution.command);
-    let programs = options.programs.clone().unwrap_or_else(|| vec!["pwsh".to_owned(), "powershell".to_owned()]);
+    let programs = options
+        .programs
+        .clone()
+        .unwrap_or_else(|| vec!["pwsh".to_owned(), "powershell".to_owned()]);
     let commands: Vec<ShellCommand> = programs
         .into_iter()
         .map(|program| {

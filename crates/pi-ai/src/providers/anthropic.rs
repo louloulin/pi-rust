@@ -389,8 +389,8 @@ impl AnthropicProvider {
             .flatten()
             .map(|tool| tool.name.clone())
             .collect();
-        let mut value =
-            serde_json::to_value(body).map_err(|error| StreamError::Malformed(error.to_string()))?;
+        let mut value = serde_json::to_value(body)
+            .map_err(|error| StreamError::Malformed(error.to_string()))?;
         if oauth {
             let retention = crate::cache::resolve_cache_retention(options);
             let supports_long = crate::model_meta::model_meta(model)

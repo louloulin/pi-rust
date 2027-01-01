@@ -411,9 +411,17 @@ async fn a_sqlite_continuation_appends_rather_than_restarting() {
     let reader = SessionReader::open(&database).expect("open session db");
     let entries = reader.iter_entries("cont").expect("entries");
     // `model_change` from the first run, then two user and two assistant rows.
-    assert_eq!(entries.len(), 5, "model_change + two user + two assistant rows");
+    assert_eq!(
+        entries.len(),
+        5,
+        "model_change + two user + two assistant rows"
+    );
     let seqs: Vec<i64> = entries.iter().map(|e| e.seq).collect();
-    assert_eq!(seqs, vec![1, 2, 3, 4, 5], "continuation must not reuse seqs");
+    assert_eq!(
+        seqs,
+        vec![1, 2, 3, 4, 5],
+        "continuation must not reuse seqs"
+    );
 }
 
 #[tokio::test]

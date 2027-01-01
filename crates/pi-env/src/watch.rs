@@ -2,17 +2,19 @@
 //! connection is lost, it is opened again once the connection can be started again, and reports `overflow`.
 
 use std::future::Future;
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::pin::Pin;
-use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use async_trait::async_trait;
 use pi_chord::context::{AbortController, Context};
-use pi_durable::env::{FileError, FileErrorCode, FileWatcher, WatchCallback, WatchChange, WatchMode, WatchTarget};
-use serde_json::{json, Value};
-use tokio::sync::{oneshot, Notify};
+use pi_durable::env::{
+    FileError, FileErrorCode, FileWatcher, WatchCallback, WatchChange, WatchMode, WatchTarget,
+};
+use serde_json::{Value, json};
+use tokio::sync::{Notify, oneshot};
 use tokio::task::JoinHandle;
 
 use crate::connection::{Connection, EventCallback, RemoteError, RequestOptions};
@@ -74,7 +76,11 @@ impl Inner {
             .collect();
         let mut request = json!({ "targets": targets });
         if let Some(mode) = self.options.mode {
-            request["mode"] = json!(if mode == WatchMode::Polling { "polling" } else { "native" });
+            request["mode"] = json!(if mode == WatchMode::Polling {
+                "polling"
+            } else {
+                "native"
+            });
         }
         if let Some(value) = self.options.poll_interval_ms {
             request["pollIntervalMs"] = json!(value);
@@ -97,41 +103,53 @@ async fn start(inner: &Arc<Inner>) -> Result<(), RemoteError> {
         let inner = inner.clone();
         let ready_tx = ready_tx.clone();
         let ready = ready.clone();
-        Arc::new(move |event: &Value, _payload: &[u8]| match event["kind"].as_str() {
-            Some("ready") => {
-                ready.store(true, Ordering::SeqCst);
-                *inner.mode.lock().unwrap() =
-                    if event["mode"].as_str() == Some("polling") { WatchMode::Polling } else { WatchMode::Native };
-                if let Some(tx) = ready_tx.lock().unwrap().take() {
-                    let _ = tx.send(Ok(()));
+        Arc::new(
+            move |event: &Value, _payload: &[u8]| match event["kind"].as_str() {
+                Some("ready") => {
+                    ready.store(true, Ordering::SeqCst);
+                    *inner.mode.lock().unwrap() = if event["mode"].as_str() == Some("polling") {
+                        WatchMode::Polling
+                    } else {
+                        WatchMode::Native
+                    };
+                    if let Some(tx) = ready_tx.lock().unwrap().take() {
+                        let _ = tx.send(Ok(()));
+                    }
                 }
-            }
-            Some("change") => {
-                if event["mode"].as_str() == Some("polling") {
-                    *inner.mode.lock().unwrap() = WatchMode::Polling;
+                Some("change") => {
+                    if event["mode"].as_str() == Some("polling") {
+                        *inner.mode.lock().unwrap() = WatchMode::Polling;
+                    }
+                    if event["overflow"].as_bool() == Some(true) {
+                        inner.deliver(WatchChange::Overflow);
+                    } else {
+                        let paths = event["paths"]
+                            .as_array()
+                            .map(|list| {
+                                list.iter()
+                                    .filter_map(|p| p.as_str().map(str::to_owned))
+                                    .collect()
+                            })
+                            .unwrap_or_default();
+                        inner.deliver(WatchChange::Paths(paths));
+                    }
                 }
-                if event["overflow"].as_bool() == Some(true) {
-                    inner.deliver(WatchChange::Overflow);
-                } else {
-                    let paths = event["paths"]
-                        .as_array()
-                        .map(|list| list.iter().filter_map(|p| p.as_str().map(str::to_owned)).collect())
-                        .unwrap_or_default();
-                    inner.deliver(WatchChange::Paths(paths));
+                Some("error") => {
+                    let code = if event["code"].as_str() == Some("permission_denied") {
+                        FileErrorCode::PermissionDenied
+                    } else {
+                        FileErrorCode::Invalid
+                    };
+                    let message = event["message"]
+                        .as_str()
+                        .unwrap_or("watch failed")
+                        .to_owned();
+                    inner.deliver(WatchChange::Error(FileError::new(code, message, None)));
+                    inner.closed.store(true, Ordering::SeqCst);
                 }
-            }
-            Some("error") => {
-                let code = if event["code"].as_str() == Some("permission_denied") {
-                    FileErrorCode::PermissionDenied
-                } else {
-                    FileErrorCode::Invalid
-                };
-                let message = event["message"].as_str().unwrap_or("watch failed").to_owned();
-                inner.deliver(WatchChange::Error(FileError::new(code, message, None)));
-                inner.closed.store(true, Ordering::SeqCst);
-            }
-            _ => {}
-        })
+                _ => {}
+            },
+        )
     };
     let task = {
         let inner = inner.clone();
@@ -153,7 +171,9 @@ async fn start(inner: &Arc<Inner>) -> Result<(), RemoteError> {
             if !ready.load(Ordering::SeqCst) {
                 let error = match result {
                     Err(error) => error,
-                    Ok(_) => RemoteError::new("unknown", "watch ended before coverage was established"),
+                    Ok(_) => {
+                        RemoteError::new("unknown", "watch ended before coverage was established")
+                    }
                 };
                 if let Some(tx) = ready_tx.lock().unwrap().take() {
                     let _ = tx.send(Err(error));
@@ -173,7 +193,9 @@ async fn start(inner: &Arc<Inner>) -> Result<(), RemoteError> {
         })
     };
     *inner.task.lock().unwrap() = Some(task);
-    ready_rx.await.unwrap_or_else(|_| Err(RemoteError::lost("pi-env connection lost")))
+    ready_rx
+        .await
+        .unwrap_or_else(|_| Err(RemoteError::lost("pi-env connection lost")))
 }
 
 fn reconnect(inner: Arc<Inner>) -> Pin<Box<dyn Future<Output = ()> + Send>> {

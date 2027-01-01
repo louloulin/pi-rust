@@ -22,7 +22,7 @@
 //!     selected_tools: vec!["read".to_string(), "bash".to_string()],
 //!     ..Default::default()
 //! });
-//! assert!(prompt.contains("Current working directory: /work"));
+//! assert!(prompt.contains("<cwd>\n/work\n</cwd>"));
 //! ```
 
 use std::collections::BTreeMap;

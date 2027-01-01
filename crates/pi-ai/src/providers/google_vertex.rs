@@ -280,9 +280,11 @@ pub(crate) mod adc {
     /// Path of the ADC credentials file: `GOOGLE_APPLICATION_CREDENTIALS`,
     /// else the gcloud default.
     pub fn credentials_path(env: Option<&crate::auth::types::ProviderEnv>) -> Option<PathBuf> {
-        if let Some(explicit) =
-            crate::utils::provider_env::get_provider_env_value("GOOGLE_APPLICATION_CREDENTIALS", env)
-                .filter(|path| !path.trim().is_empty())
+        if let Some(explicit) = crate::utils::provider_env::get_provider_env_value(
+            "GOOGLE_APPLICATION_CREDENTIALS",
+            env,
+        )
+        .filter(|path| !path.trim().is_empty())
         {
             return Some(PathBuf::from(explicit));
         }

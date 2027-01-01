@@ -242,7 +242,19 @@ async fn thinking_is_streamed_but_not_stored() {
     let (content, stop_reason, _) = done_of(&events);
     assert_eq!(stop_reason, StopReason::Stop);
     assert_eq!(text_of(&content), "The answer is 4.");
-    assert_eq!(content.len(), 1);
+    assert_eq!(
+        content.len(),
+        2,
+        "thinking is a stored block before the text"
+    );
+    match &content[0] {
+        Content::Thinking(block) => assert_eq!(block.thinking, "Let me think."),
+        other => panic!("expected the thinking block first, got {other:?}"),
+    }
+    match &content[1] {
+        Content::Text(block) => assert_eq!(block.text, "The answer is 4."),
+        other => panic!("expected the answer text second, got {other:?}"),
+    }
 }
 
 /// `cache_read_response.sse`: cached prompt tokens are subtracted from the

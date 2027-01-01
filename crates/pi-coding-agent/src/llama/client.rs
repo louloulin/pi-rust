@@ -164,7 +164,10 @@ pub fn parse_load_progress(data: &Value) -> Option<LlamaProgress> {
 
 /// Progress of a download event: summed `{done,total}` over the files.
 pub fn parse_download_progress(data: &Value) -> Option<LlamaProgress> {
-    let files = data.get("progress").filter(|p| p.is_object()).unwrap_or(data);
+    let files = data
+        .get("progress")
+        .filter(|p| p.is_object())
+        .unwrap_or(data);
     let (mut done, mut total) = (0.0_f64, 0.0_f64);
     for value in files.as_object()?.values() {
         let (Some(d), Some(t)) = (
@@ -182,7 +185,11 @@ pub fn parse_download_progress(data: &Value) -> Option<LlamaProgress> {
     Some(LlamaProgress {
         message: "Downloading model".to_string(),
         ratio: Some(done / total),
-        detail: Some(format!("{} / {}", format_bytes(done as u64), format_bytes(total as u64))),
+        detail: Some(format!(
+            "{} / {}",
+            format_bytes(done as u64),
+            format_bytes(total as u64)
+        )),
     })
 }
 
@@ -278,7 +285,9 @@ impl LlamaClient {
     }
 
     fn builder(&self, method: reqwest::Method, path: &str) -> reqwest::RequestBuilder {
-        let mut request = self.http.request(method, format!("{}{path}", self.server_url));
+        let mut request = self
+            .http
+            .request(method, format!("{}{path}", self.server_url));
         if let Some(key) = &self.api_key {
             request = request.bearer_auth(key);
         }
@@ -309,7 +318,11 @@ impl LlamaClient {
 
     /// `GET /models` (`?reload=1` re-scans the cache).
     pub async fn list(&self, reload: bool) -> Result<Vec<LlamaModelInfo>, String> {
-        let path = if reload { "/models?reload=1" } else { "/models" };
+        let path = if reload {
+            "/models?reload=1"
+        } else {
+            "/models"
+        };
         let payload = self.request(reqwest::Method::GET, path, None).await?;
         let Some(data) = payload.get("data").and_then(Value::as_array) else {
             return Err("llama.cpp returned an invalid model catalog".to_string());
@@ -344,20 +357,32 @@ impl LlamaClient {
 
     /// `POST /models/load`.
     pub async fn load(&self, model: &str) -> Result<(), String> {
-        self.request(reqwest::Method::POST, "/models/load", Some(json!({ "model": model })))
-            .await
-            .map(|_| ())
+        self.request(
+            reqwest::Method::POST,
+            "/models/load",
+            Some(json!({ "model": model })),
+        )
+        .await
+        .map(|_| ())
     }
 
     /// `POST /models/unload`.
     pub async fn unload(&self, model: &str) -> Result<(), String> {
-        self.request(reqwest::Method::POST, "/models/unload", Some(json!({ "model": model })))
-            .await
-            .map(|_| ())
+        self.request(
+            reqwest::Method::POST,
+            "/models/unload",
+            Some(json!({ "model": model })),
+        )
+        .await
+        .map(|_| ())
     }
 
     /// Unload, then poll until the model reports `unloaded` (or vanishes).
-    pub async fn unload_and_wait(&self, model: &str, cancel: &CancellationToken) -> Result<(), String> {
+    pub async fn unload_and_wait(
+        &self,
+        model: &str,
+        cancel: &CancellationToken,
+    ) -> Result<(), String> {
         self.unload(model).await?;
         loop {
             let models = self.list(false).await?;
@@ -372,9 +397,13 @@ impl LlamaClient {
 
     /// `POST /models` starts a download.
     pub async fn download(&self, model: &str) -> Result<(), String> {
-        self.request(reqwest::Method::POST, "/models", Some(json!({ "model": model })))
-            .await
-            .map(|_| ())
+        self.request(
+            reqwest::Method::POST,
+            "/models",
+            Some(json!({ "model": model })),
+        )
+        .await
+        .map(|_| ())
     }
 
     /// Follow `GET /models/sse` until the stream ends or `cancel` fires.
@@ -391,7 +420,10 @@ impl LlamaClient {
             .await
             .map_err(|e| connection_error(&e))?;
         if !response.status().is_success() {
-            return Err(format!("llama.cpp SSE returned HTTP {}", response.status().as_u16()));
+            return Err(format!(
+                "llama.cpp SSE returned HTTP {}",
+                response.status().as_u16()
+            ));
         }
         let mut stream = response.bytes_stream();
         let mut buffer = String::new();
@@ -404,7 +436,9 @@ impl LlamaClient {
             let chunk = chunk.map_err(|e| e.to_string())?;
             buffer.push_str(&String::from_utf8_lossy(&chunk));
             for data in drain_sse_frames(&mut buffer) {
-                let Ok(value) = serde_json::from_str::<Value>(&data) else { continue };
+                let Ok(value) = serde_json::from_str::<Value>(&data) else {
+                    continue;
+                };
                 let (Some(model), Some(event)) = (
                     value.get("model").and_then(Value::as_str),
                     value.get("event").and_then(Value::as_str),
@@ -461,7 +495,9 @@ impl LlamaClient {
                                 }
                                 _ => {}
                             }
-                            if let Some(progress) = event.data.as_ref().and_then(parse_load_progress) {
+                            if let Some(progress) =
+                                event.data.as_ref().and_then(parse_load_progress)
+                            {
                                 on_progress(progress);
                             }
                         },
@@ -472,7 +508,11 @@ impl LlamaClient {
         };
         let result = async {
             self.load(model).await?;
-            on_progress(LlamaProgress { message: "Loading model".into(), ratio: None, detail: None });
+            on_progress(LlamaProgress {
+                message: "Loading model".into(),
+                ratio: None,
+                detail: None,
+            });
             loop {
                 if cancel.is_cancelled() {
                     return Err("Cancelled".to_string());
@@ -489,7 +529,10 @@ impl LlamaClient {
                 if event_loaded && entry.is_none() {
                     return Ok(LlamaModelInfo {
                         id: model.to_string(),
-                        status: LlamaStatus { value: "loaded".into(), ..LlamaStatus::default() },
+                        status: LlamaStatus {
+                            value: "loaded".into(),
+                            ..LlamaStatus::default()
+                        },
                         ..LlamaModelInfo::default()
                     });
                 }
@@ -560,7 +603,11 @@ impl LlamaClient {
         };
         let result = async {
             self.download(model).await?;
-            on_progress(LlamaProgress { message: "Downloading model".into(), ratio: None, detail: None });
+            on_progress(LlamaProgress {
+                message: "Downloading model".into(),
+                ratio: None,
+                detail: None,
+            });
             let mut polls = 0;
             loop {
                 if cancel.is_cancelled() {
@@ -574,7 +621,12 @@ impl LlamaClient {
                 let entry = models.iter().find(|m| m.id == model);
                 if let Some(entry) = entry.filter(|e| e.status.value == "downloading") {
                     seen.lock().downloading = true;
-                    if let Some(p) = entry.status.progress.as_ref().and_then(parse_download_progress) {
+                    if let Some(p) = entry
+                        .status
+                        .progress
+                        .as_ref()
+                        .and_then(parse_download_progress)
+                    {
                         on_progress(p);
                     }
                 } else {

@@ -3881,7 +3881,11 @@ mod tests {
         let settings = app.settings().expect("modal open");
         // The panel lists every upstream row in upstream order and reads each
         // value from the live App or the settings snapshot.
-        let ids: Vec<&str> = settings.items().iter().map(|item| item.id.as_str()).collect();
+        let ids: Vec<&str> = settings
+            .items()
+            .iter()
+            .map(|item| item.id.as_str())
+            .collect();
         assert_eq!(
             ids,
             [
@@ -3923,7 +3927,11 @@ mod tests {
         );
         let value = |id: &str| settings.item(id).expect("row").current_value.clone();
         assert_eq!(value("autocompact"), "false", "live compaction option");
-        assert_eq!(value("fullscreen-copy-on-select"), "false", "live App state");
+        assert_eq!(
+            value("fullscreen-copy-on-select"),
+            "false",
+            "live App state"
+        );
         assert_eq!(value("fullscreen-exit-output"), "transcript");
         assert_eq!(value("theme"), "dark");
         assert_eq!(value("hide-thinking"), "false");
@@ -4319,7 +4327,12 @@ mod tests {
         assert!(!options.compaction.enabled, "the toggle applies live");
 
         // Copy-on-select `true` → `false`.
-        focus_row(&mut app, &mut options, &sources, "fullscreen-copy-on-select");
+        focus_row(
+            &mut app,
+            &mut options,
+            &sources,
+            "fullscreen-copy-on-select",
+        );
         press(&mut app, &mut options, &sources, KeyCode::Enter);
         assert!(!app.copy_on_select());
 
@@ -4432,10 +4445,7 @@ mod tests {
         press(&mut app, &mut options, &sources, KeyCode::Enter);
 
         let rendered = reported(&app);
-        assert!(
-            rendered.contains("'mystery' has no submenu"),
-            "{rendered}"
-        );
+        assert!(rendered.contains("'mystery' has no submenu"), "{rendered}");
     }
 
     // -----------------------------------------------------------------------

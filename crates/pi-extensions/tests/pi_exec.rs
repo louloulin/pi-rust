@@ -365,9 +365,14 @@ fn pi_exec_is_awaitable_from_event_handlers() {
         )
         .await;
 
-        host.emit_event_with(&ExtensionEvent::session_start(), Some("print"), false, "/tmp")
-            .await
-            .expect("dispatch session_start");
+        host.emit_event_with(
+            &ExtensionEvent::session_start(),
+            Some("print"),
+            false,
+            "/tmp",
+        )
+        .await
+        .expect("dispatch session_start");
 
         let log = host.log();
         let entry = log

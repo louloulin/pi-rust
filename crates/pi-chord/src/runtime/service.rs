@@ -273,7 +273,13 @@ pub fn validate_implementation(
     implementation: &Implementation,
 ) -> ChordResult<()> {
     let contract = &service.contract;
-    let fail = |message: String| Err(invalid("implementation", format!("{}: {message}", contract.name), None));
+    let fail = |message: String| {
+        Err(invalid(
+            "implementation",
+            format!("{}: {message}", contract.name),
+            None,
+        ))
+    };
     let members: BTreeMap<String, MemberDescription>;
     if contract.scope == Scope::Remote {
         let Some(variant) = &implementation.variant else {
@@ -300,7 +306,9 @@ pub fn validate_implementation(
         let value = implementation.members.get(name);
         match (description, value) {
             (MemberDescription::Method { .. }, Some(ImplMember::Method(_))) => {}
-            (MemberDescription::Method { .. }, _) => return fail(format!("{name} must be a method")),
+            (MemberDescription::Method { .. }, _) => {
+                return fail(format!("{name} must be a method"))
+            }
             (MemberDescription::State { .. }, Some(ImplMember::State(_))) => {}
             (MemberDescription::State { .. }, _) => {
                 return fail(format!(
@@ -322,10 +330,7 @@ pub fn source_key(readable: &dyn Readable) -> Option<usize> {
 }
 
 /// The remote state-member schemas an implementation exposes, by source.
-pub fn member_schemas(
-    service: &Service,
-    implementation: &Implementation,
-) -> Vec<(usize, Value)> {
+pub fn member_schemas(service: &Service, implementation: &Implementation) -> Vec<(usize, Value)> {
     let contract = &service.contract;
     if contract.scope != Scope::Remote {
         return Vec::new();

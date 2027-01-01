@@ -4,10 +4,10 @@
 use std::collections::HashMap;
 use std::sync::{Arc, OnceLock, RwLock};
 
+use super::catalog::get_classifier_model;
 use super::llama_cpp::LlamaCppClassifier;
 use super::openai_decisions::OpenAiDecisionsClassifier;
 use super::system_one::{CloudflareWorkersAiSystemOneClassifier, TypesafeSystemOneClassifier};
-use super::catalog::get_classifier_model;
 use super::types::{ClassifierApi, ClassifierModel, KnownClassifierApi, ProviderClassifier};
 
 fn custom() -> &'static RwLock<HashMap<String, Arc<dyn ProviderClassifier>>> {
@@ -78,16 +78,22 @@ pub fn set_provider_classifier_models(provider: &str, models: Vec<ClassifierMode
 pub fn provider_classifier_models(provider: &str) -> Vec<ClassifierModel> {
     match provider_models().read() {
         Ok(map) => map.get(provider).cloned().unwrap_or_default(),
-        Err(poisoned) => poisoned.into_inner().get(provider).cloned().unwrap_or_default(),
+        Err(poisoned) => poisoned
+            .into_inner()
+            .get(provider)
+            .cloned()
+            .unwrap_or_default(),
     }
 }
 
 /// `findOfType("classifier", provider, id)`: the built-in catalog first, then
 /// what the provider published at runtime.
 pub fn find_classifier_model(provider: &str, id: &str) -> Option<ClassifierModel> {
-    get_classifier_model(provider, id)
-        .cloned()
-        .or_else(|| provider_classifier_models(provider).into_iter().find(|m| m.id == id))
+    get_classifier_model(provider, id).cloned().or_else(|| {
+        provider_classifier_models(provider)
+            .into_iter()
+            .find(|m| m.id == id)
+    })
 }
 
 #[cfg(test)]

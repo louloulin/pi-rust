@@ -407,7 +407,8 @@ impl VirtualModelRegistry {
             ));
         }
         self.entries.retain(|entry| {
-            !(entry.definition.provider == definition.provider && entry.definition.id == definition.id)
+            !(entry.definition.provider == definition.provider
+                && entry.definition.id == definition.id)
         });
         self.entries.push(Entry {
             definition,
@@ -640,7 +641,10 @@ mod tests {
                    "data": {"provider": "p", "modelId": model, "state": state}})
         };
         let branch = vec![entry("auto", 1), entry("other", 5), entry("auto", 2)];
-        assert_eq!(get_virtual_model_state(&branch, "p", "auto"), Some(json!(2)));
+        assert_eq!(
+            get_virtual_model_state(&branch, "p", "auto"),
+            Some(json!(2))
+        );
         assert_eq!(get_virtual_model_state(&branch, "p", "none"), None);
     }
 
@@ -651,7 +655,8 @@ mod tests {
             json!({"id": "img", "provider": "p", "type": "image", "api": "x"}),
             json!({"id": "keep", "provider": "p", "api": "openai-completions"}),
         ];
-        let merged = with_virtual_models(physical, &[create_virtual_model(&definition("p", "auto"))]);
+        let merged =
+            with_virtual_models(physical, &[create_virtual_model(&definition("p", "auto"))]);
         let ids: Vec<&str> = merged.iter().map(|m| m["id"].as_str().unwrap()).collect();
         assert_eq!(ids, ["img", "keep", "auto"]);
         assert!(is_virtual_model(&merged[2]));
@@ -663,7 +668,8 @@ mod tests {
             Arc::new(FixedRouter(Ok(route_to(json!({"api": "x"})))));
         let mut registry = VirtualModelRegistry::default();
         assert!(registry
-            .register(definition("p", "auto"), "ext", router.clone(), |_, id| id == "auto")
+            .register(definition("p", "auto"), "ext", router.clone(), |_, id| id
+                == "auto")
             .unwrap_err()
             .contains("already the id"));
         let mut bad = definition("p", "x");
@@ -681,7 +687,10 @@ mod tests {
             .unwrap();
         assert_eq!(registry.definitions().len(), 1);
         assert_eq!(registry.definitions()[0].name, "Renamed");
-        assert_eq!(registry.extension_path("p", "auto").as_deref(), Some("ext2"));
+        assert_eq!(
+            registry.extension_path("p", "auto").as_deref(),
+            Some("ext2")
+        );
         assert_eq!(registry.models_for_provider("p").len(), 1);
         assert!(registry.unregister("p", "auto"));
         assert!(!registry.unregister("p", "auto"));
@@ -690,7 +699,8 @@ mod tests {
     #[tokio::test]
     async fn route_validates_the_answer() {
         let lock = RwLock::new(VirtualModelRegistry::default());
-        let physical = json!({"id": "claude", "provider": "anthropic", "api": "anthropic-messages"});
+        let physical =
+            json!({"id": "claude", "provider": "anthropic", "api": "anthropic-messages"});
         lock.write()
             .register(
                 definition("p", "auto"),
@@ -700,9 +710,10 @@ mod tests {
             )
             .unwrap();
         let virtual_model = create_virtual_model(&definition("p", "auto"));
-        let routed = VirtualModelRegistry::route(&lock, "p", "auto", &request(virtual_model.clone()))
-            .await
-            .unwrap();
+        let routed =
+            VirtualModelRegistry::route(&lock, "p", "auto", &request(virtual_model.clone()))
+                .await
+                .unwrap();
         assert_eq!(routed.model, physical);
 
         lock.write()
@@ -713,9 +724,10 @@ mod tests {
                 |_, _| false,
             )
             .unwrap();
-        let error = VirtualModelRegistry::route(&lock, "p", "loop", &request(virtual_model.clone()))
-            .await
-            .unwrap_err();
+        let error =
+            VirtualModelRegistry::route(&lock, "p", "loop", &request(virtual_model.clone()))
+                .await
+                .unwrap_err();
         assert!(error.contains("another virtual model"), "{error}");
 
         let error = VirtualModelRegistry::route(&lock, "p", "missing", &request(virtual_model))

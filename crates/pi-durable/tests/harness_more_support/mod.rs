@@ -15,8 +15,9 @@ use futures::FutureExt;
 use pi_chord::context::Context;
 use pi_durable::harness::live::{live_doc, LiveState};
 use pi_durable::harness::{
-    generation_hook, tool_hook, BeforeToolDecision, Conversation, Extension, GenerationHooks, Harness, HookApi, Registry,
-    SubmissionDraft, ToolExecutionApi, ToolExecutionResult, ToolHookCall, ToolHooks, ToolRegistration, UserInput,
+    generation_hook, tool_hook, BeforeToolDecision, Conversation, Extension, GenerationHooks,
+    Harness, HookApi, Registry, SubmissionDraft, ToolExecutionApi, ToolExecutionResult,
+    ToolHookCall, ToolHooks, ToolRegistration, UserInput,
 };
 use pi_durable::ids::EntryId;
 use pi_durable::types::{EntryRecord, TaskQuery, TaskRecord, TaskState};
@@ -77,7 +78,12 @@ where
 
 /// A tool with an empty result.
 pub fn noop_tool(name: &str) -> ToolRegistration {
-    tool(name, |_, _, _| async { Ok(ToolExecutionResult { output: Some(vec![]), ..Default::default() }) })
+    tool(name, |_, _, _| async {
+        Ok(ToolExecutionResult {
+            output: Some(vec![]),
+            ..Default::default()
+        })
+    })
 }
 
 /// Install a one-tool extension named `tool:<name>`; installing again replaces it in place.
@@ -87,18 +93,32 @@ pub fn add_tool(registry: &Registry, tool: ToolRegistration) {
 }
 
 pub fn remove_tool(registry: &Registry, name: &str) {
-    registry.uninstall(&format!("tool:{name}")).expect("uninstall");
+    registry
+        .uninstall(&format!("tool:{name}"))
+        .expect("uninstall");
 }
 
 static HOOK_EXTENSIONS: AtomicUsize = AtomicUsize::new(0);
 
 fn hook_name() -> String {
-    format!("hooks:{}", HOOK_EXTENSIONS.fetch_add(1, Ordering::SeqCst) + 1)
+    format!(
+        "hooks:{}",
+        HOOK_EXTENSIONS.fetch_add(1, Ordering::SeqCst) + 1
+    )
 }
 
-type BeforeFn = Arc<dyn Fn(ToolHookCall, HookApi, Context) -> BoxFuture<'static, Result<Option<BeforeToolDecision>>> + Send + Sync>;
+type BeforeFn = Arc<
+    dyn Fn(ToolHookCall, HookApi, Context) -> BoxFuture<'static, Result<Option<BeforeToolDecision>>>
+        + Send
+        + Sync,
+>;
 type AfterFn = Arc<
-    dyn Fn(ToolHookCall, ToolExecutionResult, HookApi, Context) -> BoxFuture<'static, Result<Option<ToolExecutionResult>>>
+    dyn Fn(
+            ToolHookCall,
+            ToolExecutionResult,
+            HookApi,
+            Context,
+        ) -> BoxFuture<'static, Result<Option<ToolExecutionResult>>>
         + Send
         + Sync,
 >;
@@ -120,7 +140,9 @@ impl FnToolHooks {
         F: Fn(ToolHookCall, HookApi, Context) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = Result<Option<BeforeToolDecision>>> + Send + 'static,
     {
-        self.before = Some(Arc::new(move |call, api, context| hook(call, api, context).boxed()));
+        self.before = Some(Arc::new(move |call, api, context| {
+            hook(call, api, context).boxed()
+        }));
         self
     }
 
@@ -129,14 +151,21 @@ impl FnToolHooks {
         F: Fn(ToolHookCall, ToolExecutionResult, HookApi, Context) -> Fut + Send + Sync + 'static,
         Fut: Future<Output = Result<Option<ToolExecutionResult>>> + Send + 'static,
     {
-        self.after = Some(Arc::new(move |call, result, api, context| hook(call, result, api, context).boxed()));
+        self.after = Some(Arc::new(move |call, result, api, context| {
+            hook(call, result, api, context).boxed()
+        }));
         self
     }
 }
 
 #[async_trait]
 impl ToolHooks for FnToolHooks {
-    async fn before_tool(&self, call: &ToolHookCall, api: &HookApi, context: &Context) -> Result<Option<BeforeToolDecision>> {
+    async fn before_tool(
+        &self,
+        call: &ToolHookCall,
+        api: &HookApi,
+        context: &Context,
+    ) -> Result<Option<BeforeToolDecision>> {
         match &self.before {
             Some(hook) => hook(call.clone(), api.clone(), context.clone()).await,
             None => Ok(None),
@@ -159,17 +188,32 @@ impl ToolHooks for FnToolHooks {
 
 /// Install an extension with one tool-hook registration.
 pub fn add_tool_hooks(registry: &Registry, hooks: FnToolHooks) {
-    install(registry, Extension::new(hook_name()).with_hook(tool_hook(hooks)));
+    install(
+        registry,
+        Extension::new(hook_name()).with_hook(tool_hook(hooks)),
+    );
 }
 
 pub fn block(reason: &str) -> Result<Option<BeforeToolDecision>> {
-    Ok(Some(BeforeToolDecision { block: Some(reason.to_owned()), ..Default::default() }))
+    Ok(Some(BeforeToolDecision {
+        block: Some(reason.to_owned()),
+        ..Default::default()
+    }))
 }
 
-type BeforeRequestFn = Arc<dyn Fn(Vec<Value>, HookApi, Context) -> BoxFuture<'static, Result<Option<Vec<Value>>>> + Send + Sync>;
-type AfterResponseFn = Arc<dyn Fn(Value, HookApi, Context) -> BoxFuture<'static, Result<()>> + Send + Sync>;
-type OnYieldFn = Arc<dyn Fn(Value, HookApi, Context) -> BoxFuture<'static, Result<Option<UserInput>>> + Send + Sync>;
-type AfterToolsFn = Arc<dyn Fn(EntryId, Vec<EntryId>, HookApi, Context) -> BoxFuture<'static, Result<()>> + Send + Sync>;
+type BeforeRequestFn = Arc<
+    dyn Fn(Vec<Value>, HookApi, Context) -> BoxFuture<'static, Result<Option<Vec<Value>>>>
+        + Send
+        + Sync,
+>;
+type AfterResponseFn =
+    Arc<dyn Fn(Value, HookApi, Context) -> BoxFuture<'static, Result<()>> + Send + Sync>;
+type OnYieldFn = Arc<
+    dyn Fn(Value, HookApi, Context) -> BoxFuture<'static, Result<Option<UserInput>>> + Send + Sync,
+>;
+type AfterToolsFn = Arc<
+    dyn Fn(EntryId, Vec<EntryId>, HookApi, Context) -> BoxFuture<'static, Result<()>> + Send + Sync,
+>;
 
 /// Generation hooks built from closures.
 #[derive(Default)]
@@ -224,28 +268,49 @@ impl FnGenHooks {
 
 #[async_trait]
 impl GenerationHooks for FnGenHooks {
-    async fn before_request(&self, messages: &[Value], api: &HookApi, context: &Context) -> Result<Option<Vec<Value>>> {
+    async fn before_request(
+        &self,
+        messages: &[Value],
+        api: &HookApi,
+        context: &Context,
+    ) -> Result<Option<Vec<Value>>> {
         match &self.before_request {
             Some(hook) => hook(messages.to_vec(), api.clone(), context.clone()).await,
             None => Ok(None),
         }
     }
 
-    async fn after_response(&self, message: &Value, api: &HookApi, context: &Context) -> Result<()> {
+    async fn after_response(
+        &self,
+        message: &Value,
+        api: &HookApi,
+        context: &Context,
+    ) -> Result<()> {
         match &self.after_response {
             Some(hook) => hook(message.clone(), api.clone(), context.clone()).await,
             None => Ok(()),
         }
     }
 
-    async fn on_yield(&self, answer: &Value, api: &HookApi, context: &Context) -> Result<Option<UserInput>> {
+    async fn on_yield(
+        &self,
+        answer: &Value,
+        api: &HookApi,
+        context: &Context,
+    ) -> Result<Option<UserInput>> {
         match &self.on_yield {
             Some(hook) => hook(answer.clone(), api.clone(), context.clone()).await,
             None => Ok(None),
         }
     }
 
-    async fn after_tools(&self, assistant: EntryId, results: &[EntryId], api: &HookApi, context: &Context) -> Result<()> {
+    async fn after_tools(
+        &self,
+        assistant: EntryId,
+        results: &[EntryId],
+        api: &HookApi,
+        context: &Context,
+    ) -> Result<()> {
         match &self.after_tools {
             Some(hook) => hook(assistant, results.to_vec(), api.clone(), context.clone()).await,
             None => Ok(()),
@@ -255,12 +320,18 @@ impl GenerationHooks for FnGenHooks {
 
 /// Install an extension with one generation-hook registration.
 pub fn add_gen_hooks(registry: &Registry, hooks: FnGenHooks) {
-    install(registry, Extension::new(hook_name()).with_hook(generation_hook(hooks)));
+    install(
+        registry,
+        Extension::new(hook_name()).with_hook(generation_hook(hooks)),
+    );
 }
 
 /// A tool-calling answer with one call per `(name, arguments, id)`.
 pub fn calls(list: &[(&str, Value, &str)]) -> Value {
-    let converted: Vec<(&str, &str, Value)> = list.iter().map(|(name, args, id)| (*id, *name, args.clone())).collect();
+    let converted: Vec<(&str, &str, Value)> = list
+        .iter()
+        .map(|(name, args, id)| (*id, *name, args.clone()))
+        .collect();
     assistant_calls("", &converted)
 }
 
@@ -299,7 +370,9 @@ pub fn result_text(message: &Value) -> String {
 }
 
 pub fn result_for<'a>(all: &'a [Value], call_id: &str) -> &'a Value {
-    all.iter().find(|message| message["toolCallId"] == call_id).unwrap_or_else(|| panic!("no result for {call_id}"))
+    all.iter()
+        .find(|message| message["toolCallId"] == call_id)
+        .unwrap_or_else(|| panic!("no result for {call_id}"))
 }
 
 /// What `run` returns.
@@ -315,13 +388,29 @@ pub async fn run(setup: &Setup, responses: impl IntoIterator<Item = Value>) -> R
     setup.faux.respond(responses);
     let (harness, root) = open_chat(memory(), setup).await;
     harness.resume().unwrap();
-    let settled = root.submit(SubmissionDraft::input("go"), ctx()).await.unwrap().wait(ctx()).await.unwrap();
+    let settled = root
+        .submit(SubmissionDraft::input("go"), ctx())
+        .await
+        .unwrap()
+        .wait(ctx())
+        .await
+        .unwrap();
     let entries = all_entries(&root).await;
-    Run { harness, root, entries, status: settled.status }
+    Run {
+        harness,
+        root,
+        entries,
+        status: settled.status,
+    }
 }
 
 pub async fn live(harness: &Harness, conversation: &Conversation) -> LiveState {
-    harness.session().snapshot_as::<LiveState>(live_doc(), conversation.id, ctx()).await.expect("live").unwrap_or_default()
+    harness
+        .session()
+        .snapshot_as::<LiveState>(live_doc(), conversation.id, ctx())
+        .await
+        .expect("live")
+        .unwrap_or_default()
 }
 
 /// Every task of `kind`, in ID order.
@@ -330,7 +419,16 @@ pub async fn tasks_of_kind(harness: &Harness, kind: &str) -> Vec<TaskRecord> {
     harness
         .commit(
             move |tx| async move {
-                tx.scan_tasks(&TaskQuery { kind: Some(kind), ..Default::default() }, 200, None).await.map(|page| page.items)
+                tx.scan_tasks(
+                    &TaskQuery {
+                        kind: Some(kind),
+                        ..Default::default()
+                    },
+                    200,
+                    None,
+                )
+                .await
+                .map(|page| page.items)
             },
             ctx(),
         )
@@ -344,7 +442,11 @@ pub async fn tool_tasks(harness: &Harness) -> Vec<TaskRecord> {
 
 /// Nested tool tasks, in ID order.
 pub async fn nested_tasks(harness: &Harness) -> Vec<TaskRecord> {
-    tool_tasks(harness).await.into_iter().filter(|task| task.input["kind"] == "nested").collect()
+    tool_tasks(harness)
+        .await
+        .into_iter()
+        .filter(|task| task.input["kind"] == "nested")
+        .collect()
 }
 
 pub async fn tasks_in(harness: &Harness, conversation: &Conversation) -> Vec<TaskRecord> {
@@ -352,7 +454,16 @@ pub async fn tasks_in(harness: &Harness, conversation: &Conversation) -> Vec<Tas
     harness
         .commit(
             move |tx| async move {
-                tx.scan_tasks(&TaskQuery { conversation_id: Some(id), ..Default::default() }, 200, None).await.map(|page| page.items)
+                tx.scan_tasks(
+                    &TaskQuery {
+                        conversation_id: Some(id),
+                        ..Default::default()
+                    },
+                    200,
+                    None,
+                )
+                .await
+                .map(|page| page.items)
             },
             ctx(),
         )
@@ -370,24 +481,40 @@ pub fn outcome_of(task: &TaskRecord) -> Option<&pi_durable::types::TaskOutcome> 
 /// Task checkpoint (non-terminal states only).
 pub fn checkpoint(task: &TaskRecord) -> Option<Value> {
     match &task.state {
-        TaskState::Pending { checkpoint } | TaskState::Running { checkpoint } | TaskState::Waiting { checkpoint, .. } => {
-            Some(checkpoint.clone())
-        }
+        TaskState::Pending { checkpoint }
+        | TaskState::Running { checkpoint }
+        | TaskState::Waiting { checkpoint, .. } => Some(checkpoint.clone()),
         _ => None,
     }
 }
 
 /// The task id of the tool slot `index` of the live round, once present.
-pub async fn tool_task_id(harness: &Harness, conversation: &Conversation) -> pi_durable::ids::TaskId {
-    wait_value(|| async { live(harness, conversation).await.tools.and_then(|tools| tools.first().and_then(|slot| slot.task_id)) }).await
+pub async fn tool_task_id(
+    harness: &Harness,
+    conversation: &Conversation,
+) -> pi_durable::ids::TaskId {
+    wait_value(|| async {
+        live(harness, conversation)
+            .await
+            .tools
+            .and_then(|tools| tools.first().and_then(|slot| slot.task_id))
+    })
+    .await
 }
 
 /// Round-trip a model-issued call's `ToolExecutionApi` output text.
 pub fn out(api: &ToolExecutionApi, text: &str) {
-    api.output(pi_durable::harness::output::Chunk::Text(text), None).expect("output");
+    api.output(pi_durable::harness::output::Chunk::Text(text), None)
+        .expect("output");
 }
 
 /// Submit "go" on `conversation` and wait.
 pub async fn go(conversation: &Conversation) -> pi_durable::types::SubmissionRecord {
-    conversation.submit(SubmissionDraft::input("go"), ctx()).await.unwrap().wait(ctx()).await.unwrap()
+    conversation
+        .submit(SubmissionDraft::input("go"), ctx())
+        .await
+        .unwrap()
+        .wait(ctx())
+        .await
+        .unwrap()
 }

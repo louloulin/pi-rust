@@ -57,6 +57,9 @@ pub use json_parse::{
     close_partial_json, parse_json_with_repair, parse_streaming_json, parse_value_with_repair,
     repair_json,
 };
+pub use model_meta::{
+    model_meta, register_model_meta, ModelCostRates, ModelMeta, PromptCacheTtls, ThinkingLevelMap,
+};
 pub use models::{CustomProviderSpec, LoadModelsError, LoadedModels, ModelPatch, Models};
 #[cfg(not(target_arch = "wasm32"))]
 pub use models_store::{
@@ -70,11 +73,8 @@ pub use overflow::{
 };
 #[cfg(not(target_arch = "wasm32"))]
 pub use retry::{ProviderRetryPolicy, RetryStreamFn};
-pub use stream::{AssistantMessageEventStream, SharedStreamFn, StreamFn};
-pub use model_meta::{
-    model_meta, register_model_meta, ModelCostRates, ModelMeta, PromptCacheTtls, ThinkingLevelMap,
-};
 pub use stream::{with_block_events, PartialAssistant};
+pub use stream::{AssistantMessageEventStream, SharedStreamFn, StreamFn};
 pub use types::{
     AbortSignal, CacheRetention, JsonMap, PayloadFuture, PayloadHook, ProviderRetryHint,
     SimpleStreamOptions, StreamError, TelemetryHandle, ThinkingBudgets, ThinkingLevel, ToolChoice,

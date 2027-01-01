@@ -399,8 +399,7 @@
   "uidEqualsEuid": true,
   "gidEqualsEgid": true,
   "groupsIsArray": true,
-  "groupsAllIntegers": true,
-  "groupsSorted": false
+  "groupsAllIntegers": true
  },
  "env": {
   "type": "object",

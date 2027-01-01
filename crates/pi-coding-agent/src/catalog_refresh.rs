@@ -97,7 +97,10 @@ pub fn apply_store_catalog(
                 provider: provider.clone(),
                 id: entry.id.clone(),
                 api,
-                label: entry.name.clone().or_else(|| known.and_then(|m| m.label.clone())),
+                label: entry
+                    .name
+                    .clone()
+                    .or_else(|| known.and_then(|m| m.label.clone())),
                 context_window: entry
                     .context_window
                     .or_else(|| known.map(|m| m.context_window))
@@ -151,7 +154,11 @@ mod tests {
         }
     }
 
-    fn catalog(provider: &str, last_modified: Option<i64>, models: Vec<DiscoveredModel>) -> DiscoveredCatalog {
+    fn catalog(
+        provider: &str,
+        last_modified: Option<i64>,
+        models: Vec<DiscoveredModel>,
+    ) -> DiscoveredCatalog {
         DiscoveredCatalog {
             provider_id: provider.into(),
             models,
@@ -176,7 +183,8 @@ mod tests {
                 entry("d", Some("anthropic-messages"), 4),
             ],
         );
-        let merged = apply_store_catalog(&existing, &ProviderId::new("p"), &remote, Some(1_000)).unwrap();
+        let merged =
+            apply_store_catalog(&existing, &ProviderId::new("p"), &remote, Some(1_000)).unwrap();
         let ids: Vec<_> = merged.iter().map(|m| m.id.as_str()).collect();
         assert_eq!(ids, ["a", "b", "c"], "unserved api `d` skipped, `a` kept");
         assert_eq!(merged[1].context_window, 99);
@@ -189,8 +197,20 @@ mod tests {
         let existing = vec![model("a", Api::OpenAiChatCompletions, 1)];
         let models = vec![entry("a", None, 50)];
         let id = ProviderId::new("p");
-        assert!(apply_store_catalog(&existing, &id, &catalog("p", Some(1_000), models.clone()), Some(1_000)).is_none());
-        assert!(apply_store_catalog(&existing, &id, &catalog("p", None, models.clone()), Some(1_000)).is_none());
+        assert!(apply_store_catalog(
+            &existing,
+            &id,
+            &catalog("p", Some(1_000), models.clone()),
+            Some(1_000)
+        )
+        .is_none());
+        assert!(apply_store_catalog(
+            &existing,
+            &id,
+            &catalog("p", None, models.clone()),
+            Some(1_000)
+        )
+        .is_none());
         assert!(apply_store_catalog(&existing, &id, &catalog("p", None, models), None).is_some());
     }
 

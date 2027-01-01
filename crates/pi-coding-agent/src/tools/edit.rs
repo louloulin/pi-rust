@@ -225,6 +225,18 @@ impl AgentTool for EditTool {
             "additionalProperties": false,
             "required": ["path", "edits"],
             "properties": {
+                "old_text": {
+                    "type": "string",
+                    "description": "Legacy single-edit form: exact text to replace"
+                },
+                "new_text": {
+                    "type": "string",
+                    "description": "Legacy single-edit form: replacement text"
+                },
+                "replace_all": {
+                    "type": "boolean",
+                    "description": "Legacy single-edit form: replace every occurrence"
+                },
                 "path": {
                     "type": "string",
                     "description": "Path to the file to edit (relative or absolute)"

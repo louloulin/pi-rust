@@ -21,8 +21,8 @@
 //! | [`cell`] | `cell.ts` | state cells and derivations |
 
 pub mod cell;
-pub mod declare;
 pub mod contract;
+pub mod declare;
 pub mod errors;
 pub mod host;
 pub mod link;

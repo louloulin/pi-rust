@@ -15,7 +15,9 @@ use crate::types::JsonObject;
 pub fn to_object<T: Serialize>(value: &T) -> Result<JsonObject> {
     match serde_json::to_value(value)? {
         Value::Object(object) => Ok(object),
-        other => Err(Error::msg(format!("Document state must be a JSON object, got {other}"))),
+        other => Err(Error::msg(format!(
+            "Document state must be a JSON object, got {other}"
+        ))),
     }
 }
 
@@ -69,7 +71,11 @@ where
 }
 
 /// Read a singleton document of `owner` in `tx` as its serde type, without writing.
-pub async fn read_doc<T: DeserializeOwned>(tx: &Tx, token: &DocToken, owner: impl Into<DocOwner>) -> Result<T> {
+pub async fn read_doc<T: DeserializeOwned>(
+    tx: &Tx,
+    token: &DocToken,
+    owner: impl Into<DocOwner>,
+) -> Result<T> {
     let draft = tx.doc(token, owner).await?;
     from_object(draft.get()?)
 }

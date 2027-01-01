@@ -7,9 +7,9 @@ use std::rc::Rc;
 use futures::future::LocalBoxFuture;
 use serde_json::Value;
 
-use super::types::Readable;
 use super::errors::ChordResult;
 use super::sched::{CancelToken, Remove};
+use super::types::Readable;
 
 /// An event source: something a listener subscribes to.
 pub trait Subscribable {
@@ -101,7 +101,8 @@ pub enum ListenTarget {
 }
 
 /// A listener's handler: runs in a fresh root per event.
-pub type ListenerFn = Rc<dyn Fn(Value, super::object::Ctx) -> LocalBoxFuture<'static, ChordResult<()>>>;
+pub type ListenerFn =
+    Rc<dyn Fn(Value, super::object::Ctx) -> LocalBoxFuture<'static, ChordResult<()>>>;
 
 /// A listener as `self.on` declares it.
 #[derive(Clone)]

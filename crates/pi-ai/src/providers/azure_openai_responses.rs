@@ -142,8 +142,7 @@ impl AzureOpenAiResponsesProvider {
             if let Some(base_url) = get(BASE_URL_ENV) {
                 scoped.base_url = base_url;
             } else if let Some(resource) = get(RESOURCE_NAME_ENV).filter(|r| !r.trim().is_empty()) {
-                scoped.base_url =
-                    format!("https://{}.openai.azure.com/openai/v1", resource.trim());
+                scoped.base_url = format!("https://{}.openai.azure.com/openai/v1", resource.trim());
             }
         }
         scoped

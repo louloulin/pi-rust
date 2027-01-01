@@ -30,8 +30,13 @@ use pi_tui::input::{InputEvent, Key, KeyCode, KeyModifiers};
 /// repository checkout so the test reads the same file a user would, not
 /// a copy that can drift.
 fn upstream_preset_ts() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../../packages/coding-agent/examples/extensions/preset.ts")
+    std::env::var_os("PI_UPSTREAM_EXTENSION_EXAMPLES")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| {
+            PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                .join("../../../packages/coding-agent/examples/extensions")
+        })
+        .join("preset.ts")
         .canonicalize()
         .expect("the upstream preset example should exist")
 }

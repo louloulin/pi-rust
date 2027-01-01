@@ -35,10 +35,10 @@ pub mod input_source;
 pub mod keyboard_protocol;
 pub mod process;
 pub mod program_status;
+pub mod progress;
 pub mod raw_tty;
 pub mod renderer;
 pub mod stdin_buffer;
-pub mod progress;
 pub mod title;
 
 pub use crate::terminal::capabilities::{

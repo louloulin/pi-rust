@@ -19,14 +19,15 @@ pub mod terminal;
 pub mod watch;
 
 pub use connection::{
-    is_connection_lost, node_platform, CommandFuture, Connection, ConnectionOptions, DaemonCommand, EventCallback, Json,
-    RemoteError, RemoteInfo, Reply, RequestOptions,
+    CommandFuture, Connection, ConnectionOptions, DaemonCommand, EventCallback, Json, RemoteError,
+    RemoteInfo, Reply, RequestOptions, is_connection_lost, node_platform,
 };
 pub use list_files::list_files_over;
-pub use remote_env::{remote_path, RemoteExecutionEnv, RemoteExecutionEnvOptions};
-pub use terminal::{open_terminal, RemoteTerminal, TerminalForeground, TerminalOptions};
-pub use watch::{RemoteWatchOptions, RemoteWatcher};
+pub use remote_env::{RemoteExecutionEnv, RemoteExecutionEnvOptions, remote_path};
 pub use ssh::{
-    accept_host_key, connect_ssh, deploy_daemon, detect_platform, forget_host_key, local_daemon, packaged_daemon,
-    scan_host_key, ssh_arguments, ssh_connection, LazySsh, RemotePlatform, SshConnectOptions, SshFailure, SshTarget,
+    LazySsh, RemotePlatform, SshConnectOptions, SshFailure, SshTarget, accept_host_key,
+    connect_ssh, deploy_daemon, detect_platform, forget_host_key, local_daemon, packaged_daemon,
+    scan_host_key, ssh_arguments, ssh_connection,
 };
+pub use terminal::{RemoteTerminal, TerminalForeground, TerminalOptions, open_terminal};
+pub use watch::{RemoteWatchOptions, RemoteWatcher};

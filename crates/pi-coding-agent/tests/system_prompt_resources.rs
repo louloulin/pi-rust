@@ -84,13 +84,29 @@ async fn project_resources_reach_the_model_request() {
         ..Default::default()
     });
     assert!(loaded.diagnostics.is_empty(), "{:?}", loaded.diagnostics);
-    assert_eq!(loaded.skills.len(), 1);
+    // User-level `~/.agents/skills` may contribute skills on a developer
+    // machine; the project's own contribution is still exactly one skill.
+    assert!(
+        loaded.skills.iter().any(|skill| skill.name == "deploy"),
+        "{:?}",
+        loaded.skills
+    );
+    assert_eq!(
+        loaded
+            .skills
+            .iter()
+            .filter(|skill| skill.file_path.starts_with(&project))
+            .count(),
+        1
+    );
     assert_eq!(loaded.context_files.len(), 1);
 
     let expected = loaded.build_system_prompt(&project);
     assert!(expected.contains("Always run the tests."));
     assert!(expected.contains("How to deploy the service."));
-    assert!(expected.contains("House style: be terse."));
+    // Upstream `resource-loader.ts`: `--append-system-prompt` replaces the
+    // discovered APPEND_SYSTEM.md rather than adding to it.
+    assert!(!expected.contains("House style: be terse."));
     assert!(expected.contains("From the CLI."));
 
     let seen = Arc::new(StdMutex::new(Vec::new()));
@@ -124,7 +140,8 @@ async fn project_resources_reach_the_model_request() {
     assert_eq!(recorded.len(), 1, "one model turn expected");
     assert_eq!(recorded[0], expected);
     assert!(recorded[0].starts_with("You are an expert coding assistant"));
-    assert!(recorded[0].contains("House style: be terse."));
+    assert!(recorded[0].contains("From the CLI."));
+    assert!(!recorded[0].contains("House style: be terse."));
 }
 
 #[tokio::test(flavor = "current_thread")]

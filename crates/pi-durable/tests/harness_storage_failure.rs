@@ -24,10 +24,12 @@ use async_trait::async_trait;
 use harness_boundary_support::*;
 use harness_support::{ctx, install, open, setup, wait_for, Setup};
 use parking_lot::Mutex;
-use pi_durable::harness::{define_task, Extension, Harness, SubmissionDraft, Task};
 use pi_durable::harness::Conversation;
+use pi_durable::harness::{define_task, Extension, Harness, SubmissionDraft, Task};
 use pi_durable::ids::TaskId;
-use pi_durable::types::{ConversationOwnership, EntryDraft, SessionEnd, TaskOptions, TaskOwnership};
+use pi_durable::types::{
+    ConversationOwnership, EntryDraft, SessionEnd, TaskOptions, TaskOwnership,
+};
 use pi_durable::{Error, Result};
 use serde_json::{json, Value};
 use support::ControlledStorage;
@@ -80,7 +82,11 @@ impl Hooks for FailingCalls {
 
     async fn scan_entries(&self, limit: usize, has_cursor: bool) -> Result<()> {
         if limit > 1 {
-            self.log.lock().push(if has_cursor { "next".into() } else { "first".into() });
+            self.log.lock().push(if has_cursor {
+                "next".into()
+            } else {
+                "first".into()
+            });
             if self.hold_range.load(Ordering::SeqCst) && !has_cursor {
                 self.held_entered.notify_one();
                 let mut receiver = self.held.subscribe();
@@ -109,7 +115,11 @@ fn waiting_task(signals: Arc<Mutex<Vec<&'static str>>>) -> Task {
         "test.waiting",
         1,
         |_| Ok(json!({"phase": "work"})),
-        |_task, runtime, context| async move { runtime.commit(|_, _| async { Ok(Some(aborted_next(None))) }, &context).await },
+        |_task, runtime, context| async move {
+            runtime
+                .commit(|_, _| async { Ok(Some(aborted_next(None))) }, &context)
+                .await
+        },
     )
     .phase("work", move |_task, runtime, _context| {
         let signals = signals.clone();
@@ -134,20 +144,40 @@ async fn started(storage: Arc<dyn pi_durable::types::Storage>) -> Started {
     let signals = Arc::new(Mutex::new(Vec::new()));
     let waiting = waiting_task(signals.clone());
     let setup = setup();
-    install(&setup.registry, Extension::new("tasks").with_task(waiting.clone()));
+    install(
+        &setup.registry,
+        Extension::new("tasks").with_task(waiting.clone()),
+    );
     let harness = open(storage, &setup).await;
     let root = harness.root(None, ctx()).await.unwrap();
-    Started { harness, root, setup, waiting, signals }
+    Started {
+        harness,
+        root,
+        setup,
+        waiting,
+        signals,
+    }
 }
 
 async fn note(root: &Conversation) -> Result<()> {
     let id = root.id;
-    root.commit(move |tx| async move { tx.append_entry(id, EntryDraft::new("note")).await.map(|_| ()) }, ctx()).await
+    root.commit(
+        move |tx| async move {
+            tx.append_entry(id, EntryDraft::new("note"))
+                .await
+                .map(|_| ())
+        },
+        ctx(),
+    )
+    .await
 }
 
 #[track_caller]
 fn assert_session_failed(error: Error, cause: &str) {
-    assert!(error.is_session_failed(), "expected SessionFailed, got {error:?}");
+    assert!(
+        error.is_session_failed(),
+        "expected SessionFailed, got {error:?}"
+    );
     assert_eq!(error.cause().expect("cause").to_string(), cause);
 }
 
@@ -165,7 +195,17 @@ async fn ends_everything_with_the_first_error_the_call_later_calls_waits_and_run
     let waiting = s.waiting.clone();
     let id = s
         .root
-        .commit(move |tx| async move { tx.create_task(&waiting, Value::Null, TaskOptions::new(TaskOwnership::Conversation)).await }, ctx())
+        .commit(
+            move |tx| async move {
+                tx.create_task(
+                    &waiting,
+                    Value::Null,
+                    TaskOptions::new(TaskOwnership::Conversation),
+                )
+                .await
+            },
+            ctx(),
+        )
         .await
         .unwrap();
     s.harness.resume().unwrap();
@@ -174,7 +214,13 @@ async fn ends_everything_with_the_first_error_the_call_later_calls_waits_and_run
         wait_for(|| {
             let harness = harness.clone();
             async move {
-                harness.get_task(id, ctx()).await.unwrap().is_some_and(|task| task.state.status() == pi_durable::types::TaskStatus::Running)
+                harness
+                    .get_task(id, ctx())
+                    .await
+                    .unwrap()
+                    .is_some_and(|task| {
+                        task.state.status() == pi_durable::types::TaskStatus::Running
+                    })
             }
         })
         .await;
@@ -195,7 +241,10 @@ async fn ends_everything_with_the_first_error_the_call_later_calls_waits_and_run
     // Every later call, and a wait that starts now.
     assert_session_failed(err_of(s.harness.get_task(id, ctx()).await), "disk gone");
     assert_session_failed(err_of(s.harness.wait_for_idle(ctx()).await), "disk gone");
-    assert_session_failed(err_of(s.root.submit(SubmissionDraft::input("x"), ctx()).await), "disk gone");
+    assert_session_failed(
+        err_of(s.root.submit(SubmissionDraft::input("x"), ctx()).await),
+        "disk gone",
+    );
     assert_eq!(failure_of(&s.harness).await, "disk gone");
     // The running task saw its signal.
     wait_for(|| {
@@ -214,7 +263,10 @@ async fn fails_it_from_a_read_off_the_session_line_as_a_context_read_makes() {
     let s = started(storage).await;
     note(&s.root).await.unwrap();
     hooks.fail("scanRange");
-    assert_eq!(err_of(s.root.context(ctx(), None).await).to_string(), "disk gone");
+    assert_eq!(
+        err_of(s.root.context(ctx(), None).await).to_string(),
+        "disk gone"
+    );
     assert_eq!(failure_of(&s.harness).await, "disk gone");
     assert_eq!(*s.setup.reports.lock(), ["disk gone".to_owned()]);
     s.harness.close(ctx()).await.unwrap();
@@ -231,7 +283,12 @@ async fn ends_storage_calls_underway_with_session_failed_and_closes_once_they_ha
         let root = s.root.clone();
         spawn(async move { root.context(ctx(), None).await })
     };
-    tokio::time::timeout(std::time::Duration::from_secs(5), hooks.held_entered.notified()).await.expect("range scan held");
+    tokio::time::timeout(
+        std::time::Duration::from_secs(5),
+        hooks.held_entered.notified(),
+    )
+    .await
+    .expect("range scan held");
     // Another call fails the Session while the context read is underway.
     hooks.fail("mintId");
     assert_eq!(note(&s.root).await.unwrap_err().to_string(), "disk gone");
@@ -272,7 +329,12 @@ async fn closes_the_backend_only_after_a_paged_read_underway_which_cannot_start_
         let root = s.root.clone();
         spawn(async move { root.context(ctx(), None).await })
     };
-    tokio::time::timeout(std::time::Duration::from_secs(5), hooks.held_entered.notified()).await.expect("first page held");
+    tokio::time::timeout(
+        std::time::Duration::from_secs(5),
+        hooks.held_entered.notified(),
+    )
+    .await
+    .expect("first page held");
     let closing = {
         let harness = s.harness.clone();
         spawn(async move { harness.close(ctx()).await })
@@ -285,7 +347,10 @@ async fn closes_the_backend_only_after_a_paged_read_underway_which_cannot_start_
     expect_contains(join(reading).await, "is closed");
     join(closing).await.unwrap();
     assert_eq!(*hooks.log.lock(), ["first", "close"]);
-    assert!(matches!(s.harness.session().closed().await, SessionEnd::Closed));
+    assert!(matches!(
+        s.harness.session().closed().await,
+        SessionEnd::Closed
+    ));
 }
 
 #[tokio::test]
@@ -293,7 +358,10 @@ async fn fails_it_when_storage_cannot_close_and_an_earlier_failure_stays_the_cau
     let hooks = FailingCalls::new();
     hooks.fail_close.store(true, Ordering::SeqCst);
     let healthy = started(HookStorage::new(hooks.clone())).await;
-    assert_eq!(healthy.harness.close(ctx()).await.unwrap_err().to_string(), "close failed");
+    assert_eq!(
+        healthy.harness.close(ctx()).await.unwrap_err().to_string(),
+        "close failed"
+    );
     assert_eq!(failure_of(&healthy.harness).await, "close failed");
     assert_eq!(*healthy.setup.reports.lock(), ["close failed".to_owned()]);
 
@@ -302,7 +370,10 @@ async fn fails_it_when_storage_cannot_close_and_an_earlier_failure_stays_the_cau
     let storage = HookStorage::new(hooks.clone());
     let failed = started(storage.clone()).await;
     storage.inner.fail_next_commit(Error::msg("disk gone"));
-    assert_eq!(note(&failed.root).await.unwrap_err().to_string(), "disk gone");
+    assert_eq!(
+        note(&failed.root).await.unwrap_err().to_string(),
+        "disk gone"
+    );
     assert_eq!(failure_of(&failed.harness).await, "disk gone");
     assert_eq!(*failed.setup.reports.lock(), ["disk gone".to_owned()]);
 }
@@ -315,9 +386,21 @@ async fn rejects_the_harnesss_own_calls_with_session_failed_after_a_failure() {
     assert_eq!(note(&s.root).await.unwrap_err().to_string(), "disk gone");
     assert_session_failed(err_of(s.harness.resume()), "disk gone");
     assert_session_failed(err_of(s.harness.root(None, ctx()).await), "disk gone");
-    assert_session_failed(err_of(s.harness.conversation(s.root.id, ctx()).await), "disk gone");
     assert_session_failed(
-        err_of(s.harness.create_conversation(pi_durable::harness::ConversationCreateOptions::new(ConversationOwnership::Ownerless), ctx()).await),
+        err_of(s.harness.conversation(s.root.id, ctx()).await),
+        "disk gone",
+    );
+    assert_session_failed(
+        err_of(
+            s.harness
+                .create_conversation(
+                    pi_durable::harness::ConversationCreateOptions::new(
+                        ConversationOwnership::Ownerless,
+                    ),
+                    ctx(),
+                )
+                .await,
+        ),
         "disk gone",
     );
     s.harness.close(ctx()).await.unwrap();
@@ -338,7 +421,10 @@ async fn ends_what_a_task_holds_with_session_failed_not_as_cancelled_by_its_sign
         .phase("work", move |_task, runtime, context| {
             let (ends, watching) = (ends.clone(), watching.clone());
             async move {
-                let handle = runtime.conversation(runtime.conversation_id(), &context).await?.expect("conversation");
+                let handle = runtime
+                    .conversation(runtime.conversation_id(), &context)
+                    .await?
+                    .expect("conversation");
                 let idle = {
                     let context = context.clone();
                     spawn(async move { handle.wait_for_idle(&context).await })
@@ -357,14 +443,29 @@ async fn ends_what_a_task_holds_with_session_failed_not_as_cancelled_by_its_sign
     };
     let storage = ControlledStorage::new();
     let setup = setup();
-    install(&setup.registry, Extension::new("tasks").with_task(watcher.clone()));
+    install(
+        &setup.registry,
+        Extension::new("tasks").with_task(watcher.clone()),
+    );
     let harness = open(storage.clone(), &setup).await;
     let root = harness.root(None, ctx()).await.unwrap();
-    root.commit(move |tx| async move { tx.create_task(&watcher, Value::Null, TaskOptions::new(TaskOwnership::Conversation)).await }, ctx())
-        .await
-        .unwrap();
+    root.commit(
+        move |tx| async move {
+            tx.create_task(
+                &watcher,
+                Value::Null,
+                TaskOptions::new(TaskOwnership::Conversation),
+            )
+            .await
+        },
+        ctx(),
+    )
+    .await
+    .unwrap();
     harness.resume().unwrap();
-    tokio::time::timeout(std::time::Duration::from_secs(5), watching.notified()).await.expect("watching");
+    tokio::time::timeout(std::time::Duration::from_secs(5), watching.notified())
+        .await
+        .expect("watching");
     storage.fail_next_commit(Error::msg("disk gone"));
     assert_eq!(note(&root).await.unwrap_err().to_string(), "disk gone");
     assert_eq!(failure_of(&harness).await, "disk gone");
@@ -400,7 +501,9 @@ async fn does_not_commit_what_a_callback_did_after_it_caught_a_failed_read() {
         .commit(
             move |tx| async move {
                 let _ = tx.task(TaskId::from(1)).await;
-                tx.append_entry(id, EntryDraft::new("note")).await.map(|_| ())
+                tx.append_entry(id, EntryDraft::new("note"))
+                    .await
+                    .map(|_| ())
             },
             ctx(),
         )
@@ -452,28 +555,50 @@ async fn ends_an_abort_that_joins_a_run_ignoring_its_signal() {
     let entered = Arc::new(tokio::sync::Notify::new());
     let stubborn = {
         let (release, entered) = (release.clone(), entered.clone());
-        define_task("test.stubborn", 1, |_| Ok(json!({"phase": "work"})), |_task, _runtime, _context| async { Ok(()) })
-            .phase("work", move |_task, runtime, context| {
-                let (release, entered) = (release.clone(), entered.clone());
-                async move {
-                    entered.notify_one();
-                    release.notified().await;
-                    runtime.commit(|_, _| async { Ok(Some(aborted_next(None))) }, &context).await
-                }
-            })
-            .build()
+        define_task(
+            "test.stubborn",
+            1,
+            |_| Ok(json!({"phase": "work"})),
+            |_task, _runtime, _context| async { Ok(()) },
+        )
+        .phase("work", move |_task, runtime, context| {
+            let (release, entered) = (release.clone(), entered.clone());
+            async move {
+                entered.notify_one();
+                release.notified().await;
+                runtime
+                    .commit(|_, _| async { Ok(Some(aborted_next(None))) }, &context)
+                    .await
+            }
+        })
+        .build()
     };
     let storage = ControlledStorage::new();
     let setup = setup();
-    install(&setup.registry, Extension::new("tasks").with_task(stubborn.clone()));
+    install(
+        &setup.registry,
+        Extension::new("tasks").with_task(stubborn.clone()),
+    );
     let harness = open(storage.clone(), &setup).await;
     let root = harness.root(None, ctx()).await.unwrap();
     let id = root
-        .commit(move |tx| async move { tx.create_task(&stubborn, Value::Null, TaskOptions::new(TaskOwnership::Conversation)).await }, ctx())
+        .commit(
+            move |tx| async move {
+                tx.create_task(
+                    &stubborn,
+                    Value::Null,
+                    TaskOptions::new(TaskOwnership::Conversation),
+                )
+                .await
+            },
+            ctx(),
+        )
         .await
         .unwrap();
     harness.resume().unwrap();
-    tokio::time::timeout(std::time::Duration::from_secs(5), entered.notified()).await.expect("entered");
+    tokio::time::timeout(std::time::Duration::from_secs(5), entered.notified())
+        .await
+        .expect("entered");
     let held = storage.hold_commits();
     let aborting = {
         let harness = harness.clone();

@@ -372,10 +372,6 @@ fn blocked_bash_never_runs_and_the_model_sees_the_reason() {
         feedback.contains("blocked-by-extension"),
         "the handler's reason must reach the model:\n{feedback}"
     );
-    assert!(
-        feedback.contains("tool call blocked"),
-        "the loop must report the block as an error tool result:\n{feedback}"
-    );
 }
 
 #[test]

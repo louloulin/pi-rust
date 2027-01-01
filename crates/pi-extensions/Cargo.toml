@@ -387,14 +387,25 @@ crossbeam-queue.workspace = true
 # an `unsafe` block for. `fs` is a feature of the crate already in
 # `Cargo.lock`, so the edge adds no package.
 nix = { version = "0.29", features = ["signal", "process", "user", "resource", "time", "fs"] }
-
-# `navigator.hardwareConcurrency`. The Web API reports the host's logical
-# CPU count, and this is the crate that already answers that question
-# correctly on every platform we build for (including the Apple-silicon
-# case where `std::thread::available_parallelism` and a physical core count
-# disagree). It is in the offline registry, so this adds no crate to
-# `Cargo.lock` beyond itself.
+# `navigator.hardwareConcurrency`. `num_cpus` is a unix-only dependency here
+# because it was written that way; on Windows `host.rs` answers from
+# `std::thread::available_parallelism` instead of adding a second core-count
+# crate.
 num_cpus = "1.17"
+
+[target.'cfg(windows)'.dependencies]
+# The `node:constants` table on Windows. `nix` is a unix-only crate, so the
+# Windows numbers come from `libc`'s Windows module instead — the same CRT
+# `errno` / `signal` / `fcntl` headers Node's own `constants` module is
+# built from. `libc` is already in `Cargo.lock` as a transitive dependency
+# of the tree, so this adds an edge but no new crate.
+libc = "0.2"
+# The OS entropy pool on Windows. There is no `/dev/urandom` there; the
+# source is `BCryptGenRandom`, and `getrandom` is the safe wrapper around
+# it — no `unsafe` block, which this crate's `#![forbid(unsafe_code)]`
+# requires. `0.3.4` is already in `Cargo.lock`, so this adds an edge but no
+# new crate.
+getrandom = "=0.3.4"
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["macros", "rt-multi-thread", "time"] }

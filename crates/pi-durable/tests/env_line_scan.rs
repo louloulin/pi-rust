@@ -91,8 +91,13 @@ fn line_scanner_agrees_with_decoding_and_splitting_the_whole_file() {
         let decoded = decode_whole(&file);
         let lines: Vec<&str> = decoded.split('\n').collect();
         let start_line = (next() * (lines.len() + 2) as f64) as usize;
-        let end_line = if next() < 0.3 { None } else { Some(start_line + 1 + (next() * (lines.len() + 1) as f64) as usize) };
-        let mut scanner = LineScanner::new(start_line as u64, end_line.map(|end| end as u64)).unwrap();
+        let end_line = if next() < 0.3 {
+            None
+        } else {
+            Some(start_line + 1 + (next() * (lines.len() + 1) as f64) as usize)
+        };
+        let mut scanner =
+            LineScanner::new(start_line as u64, end_line.map(|end| end as u64)).unwrap();
         let mut offset = 0;
         while offset < file.len() {
             let size = 1 + (next() * 7.0) as usize;
@@ -116,20 +121,48 @@ fn line_scanner_agrees_with_decoding_and_splitting_the_whole_file() {
                 decode_whole(slice)
             }
         };
-        assert_eq!(decode(scan.start, scan.end), selected.join("\n"), "{message}");
-        assert_eq!(scan.selected_bytes as usize, selected.join("\n").len(), "{message}");
+        assert_eq!(
+            decode(scan.start, scan.end),
+            selected.join("\n"),
+            "{message}"
+        );
+        assert_eq!(
+            scan.selected_bytes as usize,
+            selected.join("\n").len(),
+            "{message}"
+        );
         if start_line < lines.len() {
-            assert_eq!(decode(scan.start, scan.first_line_end), lines[start_line], "{message}");
-            assert_eq!(scan.first_line_bytes as usize, lines[start_line].len(), "{message}");
+            assert_eq!(
+                decode(scan.start, scan.first_line_end),
+                lines[start_line],
+                "{message}"
+            );
+            assert_eq!(
+                scan.first_line_bytes as usize,
+                lines[start_line].len(),
+                "{message}"
+            );
             let last_line = end_line.unwrap_or(usize::MAX).min(lines.len()) - 1;
             let last_end = if last_line + 1 < lines.len() {
-                scan.last_line_start as usize + file[scan.last_line_start as usize..].iter().position(|&b| b == 0x0a).unwrap()
+                scan.last_line_start as usize
+                    + file[scan.last_line_start as usize..]
+                        .iter()
+                        .position(|&b| b == 0x0a)
+                        .unwrap()
             } else {
                 file.len()
             };
-            assert_eq!(decode(scan.last_line_start, last_end as u64), lines[last_line], "{message}");
+            assert_eq!(
+                decode(scan.last_line_start, last_end as u64),
+                lines[last_line],
+                "{message}"
+            );
         } else {
-            assert_eq!((scan.start, scan.end, scan.selected_bytes), (file.len() as u64, file.len() as u64, 0), "{message}");
+            assert_eq!(
+                (scan.start, scan.end, scan.selected_bytes),
+                (file.len() as u64, file.len() as u64, 0),
+                "{message}"
+            );
         }
     }
 }

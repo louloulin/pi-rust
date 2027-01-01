@@ -12,8 +12,9 @@ use async_trait::async_trait;
 use parking_lot::Mutex;
 use pi_chord::context::{background_context, Context};
 use pi_durable::harness::{
-    Agent, AgentChange, Change, Conversation, Extension, Harness, HarnessModels, HarnessOptions, HarnessSettings,
-    ModelInfo, ModelRef, Models, PartialRetryPolicy, Registry, StreamOptions, ToolExecutionResult, ToolRegistration,
+    Agent, AgentChange, Change, Conversation, Extension, Harness, HarnessModels, HarnessOptions,
+    HarnessSettings, ModelInfo, ModelRef, Models, PartialRetryPolicy, Registry, StreamOptions,
+    ToolExecutionResult, ToolRegistration,
 };
 use pi_durable::storage::MemoryStorage;
 use pi_durable::types::{EntryQuery, EntryRecord, ScanOrder, Storage};
@@ -49,7 +50,11 @@ pub struct Faux {
 
 impl Faux {
     pub fn new() -> Arc<Faux> {
-        Arc::new(Faux { steps: Mutex::new(VecDeque::new()), requests: Mutex::new(Vec::new()), calls: AtomicUsize::new(0) })
+        Arc::new(Faux {
+            steps: Mutex::new(VecDeque::new()),
+            requests: Mutex::new(Vec::new()),
+            calls: AtomicUsize::new(0),
+        })
     }
 
     pub fn push(&self, step: Step) {
@@ -202,17 +207,30 @@ pub fn describe(message: &Value) -> String {
     match message["role"].as_str().unwrap_or("") {
         "user" => format!("user:{}", text_of(message)),
         "assistant" => format!("assistant:{}", text_of(message)),
-        "toolResult" => format!("result:{}:{}", message["toolCallId"].as_str().unwrap_or(""), text_of(message)),
-        "system" => format!("system:{}", message["sections"].as_object().map(|s| s.keys().cloned().collect::<Vec<_>>().join(",")).unwrap_or_default()),
+        "toolResult" => format!(
+            "result:{}:{}",
+            message["toolCallId"].as_str().unwrap_or(""),
+            text_of(message)
+        ),
+        "system" => format!(
+            "system:{}",
+            message["sections"]
+                .as_object()
+                .map(|s| s.keys().cloned().collect::<Vec<_>>().join(","))
+                .unwrap_or_default()
+        ),
         other => other.to_owned(),
     }
 }
 
 /// A tool that returns `text`.
 pub fn text_tool(name: &str, text: &'static str) -> ToolRegistration {
-    ToolRegistration::new(name, format!("{name} tool"), json!({"type": "object", "properties": {}}), move |_, _, _| async move {
-        Ok(ToolExecutionResult::text(text))
-    })
+    ToolRegistration::new(
+        name,
+        format!("{name} tool"),
+        json!({"type": "object", "properties": {}}),
+        move |_, _, _| async move { Ok(ToolExecutionResult::text(text)) },
+    )
 }
 
 pub struct Setup {
@@ -224,10 +242,20 @@ pub struct Setup {
 
 pub fn setup() -> Setup {
     let settings = HarnessSettings {
-        retry: PartialRetryPolicy { enabled: Some(true), max_retries: Some(2), base_delay_ms: Some(1), max_agent_delay_ms: None },
+        retry: PartialRetryPolicy {
+            enabled: Some(true),
+            max_retries: Some(2),
+            base_delay_ms: Some(1),
+            max_agent_delay_ms: None,
+        },
         ..Default::default()
     };
-    Setup { registry: Registry::new(), faux: Faux::new(), settings: Arc::new(Mutex::new(settings)), reports: Arc::new(Mutex::new(Vec::new())) }
+    Setup {
+        registry: Registry::new(),
+        faux: Faux::new(),
+        settings: Arc::new(Mutex::new(settings)),
+        reports: Arc::new(Mutex::new(Vec::new())),
+    }
 }
 
 pub fn memory() -> Arc<MemoryStorage> {
@@ -242,7 +270,13 @@ pub fn install(registry: &Registry, extension: Extension) {
 pub async fn open_chat(storage: Arc<dyn Storage>, setup: &Setup) -> (Harness, Conversation) {
     let harness = open(storage, setup).await;
     let root = harness
-        .root(Some(AgentChange { model: Change::Set(ModelRef::new("faux", "faux")), ..Default::default() }), ctx())
+        .root(
+            Some(AgentChange {
+                model: Change::Set(ModelRef::new("faux", "faux")),
+                ..Default::default()
+            }),
+            ctx(),
+        )
         .await
         .expect("root");
     (harness, root)
@@ -254,13 +288,24 @@ pub async fn open(storage: Arc<dyn Storage>, setup: &Setup) -> Harness {
     let reports = setup.reports.clone();
     let mut options = HarnessOptions::new(models, setup.registry.clone());
     options.settings = Some(Arc::new(move || settings.lock().clone()));
-    options.on_report = Some(Arc::new(move |error: &Error| reports.lock().push(error.to_string())));
-    Harness::open(storage, options, ctx()).await.expect("open harness")
+    options.on_report = Some(Arc::new(move |error: &Error| {
+        reports.lock().push(error.to_string())
+    }));
+    Harness::open(storage, options, ctx())
+        .await
+        .expect("open harness")
 }
 
 pub async fn all_entries(conversation: &Conversation) -> Vec<EntryRecord> {
-    let query = EntryQuery { order: Some(ScanOrder::Ascending), ..EntryQuery::new(conversation.id) };
-    conversation.entries(query, 1000, None, ctx()).await.expect("entries").items
+    let query = EntryQuery {
+        order: Some(ScanOrder::Ascending),
+        ..EntryQuery::new(conversation.id)
+    };
+    conversation
+        .entries(query, 1000, None, ctx())
+        .await
+        .expect("entries")
+        .items
 }
 
 /// Poll `check` until it is true; fails the test after five seconds.
@@ -274,7 +319,10 @@ where
         if check().await {
             return;
         }
-        assert!(tokio::time::Instant::now() < deadline, "condition not reached in time");
+        assert!(
+            tokio::time::Instant::now() < deadline,
+            "condition not reached in time"
+        );
         tokio::time::sleep(Duration::from_millis(5)).await;
     }
 }
@@ -299,7 +347,10 @@ where
         if let Some(value) = check().await {
             return value;
         }
-        assert!(tokio::time::Instant::now() < deadline, "condition not reached in time");
+        assert!(
+            tokio::time::Instant::now() < deadline,
+            "condition not reached in time"
+        );
         tokio::time::sleep(Duration::from_millis(5)).await;
     }
 }

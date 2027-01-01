@@ -17,7 +17,11 @@ pub struct ScanStart {
 /// Resolve a scan's order and position. A cursor continues in the order it was created with, whether
 /// the query repeats that order or omits it; a different `order` is rejected. A cursor without an
 /// order, written before scans had one, continues in the scan's default order.
-pub fn scan_start(requested: Option<ScanOrder>, cursor: Option<&Cursor>, fallback: ScanOrder) -> Result<ScanStart> {
+pub fn scan_start(
+    requested: Option<ScanOrder>,
+    cursor: Option<&Cursor>,
+    fallback: ScanOrder,
+) -> Result<ScanStart> {
     let Some(cursor) = cursor else {
         return Ok(ScanStart {
             order: requested.unwrap_or(fallback),

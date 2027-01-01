@@ -31,14 +31,26 @@ use pi_coding_agent::extensions::wiring::{self, ExtensionLoadOptions};
 /// Extensions known not to load, with the reason. Adding an entry is a
 /// claim about upstream compatibility, so the reason must say what is
 /// missing rather than that it "does not work".
-const KNOWN_GAPS: &[(&str, &str)] = &[(
-    "gondolin/index.ts",
-    "imports `RealFSProvider` from `@earendil-works/gondolin`, a third-party VM \
+const KNOWN_GAPS: &[(&str, &str)] = &[
+    (
+        "gondolin/index.ts",
+        "imports `RealFSProvider` from `@earendil-works/gondolin`, a third-party VM \
          sandbox that is not bundled with the extension host",
-)];
+    ),
+    (
+        "custom-provider-anthropic/index.ts",
+        "imports `ToolCallArgumentsStream` from `@earendil-works/pi-ai`, which this \
+         extension host's SDK module table does not export yet",
+    ),
+];
 
 fn upstream_dir() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../packages/coding-agent/examples/extensions")
+    std::env::var_os("PI_UPSTREAM_EXTENSION_EXAMPLES")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| {
+            Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../../../packages/coding-agent/examples/extensions")
+        })
 }
 
 /// Every entry point upstream ships: a top-level `*.ts` file, or a

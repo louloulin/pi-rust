@@ -1386,7 +1386,8 @@ impl RegionPump {
             return;
         }
         self.interactive_fingerprint = fingerprint;
-        let mut snapshot = interactive_snapshot(app, self.editor_component.clone(), themes.to_vec());
+        let mut snapshot =
+            interactive_snapshot(app, self.editor_component.clone(), themes.to_vec());
         snapshot.overlays = overlays
             .iter()
             .map(|(session, focused, hidden, bounds)| UiOverlayState {

@@ -22,10 +22,10 @@ use super::decode::StreamDecoder;
 use super::line_scan::LineScanner;
 use super::watch::{LocalFileWatcher, WatchOptions};
 use super::{
-    BinaryReader, CreateDirOptions, DirPage, DirReader, ExecutionError, ExecutionErrorCode, FileContent, FileError,
-    FileErrorCode, FileInfo, FileKind, FileSystem, FileWatcher, LineScan, OutputStream, RemoveOptions, Shell,
-    ShellCommand, ShellExecOptions, ShellExecResult, ShellOutputInfo, TempFileOptions, TextLine, TextLineReader,
-    WatchCallback, WatchTarget,
+    BinaryReader, CreateDirOptions, DirPage, DirReader, ExecutionError, ExecutionErrorCode,
+    FileContent, FileError, FileErrorCode, FileInfo, FileKind, FileSystem, FileWatcher, LineScan,
+    OutputStream, RemoveOptions, Shell, ShellCommand, ShellExecOptions, ShellExecResult,
+    ShellOutputInfo, TempFileOptions, TextLine, TextLineReader, WatchCallback, WatchTarget,
 };
 
 /// Every local environment sees the same files.
@@ -50,7 +50,10 @@ pub struct LocalEnvOptions {
 
 impl LocalEnvOptions {
     pub fn new(cwd: impl Into<String>) -> Self {
-        LocalEnvOptions { cwd: cwd.into(), ..Default::default() }
+        LocalEnvOptions {
+            cwd: cwd.into(),
+            ..Default::default()
+        }
     }
 }
 
@@ -94,7 +97,9 @@ impl LocalEnv {
 // ─── paths and errors ──────────────────────────────────────────────────────────────────────────────
 
 fn home_dir() -> Option<String> {
-    std::env::var("HOME").ok().or_else(|| std::env::var("USERPROFILE").ok())
+    std::env::var("HOME")
+        .ok()
+        .or_else(|| std::env::var("USERPROFILE").ok())
 }
 
 fn percent_decode(text: &str) -> Option<String> {
@@ -160,7 +165,13 @@ pub fn resolve_path(cwd: &str, path: &str) -> String {
         if let Some(home) = home_dir() {
             normalized = home;
         }
-    } else if let Some(rest) = path.strip_prefix("~/").or_else(|| if cfg!(windows) { path.strip_prefix("~\\") } else { None }) {
+    } else if let Some(rest) = path.strip_prefix("~/").or_else(|| {
+        if cfg!(windows) {
+            path.strip_prefix("~\\")
+        } else {
+            None
+        }
+    }) {
         if let Some(home) = home_dir() {
             normalized = Path::new(&home).join(rest).to_string_lossy().into_owned();
         }
@@ -171,12 +182,19 @@ pub fn resolve_path(cwd: &str, path: &str) -> String {
         }
     }
     let candidate = Path::new(&normalized);
-    let joined = if candidate.is_absolute() { candidate.to_path_buf() } else { Path::new(cwd).join(candidate) };
+    let joined = if candidate.is_absolute() {
+        candidate.to_path_buf()
+    } else {
+        Path::new(cwd).join(candidate)
+    };
     normalize(&joined).to_string_lossy().into_owned()
 }
 
 fn base_name(path: &str) -> String {
-    Path::new(path).file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default()
+    Path::new(path)
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_default()
 }
 
 /// libuv's `uv_strerror` texts, which Node puts in every filesystem error message.
@@ -239,11 +257,17 @@ fn file_error_code(error: &io::Error) -> FileErrorCode {
 
 /// The `FileError` `NodeExecutionEnv` builds from a failed `syscall` on `path`, message included.
 fn to_file_error(error: &io::Error, syscall: &str, path: &str) -> FileError {
-    FileError::new(file_error_code(error), node_message(error, syscall, path), Some(path))
+    FileError::new(
+        file_error_code(error),
+        node_message(error, syscall, path),
+        Some(path),
+    )
 }
 
 fn is_aborted(context: &Context) -> bool {
-    context.abort_signal().is_some_and(|signal| signal.is_aborted())
+    context
+        .abort_signal()
+        .is_some_and(|signal| signal.is_aborted())
 }
 
 fn aborted_error(path: Option<&str>) -> FileError {
@@ -259,7 +283,11 @@ fn check_abort(context: &Context, path: Option<&str>) -> Result<(), FileError> {
 }
 
 fn closed_error(what: &str, path: &str) -> FileError {
-    FileError::new(FileErrorCode::Invalid, format!("{what} is closed"), Some(path))
+    FileError::new(
+        FileErrorCode::Invalid,
+        format!("{what} is closed"),
+        Some(path),
+    )
 }
 
 fn file_kind(metadata: &Metadata) -> Option<FileKind> {
@@ -277,7 +305,11 @@ fn file_kind(metadata: &Metadata) -> Option<FileKind> {
 
 fn file_info_from(path: &str, metadata: &Metadata) -> Result<FileInfo, FileError> {
     let Some(kind) = file_kind(metadata) else {
-        return Err(FileError::new(FileErrorCode::Invalid, "Unsupported file type", Some(path)));
+        return Err(FileError::new(
+            FileErrorCode::Invalid,
+            "Unsupported file type",
+            Some(path),
+        ));
     };
     let mtime_ms = metadata
         .modified()
@@ -285,7 +317,13 @@ fn file_info_from(path: &str, metadata: &Metadata) -> Result<FileInfo, FileError
         .and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok())
         .map(|duration| duration.as_secs_f64() * 1000.0)
         .unwrap_or(0.0);
-    Ok(FileInfo { name: base_name(path), path: path.to_owned(), kind, size: metadata.len(), mtime_ms })
+    Ok(FileInfo {
+        name: base_name(path),
+        path: path.to_owned(),
+        kind,
+        size: metadata.len(),
+        mtime_ms,
+    })
 }
 
 #[cfg(unix)]
@@ -327,23 +365,35 @@ impl TextLineReader for LocalTextLineReader {
     async fn read_line(&mut self, context: &Context) -> Result<Option<TextLine>, FileError> {
         check_abort(context, Some(&self.path))?;
         let Some(file) = self.file.clone() else {
-            return Err(FileError::new(FileErrorCode::Invalid, "Text line reader is closed", Some(&self.path)));
+            return Err(FileError::new(
+                FileErrorCode::Invalid,
+                "Text line reader is closed",
+                Some(&self.path),
+            ));
         };
         loop {
             if let Some(newline) = self.buffered.find('\n') {
                 let rest = self.buffered.split_off(newline + 1);
                 let mut text = std::mem::replace(&mut self.buffered, rest);
                 text.pop();
-                return Ok(Some(TextLine { text, terminated: true }));
+                return Ok(Some(TextLine {
+                    text,
+                    terminated: true,
+                }));
             }
             if self.ended {
                 if self.buffered.is_empty() {
                     return Ok(None);
                 }
-                return Ok(Some(TextLine { text: std::mem::take(&mut self.buffered), terminated: false }));
+                return Ok(Some(TextLine {
+                    text: std::mem::take(&mut self.buffered),
+                    terminated: false,
+                }));
             }
             // Explicit positions allow an aborted read to be retried without skipping bytes.
-            let bytes = read_at_async(&file, CHUNK, self.offset).await.map_err(|error| to_file_error(&error, "read", &self.path))?;
+            let bytes = read_at_async(&file, CHUNK, self.offset)
+                .await
+                .map_err(|error| to_file_error(&error, "read", &self.path))?;
             check_abort(context, Some(&self.path))?;
             self.offset += bytes.len() as u64;
             if bytes.is_empty() {
@@ -371,7 +421,10 @@ struct LocalBinaryReader {
 impl LocalBinaryReader {
     fn file(&self, context: &Context) -> Result<Arc<std::fs::File>, FileError> {
         check_abort(context, Some(&self.path))?;
-        self.file.lock().clone().ok_or_else(|| closed_error("Binary reader", &self.path))
+        self.file
+            .lock()
+            .clone()
+            .ok_or_else(|| closed_error("Binary reader", &self.path))
     }
 }
 
@@ -379,11 +432,18 @@ impl LocalBinaryReader {
 impl BinaryReader for LocalBinaryReader {
     async fn info(&self, context: &Context) -> Result<FileInfo, FileError> {
         let file = self.file(context)?;
-        let metadata = file.metadata().map_err(|error| to_file_error(&error, "fstat", &self.path))?;
+        let metadata = file
+            .metadata()
+            .map_err(|error| to_file_error(&error, "fstat", &self.path))?;
         file_info_from(&self.path, &metadata)
     }
 
-    async fn read(&self, offset: u64, length: usize, context: &Context) -> Result<Vec<u8>, FileError> {
+    async fn read(
+        &self,
+        offset: u64,
+        length: usize,
+        context: &Context,
+    ) -> Result<Vec<u8>, FileError> {
         let file = self.file(context)?;
         let mut out: Vec<u8> = Vec::new();
         while out.len() < length {
@@ -400,14 +460,25 @@ impl BinaryReader for LocalBinaryReader {
         Ok(out)
     }
 
-    async fn scan_lines(&self, start_line: u64, end_line: Option<u64>, context: &Context) -> Result<LineScan, FileError> {
+    async fn scan_lines(
+        &self,
+        start_line: u64,
+        end_line: Option<u64>,
+        context: &Context,
+    ) -> Result<LineScan, FileError> {
         let file = self.file(context)?;
-        let mut scanner = LineScanner::new(start_line, end_line)
-            .map_err(|_| FileError::new(FileErrorCode::Invalid, "Invalid line range", Some(&self.path)))?;
+        let mut scanner = LineScanner::new(start_line, end_line).map_err(|_| {
+            FileError::new(
+                FileErrorCode::Invalid,
+                "Invalid line range",
+                Some(&self.path),
+            )
+        })?;
         let mut position = 0u64;
         loop {
-            let bytes =
-                read_at_async(&file, CHUNK, position).await.map_err(|error| to_file_error(&error, "read", &self.path))?;
+            let bytes = read_at_async(&file, CHUNK, position)
+                .await
+                .map_err(|error| to_file_error(&error, "read", &self.path))?;
             check_abort(context, Some(&self.path))?;
             if bytes.is_empty() {
                 return Ok(scanner.finish());
@@ -436,7 +507,11 @@ impl DirReader for LocalDirReader {
             return Err(closed_error("Directory reader", &self.path));
         }
         if max_entries == 0 {
-            return Err(FileError::new(FileErrorCode::Invalid, "maxEntries must be a positive safe integer", Some(&self.path)));
+            return Err(FileError::new(
+                FileErrorCode::Invalid,
+                "maxEntries must be a positive safe integer",
+                Some(&self.path),
+            ));
         }
         let mut entries = Vec::new();
         while !self.done && entries.len() < max_entries {
@@ -450,7 +525,9 @@ impl DirReader for LocalDirReader {
                 Err(error) => return Err(to_file_error(&error, "scandir", &self.path)),
             };
             check_abort(context, Some(&self.path))?;
-            let entry_path = normalize(&Path::new(&self.path).join(entry.file_name())).to_string_lossy().into_owned();
+            let entry_path = normalize(&Path::new(&self.path).join(entry.file_name()))
+                .to_string_lossy()
+                .into_owned();
             match tokio::fs::symlink_metadata(&entry_path).await {
                 // Removed between enumeration and lstat: not part of the listing any more.
                 Err(error) if error.kind() == io::ErrorKind::NotFound => continue,
@@ -462,7 +539,10 @@ impl DirReader for LocalDirReader {
                 }
             }
         }
-        Ok(DirPage { entries, done: self.done })
+        Ok(DirPage {
+            entries,
+            done: self.done,
+        })
     }
 
     async fn close(&mut self, _context: &Context) {
@@ -501,16 +581,31 @@ struct ShellConfig {
 
 fn is_legacy_wsl_bash(path: &str) -> bool {
     let normalized = path.replace('/', "\\").to_lowercase();
-    ["c:\\windows\\system32\\bash.exe", "c:\\windows\\sysnative\\bash.exe"]
-        .iter()
-        .any(|legacy| normalized.len() == legacy.len() && normalized.ends_with(&legacy[1..]) && normalized.as_bytes()[0].is_ascii_lowercase())
+    [
+        "c:\\windows\\system32\\bash.exe",
+        "c:\\windows\\sysnative\\bash.exe",
+    ]
+    .iter()
+    .any(|legacy| {
+        normalized.len() == legacy.len()
+            && normalized.ends_with(&legacy[1..])
+            && normalized.as_bytes()[0].is_ascii_lowercase()
+    })
 }
 
 fn bash_config(shell: String) -> ShellConfig {
     if is_legacy_wsl_bash(&shell) {
-        ShellConfig { shell, args: vec!["-s".to_owned()], stdin_transport: true }
+        ShellConfig {
+            shell,
+            args: vec!["-s".to_owned()],
+            stdin_transport: true,
+        }
     } else {
-        ShellConfig { shell, args: vec!["-c".to_owned()], stdin_transport: false }
+        ShellConfig {
+            shell,
+            args: vec!["-c".to_owned()],
+            stdin_transport: false,
+        }
     }
 }
 
@@ -519,10 +614,19 @@ async fn path_exists(path: &str) -> bool {
 }
 
 async fn find_bash_on_path() -> Option<String> {
-    let finder = if cfg!(windows) { ("where", "bash.exe") } else { ("which", "bash") };
+    let finder = if cfg!(windows) {
+        ("where", "bash.exe")
+    } else {
+        ("which", "bash")
+    };
     let output = tokio::time::timeout(
         Duration::from_secs(5),
-        Command::new(finder.0).arg(finder.1).stdin(Stdio::null()).stderr(Stdio::null()).kill_on_drop(true).output(),
+        Command::new(finder.0)
+            .arg(finder.1)
+            .stdin(Stdio::null())
+            .stderr(Stdio::null())
+            .kill_on_drop(true)
+            .output(),
     )
     .await
     .ok()?
@@ -580,7 +684,11 @@ async fn shell_config(custom: Option<&str>) -> Result<ShellConfig, ExecutionErro
     if let Some(found) = find_bash_on_path().await {
         return Ok(bash_config(found));
     }
-    Ok(ShellConfig { shell: "sh".to_owned(), args: vec!["-c".to_owned()], stdin_transport: false })
+    Ok(ShellConfig {
+        shell: "sh".to_owned(),
+        args: vec!["-c".to_owned()],
+        stdin_transport: false,
+    })
 }
 
 fn exit_code(status: &ExitStatus) -> i32 {
@@ -639,7 +747,10 @@ impl Shell for LocalEnv {
             Some(ms) if ms > MAX_TIMEOUT_MS => {
                 return Err(ExecutionError::new(
                     ExecutionErrorCode::Timeout,
-                    format!("Invalid timeout: maximum is {} seconds", MAX_TIMEOUT_MS as f64 / 1000.0),
+                    format!(
+                        "Invalid timeout: maximum is {} seconds",
+                        MAX_TIMEOUT_MS as f64 / 1000.0
+                    ),
                 ))
             }
             Some(ms) => Some(ms),
@@ -661,7 +772,12 @@ impl Shell for LocalEnv {
                 }
             }
             ShellCommand::Argv(argv) => match argv.split_first() {
-                None => return Err(ExecutionError::new(ExecutionErrorCode::SpawnError, "Empty argv: no program to run")),
+                None => {
+                    return Err(ExecutionError::new(
+                        ExecutionErrorCode::SpawnError,
+                        "Empty argv: no program to run",
+                    ))
+                }
                 Some((first, rest)) => (first.clone(), rest.to_vec(), None),
             },
         };
@@ -675,7 +791,11 @@ impl Shell for LocalEnv {
         let mut cmd = Command::new(&program);
         cmd.args(&args)
             .current_dir(&cwd)
-            .stdin(if stdin_command.is_some() { Stdio::piped() } else { Stdio::null() })
+            .stdin(if stdin_command.is_some() {
+                Stdio::piped()
+            } else {
+                Stdio::null()
+            })
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .kill_on_drop(true);
@@ -686,9 +806,9 @@ impl Shell for LocalEnv {
         }
         #[cfg(unix)]
         cmd.process_group(0);
-        let mut child = cmd
-            .spawn()
-            .map_err(|error| ExecutionError::new(ExecutionErrorCode::SpawnError, error.to_string()))?;
+        let mut child = cmd.spawn().map_err(|error| {
+            ExecutionError::new(ExecutionErrorCode::SpawnError, error.to_string())
+        })?;
         let pid = child.id();
         if let Some(pid) = pid {
             self.active.lock().insert(pid);
@@ -698,7 +818,9 @@ impl Shell for LocalEnv {
                 let _ = stdin.write_all(text.as_bytes()).await;
             });
         }
-        let outcome = self.drive(&mut child, pid, options, context, timeout_ms, signal).await;
+        let outcome = self
+            .drive(&mut child, pid, options, context, timeout_ms, signal)
+            .await;
         if let Some(pid) = pid {
             self.active.lock().remove(&pid);
         }
@@ -758,7 +880,8 @@ impl LocalEnv {
             }
         };
         tokio::pin!(abort_future);
-        let timeout_future = tokio::time::sleep(Duration::from_millis(timeout_ms.unwrap_or(u64::MAX / 4)));
+        let timeout_future =
+            tokio::time::sleep(Duration::from_millis(timeout_ms.unwrap_or(u64::MAX / 4)));
         tokio::pin!(timeout_future);
         let has_timeout = timeout_ms.is_some();
 
@@ -787,9 +910,26 @@ impl LocalEnv {
                     exit = Some(status.map_err(|error| ExecutionError::new(ExecutionErrorCode::SpawnError, error.to_string()))?);
                     grace = Some(tokio::time::Instant::now() + EXIT_STDIO_GRACE);
                 }
-                _ = grace_sleep, if grace.is_some() => {
-                    break;
-                }
+                // The read branches come before the grace branch, and that
+                // order is the whole point of `biased`.
+                //
+                // The grace is an idle timer: it says "stop waiting for a
+                // descendant that has gone quiet", not "throw away what the
+                // descendant already wrote". Node's own rule is the same --
+                // every chunk that arrives re-arms the timer, and the timer
+                // only ends the wait -- but node has no race to lose: a chunk
+                // that reached the pipe is already in the stream, and the
+                // 'data' event that delivers it has fired before the timer
+                // callback that finalizes the streams.
+                //
+                // Here the chunk can be in the pipe while the runtime is
+                // still busy, and the timer can expire in the meantime. With
+                // the grace branch first, `select!` would take the expired
+                // timer, leave the chunk in the pipe and drop it: a
+                // descendant that wrote *inside* the window would lose its
+                // output. Reading first means a chunk that is already there
+                // is always taken, and the grace re-arms on it below -- the
+                // same thing node does.
                 result = stdout.read(&mut out_buf), if !out_done => {
                     match result {
                         Ok(0) | Err(_) => out_done = true,
@@ -802,12 +942,21 @@ impl LocalEnv {
                         Ok(n) => read = Some((OutputStream::Stderr, err_buf[..n].to_vec())),
                     }
                 }
+                _ = grace_sleep, if grace.is_some() => {
+                    break;
+                }
             }
-            let Some((stream, chunk)) = read else { continue };
+            let Some((stream, chunk)) = read else {
+                continue;
+            };
             if exit.is_some() {
                 grace = Some(tokio::time::Instant::now() + EXIT_STDIO_GRACE);
             }
-            let decoder = if stream == OutputStream::Stdout { &mut out_decoder } else { &mut err_decoder };
+            let decoder = if stream == OutputStream::Stdout {
+                &mut out_decoder
+            } else {
+                &mut err_decoder
+            };
             let text = decoder.decode(&chunk);
             if self.emit(&text, stream, options, context, &mut callback_error) {
                 kill(&mut killed);
@@ -820,18 +969,30 @@ impl LocalEnv {
                     self.write_spill(&mut spill, &chunk, context).await;
                 } else {
                     spill.seen_bytes += chunk.len() as u64;
-                    spill.seen_newlines += chunk.iter().filter(|&&byte| byte == b'\n').count() as u64;
+                    spill.seen_newlines +=
+                        chunk.iter().filter(|&&byte| byte == b'\n').count() as u64;
                     let lines = spill.seen_newlines + u64::from(chunk.last() != Some(&b'\n'));
                     if spill.seen_bytes <= config.after_bytes && lines <= config.after_lines {
                         spill.prefix.push(chunk);
                     } else {
                         spill.started = true;
-                        match self.create_temp_file(&TempFileOptions { prefix: Some("pi-output-".into()), suffix: Some(".log".into()) }, context).await {
+                        match self
+                            .create_temp_file(
+                                &TempFileOptions {
+                                    prefix: Some("pi-output-".into()),
+                                    suffix: Some(".log".into()),
+                                },
+                                context,
+                            )
+                            .await
+                        {
                             Err(error) => spill.error = Some(spill_failure(&error.message)),
                             Ok(path) => {
                                 match tokio::fs::OpenOptions::new().append(true).open(&path).await {
                                     Ok(file) => spill.file = Some(file),
-                                    Err(error) => spill.error = Some(spill_failure(&error.to_string())),
+                                    Err(error) => {
+                                        spill.error = Some(spill_failure(&error.to_string()))
+                                    }
                                 }
                                 spill.path = Some(path);
                                 for prefix in std::mem::take(&mut spill.prefix) {
@@ -856,16 +1017,31 @@ impl LocalEnv {
             }
         }
         let tail = out_decoder.finish();
-        self.emit(&tail, OutputStream::Stdout, options, context, &mut callback_error);
+        self.emit(
+            &tail,
+            OutputStream::Stdout,
+            options,
+            context,
+            &mut callback_error,
+        );
         let tail = err_decoder.finish();
-        self.emit(&tail, OutputStream::Stderr, options, context, &mut callback_error);
+        self.emit(
+            &tail,
+            OutputStream::Stderr,
+            options,
+            context,
+            &mut callback_error,
+        );
 
         if let Some(error) = callback_error {
             return Err(error);
         }
         let interrupted = if timed_out {
             let seconds = timeout_ms.unwrap_or(0) as f64 / 1000.0;
-            Some(ExecutionError::new(ExecutionErrorCode::Timeout, format!("timeout:{seconds}")))
+            Some(ExecutionError::new(
+                ExecutionErrorCode::Timeout,
+                format!("timeout:{seconds}"),
+            ))
         } else if signal.as_ref().is_some_and(|signal| signal.is_aborted()) {
             Some(ExecutionError::new(ExecutionErrorCode::Aborted, "aborted"))
         } else {
@@ -879,7 +1055,10 @@ impl LocalEnv {
             return Err(error);
         }
         let exit_code = exit.as_ref().map(exit_code).unwrap_or(1);
-        Ok(ShellExecResult { exit_code, spill_path: spill.path })
+        Ok(ShellExecResult {
+            exit_code,
+            spill_path: spill.path,
+        })
     }
 
     /// Deliver decoded text; returns true when the callback failed (the command is to be killed).
@@ -891,14 +1070,24 @@ impl LocalEnv {
         context: &Context,
         callback_error: &mut Option<ExecutionError>,
     ) -> bool {
-        let Some(callback) = &options.on_output else { return false };
+        let Some(callback) = &options.on_output else {
+            return false;
+        };
         if text.is_empty() || callback_error.is_some() {
             return false;
         }
-        let info = ShellOutputInfo { stream, skipped: None };
-        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback(text, context, &info)));
+        let info = ShellOutputInfo {
+            stream,
+            skipped: None,
+        };
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            callback(text, context, &info)
+        }));
         if let Err(panic) = result {
-            *callback_error = Some(ExecutionError::new(ExecutionErrorCode::CallbackError, panic_message(panic.as_ref())));
+            *callback_error = Some(ExecutionError::new(
+                ExecutionErrorCode::CallbackError,
+                panic_message(panic.as_ref()),
+            ));
             return true;
         }
         false
@@ -941,7 +1130,12 @@ impl FileSystem for LocalEnv {
 
     async fn join_path(&self, parts: &[String], _context: &Context) -> Result<String, FileError> {
         let sep = std::path::MAIN_SEPARATOR.to_string();
-        let joined = parts.iter().filter(|part| !part.is_empty()).cloned().collect::<Vec<_>>().join(&sep);
+        let joined = parts
+            .iter()
+            .filter(|part| !part.is_empty())
+            .cloned()
+            .collect::<Vec<_>>()
+            .join(&sep);
         Ok(normalize(Path::new(&joined)).to_string_lossy().into_owned())
     }
 
@@ -950,10 +1144,15 @@ impl FileSystem for LocalEnv {
         Ok(String::from_utf8_lossy(&bytes).into_owned())
     }
 
-    async fn open_text_line_reader(&self, path: &str, context: &Context) -> Result<Box<dyn TextLineReader>, FileError> {
+    async fn open_text_line_reader(
+        &self,
+        path: &str,
+        context: &Context,
+    ) -> Result<Box<dyn TextLineReader>, FileError> {
         let resolved = self.resolve(path);
         check_abort(context, Some(&resolved))?;
-        let file = std::fs::File::open(&resolved).map_err(|error| to_file_error(&error, "open", &resolved))?;
+        let file = std::fs::File::open(&resolved)
+            .map_err(|error| to_file_error(&error, "open", &resolved))?;
         check_abort(context, Some(&resolved))?;
         Ok(Box::new(LocalTextLineReader {
             file: Some(Arc::new(file)),
@@ -993,7 +1192,9 @@ impl FileSystem for LocalEnv {
     async fn read_binary_file(&self, path: &str, context: &Context) -> Result<Vec<u8>, FileError> {
         let resolved = self.resolve(path);
         check_abort(context, Some(&resolved))?;
-        let bytes = tokio::fs::read(&resolved).await.map_err(|error| to_file_error(&error, "open", &resolved))?;
+        let bytes = tokio::fs::read(&resolved)
+            .await
+            .map_err(|error| to_file_error(&error, "open", &resolved))?;
         check_abort(context, Some(&resolved))?;
         Ok(bytes)
     }
@@ -1024,7 +1225,9 @@ impl FileSystem for LocalEnv {
             #[cfg(not(unix))]
             {
                 // Windows has no O_NOFOLLOW; check the final component before opening (not race-free).
-                if no_follow && std::fs::symlink_metadata(&target).is_ok_and(|m| m.file_type().is_symlink()) {
+                if no_follow
+                    && std::fs::symlink_metadata(&target).is_ok_and(|m| m.file_type().is_symlink())
+                {
                     return Err(symlink_refused(&target));
                 }
             }
@@ -1035,7 +1238,9 @@ impl FileSystem for LocalEnv {
                     #[cfg(unix)]
                     if no_follow {
                         let code = error.raw_os_error();
-                        if code == Some(nix::errno::Errno::ELOOP as i32) || code == Some(nix::errno::Errno::EMLINK as i32) {
+                        if code == Some(nix::errno::Errno::ELOOP as i32)
+                            || code == Some(nix::errno::Errno::EMLINK as i32)
+                        {
                             return Err(symlink_refused(&target));
                         }
                     }
@@ -1044,8 +1249,12 @@ impl FileSystem for LocalEnv {
             }
         })
         .await
-        .map_err(|error| FileError::new(FileErrorCode::Unknown, error.to_string(), Some(&resolved)))??;
-        let metadata = opened.metadata().map_err(|error| to_file_error(&error, "fstat", &resolved))?;
+        .map_err(|error| {
+            FileError::new(FileErrorCode::Unknown, error.to_string(), Some(&resolved))
+        })??;
+        let metadata = opened
+            .metadata()
+            .map_err(|error| to_file_error(&error, "fstat", &resolved))?;
         if !metadata.is_file() {
             return Err(if metadata.is_dir() {
                 FileError::new(
@@ -1054,28 +1263,51 @@ impl FileSystem for LocalEnv {
                     Some(&resolved),
                 )
             } else {
-                FileError::new(FileErrorCode::Invalid, "Not a regular file", Some(&resolved))
+                FileError::new(
+                    FileErrorCode::Invalid,
+                    "Not a regular file",
+                    Some(&resolved),
+                )
             });
         }
         check_abort(context, Some(&resolved))?;
-        Ok(Arc::new(LocalBinaryReader { file: Mutex::new(Some(Arc::new(opened))), path: resolved }))
+        Ok(Arc::new(LocalBinaryReader {
+            file: Mutex::new(Some(Arc::new(opened))),
+            path: resolved,
+        }))
     }
 
-    async fn write_file(&self, path: &str, content: FileContent, context: &Context) -> Result<(), FileError> {
+    async fn write_file(
+        &self,
+        path: &str,
+        content: FileContent,
+        context: &Context,
+    ) -> Result<(), FileError> {
         let resolved = self.resolve(path);
         check_abort(context, Some(&resolved))?;
         if let Some(parent) = Path::new(&resolved).parent() {
-            tokio::fs::create_dir_all(parent).await.map_err(|error| to_file_error(&error, "mkdir", &resolved))?;
+            tokio::fs::create_dir_all(parent)
+                .await
+                .map_err(|error| to_file_error(&error, "mkdir", &resolved))?;
         }
         check_abort(context, Some(&resolved))?;
-        tokio::fs::write(&resolved, content.as_bytes()).await.map_err(|error| to_file_error(&error, "open", &resolved))
+        tokio::fs::write(&resolved, content.as_bytes())
+            .await
+            .map_err(|error| to_file_error(&error, "open", &resolved))
     }
 
-    async fn append_file(&self, path: &str, content: FileContent, context: &Context) -> Result<(), FileError> {
+    async fn append_file(
+        &self,
+        path: &str,
+        content: FileContent,
+        context: &Context,
+    ) -> Result<(), FileError> {
         let resolved = self.resolve(path);
         check_abort(context, Some(&resolved))?;
         if let Some(parent) = Path::new(&resolved).parent() {
-            tokio::fs::create_dir_all(parent).await.map_err(|error| to_file_error(&error, "mkdir", &resolved))?;
+            tokio::fs::create_dir_all(parent)
+                .await
+                .map_err(|error| to_file_error(&error, "mkdir", &resolved))?;
         }
         check_abort(context, Some(&resolved))?;
         let mut file = tokio::fs::OpenOptions::new()
@@ -1084,12 +1316,21 @@ impl FileSystem for LocalEnv {
             .open(&resolved)
             .await
             .map_err(|error| to_file_error(&error, "open", &resolved))?;
-        file.write_all(content.as_bytes()).await.map_err(|error| to_file_error(&error, "write", &resolved))?;
-        file.flush().await.map_err(|error| to_file_error(&error, "fsync", &resolved))?;
+        file.write_all(content.as_bytes())
+            .await
+            .map_err(|error| to_file_error(&error, "write", &resolved))?;
+        file.flush()
+            .await
+            .map_err(|error| to_file_error(&error, "fsync", &resolved))?;
         check_abort(context, Some(&resolved))
     }
 
-    async fn truncate_file(&self, path: &str, size: u64, context: &Context) -> Result<(), FileError> {
+    async fn truncate_file(
+        &self,
+        path: &str,
+        size: u64,
+        context: &Context,
+    ) -> Result<(), FileError> {
         let resolved = self.resolve(path);
         check_abort(context, Some(&resolved))?;
         let file = tokio::fs::OpenOptions::new()
@@ -1098,7 +1339,9 @@ impl FileSystem for LocalEnv {
             .open(&resolved)
             .await
             .map_err(|error| to_file_error(&error, "open", &resolved))?;
-        file.set_len(size).await.map_err(|error| to_file_error(&error, "ftruncate", &resolved))?;
+        file.set_len(size)
+            .await
+            .map_err(|error| to_file_error(&error, "ftruncate", &resolved))?;
         check_abort(context, Some(&resolved))
     }
 
@@ -1112,35 +1355,56 @@ impl FileSystem for LocalEnv {
             .await
             .map_err(|error| to_file_error(&error, "open", &resolved))?;
         // POSIX refuses to open a directory for writing; Windows opens it, so check explicitly.
-        let metadata = file.metadata().await.map_err(|error| to_file_error(&error, "fstat", &resolved))?;
+        let metadata = file
+            .metadata()
+            .await
+            .map_err(|error| to_file_error(&error, "fstat", &resolved))?;
         if metadata.is_dir() {
-            return Err(FileError::new(FileErrorCode::IsDirectory, "Is a directory", Some(&resolved)));
+            return Err(FileError::new(
+                FileErrorCode::IsDirectory,
+                "Is a directory",
+                Some(&resolved),
+            ));
         }
-        file.sync_all().await.map_err(|error| to_file_error(&error, "fsync", &resolved))?;
+        file.sync_all()
+            .await
+            .map_err(|error| to_file_error(&error, "fsync", &resolved))?;
         check_abort(context, Some(&resolved))
     }
 
-    async fn rename_file(&self, source: &str, destination: &str, context: &Context) -> Result<(), FileError> {
+    async fn rename_file(
+        &self,
+        source: &str,
+        destination: &str,
+        context: &Context,
+    ) -> Result<(), FileError> {
         let source = self.resolve(source);
         let destination = self.resolve(destination);
         check_abort(context, Some(&destination))?;
-        tokio::fs::rename(&source, &destination).await.map_err(|error| {
-            let message = node_message(&error, "rename", &format!("{source}' -> '{destination}"));
-            FileError::new(file_error_code(&error), message, Some(&source))
-        })
+        tokio::fs::rename(&source, &destination)
+            .await
+            .map_err(|error| {
+                let message =
+                    node_message(&error, "rename", &format!("{source}' -> '{destination}"));
+                FileError::new(file_error_code(&error), message, Some(&source))
+            })
     }
 
     async fn file_info(&self, path: &str, context: &Context) -> Result<FileInfo, FileError> {
         let resolved = self.resolve(path);
         check_abort(context, Some(&resolved))?;
-        let metadata = tokio::fs::symlink_metadata(&resolved).await.map_err(|error| to_file_error(&error, "lstat", &resolved))?;
+        let metadata = tokio::fs::symlink_metadata(&resolved)
+            .await
+            .map_err(|error| to_file_error(&error, "lstat", &resolved))?;
         file_info_from(&resolved, &metadata)
     }
 
     async fn list_dir(&self, path: &str, context: &Context) -> Result<Vec<FileInfo>, FileError> {
         let resolved = self.resolve(path);
         check_abort(context, Some(&resolved))?;
-        let mut dir = tokio::fs::read_dir(&resolved).await.map_err(|error| to_file_error(&error, "scandir", &resolved))?;
+        let mut dir = tokio::fs::read_dir(&resolved)
+            .await
+            .map_err(|error| to_file_error(&error, "scandir", &resolved))?;
         let mut infos = Vec::new();
         loop {
             let entry = match dir.next_entry().await {
@@ -1149,9 +1413,12 @@ impl FileSystem for LocalEnv {
                 Err(error) => return Err(to_file_error(&error, "readdir", &resolved)),
             };
             check_abort(context, Some(&resolved))?;
-            let entry_path = normalize(&Path::new(&resolved).join(entry.file_name())).to_string_lossy().into_owned();
-            let metadata =
-                tokio::fs::symlink_metadata(&entry_path).await.map_err(|error| to_file_error(&error, "lstat", &entry_path))?;
+            let entry_path = normalize(&Path::new(&resolved).join(entry.file_name()))
+                .to_string_lossy()
+                .into_owned();
+            let metadata = tokio::fs::symlink_metadata(&entry_path)
+                .await
+                .map_err(|error| to_file_error(&error, "lstat", &entry_path))?;
             if let Ok(info) = file_info_from(&entry_path, &metadata) {
                 infos.push(info);
             }
@@ -1159,12 +1426,22 @@ impl FileSystem for LocalEnv {
         Ok(infos)
     }
 
-    async fn open_dir_reader(&self, path: &str, context: &Context) -> Result<Box<dyn DirReader>, FileError> {
+    async fn open_dir_reader(
+        &self,
+        path: &str,
+        context: &Context,
+    ) -> Result<Box<dyn DirReader>, FileError> {
         let resolved = self.resolve(path);
         check_abort(context, Some(&resolved))?;
-        let dir = tokio::fs::read_dir(&resolved).await.map_err(|error| to_file_error(&error, "opendir", &resolved))?;
+        let dir = tokio::fs::read_dir(&resolved)
+            .await
+            .map_err(|error| to_file_error(&error, "opendir", &resolved))?;
         check_abort(context, Some(&resolved))?;
-        Ok(Box::new(LocalDirReader { dir: Some(dir), path: resolved, done: false }))
+        Ok(Box::new(LocalDirReader {
+            dir: Some(dir),
+            path: resolved,
+            done: false,
+        }))
     }
 
     async fn watch(
@@ -1178,7 +1455,12 @@ impl FileSystem for LocalEnv {
         let targets = targets.to_vec();
         let options = self.watch;
         let watcher = tokio::task::spawn_blocking(move || {
-            LocalFileWatcher::open(&targets, |path| resolve_path(&cwd, path), on_change, options)
+            LocalFileWatcher::open(
+                &targets,
+                |path| resolve_path(&cwd, path),
+                on_change,
+                options,
+            )
         })
         .await
         .map_err(|error| FileError::new(FileErrorCode::Unknown, error.to_string(), None))??;
@@ -1206,7 +1488,12 @@ impl FileSystem for LocalEnv {
         }
     }
 
-    async fn create_dir(&self, path: &str, options: CreateDirOptions, context: &Context) -> Result<(), FileError> {
+    async fn create_dir(
+        &self,
+        path: &str,
+        options: CreateDirOptions,
+        context: &Context,
+    ) -> Result<(), FileError> {
         let resolved = self.resolve(path);
         check_abort(context, Some(&resolved))?;
         let result = if options.recursive {
@@ -1217,7 +1504,12 @@ impl FileSystem for LocalEnv {
         result.map_err(|error| to_file_error(&error, "mkdir", &resolved))
     }
 
-    async fn remove(&self, path: &str, options: RemoveOptions, context: &Context) -> Result<(), FileError> {
+    async fn remove(
+        &self,
+        path: &str,
+        options: RemoveOptions,
+        context: &Context,
+    ) -> Result<(), FileError> {
         let resolved = self.resolve(path);
         check_abort(context, Some(&resolved))?;
         let result = match tokio::fs::symlink_metadata(&resolved).await {
@@ -1228,7 +1520,9 @@ impl FileSystem for LocalEnv {
                 } else {
                     return Err(FileError::new(
                         FileErrorCode::Unknown,
-                        format!("Path is a directory: rm returned EISDIR (is a directory) {resolved}"),
+                        format!(
+                            "Path is a directory: rm returned EISDIR (is a directory) {resolved}"
+                        ),
                         Some(&resolved),
                     ));
                 }
@@ -1242,7 +1536,11 @@ impl FileSystem for LocalEnv {
         }
     }
 
-    async fn create_temp_dir(&self, prefix: Option<&str>, context: &Context) -> Result<String, FileError> {
+    async fn create_temp_dir(
+        &self,
+        prefix: Option<&str>,
+        context: &Context,
+    ) -> Result<String, FileError> {
         check_abort(context, None)?;
         let prefix = prefix.unwrap_or("tmp-").to_owned();
         let base = self.temp_base();
@@ -1257,7 +1555,11 @@ impl FileSystem for LocalEnv {
         .map_err(|error| FileError::new(FileErrorCode::Unknown, error.to_string(), None))?
     }
 
-    async fn create_temp_file(&self, options: &TempFileOptions, context: &Context) -> Result<String, FileError> {
+    async fn create_temp_file(
+        &self,
+        options: &TempFileOptions,
+        context: &Context,
+    ) -> Result<String, FileError> {
         let dir = self.create_temp_dir(Some("tmp-"), context).await?;
         let name = format!(
             "{}{}{}",
@@ -1265,8 +1567,12 @@ impl FileSystem for LocalEnv {
             uuid::Uuid::new_v4(),
             options.suffix.as_deref().unwrap_or("")
         );
-        let path = normalize(&Path::new(&dir).join(name)).to_string_lossy().into_owned();
-        tokio::fs::write(&path, b"").await.map_err(|error| to_file_error(&error, "open", &path))?;
+        let path = normalize(&Path::new(&dir).join(name))
+            .to_string_lossy()
+            .into_owned();
+        tokio::fs::write(&path, b"")
+            .await
+            .map_err(|error| to_file_error(&error, "open", &path))?;
         Ok(path)
     }
 
@@ -1276,5 +1582,9 @@ impl FileSystem for LocalEnv {
 }
 
 fn symlink_refused(path: &str) -> FileError {
-    FileError::new(FileErrorCode::Invalid, "Refusing to follow a symbolic link", Some(path))
+    FileError::new(
+        FileErrorCode::Invalid,
+        "Refusing to follow a symbolic link",
+        Some(path),
+    )
 }

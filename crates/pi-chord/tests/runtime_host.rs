@@ -72,7 +72,10 @@ fn lingers_after_the_last_release_and_revives_on_a_new_get() {
     a.release();
     let b = fx.host.hold(&counter, json!({"name": "l"}), None).unwrap();
     fx.run(b.ready().wait()).unwrap();
-    assert_eq!(*pi_chord::runtime::types::Readable::value(&*b.state("count").unwrap()).unwrap(), json!({"n": 5}));
+    assert_eq!(
+        *pi_chord::runtime::types::Readable::value(&*b.state("count").unwrap()).unwrap(),
+        json!({"n": 5})
+    );
     b.release();
     fx.settle();
     assert_eq!(*log.borrow(), ["factory l", "open l"], "still lingering");
@@ -125,7 +128,8 @@ fn a_released_activation_is_disposed_once_it_settles() {
                     let opened = opened.clone();
                     Box::pin(async move {
                         let seen = Rc::clone(&log);
-                        let _ = signal.on_abort(move |_| seen.borrow_mut().push("abort seen".into()));
+                        let _ =
+                            signal.on_abort(move |_| seen.borrow_mut().push("abort seen".into()));
                         opened.wait().await;
                         Ok(Rc::new("r") as ResourceValue)
                     })
@@ -141,7 +145,9 @@ fn a_released_activation_is_disposed_once_it_settles() {
         )?;
         Ok(Implementation::default())
     });
-    fx.host.serve(&contract, factory, ServeOptions::default()).unwrap();
+    fx.host
+        .serve(&contract, factory, ServeOptions::default())
+        .unwrap();
     let reference = fx.host.hold(&contract, json!({}), None).unwrap();
     fx.settle();
     reference.release();
@@ -234,13 +240,17 @@ mod more {
             )?;
             Ok(Implementation::default())
         });
-        fx.host.serve(&leaf, leaf_factory, ServeOptions::default()).unwrap();
+        fx.host
+            .serve(&leaf, leaf_factory, ServeOptions::default())
+            .unwrap();
         let leaf_for_parent = Rc::clone(&leaf);
         let parent_factory: Factory = Rc::new(move |_i, _p, me| {
             me.get(&leaf_for_parent, json!({}), None)?;
             Ok(Implementation::default())
         });
-        fx.host.serve(&parent, parent_factory, ServeOptions::default()).unwrap();
+        fx.host
+            .serve(&parent, parent_factory, ServeOptions::default())
+            .unwrap();
 
         let held = fx.host.hold(&parent, json!({}), None).unwrap();
         let error = fx.run(held.ready().wait()).unwrap_err();
@@ -279,19 +289,30 @@ mod more {
             )?;
             Ok(Implementation::default())
         });
-        fx.host.serve(&leaf, leaf_factory, ServeOptions::default()).unwrap();
+        fx.host
+            .serve(&leaf, leaf_factory, ServeOptions::default())
+            .unwrap();
         let leaf_for_bad = Rc::clone(&leaf);
         let bad_factory: Factory = Rc::new(move |_i, _p, me| {
             me.get(&leaf_for_bad, json!({}), None)?;
-            Err(ChordError::new(ChordErrorCode::Unavailable, "factory failed"))
+            Err(ChordError::new(
+                ChordErrorCode::Unavailable,
+                "factory failed",
+            ))
         });
-        fx.host.serve(&bad, bad_factory, ServeOptions::default()).unwrap();
+        fx.host
+            .serve(&bad, bad_factory, ServeOptions::default())
+            .unwrap();
 
         let error = fx.host.hold(&bad, json!({}), None).unwrap().ready();
         let error = fx.run(error.wait()).unwrap_err();
         assert!(error.message.contains("factory failed"), "{error}");
         fx.settle();
-        assert_eq!(live.get(), 0, "the leaf the failed factory held was released and closed");
+        assert_eq!(
+            live.get(),
+            0,
+            "the leaf the failed factory held was released and closed"
+        );
     }
 
     #[test]
@@ -299,11 +320,23 @@ mod more {
         let mut fx = Fixture::new();
         let dup = empty_local("t.dup");
         let factory: Factory = Rc::new(|_i, _p, me| {
-            me.state("a", json!({"type": "object"}), pi_chord::runtime::object::StateInitial::Value(json!({})), Default::default())?;
-            me.state("a", json!({"type": "object"}), pi_chord::runtime::object::StateInitial::Value(json!({})), Default::default())?;
+            me.state(
+                "a",
+                json!({"type": "object"}),
+                pi_chord::runtime::object::StateInitial::Value(json!({})),
+                Default::default(),
+            )?;
+            me.state(
+                "a",
+                json!({"type": "object"}),
+                pi_chord::runtime::object::StateInitial::Value(json!({})),
+                Default::default(),
+            )?;
             Ok(Implementation::default())
         });
-        fx.host.serve(&dup, factory, ServeOptions::default()).unwrap();
+        fx.host
+            .serve(&dup, factory, ServeOptions::default())
+            .unwrap();
         let held = fx.host.hold(&dup, json!({}), None).unwrap();
         let error = fx.run(held.ready().wait()).unwrap_err();
         assert_eq!(error.code, ChordErrorCode::Invalid);
@@ -355,27 +388,48 @@ mod more {
                 Some(Rc::new(move || {
                     log.borrow_mut().push(format!("close {name}"));
                     if fail {
-                        Err(ChordError::new(ChordErrorCode::Unavailable, format!("{name} failed")))
+                        Err(ChordError::new(
+                            ChordErrorCode::Unavailable,
+                            format!("{name} failed"),
+                        ))
                     } else {
                         Ok(())
                     }
                 }) as Rc<dyn Fn() -> Result<(), ChordError>>)
             };
             let a = me.resource("a", resource(|| Ok(()), note("a", false), vec![]))?;
-            me.resource("b", resource(|| Ok(()), note("b", true), vec![Dep::Resource(a)]))?;
+            me.resource(
+                "b",
+                resource(|| Ok(()), note("b", true), vec![Dep::Resource(a)]),
+            )?;
             me.resource("c", resource(|| Ok(()), note("c", true), vec![]))?;
             Ok(Implementation::default())
         });
-        fx.host.serve(&multi, factory, ServeOptions::default()).unwrap();
+        fx.host
+            .serve(&multi, factory, ServeOptions::default())
+            .unwrap();
         let held = fx.host.hold(&multi, json!({}), None).unwrap();
         fx.run(held.ready().wait()).unwrap();
         held.release();
         fx.settle();
         assert_eq!(log.borrow().len(), 3);
-        assert_eq!(log.borrow().last().unwrap(), "close a", "a closes last: b depends on it");
+        assert_eq!(
+            log.borrow().last().unwrap(),
+            "close a",
+            "a closes last: b depends on it"
+        );
         let errors = fx.errors.borrow();
         assert_eq!(errors.len(), 1);
-        assert_eq!(errors[0].details.as_ref().unwrap().as_array().unwrap().len(), 2);
+        assert_eq!(
+            errors[0]
+                .details
+                .as_ref()
+                .unwrap()
+                .as_array()
+                .unwrap()
+                .len(),
+            2
+        );
     }
 
     #[test]
@@ -411,8 +465,14 @@ mod more {
                     input: json!({"type": "object"}),
                     members: BTreeMap::from([
                         ("ping".to_owned(), Member::Method(spec())),
-                        ("count".to_owned(), Member::Method(method_returning(None, json!({"type": "number"})))),
-                        ("note".to_owned(), Member::Method(method_with_args(json!({"type": "string"})))),
+                        (
+                            "count".to_owned(),
+                            Member::Method(method_returning(None, json!({"type": "number"}))),
+                        ),
+                        (
+                            "note".to_owned(),
+                            Member::Method(method_with_args(json!({"type": "string"}))),
+                        ),
                     ]),
                 },
             )
@@ -437,7 +497,10 @@ mod more {
                                     Box::pin(async { Ok(json!("ignored")) })
                                 }),
                             ),
-                            ("count".to_owned(), method(|_, _| Box::pin(async { Ok(json!(3)) }))),
+                            (
+                                "count".to_owned(),
+                                method(|_, _| Box::pin(async { Ok(json!(3)) })),
+                            ),
                             (
                                 "note".to_owned(),
                                 method(move |args, _| {
@@ -453,9 +516,18 @@ mod more {
             .unwrap();
         let held = fx.host.hold(&tool, json!({}), None).unwrap();
         fx.run(held.ready().wait()).unwrap();
-        assert_eq!(fx.run(held.call("ping", Value::Null, None)).unwrap(), Value::Null);
-        assert_eq!(fx.run(held.call("count", Value::Null, None)).unwrap(), json!(3));
-        assert_eq!(fx.run(held.call("note", json!("hi"), None)).unwrap(), Value::Null);
+        assert_eq!(
+            fx.run(held.call("ping", Value::Null, None)).unwrap(),
+            Value::Null
+        );
+        assert_eq!(
+            fx.run(held.call("count", Value::Null, None)).unwrap(),
+            json!(3)
+        );
+        assert_eq!(
+            fx.run(held.call("note", json!("hi"), None)).unwrap(),
+            Value::Null
+        );
         assert_eq!(*seen.borrow(), [json!(true), json!("hi")]);
     }
 

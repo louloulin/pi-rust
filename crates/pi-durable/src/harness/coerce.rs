@@ -59,7 +59,8 @@ fn coerce_primitive(value: &Value, ty: &str) -> Option<Value> {
             Value::Null => Some(Value::from(0)),
             Value::String(text) if !text.trim().is_empty() => {
                 let parsed: f64 = text.trim().parse().ok()?;
-                (parsed.is_finite() && (ty == "number" || parsed.fract() == 0.0)).then(|| number(parsed))
+                (parsed.is_finite() && (ty == "number" || parsed.fract() == 0.0))
+                    .then(|| number(parsed))
             }
             Value::Bool(flag) => Some(Value::from(i64::from(*flag))),
             _ => None,
@@ -104,7 +105,12 @@ fn matches_schema(value: &Value, schema: &Value) -> bool {
         }
     }
     if let Some(Value::Array(one)) = schema_map.get("oneOf") {
-        if one.iter().filter(|nested| matches_schema(value, nested)).count() != 1 {
+        if one
+            .iter()
+            .filter(|nested| matches_schema(value, nested))
+            .count()
+            != 1
+        {
             return false;
         }
     }
@@ -113,7 +119,10 @@ fn matches_schema(value: &Value, schema: &Value) -> bool {
             return false;
         }
     }
-    if schema_map.get("const").is_some_and(|constant| constant != value) {
+    if schema_map
+        .get("const")
+        .is_some_and(|constant| constant != value)
+    {
         return false;
     }
     let types = schema_types(schema);
@@ -123,31 +132,45 @@ fn matches_schema(value: &Value, schema: &Value) -> bool {
     match value {
         Value::Object(map) => {
             let required = schema_map.get("required").and_then(Value::as_array);
-            if required.is_some_and(|names| names.iter().filter_map(Value::as_str).any(|name| !map.contains_key(name))) {
+            if required.is_some_and(|names| {
+                names
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .any(|name| !map.contains_key(name))
+            }) {
                 return false;
             }
             let properties = schema_map.get("properties").and_then(Value::as_object);
             if let Some(properties) = properties {
                 for (key, property) in properties {
-                    if map.get(key).is_some_and(|child| !matches_schema(child, property)) {
+                    if map
+                        .get(key)
+                        .is_some_and(|child| !matches_schema(child, property))
+                    {
                         return false;
                     }
                 }
             }
             match schema_map.get("additionalProperties") {
-                Some(Value::Bool(false)) => {
-                    properties.is_none_or(|properties| map.keys().all(|key| properties.contains_key(key)))
-                }
+                Some(Value::Bool(false)) => properties
+                    .is_none_or(|properties| map.keys().all(|key| properties.contains_key(key))),
                 Some(extra @ Value::Object(_)) => map
                     .iter()
-                    .filter(|(key, _)| properties.is_none_or(|properties| !properties.contains_key(*key)))
+                    .filter(|(key, _)| {
+                        properties.is_none_or(|properties| !properties.contains_key(*key))
+                    })
                     .all(|(_, child)| matches_schema(child, extra)),
                 _ => true,
             }
         }
         Value::Array(items) => match schema_map.get("items") {
-            Some(Value::Array(tuple)) => items.iter().zip(tuple).all(|(item, schema)| matches_schema(item, schema)),
-            Some(item_schema @ Value::Object(_)) => items.iter().all(|item| matches_schema(item, item_schema)),
+            Some(Value::Array(tuple)) => items
+                .iter()
+                .zip(tuple)
+                .all(|(item, schema)| matches_schema(item, schema)),
+            Some(item_schema @ Value::Object(_)) => {
+                items.iter().all(|item| matches_schema(item, item_schema))
+            }
             _ => true,
         },
         _ => true,
@@ -254,7 +277,9 @@ fn normalize_optional_nulls(value: &mut Value, schema: &Value) {
                 .map(|names| names.iter().filter_map(Value::as_str).collect())
                 .unwrap_or_default();
             for (key, property) in properties {
-                let Some(child) = map.get_mut(key) else { continue };
+                let Some(child) = map.get_mut(key) else {
+                    continue;
+                };
                 let drop = child.is_null()
                     && !required.contains(&key.as_str())
                     && !property.get("$ref").is_some_and(Value::is_string)
@@ -304,7 +329,10 @@ mod tests {
         }});
         let args = json!({"n": "abc", "i": "1.5", "t": 3});
         assert_eq!(coerce_arguments(&schema, args.clone()), args);
-        assert_eq!(coerce_arguments(&schema, json!({"s": {"x": 1}})), json!({"s": {"x": 1}}));
+        assert_eq!(
+            coerce_arguments(&schema, json!({"s": {"x": 1}})),
+            json!({"s": {"x": 1}})
+        );
     }
 
     #[test]

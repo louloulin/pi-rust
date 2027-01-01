@@ -1155,7 +1155,11 @@ fn stacked_js_overlays_have_a_real_focus_order_and_bounds() {
     assert_eq!(probe.data["bFocused"], true, "{probe:?}");
     assert_eq!(probe.data["hudFocused"], false, "{probe:?}");
     // `margin.right = 2`, `bottom = 1`, width 4 on a 40x12 terminal.
-    assert_eq!(probe.data["bBounds"], serde_json::json!([10, 34, 4, 1]), "{probe:?}");
+    assert_eq!(
+        probe.data["bBounds"],
+        serde_json::json!([10, 34, 4, 1]),
+        "{probe:?}"
+    );
 
     // focus() on A: it takes the next key.
     run_command(&rt, &loaded, &mut app, &mut pump, "focus-a");
@@ -1195,7 +1199,10 @@ fn stacked_js_overlays_have_a_real_focus_order_and_bounds() {
         pump.pump(&mut app, 40, 12).await;
     });
     assert!(
-        app.render_snapshot(40, 12).lines.join("\n").contains("HDR:true"),
+        app.render_snapshot(40, 12)
+            .lines
+            .join("\n")
+            .contains("HDR:true"),
         "setExpanded(true) was forwarded"
     );
 

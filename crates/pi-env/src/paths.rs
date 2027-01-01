@@ -34,7 +34,10 @@ fn win_root(path: &str) -> (String, String) {
         let server = parts.next().unwrap_or("");
         let share = parts.next().unwrap_or("");
         if !server.is_empty() && !share.is_empty() {
-            return (format!("\\\\{server}\\{share}\\"), parts.next().unwrap_or("").to_owned());
+            return (
+                format!("\\\\{server}\\{share}\\"),
+                parts.next().unwrap_or("").to_owned(),
+            );
         }
         return ("\\".to_owned(), path[1..].to_owned());
     }
@@ -109,9 +112,17 @@ impl PathRules {
     pub fn resolve(self, base: &str, path: &str) -> String {
         match self {
             PathRules::Posix => {
-                let combined = if path.starts_with('/') { path.to_owned() } else { format!("{base}/{path}") };
+                let combined = if path.starts_with('/') {
+                    path.to_owned()
+                } else {
+                    format!("{base}/{path}")
+                };
                 let normalized = self.normalize(&combined);
-                if normalized.len() > 1 { normalized.trim_end_matches('/').to_owned() } else { normalized }
+                if normalized.len() > 1 {
+                    normalized.trim_end_matches('/').to_owned()
+                } else {
+                    normalized
+                }
             }
             PathRules::Win32 => {
                 let (root, rest) = win_root(path);
@@ -133,7 +144,11 @@ impl PathRules {
                 };
                 let normalized = self.normalize(&combined);
                 let (root, _) = win_root(&normalized);
-                if normalized.len() > root.len() { normalized.trim_end_matches('\\').to_owned() } else { normalized }
+                if normalized.len() > root.len() {
+                    normalized.trim_end_matches('\\').to_owned()
+                } else {
+                    normalized
+                }
             }
         }
     }
@@ -141,8 +156,17 @@ impl PathRules {
     /// `path.join`.
     pub fn join(self, parts: &[String]) -> String {
         let separator = self.separator().to_string();
-        let joined = parts.iter().filter(|part| !part.is_empty()).cloned().collect::<Vec<_>>().join(&separator);
-        if joined.is_empty() { ".".to_owned() } else { self.normalize(&joined) }
+        let joined = parts
+            .iter()
+            .filter(|part| !part.is_empty())
+            .cloned()
+            .collect::<Vec<_>>()
+            .join(&separator);
+        if joined.is_empty() {
+            ".".to_owned()
+        } else {
+            self.normalize(&joined)
+        }
     }
 
     /// `path.basename`.
@@ -238,8 +262,14 @@ mod tests {
 
     #[test]
     fn file_urls() {
-        assert_eq!(file_url_to_path("file:///a/b%20c", false).as_deref(), Some("/a/b c"));
+        assert_eq!(
+            file_url_to_path("file:///a/b%20c", false).as_deref(),
+            Some("/a/b c")
+        );
         assert_eq!(file_url_to_path("file://host/a", false), None);
-        assert_eq!(file_url_to_path("file:///C:/x/y", true).as_deref(), Some("C:\\x\\y"));
+        assert_eq!(
+            file_url_to_path("file:///C:/x/y", true).as_deref(),
+            Some("C:\\x\\y")
+        );
     }
 }

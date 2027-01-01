@@ -5,7 +5,10 @@ use std::sync::Arc;
 
 use futures::FutureExt;
 use parking_lot::Mutex;
-use pi_chord::context::{background_context, create_context_key, with_abort_signal, with_cancel, with_context_value, AbortController, Context};
+use pi_chord::context::{
+    background_context, create_context_key, with_abort_signal, with_cancel, with_context_value,
+    AbortController, Context,
+};
 use pi_chord::delta::{apply_immutable, Op};
 use pi_durable::documents::{define_doc, DocOwner, DocToken};
 use pi_durable::session::{CommittedWatch, ObservedValue, Session};
@@ -24,7 +27,14 @@ fn state_doc() -> DocToken {
 
 async fn create_state() -> TestSession {
     let harness = open_test_session();
-    harness.session.commit(|tx| async move { tx.doc(&state_doc(), DocOwner::Session).await.map(|_| ()) }, ctx()).await.unwrap();
+    harness
+        .session
+        .commit(
+            |tx| async move { tx.doc(&state_doc(), DocOwner::Session).await.map(|_| ()) },
+            ctx(),
+        )
+        .await
+        .unwrap();
     harness
 }
 
@@ -32,7 +42,9 @@ async fn set_value(session: &Session, value: i64) {
     session
         .commit(
             move |tx| async move {
-                tx.doc(&state_doc(), DocOwner::Session).await?.set("value", value)?;
+                tx.doc(&state_doc(), DocOwner::Session)
+                    .await?
+                    .set("value", value)?;
                 Ok(())
             },
             ctx(),
@@ -42,11 +54,17 @@ async fn set_value(session: &Session, value: i64) {
 }
 
 async fn watch_of(session: &Session) -> CommittedWatch {
-    session.watch_doc(&state_doc(), DocOwner::Session, ctx()).await.unwrap().unwrap()
+    session
+        .watch_doc(&state_doc(), DocOwner::Session, ctx())
+        .await
+        .unwrap()
+        .unwrap()
 }
 
 fn value_of(value: &ObservedValue) -> i64 {
-    value.as_ref().map_or(-1, |value| value["value"].as_i64().unwrap())
+    value
+        .as_ref()
+        .map_or(-1, |value| value["value"].as_i64().unwrap())
 }
 
 type Deliveries = Arc<Mutex<Vec<(ObservedValue, Vec<Op>)>>>;
@@ -68,7 +86,12 @@ async fn never_creates_an_absent_document() {
     // "never creates an absent document"
     let harness = open_test_session();
     let commits = harness.storage.commit_count();
-    assert!(harness.session.watch_doc(&state_doc(), DocOwner::Session, ctx()).await.unwrap().is_none());
+    assert!(harness
+        .session
+        .watch_doc(&state_doc(), DocOwner::Session, ctx())
+        .await
+        .unwrap()
+        .is_none());
     assert_eq!(harness.storage.commit_count(), commits);
     assert_eq!(harness.storage.mints(), 0);
 }
@@ -102,11 +125,30 @@ async fn keeps_the_acquisition_revision_until_start_and_delivers_exact_committed
     assert!(deliveries.lock().is_empty());
     flush().await;
     let seen = deliveries.lock().clone();
-    assert_eq!(seen.iter().map(|(v, _)| value_of(v)).collect::<Vec<_>>(), vec![1, 2]);
-    let (DocumentCommitChange::Document { value: v1, ops: o1, .. }, DocumentCommitChange::Document { value: v2, ops: o2, .. }) = (&first, &second) else { panic!() };
-    assert!(Arc::ptr_eq(seen[0].0.as_ref().unwrap(), v1.as_ref().unwrap()));
+    assert_eq!(
+        seen.iter().map(|(v, _)| value_of(v)).collect::<Vec<_>>(),
+        vec![1, 2]
+    );
+    let (
+        DocumentCommitChange::Document {
+            value: v1, ops: o1, ..
+        },
+        DocumentCommitChange::Document {
+            value: v2, ops: o2, ..
+        },
+    ) = (&first, &second)
+    else {
+        panic!()
+    };
+    assert!(Arc::ptr_eq(
+        seen[0].0.as_ref().unwrap(),
+        v1.as_ref().unwrap()
+    ));
     assert_eq!(&seen[0].1, o1);
-    assert!(Arc::ptr_eq(seen[1].0.as_ref().unwrap(), v2.as_ref().unwrap()));
+    assert!(Arc::ptr_eq(
+        seen[1].0.as_ref().unwrap(),
+        v2.as_ref().unwrap()
+    ));
     assert_eq!(&seen[1].1, o2);
     assert_eq!(initial["value"], json!(0));
     watch.stop().await;
@@ -124,10 +166,22 @@ async fn serializes_callbacks_and_buffers_exact_frames_committed_while_one_is_in
     let active = Arc::new(AtomicUsize::new(0));
     let max_active = Arc::new(AtomicUsize::new(0));
     {
-        let (entered, release, values, active, max_active) = (entered.clone(), release.clone(), values.clone(), active.clone(), max_active.clone());
+        let (entered, release, values, active, max_active) = (
+            entered.clone(),
+            release.clone(),
+            values.clone(),
+            active.clone(),
+            max_active.clone(),
+        );
         watch
             .start(move |value, _, _| {
-                let (entered, release, values, active, max_active) = (entered.clone(), release.clone(), values.clone(), active.clone(), max_active.clone());
+                let (entered, release, values, active, max_active) = (
+                    entered.clone(),
+                    release.clone(),
+                    values.clone(),
+                    active.clone(),
+                    max_active.clone(),
+                );
                 async move {
                     let now = active.fetch_add(1, Ordering::SeqCst) + 1;
                     max_active.fetch_max(now, Ordering::SeqCst);
@@ -172,7 +226,8 @@ async fn allows_a_listener_to_initiate_a_later_session_commit() {
         let (completed, values, session) = (completed.clone(), values.clone(), session.clone());
         watch
             .start(move |value, _, _| {
-                let (completed, values, session) = (completed.clone(), values.clone(), session.clone());
+                let (completed, values, session) =
+                    (completed.clone(), values.clone(), session.clone());
                 async move {
                     let current = value_of(&value);
                     values.lock().push(current);
@@ -207,7 +262,10 @@ async fn collapses_101_pending_commits_to_one_root_replacement() {
     let seen = deliveries.lock().clone();
     assert_eq!(seen.len(), 1);
     assert_eq!(value_of(&seen[0].0), 101);
-    assert_eq!(seen[0].1, vec![Op::Replace((*watch.value().unwrap()).clone())]);
+    assert_eq!(
+        seen[0].1,
+        vec![Op::Replace((*watch.value().unwrap()).clone())]
+    );
     watch.stop().await;
 }
 
@@ -224,7 +282,8 @@ async fn never_folds_the_in_flight_frame_into_an_overflow_reset() {
         let (entered, release, deliveries) = (entered.clone(), release.clone(), deliveries.clone());
         watch
             .start(move |value, ops, _| {
-                let (entered, release, deliveries) = (entered.clone(), release.clone(), deliveries.clone());
+                let (entered, release, deliveries) =
+                    (entered.clone(), release.clone(), deliveries.clone());
                 async move {
                     let first = {
                         let mut deliveries = deliveries.lock();
@@ -251,7 +310,10 @@ async fn never_folds_the_in_flight_frame_into_an_overflow_reset() {
     let seen = deliveries.lock().clone();
     assert_eq!(value_of(&seen[0].0), 1);
     assert_eq!(value_of(&seen[1].0), 102);
-    assert_eq!(seen[1].1, vec![Op::Replace((*watch.value().unwrap()).clone())]);
+    assert_eq!(
+        seen[1].1,
+        vec![Op::Replace((*watch.value().unwrap()).clone())]
+    );
     assert_eq!(seen.len(), 2);
     watch.stop().await;
 }
@@ -265,7 +327,13 @@ async fn folds_retirement_into_an_overflow_reset_and_then_closes() {
     for value in 1..=100 {
         set_value(session, value).await;
     }
-    session.commit(|tx| async move { tx.retire_doc(&state_doc(), DocOwner::Session).await }, ctx()).await.unwrap();
+    session
+        .commit(
+            |tx| async move { tx.retire_doc(&state_doc(), DocOwner::Session).await },
+            ctx(),
+        )
+        .await
+        .unwrap();
     let deliveries = start_recording(&watch);
     assert!(matches!(watch.closed().await, WatchEnd::Retired));
     let seen = deliveries.lock().clone();
@@ -287,11 +355,13 @@ async fn delivers_structural_no_op_commits_only_when_the_value_changes() {
     session
         .commit(
             |tx| async move {
-                tx.doc(&state_doc(), DocOwner::Session).await?.update(|doc| {
-                    let items = doc["items"].as_array_mut().unwrap();
-                    let first = items.remove(0);
-                    items.insert(0, first);
-                })?;
+                tx.doc(&state_doc(), DocOwner::Session)
+                    .await?
+                    .update(|doc| {
+                        let items = doc["items"].as_array_mut().unwrap();
+                        let first = items.remove(0);
+                        items.insert(0, first);
+                    })?;
                 Ok(())
             },
             ctx(),
@@ -313,7 +383,11 @@ async fn preserves_commit_context_values_without_inheriting_producer_cancellatio
     let watch = watch_of(session).await;
     let key = create_context_key::<String>("watch-test");
     let parent = AbortController::new();
-    let commit_context = with_context_value(key, "newest-commit".to_owned(), &with_abort_signal(parent.signal(), background_context()));
+    let commit_context = with_context_value(
+        key,
+        "newest-commit".to_owned(),
+        &with_abort_signal(parent.signal(), background_context()),
+    );
     let entered = Deferred::new();
     let release = Deferred::new();
     let delivered: Arc<Mutex<Option<Context>>> = Arc::new(Mutex::new(None));
@@ -321,7 +395,8 @@ async fn preserves_commit_context_values_without_inheriting_producer_cancellatio
         let (entered, release, delivered) = (entered.clone(), release.clone(), delivered.clone());
         watch
             .start(move |_, _, context| {
-                let (entered, release, delivered) = (entered.clone(), release.clone(), delivered.clone());
+                let (entered, release, delivered) =
+                    (entered.clone(), release.clone(), delivered.clone());
                 async move {
                     *delivered.lock() = Some(context);
                     entered.resolve();
@@ -335,7 +410,9 @@ async fn preserves_commit_context_values_without_inheriting_producer_cancellatio
     session
         .commit(
             |tx| async move {
-                tx.doc(&state_doc(), DocOwner::Session).await?.set("value", 1)?;
+                tx.doc(&state_doc(), DocOwner::Session)
+                    .await?
+                    .set("value", 1)?;
                 Ok(())
             },
             &commit_context,
@@ -344,7 +421,10 @@ async fn preserves_commit_context_values_without_inheriting_producer_cancellatio
         .unwrap();
     entered.wait().await;
     let delivery_context = delivered.lock().clone().unwrap();
-    assert_eq!(delivery_context.value(&key), Some(&"newest-commit".to_owned()));
+    assert_eq!(
+        delivery_context.value(&key),
+        Some(&"newest-commit".to_owned())
+    );
     assert!(delivery_context.abort_signal().is_none());
     parent.abort("caller finished");
     assert!(matches!(watch.stop().await, WatchEnd::Stopped));
@@ -381,7 +461,9 @@ async fn delivers_retirement_and_does_not_follow_recreation() {
         .commit(
             |tx| async move {
                 tx.retire_doc(&state_doc(), DocOwner::Session).await?;
-                tx.doc(&state_doc(), DocOwner::Session).await?.set("value", 10)?;
+                tx.doc(&state_doc(), DocOwner::Session)
+                    .await?
+                    .set("value", 10)?;
                 Ok(())
             },
             ctx(),
@@ -389,7 +471,11 @@ async fn delivers_retirement_and_does_not_follow_recreation() {
         .await
         .unwrap();
     assert!(matches!(old_watch.closed().await, WatchEnd::Retired));
-    assert!(deliveries.lock().iter().map(|(v, _)| v.is_none()).eq([true]));
+    assert!(deliveries
+        .lock()
+        .iter()
+        .map(|(v, _)| v.is_none())
+        .eq([true]));
     assert!(old_watch.value().is_none());
 
     let replacement = watch_of(session).await;
@@ -407,11 +493,20 @@ async fn session_close_discards_retirement_buffered_before_start() {
     let session = &harness.session;
     let watch = watch_of(session).await;
     let baseline = watch.value().unwrap();
-    session.commit(|tx| async move { tx.retire_doc(&state_doc(), DocOwner::Session).await }, ctx()).await.unwrap();
+    session
+        .commit(
+            |tx| async move { tx.retire_doc(&state_doc(), DocOwner::Session).await },
+            ctx(),
+        )
+        .await
+        .unwrap();
     session.close(ctx()).await.unwrap();
     assert!(matches!(watch.closed().await, WatchEnd::SessionClosed));
     assert!(Arc::ptr_eq(&watch.value().unwrap(), &baseline));
-    expect_err_contains(watch.start(|_, _, _| async { Ok(()) }.boxed()).map(|_| 0), "stopped");
+    expect_err_contains(
+        watch.start(|_, _, _| async { Ok(()) }.boxed()).map(|_| 0),
+        "stopped",
+    );
 }
 
 #[tokio::test]
@@ -429,7 +524,9 @@ async fn session_close_discards_retirement_behind_an_in_flight_callback() {
             .start(move |value, _, _| {
                 let (entered, release, values) = (entered.clone(), release.clone(), values.clone());
                 async move {
-                    values.lock().push(value.as_ref().map(|v| v["value"].as_i64().unwrap()));
+                    values
+                        .lock()
+                        .push(value.as_ref().map(|v| v["value"].as_i64().unwrap()));
                     entered.resolve();
                     release.wait().await;
                     Ok(())
@@ -440,7 +537,13 @@ async fn session_close_discards_retirement_behind_an_in_flight_callback() {
     }
     set_value(session, 1).await;
     entered.wait().await;
-    session.commit(|tx| async move { tx.retire_doc(&state_doc(), DocOwner::Session).await }, ctx()).await.unwrap();
+    session
+        .commit(
+            |tx| async move { tx.retire_doc(&state_doc(), DocOwner::Session).await },
+            ctx(),
+        )
+        .await
+        .unwrap();
     session.close(ctx()).await.unwrap();
     assert!(matches!(watch.closed().await, WatchEnd::SessionClosed));
     release.resolve();
@@ -455,14 +558,20 @@ async fn supports_idempotent_stop_and_rejects_repeated_or_late_start() {
     let session = &harness.session;
     let started = watch_of(session).await;
     started.start(|_, _, _| async { Ok(()) }.boxed()).unwrap();
-    expect_err_contains(started.start(|_, _, _| async { Ok(()) }.boxed()).map(|_| 0), "already started");
+    expect_err_contains(
+        started.start(|_, _, _| async { Ok(()) }.boxed()).map(|_| 0),
+        "already started",
+    );
     let first = started.stop().await;
     let second = started.stop().await;
     assert!(matches!(first, WatchEnd::Stopped) && matches!(second, WatchEnd::Stopped));
 
     let stopped = watch_of(session).await;
     stopped.stop().await;
-    expect_err_contains(stopped.start(|_, _, _| async { Ok(()) }.boxed()).map(|_| 0), "stopped");
+    expect_err_contains(
+        stopped.start(|_, _, _| async { Ok(()) }.boxed()).map(|_| 0),
+        "stopped",
+    );
 }
 
 #[tokio::test]
@@ -475,7 +584,11 @@ async fn cancels_acquisition_without_leaking_a_registered_watch() {
     let (child, cancel) = with_cancel(ctx());
     let acquisition = {
         let session = session.clone();
-        tokio::spawn(async move { session.watch_doc(&state_doc(), DocOwner::Session, &child).await })
+        tokio::spawn(async move {
+            session
+                .watch_doc(&state_doc(), DocOwner::Session, &child)
+                .await
+        })
     };
     gate.entered().await;
     cancel.cancel("cancel acquisition");
@@ -490,7 +603,11 @@ async fn cancels_future_delivery_without_aborting_an_in_flight_callback() {
     let harness = create_state().await;
     let session = &harness.session;
     let (child, cancel) = with_cancel(ctx());
-    let watch = session.watch_doc(&state_doc(), DocOwner::Session, &child).await.unwrap().unwrap();
+    let watch = session
+        .watch_doc(&state_doc(), DocOwner::Session, &child)
+        .await
+        .unwrap()
+        .unwrap();
     let entered = Deferred::new();
     let release = Deferred::new();
     let delivered: Arc<Mutex<Option<Context>>> = Arc::new(Mutex::new(None));
@@ -498,7 +615,8 @@ async fn cancels_future_delivery_without_aborting_an_in_flight_callback() {
         let (entered, release, delivered) = (entered.clone(), release.clone(), delivered.clone());
         watch
             .start(move |_, _, context| {
-                let (entered, release, delivered) = (entered.clone(), release.clone(), delivered.clone());
+                let (entered, release, delivered) =
+                    (entered.clone(), release.clone(), delivered.clone());
                 async move {
                     *delivered.lock() = Some(context);
                     entered.resolve();
@@ -530,7 +648,8 @@ async fn session_close_stops_future_delivery_without_joining_an_in_flight_callba
         let (entered, release, delivered) = (entered.clone(), release.clone(), delivered.clone());
         watch
             .start(move |_, _, context| {
-                let (entered, release, delivered) = (entered.clone(), release.clone(), delivered.clone());
+                let (entered, release, delivered) =
+                    (entered.clone(), release.clone(), delivered.clone());
                 async move {
                     *delivered.lock() = Some(context);
                     entered.resolve();
@@ -556,7 +675,9 @@ async fn settles_listener_failure_on_only_the_affected_watch() {
     let session = &harness.session;
     let failed = watch_of(session).await;
     let healthy = watch_of(session).await;
-    failed.start(|_, _, _| async { Err(Error::msg("listener failed")) }.boxed()).unwrap();
+    failed
+        .start(|_, _, _| async { Err(Error::msg("listener failed")) }.boxed())
+        .unwrap();
     let healthy_calls = Arc::new(AtomicUsize::new(0));
     let counter = healthy_calls.clone();
     healthy
@@ -578,23 +699,52 @@ async fn settles_listener_failure_on_only_the_affected_watch() {
 #[tokio::test]
 async fn hydrates_migration_without_writing_and_observes_the_later_exact_edit() {
     // "hydrates migration without writing and observes the later exact edit"
-    let old = define_doc("watch.migration", 1, DocumentSemantics::Session, || obj(json!({"value": 3}))).build().unwrap();
-    let current = define_doc("watch.migration", 2, DocumentSemantics::Session, || obj(json!({"value": 0, "migrated": false})))
-        .migrate(|value, _| Ok(obj(json!({"value": value["value"].clone(), "migrated": true}))))
-        .build()
-        .unwrap();
+    let old = define_doc("watch.migration", 1, DocumentSemantics::Session, || {
+        obj(json!({"value": 3}))
+    })
+    .build()
+    .unwrap();
+    let current = define_doc("watch.migration", 2, DocumentSemantics::Session, || {
+        obj(json!({"value": 0, "migrated": false}))
+    })
+    .migrate(|value, _| {
+        Ok(obj(
+            json!({"value": value["value"].clone(), "migrated": true}),
+        ))
+    })
+    .build()
+    .unwrap();
     let harness = open_test_session();
     let session = &harness.session;
     let o = old.clone();
-    session.commit(move |tx| async move { tx.doc(&o, DocOwner::Session).await.map(|_| ()) }, ctx()).await.unwrap();
+    session
+        .commit(
+            move |tx| async move { tx.doc(&o, DocOwner::Session).await.map(|_| ()) },
+            ctx(),
+        )
+        .await
+        .unwrap();
     session.unload_documents().await.unwrap();
     let commits = harness.storage.commit_count();
-    let watch = session.watch_doc(&current, DocOwner::Session, ctx()).await.unwrap().unwrap();
-    assert_eq!(*watch.value().unwrap(), json!({"value": 3, "migrated": true}));
+    let watch = session
+        .watch_doc(&current, DocOwner::Session, ctx())
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        *watch.value().unwrap(),
+        json!({"value": 3, "migrated": true})
+    );
     assert_eq!(harness.storage.commit_count(), commits);
     let deliveries = start_recording(&watch);
     let c = current.clone();
-    session.commit(move |tx| async move { tx.doc(&c, DocOwner::Session).await.map(|_| ()) }, ctx()).await.unwrap();
+    session
+        .commit(
+            move |tx| async move { tx.doc(&c, DocOwner::Session).await.map(|_| ()) },
+            ctx(),
+        )
+        .await
+        .unwrap();
     flush().await;
     assert!(deliveries.lock().is_empty());
     let c = current.clone();
@@ -636,10 +786,12 @@ async fn can_replay_every_delivered_exact_operation_batch_from_the_acquisition_r
     session
         .commit(
             |tx| async move {
-                tx.doc(&state_doc(), DocOwner::Session).await?.update(|doc| {
-                    doc.insert("value".into(), json!(3));
-                    doc["items"].as_array_mut().unwrap().remove(0);
-                })?;
+                tx.doc(&state_doc(), DocOwner::Session)
+                    .await?
+                    .update(|doc| {
+                        doc.insert("value".into(), json!(3));
+                        doc["items"].as_array_mut().unwrap().remove(0);
+                    })?;
                 Ok(())
             },
             ctx(),
@@ -647,7 +799,10 @@ async fn can_replay_every_delivered_exact_operation_batch_from_the_acquisition_r
         .await
         .unwrap();
     flush().await;
-    assert_eq!(replica.lock().clone(), Some((*watch.value().unwrap()).clone()));
+    assert_eq!(
+        replica.lock().clone(),
+        Some((*watch.value().unwrap()).clone())
+    );
     watch.stop().await;
 }
 
@@ -660,7 +815,11 @@ async fn continues_after_the_tracker_cache_unloads() {
     let baseline = watch.value().unwrap();
     let reads = harness.storage.document_reads();
     session.unload_documents().await.unwrap();
-    let reloaded = session.snapshot(&state_doc(), DocOwner::Session, ctx()).await.unwrap().unwrap();
+    let reloaded = session
+        .snapshot(&state_doc(), DocOwner::Session, ctx())
+        .await
+        .unwrap()
+        .unwrap();
     assert_eq!(*reloaded, *baseline);
     assert!(!Arc::ptr_eq(&reloaded, &baseline));
     assert!(harness.storage.document_reads() > reads);

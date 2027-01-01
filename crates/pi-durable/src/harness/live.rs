@@ -13,7 +13,8 @@ use crate::error::Result;
 use crate::ids::{ConversationId, EntryId, SubmissionId, TaskId};
 use crate::session::Tx;
 use crate::types::{
-    DocumentSemantics, ForkPolicy, HistoryPolicy, JsonObject, SubmissionSettlement, TaskOutcome, TaskRecord,
+    DocumentSemantics, ForkPolicy, HistoryPolicy, JsonObject, SubmissionSettlement, TaskOutcome,
+    TaskRecord,
 };
 
 /// Presentation of one tool call of the current round, or of one nested call (`parent_*` set). A nested call's
@@ -187,7 +188,10 @@ static LIVE_DOC: LazyLock<DocToken> = LazyLock::new(|| {
     define_doc(
         "pi.live",
         1,
-        DocumentSemantics::Conversation { history: HistoryPolicy::Latest, fork: ForkPolicy::Initial },
+        DocumentSemantics::Conversation {
+            history: HistoryPolicy::Latest,
+            fork: ForkPolicy::Initial,
+        },
         JsonObject::new,
     )
     // REMINDER: a complete base whenever nothing runs: no generation and no running tool slot. Do not add a
@@ -197,7 +201,11 @@ static LIVE_DOC: LazyLock<DocToken> = LazyLock::new(|| {
             value
                 .get(key)
                 .and_then(Value::as_array)
-                .is_some_and(|slots| slots.iter().any(|slot| slot.get("status").and_then(Value::as_str) == Some("running")))
+                .is_some_and(|slots| {
+                    slots
+                        .iter()
+                        .any(|slot| slot.get("status").and_then(Value::as_str) == Some("running"))
+                })
         };
         value.get("generation").is_none() && !running("tools") && !running("nestedTools")
     })
@@ -236,7 +244,11 @@ pub fn end_run(live: &mut LiveState, task_id: TaskId) -> Vec<SubmissionId> {
 }
 
 /// Settle `inputs` with `settlement`.
-pub fn settle_inputs(tx: &Tx, inputs: &[SubmissionId], settlement: &SubmissionSettlement) -> Result<()> {
+pub fn settle_inputs(
+    tx: &Tx,
+    inputs: &[SubmissionId],
+    settlement: &SubmissionSettlement,
+) -> Result<()> {
     for id in inputs {
         tx.settle_submission(*id, settlement.clone())?;
     }
@@ -261,7 +273,10 @@ pub fn add_compaction_status(live: &mut LiveState, status: CompactionStatus) {
 
 /// The status of compaction task `task_id`, if listed.
 pub fn compaction_status(live: &mut LiveState, task_id: TaskId) -> Option<&mut CompactionStatus> {
-    live.compactions.as_mut()?.iter_mut().find(|status| status.task_id == task_id)
+    live.compactions
+        .as_mut()?
+        .iter_mut()
+        .find(|status| status.task_id == task_id)
 }
 
 /// Remove the status of compaction task `task_id`, and the list once empty.
@@ -280,20 +295,29 @@ pub fn remove_compaction_status(live: &mut LiveState, task_id: TaskId) {
 /// Remove the status of compaction task `task_id` and record that it failed with `error`.
 pub fn fail_compaction_status(live: &mut LiveState, task_id: TaskId, error: &str) {
     if let Some(status) = compaction_status(live, task_id) {
-        live.compaction_failure =
-            Some(CompactionFailure { task_id: status.task_id, reason: status.reason, error: error.to_owned() });
+        live.compaction_failure = Some(CompactionFailure {
+            task_id: status.task_id,
+            reason: status.reason,
+            error: error.to_owned(),
+        });
     }
     remove_compaction_status(live, task_id);
 }
 
 /// The slot of tool task `task_id`, model-issued or nested, if `pi.live` still lists it.
 pub fn tool_slot(live: &mut LiveState, task_id: TaskId) -> Option<&mut ToolSlot> {
-    if let Some(index) = live.tools.as_ref().and_then(|tools| tools.iter().position(|slot| slot.task_id == Some(task_id))) {
+    if let Some(index) = live
+        .tools
+        .as_ref()
+        .and_then(|tools| tools.iter().position(|slot| slot.task_id == Some(task_id)))
+    {
         return live.tools.as_mut().map(|tools| &mut tools[index]);
     }
     // Nested slots' task IDs ascend: each is appended in the commit that creates its task.
     let nested = live.nested_tools.as_mut()?;
-    let index = nested.binary_search_by(|slot| slot.task_id.cmp(&Some(task_id))).ok()?;
+    let index = nested
+        .binary_search_by(|slot| slot.task_id.cmp(&Some(task_id)))
+        .ok()?;
     Some(&mut nested[index])
 }
 
@@ -312,13 +336,20 @@ pub fn remove_nested_slots(live: &mut LiveState, task_id: TaskId) {
     let mut removed = std::collections::HashSet::new();
     removed.insert(task_id);
     for slot in nested.iter() {
-        if slot.parent_task_id.is_some_and(|parent| removed.contains(&parent)) {
+        if slot
+            .parent_task_id
+            .is_some_and(|parent| removed.contains(&parent))
+        {
             if let Some(id) = slot.task_id {
                 removed.insert(id);
             }
         }
     }
-    nested.retain(|slot| !slot.parent_task_id.is_some_and(|parent| removed.contains(&parent)));
+    nested.retain(|slot| {
+        !slot
+            .parent_task_id
+            .is_some_and(|parent| removed.contains(&parent))
+    });
     if nested.is_empty() {
         live.nested_tools = None;
     }
@@ -336,7 +367,11 @@ pub fn clear_progress(slot: &mut ToolSlot) {
 /// Harness cleanup for a terminal outcome the scheduler writes itself (`faulted` or `orphaned`). A run task ends its
 /// run; a tool task's slot is marked done without an entry; a compaction task's status is removed and its failure
 /// recorded. Ignores other kinds so it never creates `pi.live` elsewhere.
-pub async fn settle_scheduler_outcome(tx: &Tx, record: &TaskRecord, outcome: &TaskOutcome) -> Result<()> {
+pub async fn settle_scheduler_outcome(
+    tx: &Tx,
+    record: &TaskRecord,
+    outcome: &TaskOutcome,
+) -> Result<()> {
     match record.kind.as_str() {
         "pi.tool" => {
             update_live(tx, record.conversation_id, |live| {
@@ -353,11 +388,19 @@ pub async fn settle_scheduler_outcome(tx: &Tx, record: &TaskRecord, outcome: &Ta
                 TaskOutcome::Orphaned { reason } => reason.clone(),
                 _ => String::new(),
             };
-            update_live(tx, record.conversation_id, |live| fail_compaction_status(live, record.id, &error)).await
+            update_live(tx, record.conversation_id, |live| {
+                fail_compaction_status(live, record.id, &error)
+            })
+            .await
         }
         "pi.generation" => {
-            let live_state: LiveState = super::docs::read_doc(tx, live_doc(), record.conversation_id).await?;
-            if live_state.run.as_ref().is_none_or(|run| run.task_id != record.id) {
+            let live_state: LiveState =
+                super::docs::read_doc(tx, live_doc(), record.conversation_id).await?;
+            if live_state
+                .run
+                .as_ref()
+                .is_none_or(|run| run.task_id != record.id)
+            {
                 return Ok(());
             }
             super::generation::convert_partial(tx, record.conversation_id).await?;
@@ -366,9 +409,10 @@ pub async fn settle_scheduler_outcome(tx: &Tx, record: &TaskRecord, outcome: &Ta
                     reason: "faulted".to_owned(),
                     detail: Some(Value::String(error.message.clone())),
                 },
-                TaskOutcome::Orphaned { reason } => {
-                    SubmissionSettlement::Unanswered { reason: reason.clone(), detail: None }
-                }
+                TaskOutcome::Orphaned { reason } => SubmissionSettlement::Unanswered {
+                    reason: reason.clone(),
+                    detail: None,
+                },
                 _ => return Ok(()),
             };
             end_run_in(tx, record.conversation_id, record.id, settlement).await

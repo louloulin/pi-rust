@@ -86,7 +86,10 @@ pub fn render_declarations(tools: &[CodemodeTool], globals: &[CodemodeTool]) -> 
                 )
             })
             .collect();
-        sections.push(format!("declare const tools: {{\n{}\n}};", members.join("\n")));
+        sections.push(format!(
+            "declare const tools: {{\n{}\n}};",
+            members.join("\n")
+        ));
     }
     let mut namespaces: Vec<(String, Vec<String>)> = Vec::new();
     for global in globals {
@@ -289,7 +292,9 @@ fn resolve_ref<'a>(reference: &str, root: &'a Value) -> Option<&'a Value> {
     let mut current = root;
     let path = reference.get(2..).unwrap_or("");
     for segment in path.split('/').filter(|s| !s.is_empty()) {
-        let key = percent_decode(segment)?.replace("~1", "/").replace("~0", "~");
+        let key = percent_decode(segment)?
+            .replace("~1", "/")
+            .replace("~0", "~");
         current = current.as_object()?.get(&key)?;
     }
     match current {

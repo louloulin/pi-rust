@@ -63,6 +63,12 @@
 use std::collections::HashMap;
 use std::io::{ErrorKind, Read, Write};
 use std::net::{Shutdown, SocketAddr, TcpListener, TcpStream, ToSocketAddrs};
+// Unix domain sockets are an AF_UNIX family: Linux and macOS have them,
+// Windows does not (it has named pipes instead, which are a different
+// object with a different lifetime). The `Unix` arms below are therefore
+// compiled only where the types exist, and the pipe entry points answer
+// `ENOTSUP` on Windows rather than pretending a socket was opened.
+#[cfg(unix)]
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU64, AtomicU8, Ordering};
@@ -106,6 +112,11 @@ const READ_CHUNK: usize = 64 * 1024;
 /// no such answer.
 enum Stream {
     Tcp(TcpStream),
+    /// An AF_UNIX socket. Only the platforms that have the family carry
+    /// this variant; on Windows a pipe path is refused at the door
+    /// (`dial_pipe` / `bind_pipe`) instead of being opened as something
+    /// that is not a socket.
+    #[cfg(unix)]
     Unix(UnixStream),
     /// A TLS session over a TCP socket.
     ///
@@ -136,6 +147,7 @@ impl Stream {
     fn endpoints(&self) -> (Option<SocketAddr>, Option<SocketAddr>) {
         match self {
             Self::Tcp(stream) => (stream.local_addr().ok(), stream.peer_addr().ok()),
+            #[cfg(unix)]
             Self::Unix(_) => (None, None),
             // The same two ends as the plain socket: TLS is a layer over it,
             // not a different endpoint.
@@ -149,6 +161,7 @@ impl Stream {
     fn set_read_timeout(&self, timeout: Option<Duration>) -> std::io::Result<()> {
         match self {
             Self::Tcp(stream) => stream.set_read_timeout(timeout),
+            #[cfg(unix)]
             Self::Unix(stream) => stream.set_read_timeout(timeout),
             Self::Tls(stream) => stream
                 .lock()
@@ -164,6 +177,7 @@ impl Stream {
         // coalesce, so answering `Ok` is the same answer.
         match self {
             Self::Tcp(stream) => stream.set_nodelay(no_delay),
+            #[cfg(unix)]
             Self::Unix(_) => Ok(()),
             Self::Tls(stream) => stream
                 .lock()
@@ -186,6 +200,7 @@ impl Stream {
                 let mut handle: &TcpStream = stream;
                 handle.write_all(bytes)
             }
+            #[cfg(unix)]
             Self::Unix(stream) => {
                 let mut handle: &UnixStream = stream;
                 handle.write_all(bytes)
@@ -201,6 +216,7 @@ impl Stream {
     fn shutdown_write(&self) -> std::io::Result<()> {
         match self {
             Self::Tcp(stream) => stream.shutdown(Shutdown::Write),
+            #[cfg(unix)]
             Self::Unix(stream) => stream.shutdown(Shutdown::Write),
             // The transport's half-close, not a TLS `close_notify`: node's
             // `end()` on a TLS socket sends the close-notify through
@@ -217,6 +233,7 @@ impl Stream {
     fn shutdown_both(&self) -> std::io::Result<()> {
         match self {
             Self::Tcp(stream) => stream.shutdown(Shutdown::Both),
+            #[cfg(unix)]
             Self::Unix(stream) => stream.shutdown(Shutdown::Both),
             Self::Tls(stream) => stream
                 .lock()
@@ -234,6 +251,7 @@ impl Stream {
                 let mut handle: &TcpStream = stream;
                 handle.read(buffer)
             }
+            #[cfg(unix)]
             Self::Unix(stream) => {
                 let mut handle: &UnixStream = stream;
                 handle.read(buffer)
@@ -253,6 +271,9 @@ impl Stream {
 /// only accepts, and the accept loop is written once.
 enum Bound {
     Tcp(TcpListener),
+    /// An AF_UNIX listener. See [`Stream::Unix`] for why the variant is
+    /// unix-only.
+    #[cfg(unix)]
     Unix(UnixListener),
 }
 
@@ -260,6 +281,7 @@ impl Bound {
     fn set_nonblocking(&self, nonblocking: bool) -> std::io::Result<()> {
         match self {
             Self::Tcp(listener) => listener.set_nonblocking(nonblocking),
+            #[cfg(unix)]
             Self::Unix(listener) => listener.set_nonblocking(nonblocking),
         }
     }
@@ -272,6 +294,7 @@ impl Bound {
             Self::Tcp(listener) => listener
                 .accept()
                 .map(|(stream, remote)| (Stream::Tcp(stream), Some(remote))),
+            #[cfg(unix)]
             Self::Unix(listener) => listener
                 .accept()
                 .map(|(stream, _)| (Stream::Unix(stream), None)),
@@ -282,6 +305,7 @@ impl Bound {
     fn tcp_addr(&self) -> Option<SocketAddr> {
         match self {
             Self::Tcp(listener) => listener.local_addr().ok(),
+            #[cfg(unix)]
             Self::Unix(_) => None,
         }
     }
@@ -1271,10 +1295,39 @@ fn dial(host: &str, port: u16) -> Result<Stream, NetError> {
 /// Connect to a pipe. Node's path form has no port and no host, so a
 /// failure names the path in the address slot and reports the syscall
 /// `connect` the same way an IP refusal does.
+#[cfg(unix)]
 fn dial_pipe(path: &std::path::Path) -> Result<Stream, NetError> {
     UnixStream::connect(path)
         .map(Stream::Unix)
         .map_err(|error| NetError::from_io_pipe(&error, "connect", path))
+}
+
+/// Connect to a pipe on a platform without the AF_UNIX family.
+///
+/// Windows has named pipes (`\\.\pipe\name`), which are a different
+/// object with a different lifetime and a different addressing rule, and
+/// node's Windows build routes the `path` form to them. This port does
+/// not implement named pipes, so the call is refused with `ENOTSUP`
+/// rather than answered with a socket that is not what was asked for.
+#[cfg(not(unix))]
+fn dial_pipe(path: &std::path::Path) -> Result<Stream, NetError> {
+    Err(pipe_unsupported("connect", path))
+}
+
+/// A pipe the platform cannot provide.
+///
+/// `ENOTSUP` is the honest answer: the platform has no AF_UNIX family, so
+/// the operation is not supported rather than failed.
+#[cfg(not(unix))]
+fn pipe_unsupported(syscall: &str, path: &std::path::Path) -> NetError {
+    NetError::new(
+        "ENOTSUP",
+        syscall,
+        format!(
+            "{syscall} ENOTSUP: unix domain sockets are not available on this platform {}",
+            path.display()
+        ),
+    )
 }
 
 /// Bind a pipe. A `path` that already holds a socket is `EADDRINUSE`, which
@@ -1289,10 +1342,18 @@ fn dial_pipe(path: &std::path::Path) -> Result<Stream, NetError> {
 /// reports `syscall === "bind"`. Both messages still end in the address, so
 /// a handler that matches on `code` is unaffected and one that matches on
 /// `syscall` has to match on both.
+#[cfg(unix)]
 fn bind_pipe(path: &std::path::Path) -> Result<Bound, NetError> {
     UnixListener::bind(path)
         .map(Bound::Unix)
         .map_err(|error| NetError::from_io_pipe(&error, "listen", path))
+}
+
+/// Bind a pipe on a platform without the AF_UNIX family. See
+/// [`dial_pipe`] for why the answer is `ENOTSUP`.
+#[cfg(not(unix))]
+fn bind_pipe(path: &std::path::Path) -> Result<Bound, NetError> {
+    Err(pipe_unsupported("listen", path))
 }
 
 /// Bind a listener, trying the families in the order node does.
@@ -1387,6 +1448,7 @@ fn apply_keep_alive(stream: &Stream, enabled: bool, delay_ms: u64) -> Result<(),
     let tls_guard;
     let socket = match stream {
         Stream::Tcp(stream) => SockRef::from(stream),
+        #[cfg(unix)]
         Stream::Unix(stream) => SockRef::from(stream),
         // The options belong to the transport, so a TLS socket sets them on
         // the socket underneath — which is where the kernel would apply them
@@ -1415,6 +1477,7 @@ fn apply_type_of_service(stream: &Stream, value: u32) {
     let tls_guard;
     let socket = match stream {
         Stream::Tcp(stream) => SockRef::from(stream),
+        #[cfg(unix)]
         Stream::Unix(stream) => SockRef::from(stream),
         Stream::Tls(stream) => {
             tls_guard = stream.lock().expect("tls stream lock");

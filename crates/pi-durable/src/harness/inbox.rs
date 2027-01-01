@@ -13,8 +13,8 @@ use crate::error::{Error, Result};
 use crate::ids::{ConversationId, EntryId, SubmissionId};
 use crate::session::{DocDraft, Tx};
 use crate::types::{
-    ContextEdit, DocumentSemantics, DraftHead, EntryDraft, EntryRecord, ForkPolicy, HistoryPolicy, JsonObject,
-    SubmissionSettlement,
+    ContextEdit, DocumentSemantics, DraftHead, EntryDraft, EntryRecord, ForkPolicy, HistoryPolicy,
+    JsonObject, SubmissionSettlement,
 };
 
 /// Kind of a queued item.
@@ -56,14 +56,22 @@ static INBOX_DOC: LazyLock<DocToken> = LazyLock::new(|| {
     define_doc(
         "pi.inbox",
         1,
-        DocumentSemantics::Conversation { history: HistoryPolicy::Latest, fork: ForkPolicy::Initial },
+        DocumentSemantics::Conversation {
+            history: HistoryPolicy::Latest,
+            fork: ForkPolicy::Initial,
+        },
         || {
             let mut object = JsonObject::new();
             object.insert("items".into(), Value::Array(Vec::new()));
             object
         },
     )
-    .checkpoint_when(|value, _, _| value.get("items").and_then(Value::as_array).is_none_or(Vec::is_empty))
+    .checkpoint_when(|value, _, _| {
+        value
+            .get("items")
+            .and_then(Value::as_array)
+            .is_none_or(Vec::is_empty)
+    })
     .build()
     .expect("pi.inbox definition is valid")
 });
@@ -108,7 +116,9 @@ pub struct Boundary {
 impl Boundary {
     /// Write the items back to `pi.inbox`.
     pub fn flush(&self) -> Result<()> {
-        let state = InboxState { items: self.items.clone() };
+        let state = InboxState {
+            items: self.items.clone(),
+        };
         let next = to_object(&state)?;
         if next != self.original {
             self.draft.replace(next)?;
@@ -127,8 +137,15 @@ pub struct BoundaryResult {
 
 /// Read what a boundary needs. Table reads must precede the commit's first table write, so callers prepare the
 /// boundary at the start of their commit.
-pub async fn prepare_boundary(tx: &Tx, conversation_id: ConversationId, modes: QueueModes) -> Result<Boundary> {
-    let head = tx.latest_head_marker(conversation_id).await?.and_then(|marker| marker.head);
+pub async fn prepare_boundary(
+    tx: &Tx,
+    conversation_id: ConversationId,
+    modes: QueueModes,
+) -> Result<Boundary> {
+    let head = tx
+        .latest_head_marker(conversation_id)
+        .await?
+        .and_then(|marker| marker.head);
     let draft = tx.doc(inbox_doc(), conversation_id).await?;
     let original = draft.get()?;
     let state: InboxState = from_object(original.clone())?;
@@ -163,15 +180,23 @@ pub fn entry_draft_to_json(draft: &EntryDraft) -> Value {
         None => {}
     }
     if let Some(edits) = &draft.edits {
-        object.insert("edits".into(), serde_json::to_value(edits).unwrap_or(Value::Null));
+        object.insert(
+            "edits".into(),
+            serde_json::to_value(edits).unwrap_or(Value::Null),
+        );
     }
     Value::Object(object)
 }
 
 /// The inverse of [`entry_draft_to_json`].
 pub fn entry_draft_from_json(value: &Value) -> Result<EntryDraft> {
-    let object = value.as_object().ok_or_else(|| Error::msg("An inbox write entry must be an object"))?;
-    let kind = object.get("kind").and_then(Value::as_str).ok_or_else(|| Error::msg("An inbox write entry needs a kind"))?;
+    let object = value
+        .as_object()
+        .ok_or_else(|| Error::msg("An inbox write entry must be an object"))?;
+    let kind = object
+        .get("kind")
+        .and_then(Value::as_str)
+        .ok_or_else(|| Error::msg("An inbox write entry needs a kind"))?;
     let mut draft = EntryDraft::new(kind);
     if let Some(model) = object.get("model").and_then(Value::as_array) {
         draft.model = Some(model.clone());
@@ -199,13 +224,22 @@ pub fn entry_draft_from_json(value: &Value) -> Result<EntryDraft> {
 /// them, each in ID order, so user items queued before a reset run in the new context. A write whose head targets an
 /// entry before the active range, including a range started earlier in this commit, is stale. Selected and stale items
 /// are removed positionally. Writes the inbox back.
-pub async fn apply_boundary(tx: &Tx, boundary: &mut Boundary, at: BoundaryAt, now: u64) -> Result<BoundaryResult> {
+pub async fn apply_boundary(
+    tx: &Tx,
+    boundary: &mut Boundary,
+    at: BoundaryAt,
+    now: u64,
+) -> Result<BoundaryResult> {
     let conversation_id = boundary.conversation_id;
     let reset = has_queued_reset(&boundary.items);
     let is_final = at == BoundaryAt::Final || reset;
     let pick = |items: &[InboxItem], mode: InboxMode, queue_mode: QueueMode| -> Vec<usize> {
-        let indexes: Vec<usize> =
-            items.iter().enumerate().filter(|(_, item)| item.mode == mode).map(|(index, _)| index).collect();
+        let indexes: Vec<usize> = items
+            .iter()
+            .enumerate()
+            .filter(|(_, item)| item.mode == mode)
+            .map(|(index, _)| index)
+            .collect();
         match queue_mode {
             QueueMode::All => indexes,
             QueueMode::OneAtATime => indexes.into_iter().take(1).collect(),
@@ -220,7 +254,11 @@ pub async fn apply_boundary(tx: &Tx, boundary: &mut Boundary, at: BoundaryAt, no
         .collect();
     let mut users = pick(&boundary.items, InboxMode::Steer, boundary.steering_mode);
     if is_final {
-        users.extend(pick(&boundary.items, InboxMode::FollowUp, boundary.follow_up_mode));
+        users.extend(pick(
+            &boundary.items,
+            InboxMode::FollowUp,
+            boundary.follow_up_mode,
+        ));
     }
     users.sort_unstable();
 
@@ -230,7 +268,10 @@ pub async fn apply_boundary(tx: &Tx, boundary: &mut Boundary, at: BoundaryAt, no
         if is_stale(boundary, &draft) {
             tx.settle_submission(
                 item.id,
-                SubmissionSettlement::Unanswered { reason: "stale".to_owned(), detail: None },
+                SubmissionSettlement::Unanswered {
+                    reason: "stale".to_owned(),
+                    detail: None,
+                },
             )?;
             continue;
         }
@@ -246,7 +287,10 @@ pub async fn apply_boundary(tx: &Tx, boundary: &mut Boundary, at: BoundaryAt, no
     let mut placed = Vec::new();
     for &index in &users {
         let item = boundary.items[index].clone();
-        let entry = item.entry.as_ref().and_then(|value| serde_json::from_value::<InputEntry>(value.clone()).ok());
+        let entry = item
+            .entry
+            .as_ref()
+            .and_then(|value| serde_json::from_value::<InputEntry>(value.clone()).ok());
         let content = item.content.clone().unwrap_or(Value::Null);
         let appended = append_input(tx, conversation_id, &content, entry.as_ref(), now).await?;
         tx.place_submission(item.id, appended.id)?;
@@ -258,7 +302,10 @@ pub async fn apply_boundary(tx: &Tx, boundary: &mut Boundary, at: BoundaryAt, no
         boundary.items.remove(index);
     }
     boundary.flush()?;
-    Ok(BoundaryResult { users: placed, reset })
+    Ok(BoundaryResult {
+        users: placed,
+        reset,
+    })
 }
 
 /// Append the entry an input is placed as: `entry`'s kind and data, or `pi.user`, with the user message of `content`.
@@ -300,7 +347,12 @@ pub fn is_display_only(entry: &EntryDraft) -> bool {
 pub fn has_queued_reset(items: &[InboxItem]) -> bool {
     items.iter().any(|item| {
         item.mode == InboxMode::Write
-            && item.entry.as_ref().and_then(|entry| entry.get("head")).and_then(Value::as_str) == Some("self")
+            && item
+                .entry
+                .as_ref()
+                .and_then(|entry| entry.get("head"))
+                .and_then(Value::as_str)
+                == Some("self")
     })
 }
 
@@ -310,7 +362,11 @@ pub fn is_stale(boundary: &Boundary, entry: &EntryDraft) -> bool {
 }
 
 /// Remove a withdrawn submission's item; the caller settles the submission.
-pub async fn remove_inbox_item(tx: &Tx, conversation_id: ConversationId, id: SubmissionId) -> Result<()> {
+pub async fn remove_inbox_item(
+    tx: &Tx,
+    conversation_id: ConversationId,
+    id: SubmissionId,
+) -> Result<()> {
     update_doc::<InboxState, _>(tx, inbox_doc(), conversation_id, |state| {
         if let Some(index) = state.items.iter().position(|item| item.id == id) {
             state.items.remove(index);
@@ -334,7 +390,13 @@ pub async fn withdraw_queued_inputs(tx: &Tx, conversation_id: ConversationId) ->
     })
     .await?;
     for id in withdrawn {
-        tx.settle_submission(id, SubmissionSettlement::Unanswered { reason: "aborted".to_owned(), detail: None })?;
+        tx.settle_submission(
+            id,
+            SubmissionSettlement::Unanswered {
+                reason: "aborted".to_owned(),
+                detail: None,
+            },
+        )?;
     }
     Ok(())
 }

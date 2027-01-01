@@ -18,16 +18,20 @@ use serde_json::{json, Value};
 
 use super::coerce::coerce_arguments;
 use super::live::{
-    clear_progress, finish_slot, read_live, tool_slot, update_live, write_live, NestedToolSummary, ToolSlot,
+    clear_progress, finish_slot, read_live, tool_slot, update_live, write_live, NestedToolSummary,
+    ToolSlot,
 };
 use super::models::Models;
-use super::output::{bound_output, Chunk, OutputBuffer, OutputLimits, OutputSkip, Progress, Retain, PROGRESS_BYTES_PER_SECOND};
+use super::output::{
+    bound_output, Chunk, OutputBuffer, OutputLimits, OutputSkip, Progress, Retain,
+    PROGRESS_BYTES_PER_SECOND,
+};
 use super::registry::RegistrySnapshot;
 use super::runtime::TaskRuntime;
 use super::task::{define_task, input_of, state_of, NextTaskState, RunningTask, Task};
 use super::types::{
-    Agent, HookApi, HookHandlers, NestedToolExecutionResult, Replay, ToolControl, ToolDiagnostic, ToolExecutionResult,
-    ToolHookCall, ToolRegistration, ExecutionEnv,
+    Agent, ExecutionEnv, HookApi, HookHandlers, NestedToolExecutionResult, Replay, ToolControl,
+    ToolDiagnostic, ToolExecutionResult, ToolHookCall, ToolRegistration,
 };
 use super::usage::{record_usage, UsageBucket};
 use crate::documents::{define_doc_family, DocToken};
@@ -37,14 +41,18 @@ use crate::ids::{ConversationId, EntryId, TaskId};
 use crate::session::Tx;
 use crate::truncate::{utf8_byte_length, DEFAULT_MAX_BYTES, DEFAULT_MAX_LINES};
 use crate::types::{
-    DocumentSemantics, EntryDraft, EntryRecord, JsonObject, TaskAbortReason, TaskOptions, TaskOutcome, TaskOutcomeError,
-    TaskOwnership, TaskRecord,
+    DocumentSemantics, EntryDraft, EntryRecord, JsonObject, TaskAbortReason, TaskOptions,
+    TaskOutcome, TaskOutcomeError, TaskOwnership, TaskRecord,
 };
 
 /// A model-issued call, read from its assistant entry, or a nested call a running tool made through
 /// `execute_tool()`, whose call the input carries because no entry holds it.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "lowercase", rename_all_fields = "camelCase")]
+#[serde(
+    tag = "kind",
+    rename_all = "lowercase",
+    rename_all_fields = "camelCase"
+)]
 pub enum ToolTaskInput {
     /// Read from the assistant entry.
     Model {
@@ -89,9 +97,11 @@ pub enum ToolTaskCheckpoint {
 const MADE_NESTED_CALLS: &str = "pi.tool.madeNestedCalls";
 
 static NESTED_CALL_DOC: LazyLock<DocToken> = LazyLock::new(|| {
-    define_doc_family("pi.tool.nested-call", 1, DocumentSemantics::Task, |_| JsonObject::new())
-        .build()
-        .expect("pi.tool.nested-call definition is valid")
+    define_doc_family("pi.tool.nested-call", 1, DocumentSemantics::Task, |_| {
+        JsonObject::new()
+    })
+    .build()
+    .expect("pi.tool.nested-call definition is valid")
 });
 
 /// The nested calls of a tool call, a task-scoped family of the calling task keyed by the nested call's key. Members
@@ -101,18 +111,23 @@ pub fn nested_call_doc() -> &'static DocToken {
 }
 
 static TOOL_TASK: LazyLock<Task> = LazyLock::new(|| {
-    define_task("pi.tool", 2, |_| Ok(serde_json::to_value(ToolTaskCheckpoint::Call)?), abort)
-        // Version 1 had only model-issued calls.
-        .migrate(|input, checkpoint, _| {
-            let mut input = input.clone();
-            if let Some(object) = input.as_object_mut() {
-                object.insert("kind".into(), json!("model"));
-            }
-            Ok((input, checkpoint.clone()))
-        })
-        .phase("call", call_phase)
-        .phase("execute", execute_phase)
-        .build()
+    define_task(
+        "pi.tool",
+        2,
+        |_| Ok(serde_json::to_value(ToolTaskCheckpoint::Call)?),
+        abort,
+    )
+    // Version 1 had only model-issued calls.
+    .migrate(|input, checkpoint, _| {
+        let mut input = input.clone();
+        if let Some(object) = input.as_object_mut() {
+            object.insert("kind".into(), json!("model"));
+        }
+        Ok((input, checkpoint.clone()))
+    })
+    .phase("call", call_phase)
+    .phase("execute", execute_phase)
+    .build()
 });
 
 /// The built-in tool task definition.
@@ -130,29 +145,57 @@ enum Ending {
 }
 
 /// The called tool: among the tools the model is offered for a model-issued call, else among those tools may call.
-async fn resolve_tool(runtime: &TaskRuntime, input: &ToolTaskInput, name: &str, context: &Context) -> Result<Option<ToolRegistration>> {
+async fn resolve_tool(
+    runtime: &TaskRuntime,
+    input: &ToolTaskInput,
+    name: &str,
+    context: &Context,
+) -> Result<Option<ToolRegistration>> {
     let agent: Agent = runtime.agent(context).await?;
-    let tools = if matches!(input, ToolTaskInput::Model { .. }) { agent.tools } else { agent.callable };
+    let tools = if matches!(input, ToolTaskInput::Model { .. }) {
+        agent.tools
+    } else {
+        agent.callable
+    };
     Ok(tools.into_iter().find(|tool| tool.name == name))
 }
 
 /// The call: from the input for a nested call, which hooks see with its parent, else from the assistant entry.
-async fn read_call(runtime: &TaskRuntime, input: &ToolTaskInput, context: &Context) -> Result<ToolHookCall> {
+async fn read_call(
+    runtime: &TaskRuntime,
+    input: &ToolTaskInput,
+    context: &Context,
+) -> Result<ToolHookCall> {
     match input {
-        ToolTaskInput::Nested { parent, parent_call_id, call, .. } => Ok(ToolHookCall {
+        ToolTaskInput::Nested {
+            parent,
+            parent_call_id,
+            call,
+            ..
+        } => Ok(ToolHookCall {
             id: super::messages::call_id(call).to_owned(),
             name: super::messages::call_name(call).to_owned(),
             arguments: call.get("arguments").cloned().unwrap_or_else(|| json!({})),
             parent: Some((*parent, parent_call_id.clone())),
         }),
         ToolTaskInput::Model { assistant, call_id } => {
-            let entry = runtime.entry_of(crate::entries::ASSISTANT_ENTRY_KIND, *assistant, context).await?;
-            let message = entry.and_then(|entry| entry.model).and_then(|model| model.into_iter().next());
+            let entry = runtime
+                .entry_of(crate::entries::ASSISTANT_ENTRY_KIND, *assistant, context)
+                .await?;
+            let message = entry
+                .and_then(|entry| entry.model)
+                .and_then(|model| model.into_iter().next());
             let call = message
                 .filter(|message| super::messages::role(message) == "assistant")
-                .and_then(|message| super::messages::tool_calls(&message).into_iter().find(|call| super::messages::call_id(call) == call_id));
+                .and_then(|message| {
+                    super::messages::tool_calls(&message)
+                        .into_iter()
+                        .find(|call| super::messages::call_id(call) == call_id)
+                });
             let Some(call) = call else {
-                return Err(Error::msg(format!("Entry {assistant} has no tool call {call_id}")));
+                return Err(Error::msg(format!(
+                    "Entry {assistant} has no tool call {call_id}"
+                )));
             };
             Ok(ToolHookCall {
                 id: call_id.clone(),
@@ -202,8 +245,20 @@ async fn call_phase(task: RunningTask, runtime: TaskRuntime, context: Context) -
     let input: ToolTaskInput = input_of(&task)?;
     let call = read_call(&runtime, &input, &context).await?;
     let Some(tool) = resolve_tool(&runtime, &input, &call.name, &context).await? else {
-        let error = harness_error("tool_unavailable", &format!("Tool {} is not available", call.name));
-        return settle(&runtime, &input, &call, Ending::Completed, move |_| error, &context, None).await;
+        let error = harness_error(
+            "tool_unavailable",
+            &format!("Tool {} is not available", call.name),
+        );
+        return settle(
+            &runtime,
+            &input,
+            &call,
+            Ending::Completed,
+            move |_| error,
+            &context,
+            None,
+        )
+        .await;
     };
     let mut args = match &call.arguments {
         Value::Object(object) => object.clone(),
@@ -214,11 +269,29 @@ async fn call_phase(task: RunningTask, runtime: TaskRuntime, context: Context) -
             Ok(Value::Object(prepared)) => args = prepared,
             Ok(_) => {
                 let error = invalid("prepareArguments must return an object");
-                return settle(&runtime, &input, &call, Ending::Completed, move |_| error, &context, None).await;
+                return settle(
+                    &runtime,
+                    &input,
+                    &call,
+                    Ending::Completed,
+                    move |_| error,
+                    &context,
+                    None,
+                )
+                .await;
             }
             Err(message) => {
                 let error = invalid(&message);
-                return settle(&runtime, &input, &call, Ending::Completed, move |_| error, &context, None).await;
+                return settle(
+                    &runtime,
+                    &input,
+                    &call,
+                    Ending::Completed,
+                    move |_| error,
+                    &context,
+                    None,
+                )
+                .await;
             }
         }
     }
@@ -226,17 +299,34 @@ async fn call_phase(task: RunningTask, runtime: TaskRuntime, context: Context) -
         Ok(coerced) => args = coerced,
         Err(message) => {
             let error = invalid(&message);
-            return settle(&runtime, &input, &call, Ending::Completed, move |_| error, &context, None).await;
+            return settle(
+                &runtime,
+                &input,
+                &call,
+                Ending::Completed,
+                move |_| error,
+                &context,
+                None,
+            )
+            .await;
         }
     }
     let mut block: Option<String> = None;
     for handlers in runtime.hook_handlers(&context).await? {
-        let HookHandlers::Tool(hooks) = handlers else { continue };
+        let HookHandlers::Tool(hooks) = handlers else {
+            continue;
+        };
         if block.is_some() {
             continue;
         }
-        let hook_call = ToolHookCall { arguments: Value::Object(args.clone()), ..call.clone() };
-        match hooks.before_tool(&hook_call, &hook_api(&runtime), &context).await {
+        let hook_call = ToolHookCall {
+            arguments: Value::Object(args.clone()),
+            ..call.clone()
+        };
+        match hooks
+            .before_tool(&hook_call, &hook_api(&runtime), &context)
+            .await
+        {
             Ok(Some(decision)) => {
                 if let Some(reason) = decision.block {
                     block = Some(reason);
@@ -255,20 +345,40 @@ async fn call_phase(task: RunningTask, runtime: TaskRuntime, context: Context) -
     }
     if let Some(reason) = block {
         let blocked = harness_error("blocked", &format!("Tool call blocked: {reason}"));
-        return settle(&runtime, &input, &call, Ending::Completed, move |_| blocked, &context, None).await;
+        return settle(
+            &runtime,
+            &input,
+            &call,
+            Ending::Completed,
+            move |_| blocked,
+            &context,
+            None,
+        )
+        .await;
     }
     match validate(&tool, &args) {
         Ok(coerced) => args = coerced,
         Err(message) => {
             let error = invalid(&message);
-            return settle(&runtime, &input, &call, Ending::Completed, move |_| error, &context, None).await;
+            return settle(
+                &runtime,
+                &input,
+                &call,
+                Ending::Completed,
+                move |_| error,
+                &context,
+                None,
+            )
+            .await;
         }
     }
     let conversation_id = runtime.conversation_id();
     let task_id = runtime.task_id();
     // A nested slot shows the arguments the call runs with, which repair, hooks, and coercion may have changed.
     let changed = match &input {
-        ToolTaskInput::Nested { call, .. } => call.get("arguments") != Some(&Value::Object(args.clone())),
+        ToolTaskInput::Nested { call, .. } => {
+            call.get("arguments") != Some(&Value::Object(args.clone()))
+        }
         ToolTaskInput::Model { .. } => false,
     };
     let replay = tool.replay.unwrap_or(Replay::Unsafe);
@@ -285,7 +395,12 @@ async fn call_phase(task: RunningTask, runtime: TaskRuntime, context: Context) -
                     }
                 })
                 .await?;
-                Ok(Some(NextTaskState::running(&ToolTaskCheckpoint::Execute { arguments: final_args, replay })?))
+                Ok(Some(NextTaskState::running(
+                    &ToolTaskCheckpoint::Execute {
+                        arguments: final_args,
+                        replay,
+                    },
+                )?))
             },
             &context,
         )
@@ -301,7 +416,11 @@ async fn execute_phase(task: RunningTask, runtime: TaskRuntime, context: Context
     };
     let call = read_call(&runtime, &input, &context).await?;
     let tool = resolve_tool(&runtime, &input, &call.name, &context).await?;
-    if let (Replay::Safe, Some(tool)) = (replay, tool.as_ref().filter(|tool| tool.replay == Some(Replay::Safe))) {
+    if let (Replay::Safe, Some(tool)) = (
+        replay,
+        tool.as_ref()
+            .filter(|tool| tool.replay == Some(Replay::Safe)),
+    ) {
         // The rerun reports from scratch; clear what the interrupted attempt published.
         let conversation_id = runtime.conversation_id();
         let task_id = runtime.task_id();
@@ -321,10 +440,22 @@ async fn execute_phase(task: RunningTask, runtime: TaskRuntime, context: Context
             .await?;
         return run(&runtime, &input, &call, tool, arguments, &context).await;
     }
-    let message = format!("Tool {} was interrupted and may have partially run", call.name);
+    let message = format!(
+        "Tool {} was interrupted and may have partially run",
+        call.name
+    );
     // `failed` records cancellation intent, so the call's owned conversations, left unsupervised, are aborted.
     let ending = Ending::Failed(message.clone());
-    settle(&runtime, &input, &call, ending, move |slot| from_slot(slot, "interrupted", &message), &context, None).await
+    settle(
+        &runtime,
+        &input,
+        &call,
+        ending,
+        move |slot| from_slot(slot, "interrupted", &message),
+        &context,
+        None,
+    )
+    .await
 }
 
 async fn abort(task: RunningTask, runtime: TaskRuntime, context: Context) -> Result<()> {
@@ -335,11 +466,32 @@ async fn abort(task: RunningTask, runtime: TaskRuntime, context: Context) -> Res
     let (code, message) = if task.abort_reason != Some(TaskAbortReason::Restart) {
         ("aborted", format!("Tool {} was aborted", call.name))
     } else if matches!(checkpoint, ToolTaskCheckpoint::Execute { .. }) {
-        ("interrupted", format!("Tool {} was interrupted by a restart and may have partially run", call.name))
+        (
+            "interrupted",
+            format!(
+                "Tool {} was interrupted by a restart and may have partially run",
+                call.name
+            ),
+        )
     } else {
-        ("abandoned", format!("Tool {} was not started: its caller ended with a restart", call.name))
+        (
+            "abandoned",
+            format!(
+                "Tool {} was not started: its caller ended with a restart",
+                call.name
+            ),
+        )
     };
-    settle(&runtime, &input, &call, Ending::Aborted, move |slot| from_slot(slot, code, &message), &context, None).await
+    settle(
+        &runtime,
+        &input,
+        &call,
+        Ending::Aborted,
+        move |slot| from_slot(slot, code, &message),
+        &context,
+        None,
+    )
+    .await
 }
 
 // ─── Execution ────────────────────────────────────────────────────────────────────────────────
@@ -411,7 +563,10 @@ pub struct ToolExecutionApi {
 impl ToolExecutionApi {
     fn assert_live(&self) -> Result<()> {
         if self.shared.ended.load(Ordering::SeqCst) {
-            return Err(Error::msg(format!("Tool call {} has settled", self.shared.call_id)));
+            return Err(Error::msg(format!(
+                "Tool call {} has settled",
+                self.shared.call_id
+            )));
         }
         Ok(())
     }
@@ -468,7 +623,9 @@ impl ToolExecutionApi {
                 Err(_) => Ok(()),
             }
         };
-        await_with_context(waited, context).await.map_err(Error::Aborted)?
+        await_with_context(waited, context)
+            .await
+            .map_err(Error::Aborted)?
     }
 
     /// Commit `change` on the Session line.
@@ -479,7 +636,10 @@ impl ToolExecutionApi {
         Fut: std::future::Future<Output = Result<T>> + Send + 'static,
     {
         self.assert_live()?;
-        self.shared.runtime.commit_value(move |tx, _| change(tx), context).await
+        self.shared
+            .runtime
+            .commit_value(move |tx, _| change(tx), context)
+            .await
     }
 
     /// Read a durable memo of the tool task.
@@ -488,26 +648,52 @@ impl ToolExecutionApi {
     }
 
     /// Store `candidate` unless a memo exists; returns the durable winner.
-    pub async fn memo_or_set(&self, name: &str, candidate: Value, context: &Context) -> Result<Value> {
-        self.shared.runtime.memo_or_set(name, candidate, context).await
+    pub async fn memo_or_set(
+        &self,
+        name: &str,
+        candidate: Value,
+        context: &Context,
+    ) -> Result<Value> {
+        self.shared
+            .runtime
+            .memo_or_set(name, candidate, context)
+            .await
     }
 
     /// Create a task in the tool's conversation, in the commit of its own. A task-owned child of a tool that cannot
     /// resume is abandoned on restart.
-    pub async fn create_task(&self, task: &Task, input: Value, mut options: TaskOptions, context: &Context) -> Result<TaskId> {
+    pub async fn create_task(
+        &self,
+        task: &Task,
+        input: Value,
+        mut options: TaskOptions,
+        context: &Context,
+    ) -> Result<TaskId> {
         self.assert_live()?;
-        if matches!(options.ownership, TaskOwnership::Task(_)) && !self.shared.resumes && options.abandon_on_restart.is_none() {
+        if matches!(options.ownership, TaskOwnership::Task(_))
+            && !self.shared.resumes
+            && options.abandon_on_restart.is_none()
+        {
             options.abandon_on_restart = Some(true);
         }
         let task = task.clone();
         self.shared
             .runtime
-            .commit_value(move |tx, _| async move { tx.create_task(&task, input, options).await }, context)
+            .commit_value(
+                move |tx, _| async move { tx.create_task(&task, input, options).await },
+                context,
+            )
             .await
     }
 
     /// Run a tool that tools may call as a nested call of this one and wait for its result.
-    pub async fn execute_tool(&self, name: &str, args: JsonObject, context: &Context, options: ExecuteToolOptions) -> Result<NestedToolExecutionResult> {
+    pub async fn execute_tool(
+        &self,
+        name: &str,
+        args: JsonObject,
+        context: &Context,
+        options: ExecuteToolOptions,
+    ) -> Result<NestedToolExecutionResult> {
         self.assert_live()?;
         let key = match &options.key {
             Some(key) => {
@@ -524,7 +710,10 @@ impl ToolExecutionApi {
             {
                 let mut done = shared.made_nested.lock().await;
                 if !*done {
-                    shared.runtime.memo_or_set(MADE_NESTED_CALLS, Value::Bool(true), &admission_context).await?;
+                    shared
+                        .runtime
+                        .memo_or_set(MADE_NESTED_CALLS, Value::Bool(true), &admission_context)
+                        .await?;
                     *done = true;
                 }
             }
@@ -547,7 +736,12 @@ impl ToolExecutionApi {
             let mut admissions = self.shared.admissions.lock();
             match admissions.as_mut() {
                 Some(list) => list.push(admission.clone()),
-                None => return Err(Error::msg(format!("Tool call {} has settled", self.shared.call_id))),
+                None => {
+                    return Err(Error::msg(format!(
+                        "Tool call {} has settled",
+                        self.shared.call_id
+                    )))
+                }
             }
         }
         let id = admission.await?;
@@ -556,7 +750,12 @@ impl ToolExecutionApi {
         let stored = self
             .shared
             .runtime
-            .snapshot_family(nested_call_doc(), self.shared.runtime.task_id(), &key, context)
+            .snapshot_family(
+                nested_call_doc(),
+                self.shared.runtime.task_id(),
+                &key,
+                context,
+            )
             .await?
             .and_then(|state| state.get("result").cloned());
         match stored {
@@ -569,7 +768,10 @@ impl ToolExecutionApi {
 fn nested_key_of(record: &TaskRecord) -> Result<String> {
     match serde_json::from_value::<ToolTaskInput>(record.input.clone())? {
         ToolTaskInput::Nested { key, .. } => Ok(key),
-        ToolTaskInput::Model { .. } => Err(Error::msg(format!("Task {} is not a nested call", record.id))),
+        ToolTaskInput::Model { .. } => Err(Error::msg(format!(
+            "Task {} is not a nested call",
+            record.id
+        ))),
     }
 }
 
@@ -583,11 +785,24 @@ async fn run(
     context: &Context,
 ) -> Result<()> {
     let limits = OutputLimits {
-        max_bytes: tool.output_limits.and_then(|limits| limits.max_bytes).unwrap_or(DEFAULT_MAX_BYTES),
-        max_lines: tool.output_limits.and_then(|limits| limits.max_lines).unwrap_or(DEFAULT_MAX_LINES),
-        retain: tool.output_limits.and_then(|limits| limits.retain).unwrap_or(Retain::Head),
+        max_bytes: tool
+            .output_limits
+            .and_then(|limits| limits.max_bytes)
+            .unwrap_or(DEFAULT_MAX_BYTES),
+        max_lines: tool
+            .output_limits
+            .and_then(|limits| limits.max_lines)
+            .unwrap_or(DEFAULT_MAX_LINES),
+        retain: tool
+            .output_limits
+            .and_then(|limits| limits.retain)
+            .unwrap_or(Retain::Head),
     };
-    let reported = Arc::new(Mutex::new(Reported { output: OutputBuffer::new(limits), diagnostics: Vec::new(), details: None }));
+    let reported = Arc::new(Mutex::new(Reported {
+        output: OutputBuffer::new(limits),
+        diagnostics: Vec::new(),
+        details: None,
+    }));
     let streams = match input {
         ToolTaskInput::Model { .. } => true,
         ToolTaskInput::Nested { progress, .. } => *progress != Some(false),
@@ -663,10 +878,23 @@ async fn run(
     reported.lock().output.end();
     // Details still waiting for a progress commit settle with the terminal commit, the final flush.
     let pending = progress.stop().await;
-    let settled = match final_result(runtime, input, call, tool, result, &reported, limits, context).await {
+    let settled = match final_result(
+        runtime, input, call, tool, result, &reported, limits, context,
+    )
+    .await
+    {
         Ok(final_result) => {
             let for_settle = final_result;
-            settle(runtime, input, call, ending, move |_| for_settle, context, duration_ms).await
+            settle(
+                runtime,
+                input,
+                call,
+                ending,
+                move |_| for_settle,
+                context,
+                duration_ms,
+            )
+            .await
         }
         Err(error) => Err(error),
     };
@@ -688,7 +916,12 @@ async fn run(
 
 /// Throttled commits of what the tool reported into its slot, each writing only what changed since the last one;
 /// none when `enabled` is false.
-fn publish_progress(runtime: &TaskRuntime, reported: Arc<Mutex<Reported>>, enabled: bool, context: &Context) -> Progress {
+fn publish_progress(
+    runtime: &TaskRuntime,
+    reported: Arc<Mutex<Reported>>,
+    enabled: bool,
+    context: &Context,
+) -> Progress {
     #[derive(Default)]
     struct Written {
         text: String,
@@ -713,13 +946,22 @@ fn publish_progress(runtime: &TaskRuntime, reported: Arc<Mutex<Reported>>, enabl
                 // Capture everything synchronously: the tool keeps reporting while the commit is in flight.
                 let (snapshot, details, diagnostics) = {
                     let mut reported = reported.lock();
-                    (reported.output.snapshot(), reported.details.clone(), reported.diagnostics.clone())
+                    (
+                        reported.output.snapshot(),
+                        reported.details.clone(),
+                        reported.diagnostics.clone(),
+                    )
                 };
                 let (previous_text, previous_details, previous_count) = {
                     let written = written.lock();
-                    (written.text.clone(), written.details.clone(), written.diagnostics)
+                    (
+                        written.text.clone(),
+                        written.details.clone(),
+                        written.diagnostics,
+                    )
                 };
-                let added: Vec<ToolDiagnostic> = diagnostics[previous_count.min(diagnostics.len())..].to_vec();
+                let added: Vec<ToolDiagnostic> =
+                    diagnostics[previous_count.min(diagnostics.len())..].to_vec();
                 let details_changed = details != previous_details;
                 let mut bytes: u64 = 0;
                 if snapshot.text != previous_text {
@@ -728,25 +970,31 @@ fn publish_progress(runtime: &TaskRuntime, reported: Arc<Mutex<Reported>>, enabl
                     } else {
                         pi_chord::delta::overlap(&previous_text, &snapshot.text, 65_536)
                     };
-                    bytes += utf8_byte_length(snapshot.text.get(shared..).unwrap_or(&snapshot.text)) as u64;
+                    bytes += utf8_byte_length(snapshot.text.get(shared..).unwrap_or(&snapshot.text))
+                        as u64;
                 }
                 if details_changed {
-                    bytes += utf8_byte_length(&serde_json::to_string(&details).unwrap_or_default()) as u64;
+                    bytes += utf8_byte_length(&serde_json::to_string(&details).unwrap_or_default())
+                        as u64;
                 }
                 if !added.is_empty() {
-                    bytes += utf8_byte_length(&serde_json::to_string(&added).unwrap_or_default()) as u64;
+                    bytes +=
+                        utf8_byte_length(&serde_json::to_string(&added).unwrap_or_default()) as u64;
                 }
                 let conversation_id = runtime.conversation_id();
                 let task_id = runtime.task_id();
                 let text = snapshot.text.clone();
                 let written_text = snapshot.text.clone();
                 let details_now = details.clone();
-                let (dropped_bytes, dropped_lines) = (snapshot.dropped_bytes as u64, snapshot.dropped_lines as u64);
+                let (dropped_bytes, dropped_lines) =
+                    (snapshot.dropped_bytes as u64, snapshot.dropped_lines as u64);
                 runtime
                     .commit_value(
                         move |tx, _| async move {
                             update_live(&tx, conversation_id, |live| {
-                                let Some(slot) = tool_slot(live, task_id) else { return };
+                                let Some(slot) = tool_slot(live, task_id) else {
+                                    return;
+                                };
                                 if slot.output.as_deref().unwrap_or("") != text {
                                     slot.output = Some(text.clone());
                                 }
@@ -760,7 +1008,9 @@ fn publish_progress(runtime: &TaskRuntime, reported: Arc<Mutex<Reported>>, enabl
                                     slot.details = details_now.clone();
                                 }
                                 if !added.is_empty() {
-                                    slot.diagnostics.get_or_insert_with(Vec::new).extend(added.iter().cloned());
+                                    slot.diagnostics
+                                        .get_or_insert_with(Vec::new)
+                                        .extend(added.iter().cloned());
                                 }
                             })
                             .await
@@ -768,7 +1018,11 @@ fn publish_progress(runtime: &TaskRuntime, reported: Arc<Mutex<Reported>>, enabl
                         &context,
                     )
                     .await?;
-                *written.lock() = Written { text: written_text, details, diagnostics: diagnostics.len() };
+                *written.lock() = Written {
+                    text: written_text,
+                    details,
+                    diagnostics: diagnostics.len(),
+                };
                 Ok(bytes)
             }
             .boxed()
@@ -800,7 +1054,11 @@ async fn final_result(
 ) -> Result<ToolExecutionResult> {
     let nested = matches!(input, ToolTaskInput::Nested { .. });
     let mut harness: Vec<ToolDiagnostic> = Vec::new();
-    let retained = if result.output.is_none() { Some(reported.lock().output.snapshot()) } else { None };
+    let retained = if result.output.is_none() {
+        Some(reported.lock().output.snapshot())
+    } else {
+        None
+    };
     let output: Vec<Value> = match &retained {
         None => result.output.clone().unwrap_or_default(),
         Some(retained) if retained.text.is_empty() => Vec::new(),
@@ -820,7 +1078,10 @@ async fn final_result(
     };
     for handlers in runtime.hook_handlers(context).await? {
         if let HookHandlers::Tool(hooks) = handlers {
-            if let Some(replaced) = hooks.after_tool(call, &final_result, &hook_api(runtime), context).await? {
+            if let Some(replaced) = hooks
+                .after_tool(call, &final_result, &hook_api(runtime), context)
+                .await?
+            {
                 final_result = replaced;
             }
         }
@@ -828,10 +1089,15 @@ async fn final_result(
     // The retained output's truncation applies only while after_tool kept that output.
     if let Some(retained) = &retained {
         if retained.dropped_bytes > 0 && final_result.output.as_ref() == Some(&output) {
-            harness.push(truncated(retained.dropped_lines, retained.dropped_bytes, Some(limits.retain)));
+            harness.push(truncated(
+                retained.dropped_lines,
+                retained.dropped_bytes,
+                Some(limits.retain),
+            ));
         }
     }
-    let (bounded, dropped_bytes, dropped_lines) = bound_content(final_result.output.as_deref().unwrap_or(&[]), limits);
+    let (bounded, dropped_bytes, dropped_lines) =
+        bound_content(final_result.output.as_deref().unwrap_or(&[]), limits);
     if dropped_bytes > 0 {
         harness.push(truncated(dropped_lines, dropped_bytes, Some(limits.retain)));
     }
@@ -856,7 +1122,12 @@ async fn final_result(
         && tool.structured_output_schema.is_some()
         && final_result.is_error == Some(true)
         && final_result.structured_output.is_none()
-        && !final_result.diagnostics.iter().flatten().chain(harness.iter()).any(|diagnostic| diagnostic.severity == "error")
+        && !final_result
+            .diagnostics
+            .iter()
+            .flatten()
+            .chain(harness.iter())
+            .any(|diagnostic| diagnostic.severity == "error")
     {
         let text = text_items(&bounded).join("\n");
         if !text.is_empty() {
@@ -871,10 +1142,18 @@ async fn final_result(
 }
 
 /// Why a result's `structured_output` breaks the tool's contract, or `None` when it keeps it.
-fn structured_output_error(tool: &ToolRegistration, result: &ToolExecutionResult) -> Option<String> {
+fn structured_output_error(
+    tool: &ToolRegistration,
+    result: &ToolExecutionResult,
+) -> Option<String> {
     let value = result.structured_output.as_ref();
     let Some(schema) = &tool.structured_output_schema else {
-        return value.map(|_| format!("Tool {} returned structuredOutput but declares no structuredOutputSchema", tool.name));
+        return value.map(|_| {
+            format!(
+                "Tool {} returned structuredOutput but declares no structuredOutputSchema",
+                tool.name
+            )
+        });
     };
     let Some(value) = value else {
         return if result.is_error == Some(true) {
@@ -886,7 +1165,10 @@ fn structured_output_error(tool: &ToolRegistration, result: &ToolExecutionResult
     match pi_agent_core::validate_tool_arguments(&definition_of(tool, schema), value) {
         Ok(()) => None,
         Err(message) => {
-            let first = message.lines().find(|line| line.trim_start().starts_with("- ")).unwrap_or("root: invalid");
+            let first = message
+                .lines()
+                .find(|line| line.trim_start().starts_with("- "))
+                .unwrap_or("root: invalid");
             Some(format!(
                 "Tool {} returned structuredOutput that does not match its schema: {}",
                 tool.name,
@@ -909,7 +1191,9 @@ fn text_items(content: &[Value]) -> Vec<String> {
 fn output_value(output: &[Value]) -> Value {
     match output {
         [] => Value::String(String::new()),
-        [only] if only.get("type").and_then(Value::as_str) == Some("text") => only.get("text").cloned().unwrap_or_default(),
+        [only] if only.get("type").and_then(Value::as_str) == Some("text") => {
+            only.get("text").cloned().unwrap_or_default()
+        }
         [only] => only.clone(),
         many => Value::Array(many.to_vec()),
     }
@@ -929,7 +1213,12 @@ fn bound_content(content: &[Value], limits: OutputLimits) -> (Vec<Value>, usize,
     if bounded.dropped_bytes == 0 {
         return (content.to_vec(), 0, 0);
     }
-    let keep = if limits.retain == Retain::Head { texts.first() } else { texts.last() }.copied();
+    let keep = if limits.retain == Retain::Head {
+        texts.first()
+    } else {
+        texts.last()
+    }
+    .copied();
     let mut result = Vec::new();
     for (index, item) in content.iter().enumerate() {
         if !texts.contains(&index) {
@@ -968,13 +1257,24 @@ where
         .owned_tasks(context)
         .await?
         .into_iter()
-        .filter(|record| record.kind == "pi.tool" && matches!(serde_json::from_value(record.input.clone()), Ok(ToolTaskInput::Nested { .. })))
+        .filter(|record| {
+            record.kind == "pi.tool"
+                && matches!(
+                    serde_json::from_value(record.input.clone()),
+                    Ok(ToolTaskInput::Nested { .. })
+                )
+        })
         .map(|record| record.id)
         .collect();
     // Read before the settling commit: no admission starts after `ended`, and those underway were awaited.
     let made_nested = runtime.memo(MADE_NESTED_CALLS, context).await? == Some(Value::Bool(true));
     // Mark them all before waiting for any: one may run until a sibling is cancelled.
-    try_join_all(nested_ids.iter().map(|id| runtime.abort_owned(*id, context))).await?;
+    try_join_all(
+        nested_ids
+            .iter()
+            .map(|id| runtime.abort_owned(*id, context)),
+    )
+    .await?;
     let conversation_id = runtime.conversation_id();
     let task_id = runtime.task_id();
     let timestamp = runtime.now()?;
@@ -1045,7 +1345,11 @@ where
 
 /// A nested call's result, as stored and returned: strict JSON, without `output`, which only the model reads, and
 /// without `control`, which only model-issued calls apply.
-fn nested_result(task_id: TaskId, result: &ToolExecutionResult, duration_ms: Option<u64>) -> NestedToolExecutionResult {
+fn nested_result(
+    task_id: TaskId,
+    result: &ToolExecutionResult,
+    duration_ms: Option<u64>,
+) -> NestedToolExecutionResult {
     NestedToolExecutionResult {
         task_id,
         structured_output: result.structured_output.clone(),
@@ -1079,12 +1383,22 @@ async fn start_nested_call(
         .commit_value(
             move |tx, _| async move {
                 // Opened, or created empty for a key not made yet.
-                let draft = tx.doc_family(nested_call_doc(), parent, &key, Value::Null).await?;
+                let draft = tx
+                    .doc_family(nested_call_doc(), parent, &key, Value::Null)
+                    .await?;
                 let mut state = draft.get()?;
-                if let Some(existing) = state.get("taskId").and_then(|id| serde_json::from_value::<TaskId>(id.clone()).ok()) {
-                    let same = match tx.task(existing).await?.map(|record| serde_json::from_value::<ToolTaskInput>(record.input)) {
+                if let Some(existing) = state
+                    .get("taskId")
+                    .and_then(|id| serde_json::from_value::<TaskId>(id.clone()).ok())
+                {
+                    let same = match tx
+                        .task(existing)
+                        .await?
+                        .map(|record| serde_json::from_value::<ToolTaskInput>(record.input))
+                    {
                         Some(Ok(ToolTaskInput::Nested { call: made, .. })) => {
-                            super::messages::call_name(&made) == name && made.get("arguments") == call.get("arguments")
+                            super::messages::call_name(&made) == name
+                                && made.get("arguments") == call.get("arguments")
                         }
                         _ => false,
                     };
@@ -1101,24 +1415,32 @@ async fn start_nested_call(
                     parent_call_id: parent_call_id.clone(),
                     key: key.clone(),
                     call: call.clone(),
-                    progress: if progress == Some(false) { Some(false) } else { None },
+                    progress: if progress == Some(false) {
+                        Some(false)
+                    } else {
+                        None
+                    },
                 };
                 let mut options = TaskOptions::new(TaskOwnership::Task(parent));
                 options.abandon_on_restart = Some(abandon_on_restart);
-                let created = tx.create_task(tool_task(), serde_json::to_value(task_input)?, options).await?;
+                let created = tx
+                    .create_task(tool_task(), serde_json::to_value(task_input)?, options)
+                    .await?;
                 state.insert("taskId".into(), serde_json::to_value(created)?);
                 draft.replace(state)?;
                 let mut live = read_live(&tx, conversation_id).await?;
-                live.nested_tools.get_or_insert_with(Vec::new).push(ToolSlot {
-                    call_id: super::messages::call_id(&call).to_owned(),
-                    name,
-                    status: "pending".into(),
-                    task_id: Some(created),
-                    parent_call_id: Some(parent_call_id),
-                    parent_task_id: Some(parent),
-                    arguments: Some(args),
-                    ..Default::default()
-                });
+                live.nested_tools
+                    .get_or_insert_with(Vec::new)
+                    .push(ToolSlot {
+                        call_id: super::messages::call_id(&call).to_owned(),
+                        name,
+                        status: "pending".into(),
+                        task_id: Some(created),
+                        parent_call_id: Some(parent_call_id),
+                        parent_task_id: Some(parent),
+                        arguments: Some(args),
+                        ..Default::default()
+                    });
                 write_live(&tx, conversation_id, &live).await?;
                 Ok(created)
             },
@@ -1130,12 +1452,15 @@ async fn start_nested_call(
 /// What the caller gets for a nested call without a stored result: one the scheduler faulted or orphaned.
 fn fallback_result(task_id: TaskId, name: &str, record: &TaskRecord) -> NestedToolExecutionResult {
     let (status, message) = match &record.state {
-        crate::types::TaskState::Terminal { outcome: TaskOutcome::Faulted { error } } => {
-            ("faulted", format!("Tool {name} failed: {}", error.message))
-        }
-        crate::types::TaskState::Terminal { outcome: TaskOutcome::Orphaned { reason } } => {
-            ("orphaned", format!("Tool {name} could not resume: {reason}"))
-        }
+        crate::types::TaskState::Terminal {
+            outcome: TaskOutcome::Faulted { error },
+        } => ("faulted", format!("Tool {name} failed: {}", error.message)),
+        crate::types::TaskState::Terminal {
+            outcome: TaskOutcome::Orphaned { reason },
+        } => (
+            "orphaned",
+            format!("Tool {name} could not resume: {reason}"),
+        ),
         _ => ("ended", format!("Tool {name} ended without a result")),
     };
     NestedToolExecutionResult {
@@ -1143,7 +1468,9 @@ fn fallback_result(task_id: TaskId, name: &str, record: &TaskRecord) -> NestedTo
         structured_output: None,
         is_error: true,
         details: None,
-        diagnostics: harness_error(status, &message).diagnostics.unwrap_or_default(),
+        diagnostics: harness_error(status, &message)
+            .diagnostics
+            .unwrap_or_default(),
         usage: None,
         duration_ms: None,
     }
@@ -1151,10 +1478,16 @@ fn fallback_result(task_id: TaskId, name: &str, record: &TaskRecord) -> NestedTo
 
 /// An error result from the slot's durable partial output, details, and diagnostics.
 fn from_slot(slot: Option<&ToolSlot>, code: &str, message: &str) -> ToolExecutionResult {
-    let mut diagnostics: Vec<ToolDiagnostic> = slot.and_then(|slot| slot.diagnostics.clone()).unwrap_or_default();
+    let mut diagnostics: Vec<ToolDiagnostic> = slot
+        .and_then(|slot| slot.diagnostics.clone())
+        .unwrap_or_default();
     let dropped_bytes = slot.and_then(|slot| slot.dropped_bytes).unwrap_or(0);
     if dropped_bytes > 0 {
-        diagnostics.push(truncated(slot.and_then(|slot| slot.dropped_lines).unwrap_or(0) as usize, dropped_bytes as usize, None));
+        diagnostics.push(truncated(
+            slot.and_then(|slot| slot.dropped_lines).unwrap_or(0) as usize,
+            dropped_bytes as usize,
+            None,
+        ));
     }
     diagnostics.push(ToolDiagnostic::error(code, message));
     let output = match slot.and_then(|slot| slot.output.as_deref()) {
@@ -1190,7 +1523,9 @@ fn truncated(dropped_lines: usize, dropped_bytes: usize, retain: Option<Retain>)
     ToolDiagnostic {
         severity: "warn".into(),
         code: Some("truncated".into()),
-        message: format!("Output truncated{kept}: {dropped_lines} lines, {dropped_bytes} bytes dropped"),
+        message: format!(
+            "Output truncated{kept}: {dropped_lines} lines, {dropped_bytes} bytes dropped"
+        ),
     }
 }
 
@@ -1200,8 +1535,17 @@ const MAX_SUMMARY_ERROR_CHARS: usize = 500;
 /// How a nested call ended, for its slot: error text, from its diagnostics or else its `output`, bounded.
 fn summary_of(result: &NestedToolExecutionResult, output: &[Value]) -> NestedToolSummary {
     let error: String = if result.is_error {
-        let errors: Vec<&str> = result.diagnostics.iter().filter(|d| d.severity == "error").map(|d| d.message.as_str()).collect();
-        let text = if errors.is_empty() { text_items(output).join("\n") } else { errors.join("\n") };
+        let errors: Vec<&str> = result
+            .diagnostics
+            .iter()
+            .filter(|d| d.severity == "error")
+            .map(|d| d.message.as_str())
+            .collect();
+        let text = if errors.is_empty() {
+            text_items(output).join("\n")
+        } else {
+            errors.join("\n")
+        };
         text.chars().take(MAX_SUMMARY_ERROR_CHARS).collect()
     } else {
         String::new()
@@ -1247,7 +1591,14 @@ pub async fn append_tool_result(
         message["durationMs"] = json!(duration);
     }
     if let Some(usage) = &result.usage {
-        record_usage(tx, conversation_id, UsageBucket::Tools, super::messages::call_name(call), usage).await?;
+        record_usage(
+            tx,
+            conversation_id,
+            UsageBucket::Tools,
+            super::messages::call_name(call),
+            usage,
+        )
+        .await?;
     }
     let mut draft = EntryDraft::new(TOOL_RESULT_ENTRY_KIND);
     draft.model = Some(vec![message]);
@@ -1256,14 +1607,18 @@ pub async fn append_tool_result(
 }
 
 fn render_diagnostics(diagnostics: &[ToolDiagnostic]) -> String {
-    let lines: Vec<String> = diagnostics.iter().map(|d| format!("[{}] {}", d.severity, d.message)).collect();
+    let lines: Vec<String> = diagnostics
+        .iter()
+        .map(|d| format!("[{}] {}", d.severity, d.message))
+        .collect();
     format!("<harness>\n{}\n</harness>", lines.join("\n"))
 }
 
 /// Explicit nested call keys are path segments of the call ID, so IDs of different nested calls never collide, and are
 /// never plain positive integers, which default keys use.
 fn check_key(key: &str) -> Result<()> {
-    let positive_integer = !key.is_empty() && !key.starts_with('0') && key.bytes().all(|b| b.is_ascii_digit());
+    let positive_integer =
+        !key.is_empty() && !key.starts_with('0') && key.bytes().all(|b| b.is_ascii_digit());
     if key.is_empty() || key.contains('/') || key == "__proto__" || positive_integer {
         return Err(Error::type_error(format!(
             "Nested call key {key:?} must be non-empty, without \"/\", not \"__proto__\", and not a positive integer"
@@ -1271,4 +1626,3 @@ fn check_key(key: &str) -> Result<()> {
     }
     Ok(())
 }
-

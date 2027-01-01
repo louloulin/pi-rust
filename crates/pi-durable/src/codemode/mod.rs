@@ -56,7 +56,8 @@ use serde_json::{json, Value};
 use crate::env::ExecutionEnv as FileEnv;
 use crate::error::Result;
 use crate::harness::{
-    section, Caller, Extension, ExecutionEnv, Replay, ToolExecutionApi, ToolOutputLimits, ToolRegistration,
+    section, Caller, ExecutionEnv, Extension, Replay, ToolExecutionApi, ToolOutputLimits,
+    ToolRegistration,
 };
 
 pub mod call;
@@ -69,15 +70,18 @@ pub use describe::{
     codemode_description, codemode_section, CodemodeNamespace, DEFAULT_CODEMODE_INLINE_BUDGET,
 };
 pub use docs::{
-    codemode_journal_doc, codemode_run_doc, codemode_store_doc, CodemodeNestedCall, CodemodeToolDetails,
-    CODEMODE_MODULE_VERSION, CODEMODE_TOOL_NAME,
+    codemode_journal_doc, codemode_run_doc, codemode_store_doc, CodemodeNestedCall,
+    CodemodeToolDetails, CODEMODE_MODULE_VERSION, CODEMODE_TOOL_NAME,
 };
 pub use models::{CodemodeModels, SharedCodemodeModels, CODEMODE_INTERNAL_PREFIX};
 
 /// Function of a global: the arguments the script passed (the argument list for a spread global), the call's api and
 /// context; `None` is `undefined`.
-pub type GlobalFn =
-    Arc<dyn Fn(Option<Value>, ToolExecutionApi, Context) -> BoxFuture<'static, Result<Option<Value>>> + Send + Sync>;
+pub type GlobalFn = Arc<
+    dyn Fn(Option<Value>, ToolExecutionApi, Context) -> BoxFuture<'static, Result<Option<Value>>>
+        + Send
+        + Sync,
+>;
 
 /// A function scripts call as a top-level global; its result is journaled.
 #[derive(Clone)]
@@ -179,7 +183,10 @@ impl CodemodeToolOptions {
     }
 
     /// Watch script starts.
-    pub fn with_run_started(mut self, hook: impl Fn(Arc<CodemodeRun>) + Send + Sync + 'static) -> Self {
+    pub fn with_run_started(
+        mut self,
+        hook: impl Fn(Arc<CodemodeRun>) + Send + Sync + 'static,
+    ) -> Self {
         self.on_run_started = Some(Arc::new(hook));
         self
     }
@@ -203,7 +210,11 @@ pub fn create_codemode_tool(options: CodemodeToolOptions) -> ToolRegistration {
         move |args, api, context| {
             let options = options.clone();
             async move {
-                let code = args.get("code").and_then(Value::as_str).unwrap_or("").to_owned();
+                let code = args
+                    .get("code")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .to_owned();
                 call::Call::new(options, api, context).execute(&code).await
             }
         },
@@ -221,8 +232,14 @@ pub fn create_codemode_tool(options: CodemodeToolOptions) -> ToolRegistration {
 /// The `codemode` extension: the code mode tool, and the `codemode` prompt section listing the tools scripts can call.
 pub fn create_codemode_extension(options: CodemodeToolOptions) -> Extension {
     let namespaces = options.namespaces.clone();
-    let budget = options.inline_budget.unwrap_or(DEFAULT_CODEMODE_INLINE_BUDGET);
-    let model_tools = options.models.clone().map(models::create_model_tools).unwrap_or_default();
+    let budget = options
+        .inline_budget
+        .unwrap_or(DEFAULT_CODEMODE_INLINE_BUDGET);
+    let model_tools = options
+        .models
+        .clone()
+        .map(models::create_model_tools)
+        .unwrap_or_default();
     let mut extension = Extension::new("codemode").with_tool(create_codemode_tool(options));
     for tool in model_tools {
         extension = extension.with_tool(tool);

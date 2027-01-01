@@ -46,8 +46,8 @@ use tokio::sync::Mutex as AsyncMutex;
 use tokio_util::sync::CancellationToken;
 
 use crate::cache_stats::{
-    cache_entries, detect_cache_miss, format_cache_miss_notice, show_cache_miss_notices,
-    CacheRow, CacheTurn, CatalogPrices,
+    cache_entries, detect_cache_miss, format_cache_miss_notice, show_cache_miss_notices, CacheRow,
+    CacheTurn, CatalogPrices,
 };
 use crate::cache_warmer::{
     CacheRetention, CacheWarmModel, CacheWarmer, CacheWarmingAction, CacheWarmingStatus, Decide,
@@ -252,8 +252,11 @@ impl CacheWarming {
         rows: impl IntoIterator<Item = CacheRow<'a>>,
     ) {
         let usage = &message.usage;
-        let prompt = u64::from(usage.input) + u64::from(usage.cache_read) + u64::from(usage.cache_write);
-        self.state.last_prompt_tokens.store(prompt, Ordering::Relaxed);
+        let prompt =
+            u64::from(usage.input) + u64::from(usage.cache_read) + u64::from(usage.cache_write);
+        self.state
+            .last_prompt_tokens
+            .store(prompt, Ordering::Relaxed);
         if !show_notices() {
             return;
         }
@@ -335,7 +338,13 @@ impl StreamFn for WarmingStreamFn {
 impl CacheWarming {
     /// Re-arm the warmer for the request about to be sent. Warming is only
     /// started inside a tokio runtime (the agent loop always runs in one).
-    fn start(&self, inner: &SharedStreamFn, model: &Model, ctx: &Context, options: &SimpleStreamOptions) {
+    fn start(
+        &self,
+        inner: &SharedStreamFn,
+        model: &Model,
+        ctx: &Context,
+        options: &SimpleStreamOptions,
+    ) {
         if tokio::runtime::Handle::try_current().is_err() {
             return;
         }
@@ -452,7 +461,10 @@ mod tests {
             model: None,
         };
         let request = vec![message("a"), message("b")];
-        assert!(is_prefix(&request, &[message("a"), message("b"), message("c")]));
+        assert!(is_prefix(
+            &request,
+            &[message("a"), message("b"), message("c")]
+        ));
         assert!(!is_prefix(&request, &[message("a")]));
         assert!(!is_prefix(&request, &[message("a"), message("x")]));
     }
@@ -470,7 +482,10 @@ mod tests {
             context: Context::new("sys"),
             options: SimpleStreamOptions::default(),
         };
-        let result = transport.send_warm(CancellationToken::new()).await.expect("warm");
+        let result = transport
+            .send_warm(CancellationToken::new())
+            .await
+            .expect("warm");
         assert!(result.ok);
         assert_eq!(result.provider, "faux");
         assert_eq!(result.usage.cost, Usage::default().cost);
@@ -492,7 +507,10 @@ mod tests {
             error_message: None,
         };
         warming.on_assistant_message(&message, std::iter::empty());
-        assert_eq!(warming.state.last_prompt_tokens.load(Ordering::Relaxed), 115);
+        assert_eq!(
+            warming.state.last_prompt_tokens.load(Ordering::Relaxed),
+            115
+        );
         assert!(warming.take_recorded().is_empty());
     }
 }

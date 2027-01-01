@@ -11,15 +11,19 @@ use pi_durable::ids::{ConversationId, DocumentId, EntryId, Seq, SubmissionId, Ta
 use pi_durable::storage::jsonl::{open_local_jsonl_storage, JsonlStorage, JsonlStorageOptions};
 use pi_durable::testing::{run_storage_conformance, StorageProvider, UseStorage};
 use pi_durable::types::{
-    ConversationQuery, ConversationRecord, Cursor, DocumentAddress, DocumentPoint, DocumentQuery, DocumentRecord,
-    EntryQuery, EntryRecord, Page, Storage, StorageWrite, StoredDocument, StoredEntry, SubmissionQuery,
-    SubmissionRecord, TaskQuery, TaskRecord,
+    ConversationQuery, ConversationRecord, Cursor, DocumentAddress, DocumentPoint, DocumentQuery,
+    DocumentRecord, EntryQuery, EntryRecord, Page, Storage, StorageWrite, StoredDocument,
+    StoredEntry, SubmissionQuery, SubmissionRecord, TaskQuery, TaskRecord,
 };
 use tempfile::TempDir;
 
 async fn open(directory: &TempDir) -> Result<JsonlStorage> {
-    open_local_jsonl_storage(directory.path().to_str().unwrap(), background_context(), JsonlStorageOptions::default())
-        .await
+    open_local_jsonl_storage(
+        directory.path().to_str().unwrap(),
+        background_context(),
+        JsonlStorageOptions::default(),
+    )
+    .await
 }
 
 struct DirectProvider;
@@ -75,7 +79,11 @@ impl Storage for ReopeningStorage {
         self.current().mint_id().await
     }
 
-    async fn conversation(&self, id: ConversationId, context: &Context) -> Result<Option<ConversationRecord>> {
+    async fn conversation(
+        &self,
+        id: ConversationId,
+        context: &Context,
+    ) -> Result<Option<ConversationRecord>> {
         self.current().conversation(id, context).await
     }
 
@@ -86,7 +94,9 @@ impl Storage for ReopeningStorage {
         cursor: Option<&Cursor>,
         context: &Context,
     ) -> Result<Page<ConversationRecord>> {
-        self.current().scan_conversations(query, limit, cursor, context).await
+        self.current()
+            .scan_conversations(query, limit, cursor, context)
+            .await
     }
 
     async fn entry(&self, id: EntryId, context: &Context) -> Result<Option<StoredEntry>> {
@@ -99,7 +109,9 @@ impl Storage for ReopeningStorage {
         id: EntryId,
         context: &Context,
     ) -> Result<Option<StoredEntry>> {
-        self.current().visible_entry(conversation_id, id, context).await
+        self.current()
+            .visible_entry(conversation_id, id, context)
+            .await
     }
 
     async fn find_latest_head_marker(
@@ -120,7 +132,9 @@ impl Storage for ReopeningStorage {
         cursor: Option<&Cursor>,
         context: &Context,
     ) -> Result<Page<EntryRecord>> {
-        self.current().scan_entries(query, limit, cursor, context).await
+        self.current()
+            .scan_entries(query, limit, cursor, context)
+            .await
     }
 
     async fn task(&self, id: TaskId, context: &Context) -> Result<Option<TaskRecord>> {
@@ -134,10 +148,16 @@ impl Storage for ReopeningStorage {
         cursor: Option<&Cursor>,
         context: &Context,
     ) -> Result<Page<TaskRecord>> {
-        self.current().scan_tasks(query, limit, cursor, context).await
+        self.current()
+            .scan_tasks(query, limit, cursor, context)
+            .await
     }
 
-    async fn submission(&self, id: SubmissionId, context: &Context) -> Result<Option<SubmissionRecord>> {
+    async fn submission(
+        &self,
+        id: SubmissionId,
+        context: &Context,
+    ) -> Result<Option<SubmissionRecord>> {
         self.current().submission(id, context).await
     }
 
@@ -148,7 +168,9 @@ impl Storage for ReopeningStorage {
         cursor: Option<&Cursor>,
         context: &Context,
     ) -> Result<Page<SubmissionRecord>> {
-        self.current().scan_submissions(query, limit, cursor, context).await
+        self.current()
+            .scan_submissions(query, limit, cursor, context)
+            .await
     }
 
     async fn submission_by_request(
@@ -157,7 +179,9 @@ impl Storage for ReopeningStorage {
         request_id: &str,
         context: &Context,
     ) -> Result<Option<SubmissionRecord>> {
-        self.current().submission_by_request(conversation_id, request_id, context).await
+        self.current()
+            .submission_by_request(conversation_id, request_id, context)
+            .await
     }
 
     async fn find_document(
@@ -169,7 +193,12 @@ impl Storage for ReopeningStorage {
         self.current().find_document(address, at, context).await
     }
 
-    async fn document(&self, id: DocumentId, at: DocumentPoint, context: &Context) -> Result<Option<StoredDocument>> {
+    async fn document(
+        &self,
+        id: DocumentId,
+        at: DocumentPoint,
+        context: &Context,
+    ) -> Result<Option<StoredDocument>> {
         self.current().document(id, at, context).await
     }
 
@@ -180,7 +209,9 @@ impl Storage for ReopeningStorage {
         cursor: Option<&Cursor>,
         context: &Context,
     ) -> Result<Page<DocumentRecord>> {
-        self.current().scan_documents(query, limit, cursor, context).await
+        self.current()
+            .scan_documents(query, limit, cursor, context)
+            .await
     }
 
     async fn close(&self, context: &Context) -> Result<()> {

@@ -25,14 +25,13 @@
 //! VM is interrupted, an in-task VM is interrupted and disposed, and a remote VM is told to stop
 //! at its next exchange.
 
-use super::protocol::{Deterministic, HostToVm, VmGlobal, VmStartData, VmTool, VmToHost};
+use super::protocol::{Deterministic, HostToVm, VmGlobal, VmStartData, VmToHost, VmTool};
 use crate::identifier::{is_identifier, to_codemode_identifier};
 use crate::types::{
     AbortSignal, CallTarget, CodemodeCall, CodemodeCallStatus, CodemodeCompleted,
-    CodemodeDeclaredGlobal, CodemodeDeclaredTool, CodemodeDuring, CodemodeError,
-    CodemodeErrorKind, CodemodeHostCall, CodemodeOutcome, CodemodeOutputItem, CodemodeResult,
-    CodemodeRunOptions, CodemodeStoreWrites, CodemodeTool, Deadline, ExecuteOptions,
-    SandboxOptions, ToolContext,
+    CodemodeDeclaredGlobal, CodemodeDeclaredTool, CodemodeDuring, CodemodeError, CodemodeErrorKind,
+    CodemodeHostCall, CodemodeOutcome, CodemodeOutputItem, CodemodeResult, CodemodeRunOptions,
+    CodemodeStoreWrites, CodemodeTool, Deadline, ExecuteOptions, SandboxOptions, ToolContext,
 };
 use futures::future::BoxFuture;
 use serde_json::{Map, Value};
@@ -100,7 +99,10 @@ enum Event {
     Message(VmToHost),
     Failure(CodemodeError),
     Abort(String),
-    CallDone { id: u64, result: crate::types::ToolResult },
+    CallDone {
+        id: u64,
+        result: crate::types::ToolResult,
+    },
 }
 
 /// Callbacks a launcher uses to report what its VM does. Cheap to clone; never blocks.
@@ -323,7 +325,9 @@ pub(crate) struct Execution {
 }
 
 fn lock(state: &Mutex<State>) -> MutexGuard<'_, State> {
-    state.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+    state
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
 fn payload_of(value: &Option<Value>) -> Option<String> {
@@ -359,11 +363,17 @@ impl Execution {
         }
 
         if let Some(signal) = options.signal {
-            let abort_message =
-                |signal: &AbortSignal| signal.reason().unwrap_or_else(|| "Execution aborted".to_string());
+            let abort_message = |signal: &AbortSignal| {
+                signal
+                    .reason()
+                    .unwrap_or_else(|| "Execution aborted".to_string())
+            };
             if signal.is_aborted() {
                 execution.finish(
-                    Some(CodemodeError::new(CodemodeErrorKind::Aborted, abort_message(&signal))),
+                    Some(CodemodeError::new(
+                        CodemodeErrorKind::Aborted,
+                        abort_message(&signal),
+                    )),
                     None,
                     None,
                     None,
@@ -494,10 +504,14 @@ impl Execution {
                 return Ok(());
             }
             if !now.is_finite() {
-                return err(format!("The clock value of result {seq} is not a finite number"));
+                return err(format!(
+                    "The clock value of result {seq} is not a finite number"
+                ));
             }
             if seq < 1 || state.delivered.contains(&seq) {
-                return err(format!("Result number {seq} is not a positive integer used once"));
+                return err(format!(
+                    "Result number {seq} is not a positive integer used once"
+                ));
             }
             if !state.pending.contains_key(&id) {
                 return err(format!("Call {id} is not waiting for a result"));
@@ -513,7 +527,10 @@ impl Execution {
             }
             let (ok, payload, properties) = match &outcome {
                 CodemodeOutcome::Ok(value) => (true, payload_of(value), None),
-                CodemodeOutcome::Err { message, properties } => (
+                CodemodeOutcome::Err {
+                    message,
+                    properties,
+                } => (
                     false,
                     Some(message.clone()),
                     properties
@@ -599,7 +616,8 @@ impl Execution {
                 }
             }
             VmToHost::Started { fingerprint } => {
-                if let Some(on_started) = self.control.as_ref().and_then(|c| c.on_started.as_ref()) {
+                if let Some(on_started) = self.control.as_ref().and_then(|c| c.on_started.as_ref())
+                {
                     on_started(fingerprint);
                 }
             }
@@ -715,14 +733,22 @@ impl Execution {
         };
         let started: Result<crate::types::ToolFuture, String> = (|| {
             let tool = table.get(&name).ok_or_else(|| {
-                format!("Unknown {} \"{name}\"", if is_tool { "tool" } else { "global" })
+                format!(
+                    "Unknown {} \"{name}\"",
+                    if is_tool { "tool" } else { "global" }
+                )
             })?;
             let args: Option<Value> = match &args {
                 None => None,
                 Some(json) => Some(serde_json::from_str(json).map_err(error_message)?),
             };
             // Runs now, in the order the script made its calls; only the future is concurrent.
-            Ok((tool.execute)(args, ToolContext { signal: token.clone() }))
+            Ok((tool.execute)(
+                args,
+                ToolContext {
+                    signal: token.clone(),
+                },
+            ))
         })();
 
         let events = self.events.clone();
@@ -797,7 +823,8 @@ impl Execution {
             let pending: Vec<PendingCall> = state.pending.drain().map(|(_, call)| call).collect();
             for call in pending {
                 if let Some(index) = call.record {
-                    state.calls[index].duration_ms = call.started_at.elapsed().as_secs_f64() * 1000.0;
+                    state.calls[index].duration_ms =
+                        call.started_at.elapsed().as_secs_f64() * 1000.0;
                 }
                 call.token.cancel();
             }
@@ -992,7 +1019,11 @@ impl CodemodeSandbox {
                 .collect(),
             executors: Executors {
                 tools: tools.into_iter().map(|t| (t.name.clone(), t)).collect(),
-                globals: self.globals.iter().map(|g| (g.name.clone(), g.clone())).collect(),
+                globals: self
+                    .globals
+                    .iter()
+                    .map(|g| (g.name.clone(), g.clone()))
+                    .collect(),
             },
             timeout,
             signal: options.signal,

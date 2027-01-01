@@ -164,7 +164,10 @@ impl CancelToken {
 
 /// An `aborted` error whose cause is the token's reason: `call aborted`.
 pub fn aborted_because(reason: &ChordError, what: &str) -> ChordError {
-    let mut error = ChordError::new(ChordErrorCode::Aborted, format!("{what}: {}", reason.message));
+    let mut error = ChordError::new(
+        ChordErrorCode::Aborted,
+        format!("{what}: {}", reason.message),
+    );
     error.details = Some(serde_json::json!({ "cause": reason.to_string() }));
     error
 }
@@ -499,10 +502,7 @@ mod tests {
     fn runtime() -> (LocalPool, Rc<TestClock>, Runtime) {
         let pool = LocalPool::new();
         let clock = TestClock::new();
-        let rt = Runtime::new(
-            Rc::clone(&clock) as Rc<dyn Clock>,
-            Rc::new(pool.spawner()),
-        );
+        let rt = Runtime::new(Rc::clone(&clock) as Rc<dyn Clock>, Rc::new(pool.spawner()));
         (pool, clock, rt)
     }
 
@@ -567,12 +567,9 @@ mod tests {
         let outcome = Rc::new(RefCell::new(None));
         let sink = Rc::clone(&outcome);
         let racing = token.clone();
-        futures::task::LocalSpawnExt::spawn_local(
-            &pool.spawner(),
-            async move {
-                *sink.borrow_mut() = Some(race_cancel(never, &racing).await);
-            },
-        )
+        futures::task::LocalSpawnExt::spawn_local(&pool.spawner(), async move {
+            *sink.borrow_mut() = Some(race_cancel(never, &racing).await);
+        })
         .unwrap();
         pool.run_until_stalled();
         assert!(outcome.borrow().is_none());
@@ -668,7 +665,13 @@ mod tests {
         clock.advance(50.0);
         pool.run_until_stalled();
         assert_eq!(
-            timed_out.borrow().as_ref().unwrap().as_ref().unwrap_err().message,
+            timed_out
+                .borrow()
+                .as_ref()
+                .unwrap()
+                .as_ref()
+                .unwrap_err()
+                .message,
             "slow"
         );
 
@@ -676,11 +679,7 @@ mod tests {
         let sink = Rc::clone(&ok);
         let runner = rt.clone();
         rt.spawn(async move {
-            *sink.borrow_mut() = Some(
-                runner
-                    .within(f64::INFINITY, async { 3 }, gone)
-                    .await,
-            );
+            *sink.borrow_mut() = Some(runner.within(f64::INFINITY, async { 3 }, gone).await);
         });
         pool.run_until_stalled();
         assert_eq!(ok.borrow().as_ref().unwrap().as_ref().unwrap(), &3);

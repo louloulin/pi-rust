@@ -7,7 +7,9 @@ use pi_chord::context::Context;
 use serde_json::{json, Map, Value};
 
 use crate::error::{Error, Result};
-use crate::harness::{Caller, Extension, Replay, ToolControl, ToolExecutionResult, ToolRegistration};
+use crate::harness::{
+    Caller, Extension, Replay, ToolControl, ToolExecutionResult, ToolRegistration,
+};
 use crate::search::{rank_documents, SearchDocument};
 
 /// Name of the tool.
@@ -48,7 +50,11 @@ fn schema_text(schema: &Value, parts: &mut Vec<String>) {
 
 /// Search text of a tool: its name, the name with `_` as spaces, its description, and its parameters' text.
 fn search_text(tool: &ToolRegistration) -> String {
-    let mut parts = vec![tool.name.clone(), tool.name.replace('_', " "), tool.description.clone()];
+    let mut parts = vec![
+        tool.name.clone(),
+        tool.name.replace('_', " "),
+        tool.description.clone(),
+    ];
     schema_text(&tool.parameters, &mut parts);
     parts.retain(|part| !part.trim().is_empty());
     parts.join(" ")
@@ -56,7 +62,11 @@ fn search_text(tool: &ToolRegistration) -> String {
 
 /// Ranks `deferred` for `query` and answers with the loaded tools' names (the result's `details.loaded`) and the
 /// `add_tools` control that loads them. `limit` is a JS number: it must be a positive integer.
-pub fn tool_search(query: &str, limit: Option<f64>, deferred: &[ToolRegistration]) -> Result<ToolExecutionResult> {
+pub fn tool_search(
+    query: &str,
+    limit: Option<f64>,
+    deferred: &[ToolRegistration],
+) -> Result<ToolExecutionResult> {
     if query.trim().is_empty() {
         return Err(Error::msg("query must not be empty"));
     }
@@ -64,8 +74,13 @@ pub fn tool_search(query: &str, limit: Option<f64>, deferred: &[ToolRegistration
     if !max.is_finite() || max != max.trunc() || max <= 0.0 {
         return Err(Error::msg("limit must be a positive integer"));
     }
-    let documents: Vec<SearchDocument> =
-        deferred.iter().map(|tool| SearchDocument { name: tool.name.clone(), text: search_text(tool) }).collect();
+    let documents: Vec<SearchDocument> = deferred
+        .iter()
+        .map(|tool| SearchDocument {
+            name: tool.name.clone(),
+            text: search_text(tool),
+        })
+        .collect();
     let loaded = rank_documents(query, &documents, max.min(usize::MAX as f64) as usize);
     let text = if loaded.is_empty() {
         "No matching tools found.".to_owned()
@@ -73,8 +88,16 @@ pub fn tool_search(query: &str, limit: Option<f64>, deferred: &[ToolRegistration
         let lines: Vec<String> = loaded
             .iter()
             .map(|name| {
-                let description = deferred.iter().find(|tool| &tool.name == name).map_or("", |tool| tool.description.as_str());
-                let first_line = description.trim().split('\n').next().unwrap_or("").trim_end_matches('\r');
+                let description = deferred
+                    .iter()
+                    .find(|tool| &tool.name == name)
+                    .map_or("", |tool| tool.description.as_str());
+                let first_line = description
+                    .trim()
+                    .split('\n')
+                    .next()
+                    .unwrap_or("")
+                    .trim_end_matches('\r');
                 format!("- {name}: {first_line}")
             })
             .collect();
@@ -85,7 +108,10 @@ pub fn tool_search(query: &str, limit: Option<f64>, deferred: &[ToolRegistration
             lines.join("\n")
         )
     };
-    let control = (!loaded.is_empty()).then(|| ToolControl { add_tools: loaded.clone(), ..Default::default() });
+    let control = (!loaded.is_empty()).then(|| ToolControl {
+        add_tools: loaded.clone(),
+        ..Default::default()
+    });
     Ok(ToolExecutionResult {
         details: Some(json!({ "loaded": loaded })),
         control,
@@ -108,7 +134,10 @@ pub fn create_tool_search_tool() -> ToolRegistration {
         description(),
         parameters,
         |args: Map<String, Value>, api, context: Context| async move {
-            let query = args.get("query").and_then(Value::as_str).ok_or_else(|| Error::msg("tool_search: query must be a string"))?;
+            let query = args
+                .get("query")
+                .and_then(Value::as_str)
+                .ok_or_else(|| Error::msg("tool_search: query must be a string"))?;
             let deferred = api.agent(&context).await?.deferred;
             tool_search(query, args.get("limit").and_then(Value::as_f64), &deferred)
         },

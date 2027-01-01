@@ -182,7 +182,12 @@ fn reload_falls_back_to_defaults_and_reports_a_missing_file() {
     let report = reload(&mut app, dir.path(), &sources(dir.path()));
     assert!(!report.keybindings_file_exists);
     assert_eq!(report.binding_overrides, 0);
-    let text = transcript(&app);
+    // The transcript is wrapped at the render width, and the temp-dir path
+    // length differs between macOS and Linux, so compare collapsed words.
+    let text: String = transcript(&app)
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
     assert!(text.contains("defaults"), "{text}");
     assert!(text.contains("has no file"), "{text}");
 

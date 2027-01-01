@@ -28,7 +28,8 @@ pub mod env_conformance;
 pub mod storage_conformance;
 
 pub use env_conformance::{
-    env_conformance_cases, run_env_conformance, EnvConformanceCase, EnvConformanceOptions, EnvProvider, UseEnv,
+    env_conformance_cases, run_env_conformance, EnvConformanceCase, EnvConformanceOptions,
+    EnvProvider, UseEnv,
 };
 pub use storage_conformance::storage_conformance_cases;
 
@@ -56,9 +57,11 @@ pub async fn run_storage_conformance(provider: &dyn StorageProvider) {
     for case in storage_conformance_cases() {
         let name = case.name;
         let run = case.run;
-        let outcome = std::panic::AssertUnwindSafe(provider.with_storage(Box::new(move |storage| run(storage))))
-            .catch_unwind()
-            .await;
+        let outcome = std::panic::AssertUnwindSafe(
+            provider.with_storage(Box::new(move |storage| run(storage))),
+        )
+        .catch_unwind()
+        .await;
         if let Err(panic) = outcome {
             let message = panic
                 .downcast_ref::<String>()

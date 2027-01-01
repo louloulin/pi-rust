@@ -855,7 +855,10 @@ fn result_from_json(answer: &Value) -> Result<ToolResult, String> {
 /// through `ctx.executeTool()`.
 fn with_parent(mut event: Value, parent_tool_call_id: &Option<String>) -> Value {
     if let (Some(parent), Some(object)) = (parent_tool_call_id, event.as_object_mut()) {
-        object.insert("parentToolCallId".to_string(), Value::String(parent.clone()));
+        object.insert(
+            "parentToolCallId".to_string(),
+            Value::String(parent.clone()),
+        );
     }
     event
 }

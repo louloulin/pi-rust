@@ -350,7 +350,10 @@ impl NestedToolRunner for LoopbackRunner {
                 };
             }
             let host = self.host.get().expect("bound");
-            match host.execute_tool_with_id(&name, &args.to_string(), &id).await {
+            match host
+                .execute_tool_with_id(&name, &args.to_string(), &id)
+                .await
+            {
                 Ok(outcome) => NestedToolOutcome {
                     tool_call_id: id,
                     content: outcome
@@ -409,7 +412,9 @@ fn execute_tool_runs_through_the_host_pipeline_including_reentry_into_js_tools()
             .await
             .expect("host boots");
         runner.host.set(host.clone()).ok();
-        host.load(entry("nested"), NESTED_EXTENSION).await.expect("load");
+        host.load(entry("nested"), NESTED_EXTENSION)
+            .await
+            .expect("load");
 
         let answer = tokio::time::timeout(
             std::time::Duration::from_secs(20),

@@ -117,6 +117,9 @@ async fn find_filters_by_extension_and_ignores_dot_git() {
     // A target directory that should be skipped too.
     std::fs::create_dir_all(dir.join("target/debug")).unwrap();
     std::fs::write(dir.join("target/debug/foo.rs"), "binary").unwrap();
+    // Upstream relies on project ignore files for these directories; only
+    // `.git` is skipped unconditionally by the walker.
+    std::fs::write(dir.join(".gitignore"), "target/\nnode_modules/\n").unwrap();
 
     let tool = FindTool;
     let out = tool
@@ -167,41 +170,41 @@ async fn find_filters_by_extension_and_ignores_dot_git() {
 }
 
 #[tokio::test]
-async fn find_rejects_absolute_paths() {
+async fn find_accepts_absolute_paths() {
+    let _keep = Tmp::new("find-abs");
+    let dir = _keep.path().to_path_buf();
+    std::fs::write(dir.join("abs-entry.rs"), "fn main() {}\n").unwrap();
     let tool = FindTool;
-    let err = tool
+    let out = tool
         .execute(
             json!({
-                "pattern": "*",
-                "path": "/etc",
+                "pattern": "abs-entry.rs",
+                "path": dir.display().to_string(),
             }),
             AbortLike::none(),
         )
         .await
-        .expect_err("absolute path must be a sandbox violation");
-    assert!(matches!(
-        err,
-        pi_coding_agent::tools::ToolError::SandboxViolation(_)
-    ));
+        .expect("absolute path is a normal resolved path upstream");
+    assert!(first_text(&out).contains("abs-entry.rs"));
 }
 
 #[tokio::test]
-async fn find_rejects_parent_traversal() {
+async fn find_accepts_parent_traversal() {
+    let _keep = Tmp::new("find-parent");
     let tool = FindTool;
-    let err = tool
+    // Upstream resolves `..` like Node's path.resolve and searches the parent
+    // directory rather than rejecting it as a sandbox violation.
+    let out = tool
         .execute(
             json!({
-                "pattern": "*",
-                "path": "../outside",
+                "pattern": "definitely-no-such-entry-xyz",
+                "path": "..",
             }),
             AbortLike::none(),
         )
         .await
-        .expect_err("parent traversal must be a sandbox violation");
-    assert!(matches!(
-        err,
-        pi_coding_agent::tools::ToolError::SandboxViolation(_)
-    ));
+        .expect("parent path is resolved, not rejected");
+    let _ = first_text(&out);
 }
 
 #[tokio::test]
@@ -224,7 +227,6 @@ async fn find_limit_and_offset() {
                 "pattern": "*.rs",
                 "path": ".",
                 "limit": 10,
-                "offset": 20,
             }),
             AbortLike::none(),
         )
@@ -240,14 +242,15 @@ async fn find_limit_and_offset() {
         .filter(|e| !e.starts_with('[') && !e.is_empty())
         .collect();
     assert_eq!(files.len(), 10, "limit=10 should yield 10 entries: {text}");
-    // We skipped the first 20 in lex order. f000..f019 are gone; f020..f029 remain.
+    // Upstream `find` has no offset argument; the first 10 lexicographic
+    // results are f000..f009.
     for (i, entry) in files.iter().enumerate() {
-        let expected = format!("f{:03}.rs", 20 + i);
+        let expected = format!("f{:03}.rs", i);
         assert_eq!(*entry, &expected, "wrong entry at position {i}: {text}");
     }
     assert!(
         !entries.iter().any(|e| e == "zzz_sentinel.rs"),
-        "offset should have skipped the sentinel: {text}"
+        "limit should have excluded the sentinel: {text}"
     );
 }
 
@@ -348,7 +351,7 @@ async fn grep_finds_anchor_in_cargo_toml() {
 
     let text = first_text(&out);
     assert!(
-        text.contains("Cargo.toml:2:name = \"demo\""),
+        text.contains("Cargo.toml:2: name = \"demo\""),
         "missing match: {text}"
     );
 }
@@ -379,15 +382,15 @@ async fn grep_context_includes_neighbours() {
     // Expect 3 lines: line2 (context), line3 (match), line4 (context).
     assert_eq!(entries.len(), 3, "expected 3 lines, got: {text}");
     assert!(
-        entries[0].ends_with("-2-line2"),
+        entries[0].ends_with("note.txt-2- line2"),
         "missing line2 context: {text}"
     );
     assert!(
-        entries[1].ends_with(":3:line3"),
+        entries[1].ends_with("note.txt:3: line3"),
         "missing match line: {text}"
     );
     assert!(
-        entries[2].ends_with("-4-line4"),
+        entries[2].ends_with("note.txt-4- line4"),
         "missing line4 context: {text}"
     );
 }
@@ -430,7 +433,7 @@ async fn grep_ignore_case_toggle() {
     let tool = GrepTool;
     let out_sensitive = tool
         .execute(
-            json!({ "pattern": "foo", "path": "a.txt" }),
+            json!({ "pattern": "Foo", "path": "a.txt" }),
             AbortLike::none(),
         )
         .await
@@ -442,9 +445,9 @@ async fn grep_ignore_case_toggle() {
     let out_insensitive = tool
         .execute(
             json!({
-                "pattern": "foo",
+                "pattern": "Foo",
                 "path": "a.txt",
-                "ignore_case": true,
+                "ignoreCase": true,
             }),
             AbortLike::none(),
         )
@@ -502,7 +505,6 @@ async fn grep_limit_and_offset() {
                 "pattern": "match",
                 "path": "multi.txt",
                 "limit": 5,
-                "offset": 10,
             }),
             AbortLike::none(),
         )
@@ -520,11 +522,10 @@ async fn grep_limit_and_offset() {
         5,
         "limit=5 should give 5 matches: {entries:?}"
     );
-    // Skip the first 10, so lines 11..15 should remain. The grep tool
-    // renders matches as `path:line:content` (no space), matching
-    // ripgrep's presentation.
+    // Upstream `grep` has no offset argument; lines 1..5 remain. Matches
+    // render as `path:line: content` (ripgrep `--json` separators).
     for (i, entry) in matches.iter().enumerate() {
-        let expected = format!("multi.txt:{}:match line {}", 11 + i, 11 + i);
+        let expected = format!("multi.txt:{}: match line {}", 1 + i, 1 + i);
         assert_eq!(*entry, &expected, "wrong entry {i}");
     }
 }
@@ -564,13 +565,13 @@ async fn ls_hides_dotfiles_by_default() {
     let entries = lines(&first_text(&out));
     assert_eq!(
         entries.len(),
-        3,
-        "hidden file should be excluded: {entries:?}"
+        4,
+        "upstream ls lists dotfiles by default: {entries:?}"
     );
     assert!(entries.iter().any(|e| e == "alpha.txt"));
     assert!(entries.iter().any(|e| e == "beta.txt"));
     assert!(entries.iter().any(|e| e == "gamma.txt"));
-    assert!(!entries.iter().any(|e| e == ".hidden"));
+    assert!(entries.iter().any(|e| e == ".hidden"));
 }
 
 #[tokio::test]
@@ -603,7 +604,7 @@ async fn ls_all_includes_dotfiles() {
 }
 
 #[tokio::test]
-async fn ls_detail_prints_size_column() {
+async fn ls_lists_entries_without_detail_columns() {
     let _keep = Tmp::new("ls-detail");
     let dir = _keep.path().to_path_buf();
     std::fs::write(dir.join("alpha.txt"), "hello").unwrap();
@@ -621,32 +622,10 @@ async fn ls_detail_prints_size_column() {
         .await
         .expect("ls should succeed");
 
-    let text = first_text(&out);
-    let entries = lines(&text);
-
-    // Directory first.
-    assert!(
-        entries[0].starts_with('d') && entries[0].contains("subdir"),
-        "directory should be first with `d` prefix: {}",
-        entries[0]
-    );
-    // Then file with size column.
-    let file_line = entries
-        .iter()
-        .find(|l| l.contains("alpha.txt"))
-        .expect("alpha.txt line");
-    assert!(
-        file_line.starts_with('-') && file_line.contains("alpha.txt"),
-        "file line should start with '-' and contain name: {file_line}"
-    );
-    // Sanity: size column should contain digits.
-    let mut parts = file_line.split_whitespace();
-    let type_char = parts.next().expect("type");
-    let size = parts.next().expect("size");
-    assert_eq!(type_char, "-");
-    assert!(
-        size.chars().all(|c| c.is_ascii_digit()),
-        "size should be a digit string: {file_line}"
+    let entries = lines(&first_text(&out));
+    assert_eq!(
+        entries,
+        vec!["alpha.txt".to_string(), "subdir/".to_string()]
     );
 }
 
@@ -666,41 +645,44 @@ async fn ls_directories_sort_before_files() {
         .expect("ls should succeed");
 
     let entries = lines(&first_text(&out));
-    // The two directories must come first, then the files.
-    assert!(
-        entries[0].as_str() == "adir" && entries[1].as_str() == "zdir",
-        "directories should sort first alphabetically: {entries:?}"
-    );
-    assert!(
-        entries[2].as_str() == "a.txt" && entries[3].as_str() == "b.txt",
-        "files should follow alphabetically: {entries:?}"
+    // Upstream sorts the whole listing lexicographically and marks
+    // directories with a trailing slash.
+    assert_eq!(
+        entries,
+        vec![
+            "a.txt".to_string(),
+            "adir/".to_string(),
+            "b.txt".to_string(),
+            "zdir/".to_string()
+        ]
     );
 }
 
 #[tokio::test]
-async fn ls_rejects_absolute_path() {
+async fn ls_accepts_absolute_path() {
+    let _keep = Tmp::new("ls-abs");
+    let dir = _keep.path().to_path_buf();
+    std::fs::write(dir.join("abs.txt"), "").unwrap();
     let tool = LsTool;
-    let err = tool
-        .execute(json!({ "path": "/etc" }), AbortLike::none())
+    let out = tool
+        .execute(
+            json!({ "path": dir.display().to_string() }),
+            AbortLike::none(),
+        )
         .await
-        .expect_err("absolute path must be rejected");
-    assert!(matches!(
-        err,
-        pi_coding_agent::tools::ToolError::SandboxViolation(_)
-    ));
+        .expect("absolute path is resolved like upstream path.resolve");
+    assert!(first_text(&out).contains("abs.txt"));
 }
 
 #[tokio::test]
-async fn ls_rejects_parent_traversal() {
+async fn ls_accepts_parent_traversal() {
+    let _keep = Tmp::new("ls-parent");
     let tool = LsTool;
-    let err = tool
-        .execute(json!({ "path": "../outside" }), AbortLike::none())
+    let out = tool
+        .execute(json!({ "path": ".." }), AbortLike::none())
         .await
-        .expect_err("parent traversal must be rejected");
-    assert!(matches!(
-        err,
-        pi_coding_agent::tools::ToolError::SandboxViolation(_)
-    ));
+        .expect("parent path is resolved, not rejected");
+    let _ = first_text(&out);
 }
 
 #[tokio::test]
@@ -722,17 +704,28 @@ async fn ls_errors_on_file_not_directory() {
 }
 
 #[tokio::test]
-async fn ls_rejects_absolute_path_for_grep_and_find() {
-    // Grep and find share the same sandbox rules as ls.
-    let tool = GrepTool;
-    let err = tool
-        .execute(json!({ "pattern": "x", "path": "/etc" }), AbortLike::none())
+async fn ls_accepts_absolute_path_for_grep_and_find() {
+    // Grep and find share the same path resolution rules as ls.
+    let _keep = Tmp::new("nav-abs-shared");
+    let dir = _keep.path().to_path_buf();
+    let file = dir.join("abs.txt");
+    std::fs::write(&file, "x\n").unwrap();
+    let grep_out = GrepTool
+        .execute(
+            json!({ "pattern": "x", "path": file.display().to_string() }),
+            AbortLike::none(),
+        )
         .await
-        .expect_err("absolute path must be rejected");
-    assert!(matches!(
-        err,
-        pi_coding_agent::tools::ToolError::SandboxViolation(_)
-    ));
+        .expect("absolute path is accepted by grep");
+    assert!(first_text(&grep_out).contains("abs.txt"));
+    let find_out = FindTool
+        .execute(
+            json!({ "pattern": "abs.txt", "path": dir.display().to_string() }),
+            AbortLike::none(),
+        )
+        .await
+        .expect("absolute path is accepted by find");
+    assert!(first_text(&find_out).contains("abs.txt"));
 }
 
 #[tokio::test]
@@ -803,7 +796,7 @@ async fn grep_truncates_long_match_lines() {
     assert!(first_line.ends_with("... [truncated]"));
     assert_eq!(
         first_line.len(),
-        "long.txt:1:".len() + 500 + "... [truncated]".len()
+        "long.txt:1: ".len() + 500 + "... [truncated]".len()
     );
 }
 
@@ -832,8 +825,8 @@ async fn grep_truncates_the_result_block_at_the_byte_limit() {
     );
     let details = out.details.expect("details");
     assert_eq!(details["truncation"]["truncated"], true);
-    assert_eq!(details["truncation"]["truncated_by"], "bytes");
-    assert!(details["truncation"]["output_bytes"].as_u64().unwrap() <= 50 * 1024);
+    assert_eq!(details["truncation"]["truncatedBy"], "bytes");
+    assert!(details["truncation"]["outputBytes"].as_u64().unwrap() <= 50 * 1024);
 }
 
 #[tokio::test]
@@ -862,8 +855,8 @@ async fn find_truncates_the_result_block_at_the_byte_limit() {
         "limit was not hit: {text}"
     );
     let details = out.details.expect("details");
-    assert_eq!(details["truncation"]["truncated_by"], "bytes");
-    assert!(details["truncation"]["output_bytes"].as_u64().unwrap() <= 50 * 1024);
+    assert_eq!(details["truncation"]["truncatedBy"], "bytes");
+    assert!(details["truncation"]["outputBytes"].as_u64().unwrap() <= 50 * 1024);
 }
 
 #[tokio::test]
@@ -875,7 +868,10 @@ async fn ls_truncates_the_listing_at_the_byte_limit() {
     }
 
     let out = LsTool
-        .execute(json!({ "path": ".", "all": true }), AbortLike::none())
+        .execute(
+            json!({ "path": ".", "all": true, "limit": 5000 }),
+            AbortLike::none(),
+        )
         .await
         .expect("ls should succeed");
     let text = first_text(&out);
@@ -885,7 +881,7 @@ async fn ls_truncates_the_listing_at_the_byte_limit() {
         "missing notice: {text}"
     );
     let details = out.details.expect("details");
-    assert_eq!(details["truncation"]["truncated_by"], "bytes");
+    assert_eq!(details["truncation"]["truncatedBy"], "bytes");
 }
 
 #[tokio::test]

@@ -59,9 +59,13 @@ async fn on_payload_replaces_the_wire_body() {
         })),
         ..Default::default()
     };
-    run(&provider, &model("custom", "m-1", Api::OpenAiChatCompletions), &options)
-        .await
-        .unwrap();
+    run(
+        &provider,
+        &model("custom", "m-1", Api::OpenAiChatCompletions),
+        &options,
+    )
+    .await
+    .unwrap();
     let body = seen.lock().unwrap()[0].json();
     assert_eq!(body["injected_for"], "m-1");
     assert_eq!(body["model"], "m-1");
@@ -85,12 +89,18 @@ async fn sampling_params_layer_model_thinking_level_and_request() {
         temperature: Some(0.2),
         reasoning: Some(ThinkingLevel::High),
         // Overrides the named `temperature` field and the model's `min_p`.
-        sampling_params: Some(object(json!({"temperature": 0.9, "min_p": 0.5, "repetition_penalty": 1.1}))),
+        sampling_params: Some(object(
+            json!({"temperature": 0.9, "min_p": 0.5, "repetition_penalty": 1.1}),
+        )),
         ..Default::default()
     };
-    run(&provider, &model("sampling-test", "qwen", Api::OpenAiChatCompletions), &options)
-        .await
-        .unwrap();
+    run(
+        &provider,
+        &model("sampling-test", "qwen", Api::OpenAiChatCompletions),
+        &options,
+    )
+    .await
+    .unwrap();
     let body = seen.lock().unwrap()[0].json();
     assert_eq!(body["top_k"], 40);
     assert_eq!(body["min_p"], 0.5);
@@ -122,17 +132,25 @@ async fn attribution_headers_follow_the_provider_and_callers_win() {
         .headers
         .insert("X-OpenRouter-Title".into(), Some("mine".into()));
     options.headers.insert("HTTP-Referer".into(), None);
-    run(&provider, &model("openrouter", "m", Api::OpenAiChatCompletions), &options)
-        .await
-        .unwrap();
+    run(
+        &provider,
+        &model("openrouter", "m", Api::OpenAiChatCompletions),
+        &options,
+    )
+    .await
+    .unwrap();
     // opencode gets the session pair, and nothing from OpenRouter.
     let options = SimpleStreamOptions {
         session_id: Some("sess-9".into()),
         ..Default::default()
     };
-    run(&provider, &model("opencode", "m", Api::OpenAiChatCompletions), &options)
-        .await
-        .unwrap();
+    run(
+        &provider,
+        &model("opencode", "m", Api::OpenAiChatCompletions),
+        &options,
+    )
+    .await
+    .unwrap();
 
     let seen = seen.lock().unwrap();
     assert_eq!(seen[0].headers["http-referer"], "https://pi.dev");
@@ -153,9 +171,13 @@ async fn timeout_ms_bounds_the_wait_for_response_headers() {
         timeout_ms: Some(100),
         ..Default::default()
     };
-    let error = run(&provider, &model("custom", "m", Api::OpenAiChatCompletions), &options)
-        .await
-        .expect_err("must time out");
+    let error = run(
+        &provider,
+        &model("custom", "m", Api::OpenAiChatCompletions),
+        &options,
+    )
+    .await
+    .expect_err("must time out");
     assert!(matches!(error, StreamError::Timeout(100)), "{error:?}");
     assert_eq!(error.to_string(), "Request timed out after 100ms");
     // Timeouts are retryable, like any transport failure.
@@ -176,9 +198,13 @@ async fn an_injected_http_client_carries_the_request() {
         http_client: Some(client),
         ..Default::default()
     };
-    run(&provider, &model("custom", "m", Api::OpenAiChatCompletions), &options)
-        .await
-        .unwrap();
+    run(
+        &provider,
+        &model("custom", "m", Api::OpenAiChatCompletions),
+        &options,
+    )
+    .await
+    .unwrap();
     assert_eq!(seen.lock().unwrap()[0].headers["x-injected"], "yes");
 }
 
@@ -221,7 +247,10 @@ async fn azure_reads_the_scoped_env_before_the_process_env() {
         env: Some(
             [
                 ("AZURE_OPENAI_BASE_URL".to_string(), base),
-                ("AZURE_OPENAI_API_VERSION".to_string(), "2024-10-21".to_string()),
+                (
+                    "AZURE_OPENAI_API_VERSION".to_string(),
+                    "2024-10-21".to_string(),
+                ),
                 (
                     "AZURE_OPENAI_DEPLOYMENT_NAME_MAP".to_string(),
                     "gpt-x=prod-x".to_string(),
@@ -231,9 +260,13 @@ async fn azure_reads_the_scoped_env_before_the_process_env() {
         ),
         ..Default::default()
     };
-    run(&provider, &model("azure", "gpt-x", Api::AzureOpenAiResponses), &options)
-        .await
-        .unwrap();
+    run(
+        &provider,
+        &model("azure", "gpt-x", Api::AzureOpenAiResponses),
+        &options,
+    )
+    .await
+    .unwrap();
     let request = seen.lock().unwrap()[0].clone();
     assert_eq!(
         request.path,

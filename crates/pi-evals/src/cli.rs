@@ -13,15 +13,16 @@ use sha2::{Digest, Sha256};
 use walkdir::WalkDir;
 
 use crate::docker::{
-    build_images, create_dir_all_private, discover_cases, require_eval_auth_file, run_task, BuiltImages,
-    DockerContext, ProcessRunner,
+    build_images, create_dir_all_private, discover_cases, require_eval_auth_file, run_task,
+    BuiltImages, DockerContext, ProcessRunner,
 };
 use crate::plan::{
-    create_task_plan, parse_discovered_cases, DiscoveredEvalCase, EvalTask, RunnerError, DOCUMENTATION_VARIANTS,
+    create_task_plan, parse_discovered_cases, DiscoveredEvalCase, EvalTask, RunnerError,
+    DOCUMENTATION_VARIANTS,
 };
 use crate::report::{
-    errored_observation, format_eval_comparison_report, read_task_observation, summarize_eval_observations,
-    EvalComparisonReport, EvalObservation,
+    errored_observation, format_eval_comparison_report, read_task_observation,
+    summarize_eval_observations, EvalComparisonReport, EvalObservation,
 };
 
 /// Suffix that marks a documentation-lift eval file.
@@ -93,9 +94,9 @@ pub fn parse_eval_cli(
                 Some(position) => Some(argument[position + 1..].to_string()),
                 None => args.get(index + 1).cloned(),
             };
-            let Some(value) = value.filter(|value| {
-                !value.is_empty() && !(equals.is_none() && value.starts_with('-'))
-            }) else {
+            let Some(value) = value
+                .filter(|value| !value.is_empty() && !(equals.is_none() && value.starts_with('-')))
+            else {
                 return fail(format!("Missing value for {name}."));
             };
             match name {
@@ -112,7 +113,11 @@ pub fn parse_eval_cli(
         return fail(format!("Unsupported eval argument: {argument}"));
     }
 
-    let trimmed = |value: Option<String>| value.map(|v| v.trim().to_string()).filter(|v| !v.is_empty());
+    let trimmed = |value: Option<String>| {
+        value
+            .map(|v| v.trim().to_string())
+            .filter(|v| !v.is_empty())
+    };
     provider = trimmed(provider);
     model = trimmed(model);
     if cli_selected_model {
@@ -135,7 +140,13 @@ pub fn parse_eval_cli(
             _ => return fail("Runs per variant must be a positive integer."),
         },
     };
-    Ok(EvalCliOptions { provider, model, runs_per_variant, requested_files, discovery_args })
+    Ok(EvalCliOptions {
+        provider,
+        model,
+        runs_per_variant,
+        requested_files,
+        discovery_args,
+    })
 }
 
 fn lexical_normalize(path: &Path) -> PathBuf {
@@ -158,7 +169,10 @@ fn lexical_normalize(path: &Path) -> PathBuf {
 pub fn container_path(package_root: &Path, path: &str) -> Result<String, RunnerError> {
     let absolute = lexical_normalize(&package_root.join(path));
     let Ok(relative) = absolute.strip_prefix(package_root) else {
-        return fail(format!("Eval file must be inside {}: {path}", package_root.display()));
+        return fail(format!(
+            "Eval file must be inside {}: {path}",
+            package_root.display()
+        ));
     };
     Ok(relative.to_string_lossy().replace('\\', "/"))
 }
@@ -167,17 +181,25 @@ pub fn container_path(package_root: &Path, path: &str) -> Result<String, RunnerE
 pub fn normalize_discovered_file(path: &str) -> Result<String, RunnerError> {
     match path.strip_prefix(CONTAINER_PACKAGE_PREFIX) {
         Some(rest) => Ok(rest.to_string()),
-        None => fail(format!("Discovered eval path is outside the container package: {path}")),
+        None => fail(format!(
+            "Discovered eval path is outside the container package: {path}"
+        )),
     }
 }
 
 /// Require both arms to have discovered the same `(name, file)` cohort.
-pub fn compare_discovery(left: &[DiscoveredEvalCase], right: &[DiscoveredEvalCase]) -> Result<(), RunnerError> {
+pub fn compare_discovery(
+    left: &[DiscoveredEvalCase],
+    right: &[DiscoveredEvalCase],
+) -> Result<(), RunnerError> {
     let identities = |cases: &[DiscoveredEvalCase]| -> Result<Vec<String>, RunnerError> {
         let mut identities = cases
             .iter()
             .map(|case| {
-                Ok(serde_json::json!([case.full_name, normalize_discovered_file(&case.file)?]).to_string())
+                Ok(
+                    serde_json::json!([case.full_name, normalize_discovered_file(&case.file)?])
+                        .to_string(),
+                )
             })
             .collect::<Result<Vec<_>, RunnerError>>()?;
         identities.sort();
@@ -194,9 +216,19 @@ pub fn glob_docs_eval_files(package_root: &Path) -> Vec<String> {
     WalkDir::new(package_root.join("evals"))
         .into_iter()
         .filter_map(Result::ok)
-        .filter(|entry| entry.file_type().is_file() && entry.file_name().to_string_lossy().ends_with(DOCS_EVAL_SUFFIX))
+        .filter(|entry| {
+            entry.file_type().is_file()
+                && entry
+                    .file_name()
+                    .to_string_lossy()
+                    .ends_with(DOCS_EVAL_SUFFIX)
+        })
         .filter_map(|entry| {
-            entry.path().strip_prefix(package_root).ok().map(|path| path.to_string_lossy().replace('\\', "/"))
+            entry
+                .path()
+                .strip_prefix(package_root)
+                .ok()
+                .map(|path| path.to_string_lossy().replace('\\', "/"))
         })
         .collect()
 }
@@ -289,12 +321,18 @@ pub fn run_docs_comparison(
     }
     for file in &files {
         if !file.ends_with(DOCS_EVAL_SUFFIX) {
-            return fail(format!("Documentation runner cannot execute non-doc eval: {file}"));
+            return fail(format!(
+                "Documentation runner cannot execute non-doc eval: {file}"
+            ));
         }
     }
 
     let artifact_directory = package_root.join(".eval").join(&config.run_id);
-    let auth_path = require_eval_auth_file(provider, config.agent_dir.as_deref(), config.home.as_deref())?;
+    let auth_path = require_eval_auth_file(
+        provider,
+        config.agent_dir.as_deref(),
+        config.home.as_deref(),
+    )?;
     create_dir_all_private(&artifact_directory)?;
     let images = build_images(runner, package_root, &config.repository_root)?;
     if images.with_docs.id == images.without_docs.id {
@@ -324,7 +362,10 @@ pub fn run_docs_comparison(
     let cases = discoveries[0]
         .iter()
         .map(|case| {
-            Ok(DiscoveredEvalCase { file: normalize_discovered_file(&case.file)?, ..case.clone() })
+            Ok(DiscoveredEvalCase {
+                file: normalize_discovered_file(&case.file)?,
+                ..case.clone()
+            })
         })
         .collect::<Result<Vec<_>, RunnerError>>()?;
     if cases.is_empty() {
@@ -340,16 +381,28 @@ pub fn run_docs_comparison(
         files: &files,
         cases: cases
             .iter()
-            .map(|case| ProtocolCase { eval_set: &case.eval_set, case_id: &case.case_id, file: &case.file })
+            .map(|case| ProtocolCase {
+                eval_set: &case.eval_set,
+                case_id: &case.case_id,
+                file: &case.file,
+            })
             .collect(),
         tasks: &tasks,
     };
-    let protocol_text = serde_json::to_string(&protocol).map_err(|e| RunnerError::new(e.to_string()))?;
+    let protocol_text =
+        serde_json::to_string(&protocol).map_err(|e| RunnerError::new(e.to_string()))?;
     let protocol_digest = hex::encode(Sha256::digest(protocol_text.as_bytes()));
-    let mut protocol_value = serde_json::to_value(&protocol).map_err(|e| RunnerError::new(e.to_string()))?;
+    let mut protocol_value =
+        serde_json::to_value(&protocol).map_err(|e| RunnerError::new(e.to_string()))?;
     protocol_value["protocolDigest"] = serde_json::Value::String(protocol_digest.clone());
-    write_file(&artifact_directory.join("protocol.json"), &format!("{}\n", pretty(&protocol_value)))?;
-    write_file(&artifact_directory.join("expected-runs.json"), &format!("{}\n", pretty(&tasks)))?;
+    write_file(
+        &artifact_directory.join("protocol.json"),
+        &format!("{}\n", pretty(&protocol_value)),
+    )?;
+    write_file(
+        &artifact_directory.join("expected-runs.json"),
+        &format!("{}\n", pretty(&tasks)),
+    )?;
 
     let mut observations: Vec<EvalObservation> = Vec::new();
     for (index, task) in tasks.iter().enumerate() {
@@ -372,16 +425,30 @@ pub fn run_docs_comparison(
             .iter()
             .map(|item| serde_json::to_string(item).map_err(|e| RunnerError::new(e.to_string())))
             .collect::<Result<_, _>>()?;
-        write_file(&artifact_directory.join("observations.jsonl"), &format!("{}\n", lines.join("\n")))?;
+        write_file(
+            &artifact_directory.join("observations.jsonl"),
+            &format!("{}\n", lines.join("\n")),
+        )?;
     }
 
-    let report = summarize_eval_observations(&protocol_digest, &tasks_identities(&tasks), &observations);
+    let report =
+        summarize_eval_observations(&protocol_digest, &tasks_identities(&tasks), &observations);
     let report_text = format_eval_comparison_report(&report);
-    write_file(&artifact_directory.join("report.json"), &format!("{}\n", pretty(&report)))?;
-    write_file(&artifact_directory.join("report.txt"), &format!("{report_text}\n"))?;
+    write_file(
+        &artifact_directory.join("report.json"),
+        &format!("{}\n", pretty(&report)),
+    )?;
+    write_file(
+        &artifact_directory.join("report.txt"),
+        &format!("{report_text}\n"),
+    )?;
     println!("\n{report_text}");
     println!("\nArtifacts: {}", artifact_directory.display());
-    Ok(DocsRunOutcome { report, report_text, artifact_directory })
+    Ok(DocsRunOutcome {
+        report,
+        report_text,
+        artifact_directory,
+    })
 }
 
 fn tasks_identities(tasks: &[EvalTask]) -> Vec<crate::report::ExpectedEvalRun> {
@@ -410,8 +477,15 @@ mod tests {
     fn parses_model_runs_files_and_filters() {
         let cli = parse_eval_cli(
             &args(&[
-                "--provider", "openai", "--model=gpt", "evals/a.docs.eval.ts", "-t", "adds",
-                "--testNamePattern=x", "--runs-per-variant", "5",
+                "--provider",
+                "openai",
+                "--model=gpt",
+                "evals/a.docs.eval.ts",
+                "-t",
+                "adds",
+                "--testNamePattern=x",
+                "--runs-per-variant",
+                "5",
             ]),
             &no_env,
         )
@@ -420,7 +494,10 @@ mod tests {
         assert_eq!(cli.model.as_deref(), Some("gpt"));
         assert_eq!(cli.runs_per_variant, 5);
         assert_eq!(cli.requested_files, vec!["evals/a.docs.eval.ts"]);
-        assert_eq!(cli.discovery_args, vec!["-t", "adds", "--testNamePattern=x"]);
+        assert_eq!(
+            cli.discovery_args,
+            vec!["-t", "adds", "--testNamePattern=x"]
+        );
     }
 
     #[test]
@@ -432,9 +509,19 @@ mod tests {
             _ => None,
         };
         let cli = parse_eval_cli(&[], &env).unwrap();
-        assert_eq!((cli.provider.as_deref(), cli.model.as_deref(), cli.runs_per_variant), (Some("p"), Some("m"), 3));
+        assert_eq!(
+            (
+                cli.provider.as_deref(),
+                cli.model.as_deref(),
+                cli.runs_per_variant
+            ),
+            (Some("p"), Some("m"), 3)
+        );
         let cli = parse_eval_cli(&[], &no_env).unwrap();
-        assert_eq!((cli.provider, cli.model, cli.runs_per_variant), (None, None, 1));
+        assert_eq!(
+            (cli.provider, cli.model, cli.runs_per_variant),
+            (None, None, 1)
+        );
     }
 
     #[test]
@@ -442,32 +529,68 @@ mod tests {
         let message = |list: &[&str], env: &dyn Fn(&str) -> Option<String>| {
             parse_eval_cli(&args(list), env).unwrap_err().0
         };
-        assert_eq!(message(&["--provider"], &no_env), "Missing value for --provider.");
-        assert_eq!(message(&["--model", "--provider"], &no_env), "Missing value for --model.");
+        assert_eq!(
+            message(&["--provider"], &no_env),
+            "Missing value for --provider."
+        );
+        assert_eq!(
+            message(&["--model", "--provider"], &no_env),
+            "Missing value for --model."
+        );
         assert_eq!(message(&["-t"], &no_env), "Missing value for -t.");
-        assert_eq!(message(&["--testNamePattern="], &no_env), "Missing value for --testNamePattern.");
-        assert_eq!(message(&["--provider", "p"], &no_env), "CLI model selection requires both --provider and --model.");
-        assert_eq!(message(&["--bogus"], &no_env), "Unsupported eval argument: --bogus");
-        assert_eq!(message(&["--runs-per-variant", "0"], &no_env), "Runs per variant must be a positive integer.");
-        assert_eq!(message(&["--runs-per-variant=x"], &no_env), "Runs per variant must be a positive integer.");
+        assert_eq!(
+            message(&["--testNamePattern="], &no_env),
+            "Missing value for --testNamePattern."
+        );
+        assert_eq!(
+            message(&["--provider", "p"], &no_env),
+            "CLI model selection requires both --provider and --model."
+        );
+        assert_eq!(
+            message(&["--bogus"], &no_env),
+            "Unsupported eval argument: --bogus"
+        );
+        assert_eq!(
+            message(&["--runs-per-variant", "0"], &no_env),
+            "Runs per variant must be a positive integer."
+        );
+        assert_eq!(
+            message(&["--runs-per-variant=x"], &no_env),
+            "Runs per variant must be a positive integer."
+        );
         let only_provider = |name: &str| (name == "PI_PROVIDER").then(|| "p".to_string());
-        assert_eq!(message(&[], &only_provider), "Set both PI_PROVIDER and PI_MODEL, or neither.");
+        assert_eq!(
+            message(&[], &only_provider),
+            "Set both PI_PROVIDER and PI_MODEL, or neither."
+        );
     }
 
     #[test]
     fn contains_eval_files_inside_the_package() {
         let root = Path::new("/pkg");
-        assert_eq!(container_path(root, "evals/../evals/a.docs.eval.ts").unwrap(), "evals/a.docs.eval.ts");
-        assert!(container_path(root, "../other/a.docs.eval.ts").unwrap_err().0.contains("must be inside"));
         assert_eq!(
-            normalize_discovered_file("/repo/pi-rust/crates/pi-evals/evals/a.docs.eval.ts").unwrap(),
+            container_path(root, "evals/../evals/a.docs.eval.ts").unwrap(),
+            "evals/a.docs.eval.ts"
+        );
+        assert!(container_path(root, "../other/a.docs.eval.ts")
+            .unwrap_err()
+            .0
+            .contains("must be inside"));
+        assert_eq!(
+            normalize_discovered_file("/repo/pi-rust/crates/pi-evals/evals/a.docs.eval.ts")
+                .unwrap(),
             "evals/a.docs.eval.ts"
         );
         assert!(normalize_discovered_file("/elsewhere/a.ts").is_err());
     }
 
     fn case(file: &str) -> DiscoveredEvalCase {
-        DiscoveredEvalCase { file: file.into(), full_name: "A > b".into(), eval_set: "A".into(), case_id: "b".into() }
+        DiscoveredEvalCase {
+            file: file.into(),
+            full_name: "A > b".into(),
+            eval_set: "A".into(),
+            case_id: "b".into(),
+        }
     }
 
     #[test]
@@ -480,8 +603,17 @@ mod tests {
     }
 
     fn mounted_source(args: &[String]) -> PathBuf {
-        let mount = args.iter().find(|arg| arg.ends_with("target=/artifacts")).unwrap();
-        let source = mount.split("source=").nth(1).unwrap().split(",target").next().unwrap();
+        let mount = args
+            .iter()
+            .find(|arg| arg.ends_with("target=/artifacts"))
+            .unwrap();
+        let source = mount
+            .split("source=")
+            .nth(1)
+            .unwrap()
+            .split(",target")
+            .next()
+            .unwrap();
         PathBuf::from(source)
     }
 
@@ -554,7 +686,11 @@ mod tests {
             } else {
                 let without = args.iter().any(|arg| arg.contains("-without-docs:"));
                 let score = if without { score_without } else { 1.0 };
-                fs::write(directory.join("vitest.json"), vitest_report(task_model, score)).unwrap();
+                fs::write(
+                    directory.join("vitest.json"),
+                    vitest_report(task_model, score),
+                )
+                .unwrap();
             }
             ok("")
         })
@@ -563,7 +699,10 @@ mod tests {
     #[test]
     fn globs_only_docs_eval_files() {
         let root = setup();
-        assert_eq!(glob_docs_eval_files(root.path()), vec!["evals/a.docs.eval.ts"]);
+        assert_eq!(
+            glob_docs_eval_files(root.path()),
+            vec!["evals/a.docs.eval.ts"]
+        );
     }
 
     #[test]
@@ -574,14 +713,24 @@ mod tests {
         let directory = root.path().join(".eval/run-1");
         assert_eq!(outcome.artifact_directory, directory);
         let comparison = &outcome.report.comparisons[0];
-        assert_eq!((comparison.eval_set.as_str(), comparison.eligible_pairs), ("Set", 1));
+        assert_eq!(
+            (comparison.eval_set.as_str(), comparison.eligible_pairs),
+            ("Set", 1)
+        );
         assert_eq!(comparison.lift, Some(1.0));
         assert!(outcome.report.blocked_pairs.is_empty());
-        for file in ["protocol.json", "expected-runs.json", "observations.jsonl", "report.json", "report.txt"] {
+        for file in [
+            "protocol.json",
+            "expected-runs.json",
+            "observations.jsonl",
+            "report.json",
+            "report.txt",
+        ] {
             assert!(directory.join(file).is_file(), "missing {file}");
         }
         let protocol: serde_json::Value =
-            serde_json::from_str(&fs::read_to_string(directory.join("protocol.json")).unwrap()).unwrap();
+            serde_json::from_str(&fs::read_to_string(directory.join("protocol.json")).unwrap())
+                .unwrap();
         assert_eq!(protocol["model"], "fixture/model");
         assert_eq!(protocol["files"], json!(["evals/a.docs.eval.ts"]));
         assert_eq!(protocol["protocolDigest"].as_str().unwrap().len(), 64);
@@ -611,8 +760,13 @@ mod tests {
         });
         let outcome = run_docs_comparison(&runner, &fixture_cli(), &config(root.path())).unwrap();
         assert_eq!(outcome.report.blocked_pairs.len(), 1);
-        assert_eq!(outcome.report.blocked_pairs[0].reasons, vec!["without_docs: errored", "with_docs: errored"]);
-        assert!(outcome.report_text.contains("withheld because pairs are blocked"));
+        assert_eq!(
+            outcome.report.blocked_pairs[0].reasons,
+            vec!["without_docs: errored", "with_docs: errored"]
+        );
+        assert!(outcome
+            .report_text
+            .contains("withheld because pairs are blocked"));
     }
 
     #[test]
@@ -623,10 +777,12 @@ mod tests {
         cli.requested_files = vec!["evals/helper.eval.ts".into()];
         let error = run_docs_comparison(&runner, &cli, &config(root.path())).unwrap_err();
         assert!(error.0.contains("cannot execute non-doc eval"));
-        let error = run_docs_comparison(&runner, &EvalCliOptions::default(), &config(root.path())).unwrap_err();
+        let error = run_docs_comparison(&runner, &EvalCliOptions::default(), &config(root.path()))
+            .unwrap_err();
         assert!(error.0.contains("Set PI_PROVIDER and PI_MODEL"));
         let empty = tempfile::tempdir().unwrap();
-        let error = run_docs_comparison(&runner, &fixture_cli(), &config(empty.path())).unwrap_err();
+        let error =
+            run_docs_comparison(&runner, &fixture_cli(), &config(empty.path())).unwrap_err();
         assert_eq!(error.0, "No documentation eval files were selected.");
         assert!(runner.calls.borrow().is_empty());
     }
@@ -634,9 +790,13 @@ mod tests {
     #[test]
     fn identical_images_are_rejected() {
         let root = setup();
-        let runner = MockRunner::new(|_, _, capture| ok(if capture { "sha256:same\n" } else { "" }));
+        let runner =
+            MockRunner::new(|_, _, capture| ok(if capture { "sha256:same\n" } else { "" }));
         let error = run_docs_comparison(&runner, &fixture_cli(), &config(root.path())).unwrap_err();
-        assert_eq!(error.0, "Documentation variants resolved to the same image.");
+        assert_eq!(
+            error.0,
+            "Documentation variants resolved to the same image."
+        );
     }
 
     #[test]

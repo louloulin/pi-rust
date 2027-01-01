@@ -162,8 +162,8 @@ async fn real_provider_stream_reaches_the_upstream_event_shape() {
         "pins the wire version: {head}"
     );
     assert!(
-        head.contains("\"system\":\"be brief\""),
-        "carries the system prompt: {head}"
+        head.contains("\"system\":[{\"type\":\"text\",\"text\":\"be brief\""),
+        "carries the system prompt as a cached text block: {head}"
     );
     assert!(
         head.contains("\"max_tokens\":64"),

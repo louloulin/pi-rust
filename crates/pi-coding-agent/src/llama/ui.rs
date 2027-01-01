@@ -22,9 +22,9 @@ use std::time::Duration;
 
 use parking_lot::Mutex;
 use pi_tui::{
-    fuzzy_filter, get_keybindings, components::input::InputComponent, Component, InputEvent, Key, SelectItem,
-    SelectList, SelectListLayoutOptions, SelectListTheme, SpanStyle, StyledLine, StyledSpan,
-    ThemeColor,
+    components::input::InputComponent, fuzzy_filter, get_keybindings, Component, InputEvent, Key,
+    SelectItem, SelectList, SelectListLayoutOptions, SelectListTheme, SpanStyle, StyledLine,
+    StyledSpan, ThemeColor,
 };
 use tokio::sync::mpsc::{unbounded_channel, UnboundedReceiver, UnboundedSender};
 use tokio_util::sync::CancellationToken;
@@ -82,9 +82,19 @@ pub struct ProgressState {
 
 /// `32k` style context size, from runtime metadata or the launch arguments.
 pub fn context_label(model: &LlamaModelInfo) -> Option<String> {
-    let format = |n: u64| if n >= 1000 { format!("{}k", (n as f64 / 1000.0).round() as u64) } else { n.to_string() };
+    let format = |n: u64| {
+        if n >= 1000 {
+            format!("{}k", (n as f64 / 1000.0).round() as u64)
+        } else {
+            n.to_string()
+        }
+    };
     let meta = model.meta.as_ref();
-    if let Some(n) = meta.and_then(|m| m.n_ctx).filter(|n| *n > 0).or_else(|| meta.and_then(|m| m.n_ctx_train).filter(|n| *n > 0)) {
+    if let Some(n) = meta
+        .and_then(|m| m.n_ctx)
+        .filter(|n| *n > 0)
+        .or_else(|| meta.and_then(|m| m.n_ctx_train).filter(|n| *n > 0))
+    {
         return Some(format(n));
     }
     model.status.args.windows(2).find_map(|pair| {
@@ -115,7 +125,11 @@ pub fn model_description(model: &LlamaModelInfo) -> String {
 /// `1.2M` / `45k` / `812` download counts.
 pub fn compact_count(value: u64) -> String {
     let one_decimal = |n: f64, big: bool, suffix: &str| {
-        if big { format!("{:.0}{suffix}", n) } else { format!("{:.1}{suffix}", n) }
+        if big {
+            format!("{:.0}{suffix}", n)
+        } else {
+            format!("{:.1}{suffix}", n)
+        }
     };
     if value >= 1_000_000 {
         one_decimal(value as f64 / 1_000_000.0, value >= 10_000_000, "M")
@@ -150,7 +164,9 @@ fn model_items(sorted: &[LlamaModelInfo]) -> Vec<SelectItem> {
 
 /// `owner/repo` or `owner/repo:quant` typed verbatim (no spaces).
 pub fn is_exact_model_reference(query: &str) -> bool {
-    let Some((owner, rest)) = query.split_once('/') else { return false };
+    let Some((owner, rest)) = query.split_once('/') else {
+        return false;
+    };
     let (repo, quant) = match rest.split_once(':') {
         Some((repo, quant)) => (repo, Some(quant)),
         None => (rest, None),
@@ -179,10 +195,16 @@ fn line(text: impl Into<String>, style: SpanStyle) -> StyledLine {
 }
 
 fn frame(width: u16, title: &str, body: Vec<StyledLine>, footer: Option<&str>) -> Vec<StyledLine> {
-    let border = line("\u{2500}".repeat(usize::from(width)), SpanStyle::fg(ThemeColor::Accent));
+    let border = line(
+        "\u{2500}".repeat(usize::from(width)),
+        SpanStyle::fg(ThemeColor::Accent),
+    );
     let mut out = vec![border.clone()];
     for title_line in title.lines() {
-        out.push(line(format!(" {title_line}"), SpanStyle::fg(ThemeColor::Accent).bold()));
+        out.push(line(
+            format!(" {title_line}"),
+            SpanStyle::fg(ThemeColor::Accent).bold(),
+        ));
     }
     out.extend(body);
     if let Some(footer) = footer {
@@ -229,14 +251,21 @@ impl SearchScreen {
                 .into_iter()
                 .map(|m| m.id.clone())
                 .collect();
-            self.results.iter().filter(|m| keep.contains(&m.id)).cloned().collect()
+            self.results
+                .iter()
+                .filter(|m| keep.contains(&m.id))
+                .cloned()
+                .collect()
         };
         self.selected = self.selected.min(self.filtered.len().saturating_sub(1));
     }
 
     fn render(&self, width: u16) -> Vec<StyledLine> {
         let mut body = vec![
-            line(" Model name or owner/repository[:quant]", SpanStyle::fg(ThemeColor::Dim)),
+            line(
+                " Model name or owner/repository[:quant]",
+                SpanStyle::fg(ThemeColor::Dim),
+            ),
             Vec::new(),
         ];
         body.extend(self.input.render(width));
@@ -250,7 +279,10 @@ impl SearchScreen {
         for (index, model) in self.filtered.iter().enumerate().take(end).skip(start) {
             let details = format!("{} downloads", compact_count(model.downloads));
             if index == self.selected {
-                body.push(line(format!("\u{2192} {}  {details}", model.id), SpanStyle::fg(ThemeColor::Accent)));
+                body.push(line(
+                    format!("\u{2192} {}  {details}", model.id),
+                    SpanStyle::fg(ThemeColor::Accent),
+                ));
             } else {
                 body.push(vec![
                     StyledSpan::new(format!("  {}", model.id), SpanStyle::PLAIN),
@@ -259,10 +291,16 @@ impl SearchScreen {
             }
         }
         if start > 0 || end < total {
-            body.push(line(format!("  ({}/{total})", self.selected + 1), SpanStyle::fg(ThemeColor::Dim)));
+            body.push(line(
+                format!("  ({}/{total})", self.selected + 1),
+                SpanStyle::fg(ThemeColor::Dim),
+            ));
         }
         if total == 0 || self.status == SEARCHING {
-            body.push(line(format!("  {}", self.status), SpanStyle::fg(ThemeColor::Dim)));
+            body.push(line(
+                format!("  {}", self.status),
+                SpanStyle::fg(ThemeColor::Dim),
+            ));
         }
         body
     }
@@ -272,10 +310,19 @@ const SEARCHING: &str = "Searching Hugging Face\u{2026}";
 
 enum Screen {
     Loading,
-    Models { server_url: String, list: SelectList },
-    Choice { title: String, list: SelectList },
+    Models {
+        server_url: String,
+        list: SelectList,
+    },
+    Choice {
+        title: String,
+        list: SelectList,
+    },
     Search(SearchScreen),
-    Status { title: String, message: String },
+    Status {
+        title: String,
+        message: String,
+    },
     Progress(ProgressState),
 }
 
@@ -287,7 +334,10 @@ pub struct LlamaView {
 
 impl LlamaView {
     fn new(events: UnboundedSender<ViewEvent>) -> Self {
-        Self { screen: Screen::Loading, events }
+        Self {
+            screen: Screen::Loading,
+            events,
+        }
     }
 
     fn emit(&self, event: ViewEvent) {
@@ -299,11 +349,24 @@ impl Component for LlamaView {
     fn render(&self, width: u16) -> Vec<StyledLine> {
         let muted = SpanStyle::fg(ThemeColor::Muted);
         match &self.screen {
-            Screen::Loading => frame(width, "llama.cpp models", vec![line(" Loading\u{2026}", muted), Vec::new()], None),
+            Screen::Loading => frame(
+                width,
+                "llama.cpp models",
+                vec![line(" Loading\u{2026}", muted), Vec::new()],
+                None,
+            ),
             Screen::Models { server_url, list } => {
-                let mut body = vec![line(format!(" {server_url}"), SpanStyle::fg(ThemeColor::Dim)), Vec::new()];
+                let mut body = vec![
+                    line(format!(" {server_url}"), SpanStyle::fg(ThemeColor::Dim)),
+                    Vec::new(),
+                ];
                 body.extend(list.render(width));
-                frame(width, "llama.cpp models", body, Some("Enter load/unload/download \u{2022} Esc close"))
+                frame(
+                    width,
+                    "llama.cpp models",
+                    body,
+                    Some("Enter load/unload/download \u{2022} Esc close"),
+                )
             }
             Screen::Choice { title, list } => {
                 let mut body = vec![Vec::new()];
@@ -320,7 +383,12 @@ impl Component for LlamaView {
                 },
                 Some("Enter select \u{2022} Esc back"),
             ),
-            Screen::Status { title, message } => frame(width, title, vec![Vec::new(), line(format!(" {message}"), muted)], None),
+            Screen::Status { title, message } => frame(
+                width,
+                title,
+                vec![Vec::new(), line(format!(" {message}"), muted)],
+                None,
+            ),
             Screen::Progress(state) => {
                 let mut body = vec![
                     line(format!(" {}", state.model), SpanStyle::fg(ThemeColor::Text)),
@@ -328,7 +396,10 @@ impl Component for LlamaView {
                     line(format!(" {}", state.progress.message), muted),
                 ];
                 if let Some(ratio) = state.progress.ratio {
-                    body.push(line(format!(" {}", progress_bar(ratio)), SpanStyle::fg(ThemeColor::Accent)));
+                    body.push(line(
+                        format!(" {}", progress_bar(ratio)),
+                        SpanStyle::fg(ThemeColor::Accent),
+                    ));
                 }
                 if let Some(detail) = &state.progress.detail {
                     body.push(line(format!(" {detail}"), SpanStyle::fg(ThemeColor::Dim)));
@@ -352,7 +423,10 @@ impl Component for LlamaView {
             Screen::Search(search) => {
                 if matches_binding(key, "tui.select.up") {
                     if !search.filtered.is_empty() {
-                        search.selected = search.selected.checked_sub(1).unwrap_or(search.filtered.len() - 1);
+                        search.selected = search
+                            .selected
+                            .checked_sub(1)
+                            .unwrap_or(search.filtered.len() - 1);
                     }
                     return true;
                 }
@@ -417,7 +491,8 @@ impl Component for LlamaViewHandle {
     }
 }
 
-type SearchFuture = std::pin::Pin<Box<dyn Future<Output = Result<Vec<HuggingFaceModel>, String>> + Send>>;
+type SearchFuture =
+    std::pin::Pin<Box<dyn Future<Output = Result<Vec<HuggingFaceModel>, String>> + Send>>;
 
 /// Outcome of [`LlamaUi::run_with_progress`].
 #[derive(Debug, PartialEq)]
@@ -440,8 +515,15 @@ impl LlamaUi {
     /// A view to mount and the driver that talks to it.
     pub fn new() -> (LlamaViewHandle, LlamaUi) {
         let (tx, rx) = unbounded_channel();
-        let handle = LlamaViewHandle { inner: Arc::new(Mutex::new(LlamaView::new(tx))) };
-        let ui = LlamaUi { handle: handle.clone(), events: rx, models: HashMap::new(), search_cache: HashMap::new() };
+        let handle = LlamaViewHandle {
+            inner: Arc::new(Mutex::new(LlamaView::new(tx))),
+        };
+        let ui = LlamaUi {
+            handle: handle.clone(),
+            events: rx,
+            models: HashMap::new(),
+            search_cache: HashMap::new(),
+        };
         (handle, ui)
     }
 
@@ -452,7 +534,11 @@ impl LlamaUi {
     }
 
     fn list(items: Vec<SelectItem>, layout: Option<SelectListLayoutOptions>) -> SelectList {
-        let list = SelectList::new(items.clone(), items.len().min(12), SelectListTheme::default());
+        let list = SelectList::new(
+            items.clone(),
+            items.len().min(12),
+            SelectListTheme::default(),
+        );
         match layout {
             Some(layout) => list.with_layout(layout),
             None => list,
@@ -460,7 +546,11 @@ impl LlamaUi {
     }
 
     /// The model list (loaded first) with the download row.
-    pub async fn show_models(&mut self, server_url: &str, models: &[LlamaModelInfo]) -> LlamaManagerAction {
+    pub async fn show_models(
+        &mut self,
+        server_url: &str,
+        models: &[LlamaModelInfo],
+    ) -> LlamaManagerAction {
         let sorted = sort_models(models);
         self.models = sorted.iter().map(|m| (m.id.clone(), m.clone())).collect();
         let mut list = Self::list(
@@ -483,7 +573,10 @@ impl LlamaUi {
         list.on_cancel = Some(Box::new(move || {
             let _ = on_cancel.send(ViewEvent::Close);
         }));
-        self.set_screen(Screen::Models { server_url: server_url.to_string(), list });
+        self.set_screen(Screen::Models {
+            server_url: server_url.to_string(),
+            list,
+        });
         loop {
             match self.events.recv().await {
                 Some(ViewEvent::Model(id)) => {
@@ -510,7 +603,10 @@ impl LlamaUi {
         list.on_cancel = Some(Box::new(move || {
             let _ = on_cancel.send(ViewEvent::Choice(None));
         }));
-        self.set_screen(Screen::Choice { title: title.to_string(), list });
+        self.set_screen(Screen::Choice {
+            title: title.to_string(),
+            list,
+        });
         loop {
             match self.events.recv().await {
                 Some(ViewEvent::Choice(choice)) => return choice,
@@ -522,7 +618,10 @@ impl LlamaUi {
 
     /// Yes/No.
     pub async fn confirm(&mut self, title: &str, message: &str) -> bool {
-        self.select(&format!("{title}\n{message}"), &["Yes", "No"]).await.as_deref() == Some("Yes")
+        self.select(&format!("{title}\n{message}"), &["Yes", "No"])
+            .await
+            .as_deref()
+            == Some("Yes")
     }
 
     /// "llama.cpp unavailable": retry or close.
@@ -536,7 +635,10 @@ impl LlamaUi {
 
     /// A non-interactive screen.
     pub fn show_status(&mut self, title: &str, message: &str) {
-        self.set_screen(Screen::Status { title: title.to_string(), message: message.to_string() });
+        self.set_screen(Screen::Status {
+            title: title.to_string(),
+            message: message.to_string(),
+        });
     }
 
     /// The Hugging Face search screen. Returns the chosen `owner/repo[:quant]`
@@ -592,13 +694,19 @@ impl LlamaUi {
 
     fn apply_search(&mut self, query: &str, result: Result<Vec<HuggingFaceModel>, String>) {
         self.handle.with(|view| {
-            let Screen::Search(s) = &mut view.screen else { return };
+            let Screen::Search(s) = &mut view.screen else {
+                return;
+            };
             if s.query != query {
                 return;
             }
             match result {
                 Ok(results) => {
-                    s.status = if results.is_empty() { "No GGUF models found".to_string() } else { String::new() };
+                    s.status = if results.is_empty() {
+                        "No GGUF models found".to_string()
+                    } else {
+                        String::new()
+                    };
                     s.results = results;
                     s.selected = 0;
                 }
@@ -633,7 +741,11 @@ impl LlamaUi {
         let state = ProgressState {
             title: title.to_string(),
             model: model.to_string(),
-            progress: LlamaProgress { message: initial_message.to_string(), ratio: None, detail: None },
+            progress: LlamaProgress {
+                message: initial_message.to_string(),
+                ratio: None,
+                detail: None,
+            },
         };
         let handle = self.handle.clone();
         let on_progress: OnProgress = Arc::new({
@@ -671,7 +783,11 @@ impl LlamaUi {
                 let again = ProgressState {
                     title: title.to_string(),
                     model: model.to_string(),
-                    progress: LlamaProgress { message: initial_message.to_string(), ratio: None, detail: None },
+                    progress: LlamaProgress {
+                        message: initial_message.to_string(),
+                        ratio: None,
+                        detail: None,
+                    },
                 };
                 self.set_screen(Screen::Progress(again));
                 continue;
@@ -697,13 +813,16 @@ pub enum ConnectionChoice {
 mod tests {
     use super::*;
     use crate::llama::client::{LlamaMeta, LlamaStatus};
-    use pi_tui::{styled::plain_text, KeyModifiers};
     use pi_tui::input::KeyCode;
+    use pi_tui::{styled::plain_text, KeyModifiers};
 
     fn model(id: &str, status: &str) -> LlamaModelInfo {
         LlamaModelInfo {
             id: id.into(),
-            status: LlamaStatus { value: status.into(), ..LlamaStatus::default() },
+            status: LlamaStatus {
+                value: status.into(),
+                ..LlamaStatus::default()
+            },
             ..LlamaModelInfo::default()
         }
     }
@@ -713,7 +832,12 @@ mod tests {
     }
 
     fn text(handle: &LlamaViewHandle) -> String {
-        handle.render(80).iter().map(|l| plain_text(l)).collect::<Vec<_>>().join("\n")
+        handle
+            .render(80)
+            .iter()
+            .map(|l| plain_text(l))
+            .collect::<Vec<_>>()
+            .join("\n")
     }
 
     fn type_text(handle: &mut LlamaViewHandle, value: &str) {
@@ -725,7 +849,11 @@ mod tests {
     #[test]
     fn descriptions_and_labels() {
         let mut loaded = model("a", "loaded");
-        loaded.meta = Some(LlamaMeta { n_ctx: Some(32768), n_ctx_train: None, size: None });
+        loaded.meta = Some(LlamaMeta {
+            n_ctx: Some(32768),
+            n_ctx_train: None,
+            size: None,
+        });
         assert_eq!(model_description(&loaded), "loaded \u{b7} 33k context");
         assert_eq!(model_description(&model("b", "unloaded")), "");
         assert_eq!(model_description(&model("c", "loading")), "loading");
@@ -740,7 +868,11 @@ mod tests {
 
     #[test]
     fn loaded_models_sort_first() {
-        let sorted = sort_models(&[model("z", "loaded"), model("a", "unloaded"), model("b", "loaded")]);
+        let sorted = sort_models(&[
+            model("z", "loaded"),
+            model("a", "unloaded"),
+            model("b", "loaded"),
+        ]);
         let ids: Vec<_> = sorted.iter().map(|m| m.id.as_str()).collect();
         assert_eq!(ids, ["b", "z", "a"]);
     }
@@ -758,7 +890,13 @@ mod tests {
     #[test]
     fn progress_bar_is_clamped() {
         assert!(progress_bar(0.5).ends_with(" 50%"));
-        assert_eq!(progress_bar(2.0).chars().filter(|c| *c == '\u{2588}').count(), PROGRESS_BAR_WIDTH);
+        assert_eq!(
+            progress_bar(2.0)
+                .chars()
+                .filter(|c| *c == '\u{2588}')
+                .count(),
+            PROGRESS_BAR_WIDTH
+        );
         assert!(progress_bar(-1.0).ends_with(" 0%"));
     }
 
@@ -796,7 +934,9 @@ mod tests {
         let driver = tokio::spawn(async move {
             let yes = ui.confirm("Unload model?", "m").await;
             let no = ui.confirm("Unload model?", "m").await;
-            let retry = ui.connection_error("http://h:1", "Could not connect to the server.").await;
+            let retry = ui
+                .connection_error("http://h:1", "Could not connect to the server.")
+                .await;
             let close = ui.connection_error("http://h:1", "x").await;
             (yes, no, retry, close)
         });
@@ -819,7 +959,10 @@ mod tests {
     }
 
     fn hit(id: &str, downloads: u64) -> HuggingFaceModel {
-        HuggingFaceModel { id: id.into(), downloads }
+        HuggingFaceModel {
+            id: id.into(),
+            downloads,
+        }
     }
 
     #[tokio::test]
@@ -831,7 +974,12 @@ mod tests {
             let picked = ui
                 .search_models(move |query| {
                     seen.lock().push(query);
-                    Box::pin(async { Ok(vec![hit("owner/qwen-gguf", 1500), hit("owner/other-gguf", 3)]) })
+                    Box::pin(async {
+                        Ok(vec![
+                            hit("owner/qwen-gguf", 1500),
+                            hit("owner/other-gguf", 3),
+                        ])
+                    })
                 })
                 .await;
             (picked, ui)
@@ -848,7 +996,10 @@ mod tests {
         assert_eq!(*calls.lock(), ["qwen"]);
         let shown = text(&handle);
         assert!(shown.contains("owner/qwen-gguf") && shown.contains("1.5k downloads"));
-        assert!(!shown.contains("owner/other-gguf"), "fuzzy filter drops non-matches");
+        assert!(
+            !shown.contains("owner/other-gguf"),
+            "fuzzy filter drops non-matches"
+        );
         handle.handle_input(key(KeyCode::Enter));
         let (picked, _) = driver.await.unwrap();
         assert_eq!(picked.as_deref(), Some("owner/qwen-gguf"));
@@ -858,8 +1009,12 @@ mod tests {
     async fn search_prefers_a_typed_reference_and_reports_errors() {
         let (mut handle, mut ui) = LlamaUi::new();
         let driver = tokio::spawn(async move {
-            let failed = ui.search_models(|_| Box::pin(async { Err("rate limited".to_string()) })).await;
-            let typed = ui.search_models(|_| Box::pin(async { Ok(Vec::new()) })).await;
+            let failed = ui
+                .search_models(|_| Box::pin(async { Err("rate limited".to_string()) }))
+                .await;
+            let typed = ui
+                .search_models(|_| Box::pin(async { Ok(Vec::new()) }))
+                .await;
             (failed, typed)
         });
         tokio::task::yield_now().await;
@@ -887,9 +1042,17 @@ mod tests {
                 "Starting\u{2026}",
                 ("Stop download?", "owner/repo:Q4"),
                 |_token, on_progress| async move {
-                    on_progress(LlamaProgress { message: "Downloading".into(), ratio: Some(0.5), detail: Some("1 GB".into()) });
+                    on_progress(LlamaProgress {
+                        message: "Downloading".into(),
+                        ratio: Some(0.5),
+                        detail: Some("1 GB".into()),
+                    });
                     let shown = text(&handle);
-                    assert!(shown.contains("Downloading") && shown.contains("50%") && shown.contains("1 GB"));
+                    assert!(
+                        shown.contains("Downloading")
+                            && shown.contains("50%")
+                            && shown.contains("1 GB")
+                    );
                     let _ = release_tx.send(());
                     Ok::<_, String>(7)
                 },

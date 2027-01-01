@@ -118,14 +118,23 @@ impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Error::ReadAfterWrite(method) => {
-                write!(f, "Tx.{method}() cannot read tables after the first table write")
+                write!(
+                    f,
+                    "Tx.{method}() cannot read tables after the first table write"
+                )
             }
             Error::StorageRequest(message) | Error::Type(message) => f.write_str(message),
-            Error::SessionFailed(_) => f.write_str("Session failed after a storage error; close and reopen it"),
+            Error::SessionFailed(_) => {
+                f.write_str("Session failed after a storage error; close and reopen it")
+            }
             Error::ConversationBusy(id) => write!(f, "Conversation {id} is busy"),
             Error::Aborted(error) => write!(f, "{error}"),
-            Error::Message { message, .. } | Error::JsonlCorruption { message, .. } => f.write_str(message),
-            Error::JsonlPoisoned(_) => f.write_str("JSONL storage is poisoned and must be reopened"),
+            Error::Message { message, .. } | Error::JsonlCorruption { message, .. } => {
+                f.write_str(message)
+            }
+            Error::JsonlPoisoned(_) => {
+                f.write_str("JSONL storage is poisoned and must be reopened")
+            }
             Error::External(error) => write!(f, "{error}"),
         }
     }
@@ -135,7 +144,9 @@ impl std::error::Error for Error {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
             Error::External(error) => Some(error.as_ref()),
-            other => other.cause().map(|cause| cause as &(dyn std::error::Error + 'static)),
+            other => other
+                .cause()
+                .map(|cause| cause as &(dyn std::error::Error + 'static)),
         }
     }
 }

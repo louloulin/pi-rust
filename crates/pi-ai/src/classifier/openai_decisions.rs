@@ -168,7 +168,9 @@ fn parse_answer(
         }
         ClassifierQuestion::Bool(_) => {
             if kind != Some("predicate") {
-                return Err(format!("{LABEL} did not return a predicate answer for {id}"));
+                return Err(format!(
+                    "{LABEL} did not return a predicate answer for {id}"
+                ));
             }
             Ok(ClassifierAnswer::Bool(ClassifierBoolAnswer {
                 probability: required_number(

@@ -41,11 +41,17 @@ impl Default for NodeSqliteStorageOptions {
 /// Open and configure a connection (`openNodeSqliteDatabase`): create parent directories, then set
 /// WAL journaling, `synchronous = NORMAL`, the auto-checkpoint threshold and the busy timeout.
 /// `":memory:"` opens a private in-memory database.
-pub fn open_sqlite_connection(path: impl AsRef<Path>, options: &NodeSqliteStorageOptions) -> Result<Connection> {
+pub fn open_sqlite_connection(
+    path: impl AsRef<Path>,
+    options: &NodeSqliteStorageOptions,
+) -> Result<Connection> {
     let path = path.as_ref();
     let in_memory = path == Path::new(":memory:");
     if !in_memory {
-        if let Some(parent) = path.parent().filter(|parent| !parent.as_os_str().is_empty()) {
+        if let Some(parent) = path
+            .parent()
+            .filter(|parent| !parent.as_os_str().is_empty())
+        {
             std::fs::create_dir_all(parent)?;
         }
     }
@@ -59,7 +65,10 @@ pub fn open_sqlite_connection(path: impl AsRef<Path>, options: &NodeSqliteStorag
         .map_err(Error::from)?;
     connection.query_row("PRAGMA journal_mode = WAL", [], |_| Ok(()))?;
     connection.execute_batch("PRAGMA synchronous = NORMAL")?;
-    connection.execute_batch(&format!("PRAGMA wal_autocheckpoint = {}", options.wal_auto_checkpoint_pages))?;
+    connection.execute_batch(&format!(
+        "PRAGMA wal_autocheckpoint = {}",
+        options.wal_auto_checkpoint_pages
+    ))?;
     Ok(connection)
 }
 

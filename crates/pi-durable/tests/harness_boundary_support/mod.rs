@@ -29,11 +29,17 @@ pub struct Gates<T: Clone + Send + Sync + 'static> {
 
 impl<T: Clone + Send + Sync + 'static> Gates<T> {
     pub fn new() -> Self {
-        Gates { map: Arc::new(Mutex::new(HashMap::new())) }
+        Gates {
+            map: Arc::new(Mutex::new(HashMap::new())),
+        }
     }
 
     fn sender(&self, name: &str) -> watch::Sender<Option<T>> {
-        self.map.lock().entry(name.to_owned()).or_insert_with(|| watch::channel(None).0).clone()
+        self.map
+            .lock()
+            .entry(name.to_owned())
+            .or_insert_with(|| watch::channel(None).0)
+            .clone()
     }
 
     pub fn open(&self, name: &str, value: T) {
@@ -46,7 +52,10 @@ impl<T: Clone + Send + Sync + 'static> Gates<T> {
 
     pub async fn wait(&self, name: &str) -> T {
         let mut receiver = self.sender(name).subscribe();
-        let seen = receiver.wait_for(|value| value.is_some()).await.expect("gate sender alive");
+        let seen = receiver
+            .wait_for(|value| value.is_some())
+            .await
+            .expect("gate sender alive");
         seen.clone().expect("gate opened")
     }
 }
@@ -104,24 +113,41 @@ pub fn err_of<T>(result: Result<T>) -> Error {
 #[track_caller]
 pub fn expect_contains<T>(result: Result<T>, needle: &str) {
     let text = err_of(result).to_string();
-    assert!(text.contains(needle), "expected error containing {needle:?}, got {text:?}");
+    assert!(
+        text.contains(needle),
+        "expected error containing {needle:?}, got {text:?}"
+    );
 }
 
 /// The failure a `SessionFailed` wraps.
 #[track_caller]
 pub fn session_failed_cause(error: &Error) -> String {
-    assert!(error.is_session_failed(), "expected SessionFailed, got {error:?}");
-    error.cause().expect("SessionFailed has a cause").to_string()
+    assert!(
+        error.is_session_failed(),
+        "expected SessionFailed, got {error:?}"
+    );
+    error
+        .cause()
+        .expect("SessionFailed has a cause")
+        .to_string()
 }
 
 /// Terminal state helpers of `task-support.ts`.
 pub fn completed_next(result: Value) -> NextTaskState {
-    NextTaskState::Terminal { outcome: TaskOutcome::Completed { result } }
+    NextTaskState::Terminal {
+        outcome: TaskOutcome::Completed { result },
+    }
 }
 
 pub fn failed_next(message: &str) -> NextTaskState {
     NextTaskState::Terminal {
-        outcome: TaskOutcome::Failed { error: TaskOutcomeError { message: message.to_owned(), detail: None }, result: None },
+        outcome: TaskOutcome::Failed {
+            error: TaskOutcomeError {
+                message: message.to_owned(),
+                detail: None,
+            },
+            result: None,
+        },
     }
 }
 
@@ -151,7 +177,11 @@ pub fn outcome_status(record: &TaskRecord) -> &'static str {
 }
 
 /// A record with the given state and abort fields, to be written with `tx.set_task`.
-pub fn with_abort(mut record: TaskRecord, abort_requested: bool, reason: Option<TaskAbortReason>) -> TaskRecord {
+pub fn with_abort(
+    mut record: TaskRecord,
+    abort_requested: bool,
+    reason: Option<TaskAbortReason>,
+) -> TaskRecord {
     record.abort_requested = abort_requested;
     record.abort_reason = reason;
     record
@@ -195,7 +225,10 @@ pub struct HookStorage {
 
 impl HookStorage {
     pub fn new(hooks: Arc<dyn Hooks>) -> Arc<HookStorage> {
-        Arc::new(HookStorage { inner: ControlledStorage::new(), hooks })
+        Arc::new(HookStorage {
+            inner: ControlledStorage::new(),
+            hooks,
+        })
     }
 
     /// Wrap an existing storage, so a reopen can keep its records.
@@ -216,7 +249,11 @@ impl Storage for HookStorage {
         self.inner.mint_id().await
     }
 
-    async fn conversation(&self, id: ConversationId, context: &Context) -> Result<Option<ConversationRecord>> {
+    async fn conversation(
+        &self,
+        id: ConversationId,
+        context: &Context,
+    ) -> Result<Option<ConversationRecord>> {
         self.hooks.conversation(id).await?;
         self.inner.conversation(id, context).await
     }
@@ -228,14 +265,21 @@ impl Storage for HookStorage {
         cursor: Option<&Cursor>,
         context: &Context,
     ) -> Result<Page<ConversationRecord>> {
-        self.inner.scan_conversations(query, limit, cursor, context).await
+        self.inner
+            .scan_conversations(query, limit, cursor, context)
+            .await
     }
 
     async fn entry(&self, id: EntryId, context: &Context) -> Result<Option<StoredEntry>> {
         self.inner.entry(id, context).await
     }
 
-    async fn visible_entry(&self, conversation_id: ConversationId, id: EntryId, context: &Context) -> Result<Option<StoredEntry>> {
+    async fn visible_entry(
+        &self,
+        conversation_id: ConversationId,
+        id: EntryId,
+        context: &Context,
+    ) -> Result<Option<StoredEntry>> {
         self.inner.visible_entry(conversation_id, id, context).await
     }
 
@@ -245,10 +289,18 @@ impl Storage for HookStorage {
         at_or_before_entry_id: Option<EntryId>,
         context: &Context,
     ) -> Result<Option<EntryRecord>> {
-        self.inner.find_latest_head_marker(conversation_id, at_or_before_entry_id, context).await
+        self.inner
+            .find_latest_head_marker(conversation_id, at_or_before_entry_id, context)
+            .await
     }
 
-    async fn scan_entries(&self, query: &EntryQuery, limit: usize, cursor: Option<&Cursor>, context: &Context) -> Result<Page<EntryRecord>> {
+    async fn scan_entries(
+        &self,
+        query: &EntryQuery,
+        limit: usize,
+        cursor: Option<&Cursor>,
+        context: &Context,
+    ) -> Result<Page<EntryRecord>> {
         self.hooks.scan_entries(limit, cursor.is_some()).await?;
         self.inner.scan_entries(query, limit, cursor, context).await
     }
@@ -258,11 +310,21 @@ impl Storage for HookStorage {
         self.inner.task(id, context).await
     }
 
-    async fn scan_tasks(&self, query: &TaskQuery, limit: usize, cursor: Option<&Cursor>, context: &Context) -> Result<Page<TaskRecord>> {
+    async fn scan_tasks(
+        &self,
+        query: &TaskQuery,
+        limit: usize,
+        cursor: Option<&Cursor>,
+        context: &Context,
+    ) -> Result<Page<TaskRecord>> {
         self.inner.scan_tasks(query, limit, cursor, context).await
     }
 
-    async fn submission(&self, id: SubmissionId, context: &Context) -> Result<Option<SubmissionRecord>> {
+    async fn submission(
+        &self,
+        id: SubmissionId,
+        context: &Context,
+    ) -> Result<Option<SubmissionRecord>> {
         self.inner.submission(id, context).await
     }
 
@@ -273,23 +335,50 @@ impl Storage for HookStorage {
         cursor: Option<&Cursor>,
         context: &Context,
     ) -> Result<Page<SubmissionRecord>> {
-        self.inner.scan_submissions(query, limit, cursor, context).await
+        self.inner
+            .scan_submissions(query, limit, cursor, context)
+            .await
     }
 
-    async fn submission_by_request(&self, conversation_id: ConversationId, request_id: &str, context: &Context) -> Result<Option<SubmissionRecord>> {
-        self.inner.submission_by_request(conversation_id, request_id, context).await
+    async fn submission_by_request(
+        &self,
+        conversation_id: ConversationId,
+        request_id: &str,
+        context: &Context,
+    ) -> Result<Option<SubmissionRecord>> {
+        self.inner
+            .submission_by_request(conversation_id, request_id, context)
+            .await
     }
 
-    async fn find_document(&self, address: &DocumentAddress, at: DocumentPoint, context: &Context) -> Result<Option<DocumentRecord>> {
+    async fn find_document(
+        &self,
+        address: &DocumentAddress,
+        at: DocumentPoint,
+        context: &Context,
+    ) -> Result<Option<DocumentRecord>> {
         self.inner.find_document(address, at, context).await
     }
 
-    async fn document(&self, id: DocumentId, at: DocumentPoint, context: &Context) -> Result<Option<StoredDocument>> {
+    async fn document(
+        &self,
+        id: DocumentId,
+        at: DocumentPoint,
+        context: &Context,
+    ) -> Result<Option<StoredDocument>> {
         self.inner.document(id, at, context).await
     }
 
-    async fn scan_documents(&self, query: &DocumentQuery, limit: usize, cursor: Option<&Cursor>, context: &Context) -> Result<Page<DocumentRecord>> {
-        self.inner.scan_documents(query, limit, cursor, context).await
+    async fn scan_documents(
+        &self,
+        query: &DocumentQuery,
+        limit: usize,
+        cursor: Option<&Cursor>,
+        context: &Context,
+    ) -> Result<Page<DocumentRecord>> {
+        self.inner
+            .scan_documents(query, limit, cursor, context)
+            .await
     }
 
     async fn close(&self, context: &Context) -> Result<()> {

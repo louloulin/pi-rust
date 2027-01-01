@@ -9,7 +9,8 @@ use serde_json::{json, Map, Value};
 use super::env::{require_env, throw};
 use super::image::{detect_supported_image_mime_type_of, image_dimensions};
 use super::image_processor::{
-    base64_length, is_inline_image_type, to_base64, ImageLimits, ImageProcessor, DEFAULT_IMAGE_LIMITS,
+    base64_length, is_inline_image_type, to_base64, ImageLimits, ImageProcessor,
+    DEFAULT_IMAGE_LIMITS,
 };
 use super::path_utils::resolve_read_tool_path;
 use super::{js_number, js_slice_index, ImageModel, ToolHost};
@@ -17,8 +18,8 @@ use crate::env::{range_decoder, starts_with_bom, BinaryReader, FileInfo, LineSca
 use crate::error::{Error, Result};
 use crate::harness::{ToolDiagnostic, ToolExecutionResult, ToolRegistration};
 use crate::truncate::{
-    format_size, truncate_head_of, TextTotals, TruncatedBy, TruncationOptions, TruncationResult, DEFAULT_MAX_BYTES,
-    DEFAULT_MAX_LINES,
+    format_size, truncate_head_of, TextTotals, TruncatedBy, TruncationOptions, TruncationResult,
+    DEFAULT_MAX_BYTES, DEFAULT_MAX_LINES,
 };
 
 const READ_CHUNK: usize = 64 * 1024;
@@ -44,14 +45,23 @@ pub struct ReadToolOptions {
 
 /// The decoded start of bytes `[start, end)` of the file, decoded as part of the whole file: all of it, or enough for
 /// `truncate_head_of` (more than `DEFAULT_MAX_BYTES + 1` bytes, or `DEFAULT_MAX_LINES` newlines).
-async fn read_head(reader: &dyn BinaryReader, start: u64, end: u64, skip_bom: bool, context: &Context) -> Result<String> {
+async fn read_head(
+    reader: &dyn BinaryReader,
+    start: u64,
+    end: u64,
+    skip_bom: bool,
+    context: &Context,
+) -> Result<String> {
     let mut decoder = range_decoder();
     let mut text = String::new();
     let mut newlines = 0usize;
     let mut position = if skip_bom && start == 0 { 3 } else { start };
     while position < end {
         let length = READ_CHUNK.min((end - position) as usize);
-        let bytes = reader.read(position, length, context).await.map_err(throw)?;
+        let bytes = reader
+            .read(position, length, context)
+            .await
+            .map_err(throw)?;
         if bytes.is_empty() {
             break;
         }
@@ -68,7 +78,11 @@ async fn read_head(reader: &dyn BinaryReader, start: u64, end: u64, skip_bom: bo
 }
 
 fn description(options: &ReadToolOptions) -> String {
-    let formats = if options.images.is_none() { "jpg, png, gif, webp" } else { "jpg, png, gif, webp, bmp" };
+    let formats = if options.images.is_none() {
+        "jpg, png, gif, webp"
+    } else {
+        "jpg, png, gif, webp, bmp"
+    };
     format!(
         "Read the contents of a file. Supports text files and images ({formats}). Images are sent as attachments. For text files, output is truncated to {DEFAULT_MAX_LINES} lines or {}KB (whichever is hit first). Use offset/limit for large files. When you need the full file, continue with offset until complete.",
         DEFAULT_MAX_BYTES / 1024
@@ -88,7 +102,10 @@ fn parameters() -> Value {
 }
 
 fn parse_input(args: &Map<String, Value>) -> Result<ReadToolInput> {
-    let path = args.get("path").and_then(Value::as_str).ok_or_else(|| Error::msg("read: path must be a string"))?;
+    let path = args
+        .get("path")
+        .and_then(Value::as_str)
+        .ok_or_else(|| Error::msg("read: path must be a string"))?;
     Ok(ReadToolInput {
         path: path.to_owned(),
         offset: args.get("offset").and_then(Value::as_f64),
@@ -100,10 +117,15 @@ fn parse_input(args: &Map<String, Value>) -> Result<ReadToolInput> {
 /// content is only file text, or one image, which programs get as its image block.
 pub fn create_read_tool(options: ReadToolOptions) -> ToolRegistration {
     let description = description(&options);
-    ToolRegistration::new("read", description, parameters(), move |args, api, context| {
-        let options = options.clone();
-        async move { read(&api, &parse_input(&args)?, &options, &context).await }
-    })
+    ToolRegistration::new(
+        "read",
+        description,
+        parameters(),
+        move |args, api, context| {
+            let options = options.clone();
+            async move { read(&api, &parse_input(&args)?, &options, &context).await }
+        },
+    )
 }
 
 /// Runs `read` against `host`.
@@ -115,7 +137,10 @@ pub async fn read(
 ) -> Result<ToolExecutionResult> {
     let env = require_env(host)?;
     let absolute_path = resolve_read_tool_path(env.as_ref(), &input.path, context).await?;
-    let reader = env.open_binary_reader(&absolute_path, false, context).await.map_err(throw)?;
+    let reader = env
+        .open_binary_reader(&absolute_path, false, context)
+        .await
+        .map_err(throw)?;
     let result = read_opened(host, reader.as_ref(), input, options, context).await;
     reader.close(context).await;
     result
@@ -138,7 +163,16 @@ async fn read_opened(
             None => read_text(reader, &input.path, input.offset, input.limit, context).await?,
             Some(mime_type) => {
                 let model = host.image_model(context).await?;
-                read_image(reader, &before, &input.path, mime_type, options.images.as_deref(), &model, context).await?
+                read_image(
+                    reader,
+                    &before,
+                    &input.path,
+                    mime_type,
+                    options.images.as_deref(),
+                    &model,
+                    context,
+                )
+                .await?
             }
         };
         let after = reader.info(context).await.map_err(throw)?;
@@ -147,7 +181,10 @@ async fn read_opened(
             return Ok(result);
         }
         if attempt == 1 {
-            return Err(Error::msg(format!("{} changed while it was read", input.path)));
+            return Err(Error::msg(format!(
+                "{} changed while it was read",
+                input.path
+            )));
         }
         attempt += 1;
     }
@@ -179,9 +216,14 @@ async fn read_image(
     let (data, image_mime_type);
     let mut notes: Vec<String> = Vec::new();
     if let Some(processor) = processor {
-        let bytes = reader.read(0, info.size as usize, context).await.map_err(throw)?;
+        let bytes = reader
+            .read(0, info.size as usize, context)
+            .await
+            .map_err(throw)?;
         let Some(prepared) = processor.prepare(bytes, mime_type, limits).await else {
-            return Ok(image_error(format!("{path} is an image ({mime_type}) that cannot be prepared for the model")));
+            return Ok(image_error(format!(
+                "{path} is an image ({mime_type}) that cannot be prepared for the model"
+            )));
         };
         if let Some(from) = &prepared.converted_from {
             notes.push(format!("Converted from {from} to {}.", prepared.mime_type));
@@ -209,9 +251,14 @@ async fn read_image(
                 format_size(info.size as usize)
             )));
         }
-        let bytes = reader.read(0, info.size as usize, context).await.map_err(throw)?;
+        let bytes = reader
+            .read(0, info.size as usize, context)
+            .await
+            .map_err(throw)?;
         let Some((width, height)) = image_dimensions(&bytes, mime_type) else {
-            return Ok(image_error(format!("{path} is an image ({mime_type}) whose size cannot be read")));
+            return Ok(image_error(format!(
+                "{path} is an image ({mime_type}) whose size cannot be read"
+            )));
         };
         if width > limits.max_width || height > limits.max_height {
             return Ok(image_error(format!(
@@ -223,12 +270,16 @@ async fn read_image(
         image_mime_type = mime_type.to_owned();
     }
     if !model.vision {
-        notes.push("The current model does not support images; it sees a placeholder instead.".to_owned());
+        notes.push(
+            "The current model does not support images; it sees a placeholder instead.".to_owned(),
+        );
     }
     let mut message = vec![format!("Read image file [{image_mime_type}].")];
     message.extend(notes);
     Ok(ToolExecutionResult {
-        output: Some(vec![json!({"type": "image", "data": data, "mimeType": image_mime_type})]),
+        output: Some(vec![
+            json!({"type": "image", "data": data, "mimeType": image_mime_type}),
+        ]),
         diagnostics: Some(vec![ToolDiagnostic {
             severity: "info".into(),
             message: message.join(" "),
@@ -241,11 +292,19 @@ async fn read_image(
 impl ImageModel {
     /// A model that takes images within `DEFAULT_IMAGE_LIMITS`, as a conversation without a resolvable model counts.
     pub fn default_vision() -> Self {
-        ImageModel { vision: true, limits: DEFAULT_IMAGE_LIMITS }
+        ImageModel {
+            vision: true,
+            limits: DEFAULT_IMAGE_LIMITS,
+        }
     }
 
     /// `DEFAULT_IMAGE_LIMITS` overridden by a model's `inputLimits.images.resize`.
-    pub fn with_resize(vision: bool, max_width: Option<u32>, max_height: Option<u32>, max_bytes: Option<usize>) -> Self {
+    pub fn with_resize(
+        vision: bool,
+        max_width: Option<u32>,
+        max_height: Option<u32>,
+        max_bytes: Option<usize>,
+    ) -> Self {
         ImageModel {
             vision,
             limits: ImageLimits {
@@ -308,11 +367,19 @@ async fn read_text(
     // One pass finds the line count and the selection; a selection past the last line ends with it, as `slice` does,
     // and an empty one (a zero or negative limit) is scanned as one line and then ignored. A start beyond any file is
     // scanned from 0 only to count lines; the offset check below then fails as before.
-    let scan_start = if is_safe_integer(slice_start) { slice_start } else { 0.0 };
-    let requested_end = limit.map(|limit| (scan_start + 1.0).max(js_slice_index(start_line + limit)));
+    let scan_start = if is_safe_integer(slice_start) {
+        slice_start
+    } else {
+        0.0
+    };
+    let requested_end =
+        limit.map(|limit| (scan_start + 1.0).max(js_slice_index(start_line + limit)));
     let scan_end = requested_end.filter(|end| is_safe_integer(*end));
     let scan_of = |end_line: Option<f64>| async move {
-        reader.scan_lines(scan_start as u64, end_line.map(|end| end as u64), context).await.map_err(throw)
+        reader
+            .scan_lines(scan_start as u64, end_line.map(|end| end as u64), context)
+            .await
+            .map_err(throw)
     };
     let mut scan: LineScan = scan_of(scan_end).await?;
     let total_file_lines = scan.newlines + 1;
@@ -331,7 +398,11 @@ async fn read_text(
         user_limited_lines = Some(end_line - start_line);
         // `slice` counts a negative end from the end of the lines, which only the line count tells; scan again for it.
         let relative_end = js_slice_index(end_line);
-        let slice_end = if relative_end < 0.0 { (total + relative_end).max(0.0) } else { relative_end };
+        let slice_end = if relative_end < 0.0 {
+            (total + relative_end).max(0.0)
+        } else {
+            relative_end
+        };
         selected_line_count = (slice_end - slice_start).max(0.0);
         if selected_line_count > 0.0 && relative_end < 0.0 {
             scan = scan_of(Some(slice_end)).await?;
@@ -340,20 +411,32 @@ async fn read_text(
     let empty = selected_line_count == 0.0;
     let selected_line_count = selected_line_count as u64;
     // Counted like `truncate_head`: a trailing newline adds no line, and empty text has none.
-    let ends_with_newline = !empty && scan.last_line_start == scan.end && scan.last_line_start > scan.start;
+    let ends_with_newline =
+        !empty && scan.last_line_start == scan.end && scan.last_line_start > scan.start;
     let totals = TextTotals {
         lines: if empty || scan.selected_bytes == 0 {
             0
         } else {
             (selected_line_count - u64::from(ends_with_newline)) as usize
         },
-        bytes: if empty { 0 } else { scan.selected_bytes as usize },
+        bytes: if empty {
+            0
+        } else {
+            scan.selected_bytes as usize
+        },
     };
     let first_bytes = reader.read(0, 3, context).await.map_err(throw)?;
     let head = if empty {
         String::new()
     } else {
-        read_head(reader, scan.start, scan.end, starts_with_bom(&first_bytes), context).await?
+        read_head(
+            reader,
+            scan.start,
+            scan.end,
+            starts_with_bom(&first_bytes),
+            context,
+        )
+        .await?
     };
 
     let truncation = truncate_head_of(&head, totals, TruncationOptions::default());
@@ -364,10 +447,19 @@ async fn read_text(
         // Show the start of the line, cut at the byte limit on a character boundary. Like `allLines[startLine]`, a
         // fractional start line names no line.
         let integral = start_line == start_line.trunc();
-        let line_bytes: &[u8] = if integral { head.split('\n').next().unwrap_or("").as_bytes() } else { b"" };
-        let line_size = if integral { scan.first_line_bytes as usize } else { 0 };
+        let line_bytes: &[u8] = if integral {
+            head.split('\n').next().unwrap_or("").as_bytes()
+        } else {
+            b""
+        };
+        let line_size = if integral {
+            scan.first_line_bytes as usize
+        } else {
+            0
+        };
         let end = character_end(line_bytes, DEFAULT_MAX_BYTES);
-        output_text = String::from_utf8_lossy(&line_bytes[..end.min(line_bytes.len())]).into_owned();
+        output_text =
+            String::from_utf8_lossy(&line_bytes[..end.min(line_bytes.len())]).into_owned();
         diagnostics.push(ToolDiagnostic {
             severity: "warn".into(),
             code: Some("truncated".into()),
@@ -404,18 +496,27 @@ async fn read_text(
             ),
         });
         details = Some(json!({ "truncation": truncation_details(&truncation) }));
-    } else if let Some(limited) = user_limited_lines.filter(|limited| start_line + limited < total) {
+    } else if let Some(limited) = user_limited_lines.filter(|limited| start_line + limited < total)
+    {
         let remaining = total - (start_line + limited);
         let next_offset = start_line + limited + 1.0;
         diagnostics.push(ToolDiagnostic {
             severity: "info".into(),
             code: None,
-            message: format!("{} more lines in file. Use offset={} to continue.", js_number(remaining), js_number(next_offset)),
+            message: format!(
+                "{} more lines in file. Use offset={} to continue.",
+                js_number(remaining),
+                js_number(next_offset)
+            ),
         });
     }
 
     Ok(ToolExecutionResult {
-        output: Some(if output_text.is_empty() { Vec::new() } else { vec![json!({"type": "text", "text": output_text})] }),
+        output: Some(if output_text.is_empty() {
+            Vec::new()
+        } else {
+            vec![json!({"type": "text", "text": output_text})]
+        }),
         details,
         diagnostics: Some(diagnostics),
         ..Default::default()

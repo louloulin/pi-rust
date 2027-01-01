@@ -190,24 +190,42 @@ mod tests {
         assert!(!ok.is_error, "{ok:?}");
         assert_eq!(ok.tool_call_id, "call-7/1");
         assert!(
-            ok.content[0]["text"].as_str().unwrap().contains("hello nested"),
+            ok.content[0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("hello nested"),
             "{ok:?}"
         );
         assert!(ok.duration_ms.is_some());
 
         let second = slot
-            .run("call-7".into(), "read".into(), serde_json::json!({"path": "note.txt"}))
+            .run(
+                "call-7".into(),
+                "read".into(),
+                serde_json::json!({"path": "note.txt"}),
+            )
             .await;
         assert_eq!(second.tool_call_id, "call-7/2");
 
         // Failures come back as `is_error` outcomes, never as a panic or an Err.
         let unknown = slot
-            .run("call-7".into(), "no_such_tool".into(), serde_json::json!({}))
+            .run(
+                "call-7".into(),
+                "no_such_tool".into(),
+                serde_json::json!({}),
+            )
             .await;
         assert!(unknown.is_error);
-        assert!(unknown.content[0]["text"].as_str().unwrap().contains("not found"));
+        assert!(unknown.content[0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("not found"));
         let invalid = slot
-            .run("call-7".into(), "read".into(), serde_json::json!({"path": 5}))
+            .run(
+                "call-7".into(),
+                "read".into(),
+                serde_json::json!({"path": 5}),
+            )
             .await;
         assert!(invalid.is_error, "{invalid:?}");
     }

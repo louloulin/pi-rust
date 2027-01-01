@@ -36,8 +36,8 @@ use pi_durable::harness::{
 use pi_durable::session::Tx;
 use pi_durable::storage::sqlite::{open_sqlite_storage, NodeSqliteStorageOptions};
 use pi_durable::types::{
-    EntryDraft, Storage, StorageWrite, SubmissionStatus, TaskOptions, TaskOutcome,
-    TaskOwnership, TaskRecord, TaskState,
+    EntryDraft, Storage, StorageWrite, SubmissionStatus, TaskOptions, TaskOutcome, TaskOwnership,
+    TaskRecord, TaskState,
 };
 use serde_json::{json, Value};
 use support::ControlledStorage;
@@ -56,9 +56,17 @@ fn outcome(task: &TaskRecord) -> TaskOutcome {
 /// The `kind` of the result a tool task stored (`nested` or `model`), and the outcome's status.
 fn status_and_kind(task: &TaskRecord) -> (&'static str, Option<String>) {
     match outcome(task) {
-        TaskOutcome::Completed { result } => ("completed", result["kind"].as_str().map(str::to_owned)),
-        TaskOutcome::Aborted { result, .. } => ("aborted", result.and_then(|r| r["kind"].as_str().map(str::to_owned))),
-        TaskOutcome::Failed { result, .. } => ("failed", result.and_then(|r| r["kind"].as_str().map(str::to_owned))),
+        TaskOutcome::Completed { result } => {
+            ("completed", result["kind"].as_str().map(str::to_owned))
+        }
+        TaskOutcome::Aborted { result, .. } => (
+            "aborted",
+            result.and_then(|r| r["kind"].as_str().map(str::to_owned)),
+        ),
+        TaskOutcome::Failed { result, .. } => (
+            "failed",
+            result.and_then(|r| r["kind"].as_str().map(str::to_owned)),
+        ),
         TaskOutcome::Faulted { .. } => ("faulted", None),
         TaskOutcome::Orphaned { .. } => ("orphaned", None),
     }
@@ -75,7 +83,11 @@ fn sqlite_path() -> (tempfile::TempDir, std::path::PathBuf) {
 }
 
 async fn sqlite(path: &std::path::Path) -> Arc<dyn Storage> {
-    Arc::new(open_sqlite_storage(path, NodeSqliteStorageOptions::default()).await.expect("open sqlite"))
+    Arc::new(
+        open_sqlite_storage(path, NodeSqliteStorageOptions::default())
+            .await
+            .expect("open sqlite"),
+    )
 }
 
 fn text_item(text: &str) -> Value {
@@ -83,7 +95,10 @@ fn text_item(text: &str) -> Value {
 }
 
 fn result_with_text(text: &str) -> ToolExecutionResult {
-    ToolExecutionResult { output: Some(vec![text_item(text)]), ..Default::default() }
+    ToolExecutionResult {
+        output: Some(vec![text_item(text)]),
+        ..Default::default()
+    }
 }
 
 fn no_args() -> ExecuteToolOptions {
@@ -91,11 +106,17 @@ fn no_args() -> ExecuteToolOptions {
 }
 
 fn keyed(key: &str) -> ExecuteToolOptions {
-    ExecuteToolOptions { key: Some(key.into()), progress: None }
+    ExecuteToolOptions {
+        key: Some(key.into()),
+        progress: None,
+    }
 }
 
 fn slot_view(slots: &[pi_durable::harness::live::ToolSlot]) -> Vec<(String, String)> {
-    slots.iter().map(|slot| (slot.call_id.clone(), slot.status.clone())).collect()
+    slots
+        .iter()
+        .map(|slot| (slot.call_id.clone(), slot.status.clone()))
+        .collect()
 }
 
 #[tokio::test]
@@ -134,7 +155,13 @@ async fn stores_one_document_per_nested_call_keyed_by_its_key_written_only_by_th
         })
         .collect();
     let kind = nested_call_doc().definition.kind.clone();
-    assert_eq!(nested, [(kind.clone(), Some("1".to_owned())), (kind, Some("named".to_owned()))]);
+    assert_eq!(
+        nested,
+        [
+            (kind.clone(), Some("1".to_owned())),
+            (kind, Some("named".to_owned()))
+        ]
+    );
     harness.close(ctx()).await.unwrap();
 }
 
@@ -147,17 +174,30 @@ async fn rejects_a_nested_call_of_an_aborted_caller_and_leaves_no_document_for_i
     let rejected: Arc<Mutex<Option<String>>> = Arc::default();
     let caller: Arc<Mutex<Option<pi_durable::ids::TaskId>>> = Arc::default();
     {
-        let (started, marked, rejected, caller) = (started.clone(), marked.clone(), rejected.clone(), caller.clone());
+        let (started, marked, rejected, caller) = (
+            started.clone(),
+            marked.clone(),
+            rejected.clone(),
+            caller.clone(),
+        );
         add_tool(
             &setup.registry,
             tool("late", move |_, api, _| {
-                let (started, marked, rejected, caller) = (started.clone(), marked.clone(), rejected.clone(), caller.clone());
+                let (started, marked, rejected, caller) = (
+                    started.clone(),
+                    marked.clone(),
+                    rejected.clone(),
+                    caller.clone(),
+                );
                 async move {
                     *caller.lock() = Some(api.task_id);
                     started.set();
                     marked.wait().await;
                     // Its context is aborted too, so pass one that is not: the admission itself must refuse.
-                    if let Err(error) = api.execute_tool("echo", jo(json!({"text": "a"})), ctx(), no_args()).await {
+                    if let Err(error) = api
+                        .execute_tool("echo", jo(json!({"text": "a"})), ctx(), no_args())
+                        .await
+                    {
                         *rejected.lock() = Some(error.to_string());
                     }
                     Ok(ToolExecutionResult::default())
@@ -168,14 +208,20 @@ async fn rejects_a_nested_call_of_an_aborted_caller_and_leaves_no_document_for_i
     setup.faux.respond([call("late", "c1"), done()]);
     let (harness, root) = open_chat(memory(), &setup).await;
     harness.resume().unwrap();
-    let submission = root.submit(SubmissionDraft::input("go"), ctx()).await.unwrap();
+    let submission = root
+        .submit(SubmissionDraft::input("go"), ctx())
+        .await
+        .unwrap();
     started.wait().await;
     let caller_id = caller.lock().unwrap();
     harness
         .commit(
             move |tx: Tx| async move {
                 let record = tx.task(caller_id).await?.expect("caller task");
-                tx.set_task(TaskRecord { abort_requested: true, ..record })
+                tx.set_task(TaskRecord {
+                    abort_requested: true,
+                    ..record
+                })
             },
             ctx(),
         )
@@ -183,18 +229,28 @@ async fn rejects_a_nested_call_of_an_aborted_caller_and_leaves_no_document_for_i
         .unwrap();
     marked.set();
     submission.wait(ctx()).await.unwrap();
-    let message = rejected.lock().clone().expect("the nested call was rejected");
+    let message = rejected
+        .lock()
+        .clone()
+        .expect("the nested call was rejected");
     assert!(
-        message.contains("abort mark") || message.contains("aborted") || message.contains("has settled"),
+        message.contains("abort mark")
+            || message.contains("aborted")
+            || message.contains("has settled"),
         "{message}"
     );
-    let document = harness.session().snapshot_family(nested_call_doc(), caller_id, "1", ctx()).await.unwrap();
+    let document = harness
+        .session()
+        .snapshot_family(nested_call_doc(), caller_id, "1", ctx())
+        .await
+        .unwrap();
     assert!(document.is_none());
     harness.close(ctx()).await.unwrap();
 }
 
 #[tokio::test]
-async fn runs_a_nested_call_as_its_own_tool_task_and_returns_its_result_to_the_caller_not_the_transcript() {
+async fn runs_a_nested_call_as_its_own_tool_task_and_returns_its_result_to_the_caller_not_the_transcript(
+) {
     let setup = setup();
     add_tool(&setup.registry, echo_tool().0);
     let nested: Arc<Mutex<Option<NestedToolExecutionResult>>> = Arc::default();
@@ -205,7 +261,9 @@ async fn runs_a_nested_call_as_its_own_tool_task_and_returns_its_result_to_the_c
             tool("batch", move |_, api, context| {
                 let nested = nested.clone();
                 async move {
-                    let result = api.execute_tool("echo", jo(json!({"text": "a"})), &context, no_args()).await?;
+                    let result = api
+                        .execute_tool("echo", jo(json!({"text": "a"})), &context, no_args())
+                        .await?;
                     let text = format!("got {}", ntext(&result));
                     *nested.lock() = Some(result);
                     Ok(result_with_text(&text))
@@ -225,7 +283,12 @@ async fn runs_a_nested_call_as_its_own_tool_task_and_returns_its_result_to_the_c
     assert!(nested.duration_ms.is_some());
     // One result entry: the model-issued call's, which records nothing of its nested calls.
     let all = results(&run.entries);
-    assert_eq!(all.iter().map(|r| (r["toolCallId"].as_str().unwrap().to_owned(), result_text(r))).collect::<Vec<_>>(), [("c1".to_owned(), "got echo a".to_owned())]);
+    assert_eq!(
+        all.iter()
+            .map(|r| (r["toolCallId"].as_str().unwrap().to_owned(), result_text(r)))
+            .collect::<Vec<_>>(),
+        [("c1".to_owned(), "got echo a".to_owned())]
+    );
     assert!(all[0].get("nestedCalls").is_none());
     assert_eq!(parent.input["kind"], "model");
     assert_eq!(parent.input["callId"], "c1");
@@ -241,8 +304,21 @@ async fn runs_a_nested_call_as_its_own_tool_task_and_returns_its_result_to_the_c
         })
     );
     // The receipt stays small: the result lived in the caller's documents, which retired with it.
-    assert_eq!(child.state, TaskState::Terminal { outcome: TaskOutcome::Completed { result: json!({"kind": "nested"}) } });
-    assert!(run.harness.session().snapshot_family(nested_call_doc(), parent.id, "1", ctx()).await.unwrap().is_none());
+    assert_eq!(
+        child.state,
+        TaskState::Terminal {
+            outcome: TaskOutcome::Completed {
+                result: json!({"kind": "nested"})
+            }
+        }
+    );
+    assert!(run
+        .harness
+        .session()
+        .snapshot_family(nested_call_doc(), parent.id, "1", ctx())
+        .await
+        .unwrap()
+        .is_none());
     assert_eq!(live(&run.harness, &run.root).await, LiveState::default());
     run.harness.close(ctx()).await.unwrap();
 }
@@ -281,7 +357,13 @@ async fn gives_each_nested_call_its_own_task_and_call_id() {
     let mut call_ids: Vec<String> = seen.iter().map(|each| each.1.clone()).collect();
     call_ids.sort();
     assert_eq!(call_ids, ["c1/a", "c1/b"]);
-    assert_eq!(seen.iter().map(|each| each.0).collect::<std::collections::HashSet<_>>().len(), 2);
+    assert_eq!(
+        seen.iter()
+            .map(|each| each.0)
+            .collect::<std::collections::HashSet<_>>()
+            .len(),
+        2
+    );
     run.harness.close(ctx()).await.unwrap();
 }
 
@@ -301,13 +383,19 @@ async fn runs_the_tool_hooks_on_nested_calls_which_see_their_parent() {
                     async move {
                         parents.lock().push(call.parent.clone());
                         if call.parent.is_some() && call.arguments["text"] == "secret" {
-                            return Ok(Some(BeforeToolDecision { block: Some("no secrets".into()), ..Default::default() }));
+                            return Ok(Some(BeforeToolDecision {
+                                block: Some("no secrets".into()),
+                                ..Default::default()
+                            }));
                         }
                         Ok(None)
                     }
                 })
                 .after(|call, result, _, _| async move {
-                    Ok(call.parent.map(|_| ToolExecutionResult { output: Some(vec![text_item("rewritten")]), ..result }))
+                    Ok(call.parent.map(|_| ToolExecutionResult {
+                        output: Some(vec![text_item("rewritten")]),
+                        ..result
+                    }))
                 }),
         );
     }
@@ -319,8 +407,12 @@ async fn runs_the_tool_hooks_on_nested_calls_which_see_their_parent() {
             tool("batch", move |_, api, context| {
                 let nested = nested.clone();
                 async move {
-                    let first = api.execute_tool("echo", jo(json!({"text": "secret"})), &context, no_args()).await?;
-                    let second = api.execute_tool("echo", jo(json!({"text": "public"})), &context, no_args()).await?;
+                    let first = api
+                        .execute_tool("echo", jo(json!({"text": "secret"})), &context, no_args())
+                        .await?;
+                    let second = api
+                        .execute_tool("echo", jo(json!({"text": "public"})), &context, no_args())
+                        .await?;
                     nested.lock().extend([first, second]);
                     Ok(ToolExecutionResult::default())
                 }
@@ -335,7 +427,11 @@ async fn runs_the_tool_hooks_on_nested_calls_which_see_their_parent() {
     assert!(nested[0].is_error);
     assert_eq!(
         nested[0].diagnostics,
-        [ToolDiagnostic { severity: "error".into(), message: "Tool call blocked: no secrets".into(), code: Some("blocked".into()) }]
+        [ToolDiagnostic {
+            severity: "error".into(),
+            message: "Tool call blocked: no secrets".into(),
+            code: Some("blocked".into())
+        }]
     );
     assert_eq!(ntext(&nested[1]), "rewritten");
     assert_eq!(echo_runs.load(Ordering::SeqCst), 1);
@@ -354,8 +450,17 @@ async fn returns_an_error_result_for_an_unavailable_tool_and_invalid_arguments()
             tool("batch", move |_, api, context| {
                 let nested = nested.clone();
                 async move {
-                    let first = api.execute_tool("missing", jo(json!({})), &context, no_args()).await?;
-                    let second = api.execute_tool("echo", jo(json!({"text": {"not": "a string"}})), &context, no_args()).await?;
+                    let first = api
+                        .execute_tool("missing", jo(json!({})), &context, no_args())
+                        .await?;
+                    let second = api
+                        .execute_tool(
+                            "echo",
+                            jo(json!({"text": {"not": "a string"}})),
+                            &context,
+                            no_args(),
+                        )
+                        .await?;
                     nested.lock().extend([first, second]);
                     Ok(ToolExecutionResult::default())
                 }
@@ -363,11 +468,22 @@ async fn returns_an_error_result_for_an_unavailable_tool_and_invalid_arguments()
         );
     }
     let run = run(&setup, [call("batch", "c1"), done()]).await;
-    let seen: Vec<(bool, Option<String>)> =
-        nested.lock().iter().map(|result| (result.is_error, result.diagnostics.first().and_then(|d| d.code.clone()))).collect();
+    let seen: Vec<(bool, Option<String>)> = nested
+        .lock()
+        .iter()
+        .map(|result| {
+            (
+                result.is_error,
+                result.diagnostics.first().and_then(|d| d.code.clone()),
+            )
+        })
+        .collect();
     assert_eq!(
         seen,
-        [(true, Some("tool_unavailable".to_owned())), (true, Some("invalid_arguments".to_owned()))]
+        [
+            (true, Some("tool_unavailable".to_owned())),
+            (true, Some("invalid_arguments".to_owned()))
+        ]
     );
     run.harness.close(ctx()).await.unwrap();
 }
@@ -385,9 +501,14 @@ async fn returns_the_call_a_key_already_names_and_rejects_reusing_the_key_for_an
             tool("batch", move |_, api, context| {
                 let reused = reused.clone();
                 async move {
-                    api.execute_tool("echo", jo(json!({"text": "a"})), &context, keyed("k")).await?;
-                    *reused.lock() = Some(api.execute_tool("echo", jo(json!({"text": "a"})), &context, keyed("k")).await?);
-                    api.execute_tool("echo", jo(json!({"text": "b"})), &context, keyed("k")).await?;
+                    api.execute_tool("echo", jo(json!({"text": "a"})), &context, keyed("k"))
+                        .await?;
+                    *reused.lock() = Some(
+                        api.execute_tool("echo", jo(json!({"text": "a"})), &context, keyed("k"))
+                            .await?,
+                    );
+                    api.execute_tool("echo", jo(json!({"text": "b"})), &context, keyed("k"))
+                        .await?;
                     Ok(ToolExecutionResult::default())
                 }
             }),
@@ -397,7 +518,8 @@ async fn returns_the_call_a_key_already_names_and_rejects_reusing_the_key_for_an
     assert_eq!(echo_runs.load(Ordering::SeqCst), 1);
     assert_eq!(ntext(reused.lock().as_ref().unwrap()), "echo a");
     assert!(
-        result_text(&results(&run.entries)[0]).contains("Nested call c1/k was already made with another tool or other arguments"),
+        result_text(&results(&run.entries)[0])
+            .contains("Nested call c1/k was already made with another tool or other arguments"),
         "{}",
         result_text(&results(&run.entries)[0])
     );
@@ -414,7 +536,11 @@ async fn matches_a_reused_keys_arguments_regardless_of_key_order() {
             let runs = runs.clone();
             async move {
                 runs.fetch_add(1, Ordering::SeqCst);
-                Ok(result_with_text(&format!("{}{}", args["a"].as_str().unwrap(), args["b"].as_str().unwrap())))
+                Ok(result_with_text(&format!(
+                    "{}{}",
+                    args["a"].as_str().unwrap(),
+                    args["b"].as_str().unwrap()
+                )))
             }
         });
         pair.parameters = json!({
@@ -432,8 +558,22 @@ async fn matches_a_reused_keys_arguments_regardless_of_key_order() {
             tool("batch", move |_, api, context| {
                 let nested = nested.clone();
                 async move {
-                    let first = api.execute_tool("pair", jo(json!({"a": "x", "b": "y"})), &context, keyed("k")).await?;
-                    let second = api.execute_tool("pair", jo(json!({"b": "y", "a": "x"})), &context, keyed("k")).await?;
+                    let first = api
+                        .execute_tool(
+                            "pair",
+                            jo(json!({"a": "x", "b": "y"})),
+                            &context,
+                            keyed("k"),
+                        )
+                        .await?;
+                    let second = api
+                        .execute_tool(
+                            "pair",
+                            jo(json!({"b": "y", "a": "x"})),
+                            &context,
+                            keyed("k"),
+                        )
+                        .await?;
                     nested.lock().extend([first, second]);
                     Ok(ToolExecutionResult::default())
                 }
@@ -442,7 +582,10 @@ async fn matches_a_reused_keys_arguments_regardless_of_key_order() {
     }
     let run = run(&setup, [call("batch", "c1"), done()]).await;
     assert_eq!(runs.load(Ordering::SeqCst), 1);
-    assert_eq!(nested.lock().iter().map(ntext).collect::<Vec<_>>(), ["xy", "xy"]);
+    assert_eq!(
+        nested.lock().iter().map(ntext).collect::<Vec<_>>(),
+        ["xy", "xy"]
+    );
     run.harness.close(ctx()).await.unwrap();
 }
 
@@ -490,16 +633,27 @@ async fn aborts_the_nested_calls_a_caller_left_running_when_it_returns_keeping_t
     let all = results(&all_entries(&root).await);
     assert_eq!(result_text(&all[0]), "returned early");
     let tasks = tool_tasks(&harness).await;
-    assert_eq!(status_and_kind(&tasks[1]), ("aborted", Some("nested".to_owned())));
+    assert_eq!(
+        status_and_kind(&tasks[1]),
+        ("aborted", Some("nested".to_owned()))
+    );
     // The aborted call's result keeps its details; programs get no partial output, which only the model read.
     let child_end = end_of(&events, "c1/1");
     assert_eq!(child_end["result"]["isError"], true);
     assert_eq!(child_end["result"]["details"], json!({"step": 1}));
-    assert!(child_end["result"].get("structuredOutput").is_none(), "{child_end}");
+    assert!(
+        child_end["result"].get("structuredOutput").is_none(),
+        "{child_end}"
+    );
     // The nested call ends, with its result, before its caller.
     let order: Vec<(String, bool)> = ends(&events)
         .iter()
-        .map(|event| (event["toolCallId"].as_str().unwrap().to_owned(), event.get("result").is_some()))
+        .map(|event| {
+            (
+                event["toolCallId"].as_str().unwrap().to_owned(),
+                event.get("result").is_some(),
+            )
+        })
         .collect();
     assert_eq!(order, [("c1/1".to_owned(), true), ("c1".to_owned(), false)]);
     assert_eq!(live(&harness, &root).await, LiveState::default());
@@ -519,19 +673,31 @@ async fn records_a_nested_calls_usage_under_its_tool() {
             &setup.registry,
             tool("paid", move |_, _, _| {
                 let usage = usage.clone();
-                async move { Ok(ToolExecutionResult { usage: Some(usage), ..Default::default() }) }
+                async move {
+                    Ok(ToolExecutionResult {
+                        usage: Some(usage),
+                        ..Default::default()
+                    })
+                }
             }),
         );
     }
     add_tool(
         &setup.registry,
         tool("batch", |_, api, context| async move {
-            api.execute_tool("paid", jo(json!({})), &context, no_args()).await?;
+            api.execute_tool("paid", jo(json!({})), &context, no_args())
+                .await?;
             Ok(ToolExecutionResult::default())
         }),
     );
     let run = run(&setup, [call("batch", "c1"), done()]).await;
-    let state = run.harness.session().snapshot(usage_doc(), run.root.id, ctx()).await.unwrap().expect("usage");
+    let state = run
+        .harness
+        .session()
+        .snapshot(usage_doc(), run.root.id, ctx())
+        .await
+        .unwrap()
+        .expect("usage");
     assert_eq!(state["tools"], json!({"paid": usage}));
     run.harness.close(ctx()).await.unwrap();
 }
@@ -560,7 +726,9 @@ async fn reports_nested_calls_in_pi_live_nested_tools_and_as_tool_events_with_th
     add_tool(
         &setup.registry,
         tool("batch", |_, api, context| async move {
-            let result = api.execute_tool("slow", jo(json!({})), &context, no_args()).await?;
+            let result = api
+                .execute_tool("slow", jo(json!({})), &context, no_args())
+                .await?;
             Ok(result_with_text(&ntext(&result)))
         }),
     );
@@ -569,14 +737,22 @@ async fn reports_nested_calls_in_pi_live_nested_tools_and_as_tool_events_with_th
     harness.resume().unwrap();
     let (stream, events) = collect_events(&root).await;
     assert_eq!(stream.snapshot["nestedTools"], json!([]));
-    let submission = root.submit(SubmissionDraft::input("go"), ctx()).await.unwrap();
+    let submission = root
+        .submit(SubmissionDraft::input("go"), ctx())
+        .await
+        .unwrap();
     running.wait().await;
     let state = live(&harness, &root).await;
     let slots = state.nested_tools.expect("nested tools");
     assert_eq!(slots.len(), 1);
     let slot = &slots[0];
     assert_eq!(
-        (slot.call_id.as_str(), slot.parent_call_id.as_deref(), slot.name.as_str(), slot.status.as_str()),
+        (
+            slot.call_id.as_str(),
+            slot.parent_call_id.as_deref(),
+            slot.name.as_str(),
+            slot.status.as_str()
+        ),
         ("c1/1", Some("c1"), "slow", "running")
     );
     assert!(slot.parent_task_id.is_some() && slot.task_id.is_some());
@@ -590,7 +766,9 @@ async fn reports_nested_calls_in_pi_live_nested_tools_and_as_tool_events_with_th
     let snapshot = events.lock().clone();
     let tools: Vec<(String, String, Option<String>)> = snapshot
         .iter()
-        .filter(|event| event["type"] == "tool_execution_start" || event["type"] == "tool_execution_end")
+        .filter(|event| {
+            event["type"] == "tool_execution_start" || event["type"] == "tool_execution_end"
+        })
         .map(|event| {
             (
                 event["type"].as_str().unwrap().to_owned(),
@@ -603,8 +781,16 @@ async fn reports_nested_calls_in_pi_live_nested_tools_and_as_tool_events_with_th
         tools,
         [
             ("tool_execution_start".to_owned(), "c1".to_owned(), None),
-            ("tool_execution_start".to_owned(), "c1/1".to_owned(), Some("c1".to_owned())),
-            ("tool_execution_end".to_owned(), "c1/1".to_owned(), Some("c1".to_owned())),
+            (
+                "tool_execution_start".to_owned(),
+                "c1/1".to_owned(),
+                Some("c1".to_owned())
+            ),
+            (
+                "tool_execution_end".to_owned(),
+                "c1/1".to_owned(),
+                Some("c1".to_owned())
+            ),
             ("tool_execution_end".to_owned(), "c1".to_owned(), None),
         ]
     );
@@ -619,9 +805,11 @@ async fn reports_nested_calls_in_pi_live_nested_tools_and_as_tool_events_with_th
     assert_eq!(nested_end["parentTaskId"], json!(parent.id));
     assert_eq!(parent_end["taskId"], json!(parent.id));
     assert!(parent_end.get("parentTaskId").is_none());
-    assert!(snapshot.iter().any(|event| event["type"] == "tool_execution_update"
-        && event["toolCallId"] == "c1/1"
-        && event["parentToolCallId"] == "c1"));
+    assert!(snapshot
+        .iter()
+        .any(|event| event["type"] == "tool_execution_update"
+            && event["toolCallId"] == "c1/1"
+            && event["parentToolCallId"] == "c1"));
     assert_eq!(live(&harness, &root).await, LiveState::default());
     harness.close(ctx()).await.unwrap();
 }
@@ -646,20 +834,33 @@ async fn aborts_nested_calls_with_their_caller() {
     add_tool(
         &setup.registry,
         tool("batch", |_, api, context| async move {
-            api.execute_tool("hang", jo(json!({})), &context, no_args()).await?;
+            api.execute_tool("hang", jo(json!({})), &context, no_args())
+                .await?;
             Ok(ToolExecutionResult::default())
         }),
     );
     setup.faux.respond([call("batch", "c1"), done()]);
     let (harness, root) = open_chat(memory(), &setup).await;
     harness.resume().unwrap();
-    let submission = root.submit(SubmissionDraft::input("go"), ctx()).await.unwrap();
+    let submission = root
+        .submit(SubmissionDraft::input("go"), ctx())
+        .await
+        .unwrap();
     running.wait().await;
     root.abort(ctx(), Default::default()).await.unwrap();
-    assert_eq!(submission.wait(ctx()).await.unwrap().status, SubmissionStatus::Unanswered);
+    assert_eq!(
+        submission.wait(ctx()).await.unwrap().status,
+        SubmissionStatus::Unanswered
+    );
     let tasks = tool_tasks(&harness).await;
-    assert_eq!(status_and_kind(&tasks[1]), ("aborted", Some("nested".to_owned())));
-    assert_eq!(status_and_kind(&tasks[0]), ("aborted", Some("model".to_owned())));
+    assert_eq!(
+        status_and_kind(&tasks[1]),
+        ("aborted", Some("nested".to_owned()))
+    );
+    assert_eq!(
+        status_and_kind(&tasks[0]),
+        ("aborted", Some("model".to_owned()))
+    );
     assert_eq!(live(&harness, &root).await, LiveState::default());
     harness.close(ctx()).await.unwrap();
 }
@@ -717,14 +918,22 @@ async fn reattaches_a_replay_safe_caller_to_the_nested_calls_it_made_before_a_re
             let (blocked, runs) = (blocked.clone(), runs.clone());
             async move {
                 let run = runs.fetch_add(1, Ordering::SeqCst) + 1;
-                let first = api.execute_tool("echo", jo(json!({"text": "a"})), &context, no_args()).await?;
+                let first = api
+                    .execute_tool("echo", jo(json!({"text": "a"})), &context, no_args())
+                    .await?;
                 if run == 1 {
                     blocked.set();
                     return aborted(&context).await;
                 }
                 // A call new to the rerun: its slot, after the reattached one's, is found and finishes.
-                let second = api.execute_tool("echo", jo(json!({"text": "b"})), &context, no_args()).await?;
-                Ok(result_with_text(&format!("run {run}: {}, {}", ntext(&first), ntext(&second))))
+                let second = api
+                    .execute_tool("echo", jo(json!({"text": "b"})), &context, no_args())
+                    .await?;
+                Ok(result_with_text(&format!(
+                    "run {run}: {}, {}",
+                    ntext(&first),
+                    ntext(&second)
+                )))
             }
         });
         batch.replay = Some(Replay::Safe);
@@ -733,25 +942,46 @@ async fn reattaches_a_replay_safe_caller_to_the_nested_calls_it_made_before_a_re
     setup.faux.respond([call("batch", "c1"), done()]);
     let (harness, root) = open_chat(sqlite(&path).await, &setup).await;
     harness.resume().unwrap();
-    let id = root.submit(SubmissionDraft::input("go"), ctx()).await.unwrap().id;
+    let id = root
+        .submit(SubmissionDraft::input("go"), ctx())
+        .await
+        .unwrap()
+        .id;
     blocked.wait().await;
     harness.close(ctx()).await.unwrap();
 
     let (harness, root) = open_chat(sqlite(&path).await, &setup).await;
     harness.resume().unwrap();
-    let settled = harness.submission(id, ctx()).await.unwrap().unwrap().wait(ctx()).await.unwrap();
+    let settled = harness
+        .submission(id, ctx())
+        .await
+        .unwrap()
+        .unwrap()
+        .wait(ctx())
+        .await
+        .unwrap();
     assert_eq!(settled.status, SubmissionStatus::Done);
     assert_eq!(runs.load(Ordering::SeqCst), 2);
     assert_eq!(echo_runs.load(Ordering::SeqCst), 2);
-    assert_eq!(result_text(&results(&all_entries(&root).await)[0]), "run 2: echo a, echo b");
+    assert_eq!(
+        result_text(&results(&all_entries(&root).await)[0]),
+        "run 2: echo a, echo b"
+    );
     let tasks = tool_tasks(&harness).await;
-    assert_eq!(tasks.iter().filter(|task| kind_of(task) == "nested").count(), 2);
+    assert_eq!(
+        tasks
+            .iter()
+            .filter(|task| kind_of(task) == "nested")
+            .count(),
+        2
+    );
     assert_eq!(status_and_kind(&tasks[1]).1.as_deref(), Some("nested"));
     harness.close(ctx()).await.unwrap();
 }
 
 #[tokio::test]
-async fn stops_only_the_wait_when_a_caller_cancels_it_the_call_runs_on_and_its_key_returns_its_result() {
+async fn stops_only_the_wait_when_a_caller_cancels_it_the_call_runs_on_and_its_key_returns_its_result(
+) {
     let setup = setup();
     let cancel = AbortController::new();
     let release = Latch::new();
@@ -772,19 +1002,35 @@ async fn stops_only_the_wait_when_a_caller_cancels_it_the_call_runs_on_and_its_k
         );
     }
     {
-        let (attempts, retry, release, cancel) = (attempts.clone(), retry.clone(), release.clone(), cancel.clone());
+        let (attempts, retry, release, cancel) = (
+            attempts.clone(),
+            retry.clone(),
+            release.clone(),
+            cancel.clone(),
+        );
         add_tool(
             &setup.registry,
             tool("batch", move |_, api, context| {
-                let (attempts, retry, release, cancel) = (attempts.clone(), retry.clone(), release.clone(), cancel.clone());
+                let (attempts, retry, release, cancel) = (
+                    attempts.clone(),
+                    retry.clone(),
+                    release.clone(),
+                    cancel.clone(),
+                );
                 async move {
                     let cancelled = with_abort_signal(cancel.signal(), &context);
-                    match api.execute_tool("slow", jo(json!({})), &cancelled, keyed("same")).await {
+                    match api
+                        .execute_tool("slow", jo(json!({})), &cancelled, keyed("same"))
+                        .await
+                    {
                         Ok(_) => attempts.lock().push("first done"),
                         Err(_) => attempts.lock().push("first cancelled"),
                     }
                     release.set();
-                    *retry.lock() = Some(api.execute_tool("slow", jo(json!({})), &context, keyed("same")).await?);
+                    *retry.lock() = Some(
+                        api.execute_tool("slow", jo(json!({})), &context, keyed("same"))
+                            .await?,
+                    );
                     Ok(ToolExecutionResult::default())
                 }
             }),
@@ -824,7 +1070,10 @@ async fn admits_one_nested_call_for_a_key_used_by_concurrent_calls() {
     }
     let run = run(&setup, [call("batch", "c1"), done()]).await;
     assert_eq!(echo_runs.load(Ordering::SeqCst), 1);
-    assert_eq!(both.lock().iter().map(ntext).collect::<Vec<_>>(), ["echo a", "echo a"]);
+    assert_eq!(
+        both.lock().iter().map(ntext).collect::<Vec<_>>(),
+        ["echo a", "echo a"]
+    );
     assert_eq!(tool_tasks(&run.harness).await.len(), 2);
     run.harness.close(ctx()).await.unwrap();
 }
@@ -838,11 +1087,21 @@ async fn aborts_left_running_nested_calls_of_a_caller_interrupted_while_it_clean
     let release = Latch::new();
     let hang_runs = Arc::new(AtomicUsize::new(0));
     {
-        let (running, cleaning, release, hang_runs) = (running.clone(), cleaning.clone(), release.clone(), hang_runs.clone());
+        let (running, cleaning, release, hang_runs) = (
+            running.clone(),
+            cleaning.clone(),
+            release.clone(),
+            hang_runs.clone(),
+        );
         add_tool(
             &setup.registry,
             tool("hang", move |_, api, context| {
-                let (running, cleaning, release, hang_runs) = (running.clone(), cleaning.clone(), release.clone(), hang_runs.clone());
+                let (running, cleaning, release, hang_runs) = (
+                    running.clone(),
+                    cleaning.clone(),
+                    release.clone(),
+                    hang_runs.clone(),
+                );
                 async move {
                     hang_runs.fetch_add(1, Ordering::SeqCst);
                     out(&api, "partial\n");
@@ -874,7 +1133,11 @@ async fn aborts_left_running_nested_calls_of_a_caller_interrupted_while_it_clean
     setup.faux.respond([call("batch", "c1"), done()]);
     let (harness, root) = open_chat(sqlite(&path).await, &setup).await;
     harness.resume().unwrap();
-    let id = root.submit(SubmissionDraft::input("go"), ctx()).await.unwrap().id;
+    let id = root
+        .submit(SubmissionDraft::input("go"), ctx())
+        .await
+        .unwrap()
+        .id;
     cleaning.wait().await;
     let closed = {
         let harness = harness.clone();
@@ -885,13 +1148,27 @@ async fn aborts_left_running_nested_calls_of_a_caller_interrupted_while_it_clean
 
     let (harness, root) = open_chat(sqlite(&path).await, &setup).await;
     harness.resume().unwrap();
-    let settled = harness.submission(id, ctx()).await.unwrap().unwrap().wait(ctx()).await.unwrap();
+    let settled = harness
+        .submission(id, ctx())
+        .await
+        .unwrap()
+        .unwrap()
+        .wait(ctx())
+        .await
+        .unwrap();
     assert_eq!(settled.status, SubmissionStatus::Done);
     harness.wait_for_idle(ctx()).await.unwrap();
     // The caller is replay-unsafe: it reports the interruption, and its cleanup aborts the nested call.
     let all = results(&all_entries(&root).await);
-    assert_eq!((all[0]["toolCallId"].as_str(), all[0]["isError"].as_bool()), (Some("c1"), Some(true)));
-    assert!(result_text(&all[0]).contains("Tool batch was interrupted"), "{}", result_text(&all[0]));
+    assert_eq!(
+        (all[0]["toolCallId"].as_str(), all[0]["isError"].as_bool()),
+        (Some("c1"), Some(true))
+    );
+    assert!(
+        result_text(&all[0]).contains("Tool batch was interrupted"),
+        "{}",
+        result_text(&all[0])
+    );
     let tasks = tool_tasks(&harness).await;
     assert_eq!(status_and_kind(&tasks[1]).0, "aborted");
     assert_eq!(hang_runs.load(Ordering::SeqCst), 1);
@@ -903,11 +1180,18 @@ async fn aborts_left_running_nested_calls_of_a_caller_interrupted_while_it_clean
 async fn aborts_a_nested_call_whose_admission_was_still_committing_when_its_caller_returned() {
     let setup = setup();
     add_tool(&setup.registry, echo_tool().0);
-    add_tool(&setup.registry, tool("hang", |_, _, context| async move { aborted(&context).await }));
+    add_tool(
+        &setup.registry,
+        tool(
+            "hang",
+            |_, _, context| async move { aborted(&context).await },
+        ),
+    );
     add_tool(
         &setup.registry,
         tool("batch", |_, api, context| async move {
-            api.execute_tool("echo", jo(json!({"text": "warm"})), &context, keyed("warm")).await?;
+            api.execute_tool("echo", jo(json!({"text": "warm"})), &context, keyed("warm"))
+                .await?;
             detach(&api, &context, "hang", json!({}), keyed("late"));
             Ok(ToolExecutionResult::default())
         }),
@@ -979,7 +1263,9 @@ async fn aborts_every_left_running_nested_call_before_waiting_for_any() {
     assert_eq!(run.status, SubmissionStatus::Done);
     let nested = nested_only(&run.harness).await;
     assert_eq!(nested.len(), 2);
-    assert!(nested.iter().all(|task| matches!(task.state, TaskState::Terminal { .. })));
+    assert!(nested
+        .iter()
+        .all(|task| matches!(task.state, TaskState::Terminal { .. })));
     run.harness.close(ctx()).await.unwrap();
 }
 
@@ -996,7 +1282,10 @@ async fn rejects_explicit_keys_that_are_empty_have_a_slash_are_proto_or_are_posi
                 let errors = errors.clone();
                 async move {
                     for key in ["", "a/b", "__proto__", "7"] {
-                        if let Err(error) = api.execute_tool("echo", jo(json!({})), &context, keyed(key)).await {
+                        if let Err(error) = api
+                            .execute_tool("echo", jo(json!({})), &context, keyed(key))
+                            .await
+                        {
                             errors.lock().push(error.to_string());
                         }
                     }
@@ -1023,7 +1312,9 @@ fn tool_events(events: &Arc<Mutex<Vec<Value>>>) -> Vec<(String, String, Option<S
     events
         .lock()
         .iter()
-        .filter(|event| event["type"] == "tool_execution_start" || event["type"] == "tool_execution_end")
+        .filter(|event| {
+            event["type"] == "tool_execution_start" || event["type"] == "tool_execution_end"
+        })
         .map(|event| {
             (
                 event["type"].as_str().unwrap().to_owned(),
@@ -1045,14 +1336,18 @@ async fn runs_nested_calls_of_nested_calls_and_ends_them_children_first() {
     add_tool(
         &setup.registry,
         tool("inner", |_, api, context| async move {
-            let result = api.execute_tool("echo", jo(json!({"text": "deep"})), &context, keyed("x")).await?;
+            let result = api
+                .execute_tool("echo", jo(json!({"text": "deep"})), &context, keyed("x"))
+                .await?;
             Ok(result_with_text(&ntext(&result)))
         }),
     );
     add_tool(
         &setup.registry,
         tool("outer", |_, api, context| async move {
-            let result = api.execute_tool("inner", jo(json!({})), &context, no_args()).await?;
+            let result = api
+                .execute_tool("inner", jo(json!({})), &context, no_args())
+                .await?;
             Ok(result_with_text(&ntext(&result)))
         }),
     );
@@ -1063,7 +1358,10 @@ async fn runs_nested_calls_of_nested_calls_and_ends_them_children_first() {
     go(&root).await;
     harness.wait_for_idle(ctx()).await.unwrap();
     stream.stop().await;
-    assert_eq!(result_text(&results(&all_entries(&root).await)[0]), "echo deep");
+    assert_eq!(
+        result_text(&results(&all_entries(&root).await)[0]),
+        "echo deep"
+    );
     let tasks = tool_tasks(&harness).await;
     let (outer, inner, deep) = (&tasks[0], &tasks[1], &tasks[2]);
     assert_eq!((inner.owner, deep.owner), (Some(outer.id), Some(inner.id)));
@@ -1122,7 +1420,10 @@ async fn reports_the_output_of_several_running_nested_calls_and_shows_them_to_a_
     setup.faux.respond([call("batch", "c1"), done()]);
     let (harness, root) = open_chat(memory(), &setup).await;
     harness.resume().unwrap();
-    let submission = root.submit(SubmissionDraft::input("go"), ctx()).await.unwrap();
+    let submission = root
+        .submit(SubmissionDraft::input("go"), ctx())
+        .await
+        .unwrap();
     running[0].wait().await;
     running[1].wait().await;
     let stream = root.watch_events(ctx()).await.unwrap();
@@ -1130,9 +1431,20 @@ async fn reports_the_output_of_several_running_nested_calls_and_shows_them_to_a_
         .as_array()
         .unwrap()
         .iter()
-        .map(|slot| (slot["callId"].as_str().unwrap().to_owned(), slot["status"].as_str().unwrap().to_owned()))
+        .map(|slot| {
+            (
+                slot["callId"].as_str().unwrap().to_owned(),
+                slot["status"].as_str().unwrap().to_owned(),
+            )
+        })
         .collect();
-    assert_eq!(initial, [("c1/1".to_owned(), "running".to_owned()), ("c1/2".to_owned(), "running".to_owned())]);
+    assert_eq!(
+        initial,
+        [
+            ("c1/1".to_owned(), "running".to_owned()),
+            ("c1/2".to_owned(), "running".to_owned())
+        ]
+    );
     let updates: Arc<Mutex<Vec<(String, Value)>>> = Arc::default();
     {
         let updates = updates.clone();
@@ -1141,8 +1453,12 @@ async fn reports_the_output_of_several_running_nested_calls_and_shows_them_to_a_
                 let updates = updates.clone();
                 Box::pin(async move {
                     for event in batch {
-                        if event["type"] == "tool_execution_update" && event.get("output").is_some() {
-                            updates.lock().push((event["toolCallId"].as_str().unwrap().to_owned(), event["output"].clone()));
+                        if event["type"] == "tool_execution_update" && event.get("output").is_some()
+                        {
+                            updates.lock().push((
+                                event["toolCallId"].as_str().unwrap().to_owned(),
+                                event["output"].clone(),
+                            ));
                         }
                     }
                     Ok(())
@@ -1168,13 +1484,17 @@ async fn reports_the_output_of_several_running_nested_calls_and_shows_them_to_a_
     stream.stop().await;
     assert_eq!(
         *updates.lock(),
-        [("c1/2".to_owned(), json!({"set": "two\n"})), ("c1/1".to_owned(), json!({"set": "one\n"}))]
+        [
+            ("c1/2".to_owned(), json!({"set": "two\n"})),
+            ("c1/1".to_owned(), json!({"set": "one\n"}))
+        ]
     );
     harness.close(ctx()).await.unwrap();
 }
 
 #[tokio::test]
-async fn commits_only_the_status_of_a_nested_call_made_with_progress_false_and_keeps_its_output_in_the_result() {
+async fn commits_only_the_status_of_a_nested_call_made_with_progress_false_and_keeps_its_output_in_the_result(
+) {
     let setup = setup();
     let running = Latch::new();
     let release = Latch::new();
@@ -1186,7 +1506,11 @@ async fn commits_only_the_status_of_a_nested_call_made_with_progress_false_and_k
                 let (running, release) = (running.clone(), release.clone());
                 async move {
                     out(&api, "line\n");
-                    api.diagnostic(ToolDiagnostic { severity: "info".into(), message: "note".into(), code: None })?;
+                    api.diagnostic(ToolDiagnostic {
+                        severity: "info".into(),
+                        message: "note".into(),
+                        code: None,
+                    })?;
                     api.details(json!({"step": 1}), &context).await?;
                     running.set();
                     release.wait().await;
@@ -1203,8 +1527,14 @@ async fn commits_only_the_status_of_a_nested_call_made_with_progress_false_and_k
             tool("batch", move |_, api, context| {
                 let result = result.clone();
                 async move {
-                    let options = ExecuteToolOptions { key: None, progress: Some(false) };
-                    *result.lock() = Some(api.execute_tool("chatty", jo(json!({})), &context, options).await?);
+                    let options = ExecuteToolOptions {
+                        key: None,
+                        progress: Some(false),
+                    };
+                    *result.lock() = Some(
+                        api.execute_tool("chatty", jo(json!({})), &context, options)
+                            .await?,
+                    );
                     Ok(ToolExecutionResult::default())
                 }
             }),
@@ -1213,23 +1543,42 @@ async fn commits_only_the_status_of_a_nested_call_made_with_progress_false_and_k
     setup.faux.respond([call("batch", "c1"), done()]);
     let (harness, root) = open_chat(memory(), &setup).await;
     harness.resume().unwrap();
-    let submission = root.submit(SubmissionDraft::input("go"), ctx()).await.unwrap();
+    let submission = root
+        .submit(SubmissionDraft::input("go"), ctx())
+        .await
+        .unwrap();
     // `details()` resolved before this, so a progress commit would have landed already.
     running.wait().await;
-    let slots = live(&harness, &root).await.nested_tools.expect("nested tools");
+    let slots = live(&harness, &root)
+        .await
+        .nested_tools
+        .expect("nested tools");
     let slot = &slots[0];
     assert_eq!(slot.call_id, "c1/1");
     assert_eq!(slot.parent_call_id.as_deref(), Some("c1"));
-    assert_eq!((slot.name.as_str(), slot.status.as_str()), ("chatty", "running"));
+    assert_eq!(
+        (slot.name.as_str(), slot.status.as_str()),
+        ("chatty", "running")
+    );
     assert_eq!(slot.arguments, Some(jo(json!({}))));
     assert!(slot.parent_task_id.is_some() && slot.task_id.is_some());
-    assert!(slot.output.is_none() && slot.details.is_none() && slot.diagnostics.is_none(), "{slot:?}");
+    assert!(
+        slot.output.is_none() && slot.details.is_none() && slot.diagnostics.is_none(),
+        "{slot:?}"
+    );
     release.set();
     submission.wait(ctx()).await.unwrap();
     let result = result.lock().clone().expect("result");
     assert_eq!(result.structured_output, Some(json!("line\n")));
     assert_eq!(result.details, Some(json!({"step": 1})));
-    assert_eq!(result.diagnostics, [ToolDiagnostic { severity: "info".into(), message: "note".into(), code: None }]);
+    assert_eq!(
+        result.diagnostics,
+        [ToolDiagnostic {
+            severity: "info".into(),
+            message: "note".into(),
+            code: None
+        }]
+    );
     harness.close(ctx()).await.unwrap();
 }
 
@@ -1245,7 +1594,11 @@ async fn loses_the_running_output_of_a_nested_call_made_with_progress_false_when
                 let running = running.clone();
                 async move {
                     out(&api, "line\n");
-                    api.diagnostic(ToolDiagnostic { severity: "info".into(), message: "note".into(), code: None })?;
+                    api.diagnostic(ToolDiagnostic {
+                        severity: "info".into(),
+                        message: "note".into(),
+                        code: None,
+                    })?;
                     api.details(json!({"step": 1}), &context).await?;
                     running.set();
                     aborted(&context).await
@@ -1260,7 +1613,16 @@ async fn loses_the_running_output_of_a_nested_call_made_with_progress_false_when
             tool("batch", move |_, api, context| {
                 let running = running.clone();
                 async move {
-                    detach(&api, &context, "chatty", json!({}), ExecuteToolOptions { key: None, progress: Some(false) });
+                    detach(
+                        &api,
+                        &context,
+                        "chatty",
+                        json!({}),
+                        ExecuteToolOptions {
+                            key: None,
+                            progress: Some(false),
+                        },
+                    );
                     running.wait().await;
                     Ok(ToolExecutionResult::default())
                 }
@@ -1279,7 +1641,12 @@ async fn loses_the_running_output_of_a_nested_call_made_with_progress_false_when
     assert_eq!(result["isError"], true);
     assert!(result.get("structuredOutput").is_none(), "{result}");
     assert!(result.get("details").is_none(), "{result}");
-    let codes: Vec<&str> = result["diagnostics"].as_array().unwrap().iter().filter_map(|d| d["code"].as_str()).collect();
+    let codes: Vec<&str> = result["diagnostics"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|d| d["code"].as_str())
+        .collect();
     assert_eq!(codes, ["aborted"]);
     harness.close(ctx()).await.unwrap();
 }
@@ -1307,18 +1674,23 @@ async fn shows_a_nested_calls_arguments_in_its_slot_as_made_then_unbounded_as_it
         );
     }
     {
-        let (hook_entered, hook_release, large) = (hook_entered.clone(), hook_release.clone(), large.clone());
+        let (hook_entered, hook_release, large) =
+            (hook_entered.clone(), hook_release.clone(), large.clone());
         add_tool_hooks(
             &setup.registry,
             FnToolHooks::new().before(move |call, _, _| {
-                let (hook_entered, hook_release, large) = (hook_entered.clone(), hook_release.clone(), large.clone());
+                let (hook_entered, hook_release, large) =
+                    (hook_entered.clone(), hook_release.clone(), large.clone());
                 async move {
                     if call.parent.is_none() {
                         return Ok(None);
                     }
                     hook_entered.set();
                     hook_release.wait().await;
-                    Ok(Some(BeforeToolDecision { arguments: Some(jo(json!({"text": large}))), ..Default::default() }))
+                    Ok(Some(BeforeToolDecision {
+                        arguments: Some(jo(json!({"text": large}))),
+                        ..Default::default()
+                    }))
                 }
             }),
         );
@@ -1326,7 +1698,8 @@ async fn shows_a_nested_calls_arguments_in_its_slot_as_made_then_unbounded_as_it
     add_tool(
         &setup.registry,
         tool("batch", |_, api, context| async move {
-            api.execute_tool("slow", jo(json!({"text": "asked"})), &context, no_args()).await?;
+            api.execute_tool("slow", jo(json!({"text": "asked"})), &context, no_args())
+                .await?;
             Ok(ToolExecutionResult::default())
         }),
     );
@@ -1334,7 +1707,10 @@ async fn shows_a_nested_calls_arguments_in_its_slot_as_made_then_unbounded_as_it
     let (harness, root) = open_chat(memory(), &setup).await;
     harness.resume().unwrap();
     let (stream, events) = collect_events(&root).await;
-    let submission = root.submit(SubmissionDraft::input("go"), ctx()).await.unwrap();
+    let submission = root
+        .submit(SubmissionDraft::input("go"), ctx())
+        .await
+        .unwrap();
     hook_entered.wait().await;
     let slot = live(&harness, &root).await.nested_tools.unwrap().remove(0);
     assert_eq!(slot.status, "pending");
@@ -1357,7 +1733,10 @@ async fn shows_a_nested_calls_arguments_in_its_slot_as_made_then_unbounded_as_it
         .expect("start event");
     assert_eq!(start["args"], json!({"text": large}));
     let nested = nested_only(&harness).await;
-    assert_eq!(nested[0].input["call"]["arguments"], json!({"text": "asked"}));
+    assert_eq!(
+        nested[0].input["call"]["arguments"],
+        json!({"text": "asked"})
+    );
     harness.close(ctx()).await.unwrap();
 }
 
@@ -1368,8 +1747,10 @@ async fn finds_each_nested_calls_slot_after_slots_in_the_middle_were_removed() {
     add_tool(
         &setup.registry,
         tool("inner", |_, api, context| async move {
-            api.execute_tool("echo", jo(json!({"text": "m1"})), &context, no_args()).await?;
-            api.execute_tool("echo", jo(json!({"text": "m2"})), &context, no_args()).await?;
+            api.execute_tool("echo", jo(json!({"text": "m1"})), &context, no_args())
+                .await?;
+            api.execute_tool("echo", jo(json!({"text": "m2"})), &context, no_args())
+                .await?;
             Ok(ToolExecutionResult::default())
         }),
     );
@@ -1383,13 +1764,22 @@ async fn finds_each_nested_calls_slot_after_slots_in_the_middle_were_removed() {
             tool("batch", move |_, api, context| {
                 let (before, checked, slots) = (before.clone(), checked.clone(), slots.clone());
                 async move {
-                    api.execute_tool("echo", jo(json!({"text": "n1"})), &context, no_args()).await?;
+                    api.execute_tool("echo", jo(json!({"text": "n1"})), &context, no_args())
+                        .await?;
                     // n2 makes m1 and m2 and settles, which removes them from between n2 and n3.
-                    api.execute_tool("inner", jo(json!({})), &context, no_args()).await?;
-                    api.execute_tool("echo", jo(json!({"text": "n3"})), &context, no_args()).await?;
-                    api.execute_tool("echo", jo(json!({"text": "n4"})), &context, no_args()).await?;
-                    let state = api.runtime().snapshot_as::<LiveState>(live_doc(), api.conversation_id, &context).await?;
-                    *slots.lock() = state.and_then(|state| state.nested_tools).unwrap_or_default();
+                    api.execute_tool("inner", jo(json!({})), &context, no_args())
+                        .await?;
+                    api.execute_tool("echo", jo(json!({"text": "n3"})), &context, no_args())
+                        .await?;
+                    api.execute_tool("echo", jo(json!({"text": "n4"})), &context, no_args())
+                        .await?;
+                    let state = api
+                        .runtime()
+                        .snapshot_as::<LiveState>(live_doc(), api.conversation_id, &context)
+                        .await?;
+                    *slots.lock() = state
+                        .and_then(|state| state.nested_tools)
+                        .unwrap_or_default();
                     before.set();
                     checked.wait().await;
                     Ok(ToolExecutionResult::default())
@@ -1400,7 +1790,10 @@ async fn finds_each_nested_calls_slot_after_slots_in_the_middle_were_removed() {
     setup.faux.respond([call("batch", "c1"), done()]);
     let (harness, root) = open_chat(memory(), &setup).await;
     harness.resume().unwrap();
-    let submission = root.submit(SubmissionDraft::input("go"), ctx()).await.unwrap();
+    let submission = root
+        .submit(SubmissionDraft::input("go"), ctx())
+        .await
+        .unwrap();
     before.wait().await;
     let slots = slots.lock().clone();
     assert_eq!(
@@ -1409,7 +1802,12 @@ async fn finds_each_nested_calls_slot_after_slots_in_the_middle_were_removed() {
     );
     for slot in &slots {
         let summary = slot.summary.as_ref().expect("summary");
-        assert!(!summary.is_error && summary.duration_ms.is_some() && summary.usage.is_none() && summary.error.is_none());
+        assert!(
+            !summary.is_error
+                && summary.duration_ms.is_some()
+                && summary.usage.is_none()
+                && summary.error.is_none()
+        );
     }
     checked.set();
     submission.wait(ctx()).await.unwrap();
@@ -1417,7 +1815,8 @@ async fn finds_each_nested_calls_slot_after_slots_in_the_middle_were_removed() {
 }
 
 #[tokio::test]
-async fn gives_callers_a_result_with_its_task_id_and_only_diagnostics_for_a_nested_call_the_scheduler_faulted() {
+async fn gives_callers_a_result_with_its_task_id_and_only_diagnostics_for_a_nested_call_the_scheduler_faulted(
+) {
     let setup = setup();
     add_tool(&setup.registry, echo_tool().0);
     // A throwing after_tool for the nested call fails its result commit's phase, so the task faults and stores no result.
@@ -1438,7 +1837,10 @@ async fn gives_callers_a_result_with_its_task_id_and_only_diagnostics_for_a_nest
             tool("batch", move |_, api, context| {
                 let result = result.clone();
                 async move {
-                    *result.lock() = Some(api.execute_tool("echo", jo(json!({"text": "a"})), &context, no_args()).await?);
+                    *result.lock() = Some(
+                        api.execute_tool("echo", jo(json!({"text": "a"})), &context, no_args())
+                            .await?,
+                    );
                     Ok(ToolExecutionResult::default())
                 }
             }),
@@ -1453,10 +1855,24 @@ async fn gives_callers_a_result_with_its_task_id_and_only_diagnostics_for_a_nest
     let result = result.lock().clone().expect("result");
     assert_eq!(result.task_id, tasks[1].id);
     assert!(result.is_error);
-    assert!(result.structured_output.is_none() && result.details.is_none() && result.duration_ms.is_none());
+    assert!(
+        result.structured_output.is_none()
+            && result.details.is_none()
+            && result.duration_ms.is_none()
+    );
     assert_eq!(result.diagnostics.len(), 1);
-    assert_eq!((result.diagnostics[0].severity.as_str(), result.diagnostics[0].code.as_deref()), ("error", Some("faulted")));
-    assert!(result.diagnostics[0].message.contains("Tool echo failed"), "{}", result.diagnostics[0].message);
+    assert_eq!(
+        (
+            result.diagnostics[0].severity.as_str(),
+            result.diagnostics[0].code.as_deref()
+        ),
+        ("error", Some("faulted"))
+    );
+    assert!(
+        result.diagnostics[0].message.contains("Tool echo failed"),
+        "{}",
+        result.diagnostics[0].message
+    );
     harness.close(ctx()).await.unwrap();
 }
 
@@ -1478,7 +1894,10 @@ async fn gives_callers_what_a_schema_less_tool_streamed_before_it_threw() {
             tool("batch", move |_, api, context| {
                 let result = result.clone();
                 async move {
-                    *result.lock() = Some(api.execute_tool("fails", jo(json!({})), &context, no_args()).await?);
+                    *result.lock() = Some(
+                        api.execute_tool("fails", jo(json!({})), &context, no_args())
+                            .await?,
+                    );
                     Ok(ToolExecutionResult::default())
                 }
             }),
@@ -1488,7 +1907,13 @@ async fn gives_callers_what_a_schema_less_tool_streamed_before_it_threw() {
     let result = result.lock().clone().expect("result");
     assert!(result.is_error);
     assert_eq!(result.structured_output, Some(json!("half way\n")));
-    assert_eq!((result.diagnostics[0].code.as_deref(), result.diagnostics[0].message.as_str()), (Some("tool_error"), "broke"));
+    assert_eq!(
+        (
+            result.diagnostics[0].code.as_deref(),
+            result.diagnostics[0].message.as_str()
+        ),
+        (Some("tool_error"), "broke")
+    );
     run.harness.close(ctx()).await.unwrap();
 }
 
@@ -1504,7 +1929,11 @@ async fn shows_a_finished_nested_call_as_a_done_slot_with_its_summary_until_its_
             Ok(ToolExecutionResult {
                 output: Some(vec![text_item("ignored")]),
                 is_error: Some(true),
-                diagnostics: Some(vec![ToolDiagnostic { severity: "error".into(), message: "e".repeat(600), code: None }]),
+                diagnostics: Some(vec![ToolDiagnostic {
+                    severity: "error".into(),
+                    message: "e".repeat(600),
+                    code: None,
+                }]),
                 ..Default::default()
             })
         }),
@@ -1520,7 +1949,12 @@ async fn shows_a_finished_nested_call_as_a_done_slot_with_its_summary_until_its_
             &setup.registry,
             tool("paid", move |_, _, _| {
                 let usage = usage.clone();
-                async move { Ok(ToolExecutionResult { usage: Some(usage), ..Default::default() }) }
+                async move {
+                    Ok(ToolExecutionResult {
+                        usage: Some(usage),
+                        ..Default::default()
+                    })
+                }
             }),
         );
     }
@@ -1529,7 +1963,10 @@ async fn shows_a_finished_nested_call_as_a_done_slot_with_its_summary_until_its_
         &setup.registry,
         tool("broken", |_, _, _| async {
             Ok(ToolExecutionResult {
-                output: Some(vec![text_item("bad image"), json!({"type": "image", "data": "AAAA", "mimeType": "image/png"})]),
+                output: Some(vec![
+                    text_item("bad image"),
+                    json!({"type": "image", "data": "AAAA", "mimeType": "image/png"}),
+                ]),
                 is_error: Some(true),
                 ..Default::default()
             })
@@ -1542,11 +1979,16 @@ async fn shows_a_finished_nested_call_as_a_done_slot_with_its_summary_until_its_
             tool("batch", move |_, api, context| {
                 let (release, checked) = (release.clone(), checked.clone());
                 async move {
-                    api.execute_tool("echo", jo(json!({"text": "a"})), &context, no_args()).await?;
-                    api.execute_tool("missing", jo(json!({})), &context, no_args()).await?;
-                    api.execute_tool("paid", jo(json!({})), &context, no_args()).await?;
-                    api.execute_tool("broken", jo(json!({})), &context, no_args()).await?;
-                    api.execute_tool("verbose", jo(json!({})), &context, no_args()).await?;
+                    api.execute_tool("echo", jo(json!({"text": "a"})), &context, no_args())
+                        .await?;
+                    api.execute_tool("missing", jo(json!({})), &context, no_args())
+                        .await?;
+                    api.execute_tool("paid", jo(json!({})), &context, no_args())
+                        .await?;
+                    api.execute_tool("broken", jo(json!({})), &context, no_args())
+                        .await?;
+                    api.execute_tool("verbose", jo(json!({})), &context, no_args())
+                        .await?;
                     checked.set();
                     release.wait().await;
                     Ok(ToolExecutionResult::default())
@@ -1557,12 +1999,24 @@ async fn shows_a_finished_nested_call_as_a_done_slot_with_its_summary_until_its_
     setup.faux.respond([call("batch", "c1"), done()]);
     let (harness, root) = open_chat(memory(), &setup).await;
     harness.resume().unwrap();
-    let submission = root.submit(SubmissionDraft::input("go"), ctx()).await.unwrap();
+    let submission = root
+        .submit(SubmissionDraft::input("go"), ctx())
+        .await
+        .unwrap();
     checked.wait().await;
-    let slots = live(&harness, &root).await.nested_tools.expect("nested tools");
+    let slots = live(&harness, &root)
+        .await
+        .nested_tools
+        .expect("nested tools");
     assert_eq!(slots.len(), 5);
     assert!(slots.iter().all(|slot| slot.status == "done"));
-    assert_eq!(slots.iter().map(|slot| slot.call_id.as_str()).collect::<Vec<_>>(), ["c1/1", "c1/2", "c1/3", "c1/4", "c1/5"]);
+    assert_eq!(
+        slots
+            .iter()
+            .map(|slot| slot.call_id.as_str())
+            .collect::<Vec<_>>(),
+        ["c1/1", "c1/2", "c1/3", "c1/4", "c1/5"]
+    );
     let summary = |index: usize| slots[index].summary.clone().expect("summary");
     let s1 = summary(0);
     assert!(!s1.is_error && s1.duration_ms.is_some() && s1.usage.is_none() && s1.error.is_none());
@@ -1587,8 +2041,16 @@ async fn shows_a_finished_nested_call_as_a_done_slot_with_its_summary_until_its_
 #[test]
 fn migrates_version_1_tool_task_input_to_a_model_issued_call() {
     let migrate = tool_task().definition.migrate.clone().expect("migrate");
-    let (input, checkpoint) = migrate(&json!({"assistant": 3, "callId": "c1"}), &json!({"phase": "call"}), 1).unwrap();
-    assert_eq!(input, json!({"kind": "model", "assistant": 3, "callId": "c1"}));
+    let (input, checkpoint) = migrate(
+        &json!({"assistant": 3, "callId": "c1"}),
+        &json!({"phase": "call"}),
+        1,
+    )
+    .unwrap();
+    assert_eq!(
+        input,
+        json!({"kind": "model", "assistant": 3, "callId": "c1"})
+    );
     assert_eq!(checkpoint, json!({"phase": "call"}));
 }
 
@@ -1597,7 +2059,14 @@ mod version_1_records {
 
     /// Store a live tool task for call `c1` of an assistant entry, close, and rewrite its record as version 1 stored it:
     /// `{ assistant, callId }` input at version 1, with `checkpoint`. Returns the storage path and the task ID.
-    async fn store_version_1(setup: &Setup, checkpoint: Value) -> (tempfile::TempDir, std::path::PathBuf, pi_durable::ids::TaskId) {
+    async fn store_version_1(
+        setup: &Setup,
+        checkpoint: Value,
+    ) -> (
+        tempfile::TempDir,
+        std::path::PathBuf,
+        pi_durable::ids::TaskId,
+    ) {
         let (directory, path) = sqlite_path();
         // No resume, so the Harness never starts scheduling and the task stays pending.
         let (harness, root) = open_chat(sqlite(&path).await, setup).await;
@@ -1606,7 +2075,9 @@ mod version_1_records {
                 move |tx: Tx| async move {
                     let mut draft = EntryDraft::new(pi_durable::entries::ASSISTANT_ENTRY_KIND);
                     draft.model = Some(vec![call_text("echo", "old", "c1")]);
-                    let entry = tx.append_entry(pi_durable::ids::ROOT_CONVERSATION_ID, draft).await?;
+                    let entry = tx
+                        .append_entry(pi_durable::ids::ROOT_CONVERSATION_ID, draft)
+                        .await?;
                     tx.create_task(
                         tool_task(),
                         json!({"kind": "model", "assistant": entry.id, "callId": "c1"}),
@@ -1624,7 +2095,20 @@ mod version_1_records {
         let mut input = record.input.clone();
         input.as_object_mut().unwrap().remove("kind");
         let state = TaskState::Pending { checkpoint };
-        storage.commit(&[StorageWrite::Task { value: TaskRecord { version: 1, input, state, ..record } }], ctx()).await.unwrap();
+        storage
+            .commit(
+                &[StorageWrite::Task {
+                    value: TaskRecord {
+                        version: 1,
+                        input,
+                        state,
+                        ..record
+                    },
+                }],
+                ctx(),
+            )
+            .await
+            .unwrap();
         storage.close(ctx()).await.unwrap();
         (directory, path, id)
     }
@@ -1636,16 +2120,25 @@ mod version_1_records {
         add_tool(&setup.registry, echo);
         let (_directory, path, id) = store_version_1(&setup, json!({"phase": "call"})).await;
         let (harness, root) = open_chat(sqlite(&path).await, &setup).await;
-        assert_eq!(harness.get_task(id, ctx()).await.unwrap().unwrap().version, 1);
+        assert_eq!(
+            harness.get_task(id, ctx()).await.unwrap().unwrap().version,
+            1
+        );
         harness.resume().unwrap();
         let settled = harness.wait_for_task(id, ctx()).await.unwrap();
         assert_eq!(settled.version, 2);
         assert_eq!(settled.input["kind"], "model");
         assert_eq!(settled.input["callId"], "c1");
-        assert_eq!(status_and_kind(&settled), ("completed", Some("model".to_owned())));
+        assert_eq!(
+            status_and_kind(&settled),
+            ("completed", Some("model".to_owned()))
+        );
         assert_eq!(echo_runs.load(Ordering::SeqCst), 1);
         let all = results(&all_entries(&root).await);
-        assert_eq!((all[0]["toolCallId"].as_str().unwrap(), result_text(&all[0])), ("c1", "echo old".to_owned()));
+        assert_eq!(
+            (all[0]["toolCallId"].as_str().unwrap(), result_text(&all[0])),
+            ("c1", "echo old".to_owned())
+        );
         harness.close(ctx()).await.unwrap();
     }
 
@@ -1660,11 +2153,24 @@ mod version_1_records {
         harness.resume().unwrap();
         let settled = harness.wait_for_task(id, ctx()).await.unwrap();
         assert_eq!(settled.version, 2);
-        assert_eq!(status_and_kind(&settled), ("failed", Some("model".to_owned())));
+        assert_eq!(
+            status_and_kind(&settled),
+            ("failed", Some("model".to_owned()))
+        );
         assert_eq!(echo_runs.load(Ordering::SeqCst), 0);
         let all = results(&all_entries(&root).await);
-        assert_eq!((all[0]["toolCallId"].as_str().unwrap(), all[0]["isError"].as_bool().unwrap()), ("c1", true));
-        assert!(result_text(&all[0]).contains("Tool echo was interrupted"), "{}", result_text(&all[0]));
+        assert_eq!(
+            (
+                all[0]["toolCallId"].as_str().unwrap(),
+                all[0]["isError"].as_bool().unwrap()
+            ),
+            ("c1", true)
+        );
+        assert!(
+            result_text(&all[0]).contains("Tool echo was interrupted"),
+            "{}",
+            result_text(&all[0])
+        );
         harness.close(ctx()).await.unwrap();
     }
 }

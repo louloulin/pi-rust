@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 use pi_chord::context::AbortController;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use tokio::sync::{oneshot, watch};
 
 use crate::connection::{Connection, EventCallback, RemoteError, RequestOptions};
@@ -59,13 +59,23 @@ impl RemoteTerminal {
     /// Send input; once the terminal has ended, input is dropped. Calls reach the daemon in call order.
     pub fn write(&self, data: &[u8]) {
         for chunk in data.chunks(WRITE_CHUNK) {
-            self.connection.fire("ptyWrite", json!({ "target": self.id }), chunk, self.session);
+            self.connection.fire(
+                "ptyWrite",
+                json!({ "target": self.id }),
+                chunk,
+                self.session,
+            );
         }
     }
 
     /// Change the size; the program receives `SIGWINCH`.
     pub fn resize(&self, cols: u32, rows: u32) {
-        self.connection.fire("ptyResize", json!({ "target": self.id, "cols": cols, "rows": rows }), &[], self.session);
+        self.connection.fire(
+            "ptyResize",
+            json!({ "target": self.id, "cols": cols, "rows": rows }),
+            &[],
+            self.session,
+        );
     }
 
     /// Kill the program and everything in its session.
@@ -81,7 +91,10 @@ impl RemoteTerminal {
             .request(
                 "ptyForeground",
                 json!({ "target": self.id }),
-                RequestOptions { session: Some(self.session), ..Default::default() },
+                RequestOptions {
+                    session: Some(self.session),
+                    ..Default::default()
+                },
             )
             .await?;
         let foreground = &reply.json["foreground"];
@@ -90,7 +103,10 @@ impl RemoteTerminal {
         }
         Ok(Some(TerminalForeground {
             pid: foreground["pid"].as_u64().unwrap_or(0),
-            name: foreground["name"].as_str().filter(|name| !name.is_empty()).map(str::to_owned),
+            name: foreground["name"]
+                .as_str()
+                .filter(|name| !name.is_empty())
+                .map(str::to_owned),
         }))
     }
 }
@@ -119,15 +135,17 @@ pub async fn open_terminal(
     let on_data = options.on_data.clone();
     let on_event: EventCallback = {
         let started_tx = started_tx.clone();
-        Arc::new(move |json: &Value, payload: &[u8]| match json["kind"].as_str() {
-            Some("output") => on_data(payload),
-            Some("started") => {
-                if let Some(tx) = started_tx.lock().unwrap().take() {
-                    let _ = tx.send(Ok(json["pid"].as_u64().unwrap_or(0)));
+        Arc::new(
+            move |json: &Value, payload: &[u8]| match json["kind"].as_str() {
+                Some("output") => on_data(payload),
+                Some("started") => {
+                    if let Some(tx) = started_tx.lock().unwrap().take() {
+                        let _ = tx.send(Ok(json["pid"].as_u64().unwrap_or(0)));
+                    }
                 }
-            }
-            _ => {}
-        })
+                _ => {}
+            },
+        )
     };
     let connection_for_task = connection.clone();
     let ids = request_ids.clone();
@@ -156,7 +174,16 @@ pub async fn open_terminal(
         }
         let _ = exited_tx.send(Some(result));
     });
-    let pid = started_rx.await.unwrap_or_else(|_| Err(RemoteError::lost("pi-env connection lost")))?;
+    let pid = started_rx
+        .await
+        .unwrap_or_else(|_| Err(RemoteError::lost("pi-env connection lost")))?;
     let (id, session) = request_ids.lock().unwrap().expect("request started");
-    Ok(RemoteTerminal { pid, connection: connection.clone(), id, session, abort, exited: exited_rx })
+    Ok(RemoteTerminal {
+        pid,
+        connection: connection.clone(),
+        id,
+        session,
+        abort,
+        exited: exited_rx,
+    })
 }

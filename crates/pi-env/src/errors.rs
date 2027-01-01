@@ -26,14 +26,19 @@ impl From<FileError> for OpError {
 
 /// An `aborted` error when the context's signal is aborted (`abortResult`).
 pub fn abort_check(context: &Context, path: Option<&str>) -> Result<(), FileError> {
-    if context.abort_signal().is_some_and(|signal| signal.is_aborted()) {
+    if context
+        .abort_signal()
+        .is_some_and(|signal| signal.is_aborted())
+    {
         return Err(FileError::new(FileErrorCode::Aborted, "aborted", path));
     }
     Ok(())
 }
 
 pub fn is_aborted(context: &Context) -> bool {
-    context.abort_signal().is_some_and(|signal| signal.is_aborted())
+    context
+        .abort_signal()
+        .is_some_and(|signal| signal.is_aborted())
 }
 
 pub fn to_file_error(error: OpError, fallback_path: Option<&str>) -> FileError {

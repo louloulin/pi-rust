@@ -213,11 +213,13 @@ fn node_net_matches_node_on_every_recorded_case() {
     let (accepted, differences): (Vec<_>, Vec<_>) = all
         .into_iter()
         .partition(|(path, _, _)| is_accepted_divergence(path));
+    let mut accepted_paths = accepted
+        .iter()
+        .map(|(path, ..)| path.as_str())
+        .collect::<Vec<_>>();
+    accepted_paths.sort_unstable();
     assert_eq!(
-        accepted
-            .iter()
-            .map(|(path, ..)| path.as_str())
-            .collect::<Vec<_>>(),
+        accepted_paths,
         vec!["/shape/default_is_module", "/shape/module"],
         "the accepted divergences changed; re-measure Node and either narrow \
          `is_accepted_divergence` or fix the module"

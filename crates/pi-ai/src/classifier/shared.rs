@@ -7,9 +7,7 @@ use std::time::Duration;
 use pi_protocol::Usage;
 use serde_json::Value;
 
-use super::types::{
-    ClassifierCost, ClassifierModel, ClassifierOptions, ClassifierResponseInfo,
-};
+use super::types::{ClassifierCost, ClassifierModel, ClassifierOptions, ClassifierResponseInfo};
 use crate::retry::{
     retry_hint_from_headers, retry_provider_request, ProviderRetryPolicy,
     DEFAULT_MAX_PROVIDER_RETRY_DELAY_MS,
@@ -24,7 +22,11 @@ const DEFAULT_MAX_RETRIES: u32 = 2;
 
 /// A JSON object field as a finite number, else the upstream error
 /// `<label> returned an invalid <field>`.
-pub(crate) fn required_number(label: &str, value: Option<&Value>, field: &str) -> Result<f64, String> {
+pub(crate) fn required_number(
+    label: &str,
+    value: Option<&Value>,
+    field: &str,
+) -> Result<f64, String> {
     match value.and_then(Value::as_f64) {
         Some(number) if number.is_finite() => Ok(number),
         _ => Err(format!("{label} returned an invalid {field}")),
@@ -33,9 +35,7 @@ pub(crate) fn required_number(label: &str, value: Option<&Value>, field: &str) -
 
 /// Merge header layers case-insensitively: later layers win, a `None` value
 /// removes an earlier header (upstream `providerHeadersToRecord`).
-fn merged_headers(
-    layers: &[Vec<(String, Option<String>)>],
-) -> Vec<(String, String)> {
+fn merged_headers(layers: &[Vec<(String, Option<String>)>]) -> Vec<(String, String)> {
     let mut merged: Vec<(String, String, String)> = Vec::new();
     for layer in layers {
         for (name, value) in layer {
@@ -57,9 +57,18 @@ fn request_headers(
     api_key: Option<&str>,
     options: &ClassifierOptions,
 ) -> Vec<(String, String)> {
-    let mut base = vec![("content-type".to_string(), Some("application/json".to_string()))];
+    let mut base = vec![(
+        "content-type".to_string(),
+        Some("application/json".to_string()),
+    )];
     if let Some(api_key) = api_key {
-        base.insert(0, ("authorization".to_string(), Some(format!("Bearer {api_key}"))));
+        base.insert(
+            0,
+            (
+                "authorization".to_string(),
+                Some(format!("Bearer {api_key}")),
+            ),
+        );
     }
     let model_headers = model
         .headers
@@ -234,7 +243,8 @@ fn token_count(value: Option<&Value>) -> u32 {
 /// Upstream `calculateCost` for classifier prices: the highest tier whose
 /// threshold the request input exceeds prices the whole request.
 pub fn calculate_classifier_cost(cost: &ClassifierCost, usage: &mut Usage) {
-    let input_tokens = u64::from(usage.input) + u64::from(usage.cache_read) + u64::from(usage.cache_write);
+    let input_tokens =
+        u64::from(usage.input) + u64::from(usage.cache_read) + u64::from(usage.cache_write);
     let mut rates = cost.rates;
     let mut matched: Option<u64> = None;
     for tier in &cost.tiers {
@@ -250,7 +260,8 @@ pub fn calculate_classifier_cost(cost: &ClassifierCost, usage: &mut Usage) {
     usage.cost.input = rates.input / 1e6 * f64::from(usage.input);
     usage.cost.output = rates.output / 1e6 * f64::from(usage.output);
     usage.cost.cache_read = rates.cache_read / 1e6 * f64::from(usage.cache_read);
-    usage.cost.cache_write = (rates.cache_write * short_write + rates.input * 2.0 * long_write) / 1e6;
+    usage.cost.cache_write =
+        (rates.cache_write * short_write + rates.input * 2.0 * long_write) / 1e6;
     usage.cost.total =
         usage.cost.input + usage.cost.output + usage.cost.cache_read + usage.cost.cache_write;
 }
@@ -258,7 +269,10 @@ pub fn calculate_classifier_cost(cost: &ClassifierCost, usage: &mut Usage) {
 /// Usage from a `{ input_tokens, output_tokens }` object, priced from the
 /// model catalog like chat usage. A missing or malformed usage object leaves
 /// the result without usage instead of failing it.
-pub(crate) fn parse_classifier_usage(value: Option<&Value>, model: &ClassifierModel) -> Option<Usage> {
+pub(crate) fn parse_classifier_usage(
+    value: Option<&Value>,
+    model: &ClassifierModel,
+) -> Option<Usage> {
     let object = value?.as_object()?;
     if !object.contains_key("input_tokens") && !object.contains_key("output_tokens") {
         return None;

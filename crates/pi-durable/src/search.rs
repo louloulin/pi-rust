@@ -13,8 +13,8 @@ pub struct SearchDocument {
 }
 
 const STOP_WORDS: [&str; 21] = [
-    "a", "an", "and", "are", "as", "at", "be", "by", "for", "from", "in", "is", "it", "of", "on", "or", "that", "the",
-    "this", "to", "with",
+    "a", "an", "and", "are", "as", "at", "be", "by", "for", "from", "in", "is", "it", "of", "on",
+    "or", "that", "the", "this", "to", "with",
 ];
 
 /// Naive singular form, so `issues` matches `issue` and `searches` matches `search`.
@@ -23,7 +23,11 @@ fn stem(term: &str) -> String {
     if length > 4 && term.ends_with("ies") {
         return format!("{}y", &term[..term.len() - 3]);
     }
-    if length > 4 && ["ches", "shes", "sses", "xes", "zes"].iter().any(|suffix| term.ends_with(suffix)) {
+    if length > 4
+        && ["ches", "shes", "sses", "xes", "zes"]
+            .iter()
+            .any(|suffix| term.ends_with(suffix))
+    {
         return term[..term.len() - 2].to_owned();
     }
     if length > 3 && term.ends_with('s') && !term.ends_with("ss") {
@@ -86,7 +90,10 @@ pub fn rank_documents(query: &str, documents: &[SearchDocument], limit: usize) -
     let k1 = 1.2_f64;
     let b = 0.75_f64;
     let mut seen = HashSet::new();
-    let query_terms: Vec<String> = tokenize(query).into_iter().filter(|term| seen.insert(term.clone())).collect();
+    let query_terms: Vec<String> = tokenize(query)
+        .into_iter()
+        .filter(|term| seen.insert(term.clone()))
+        .collect();
     if query_terms.is_empty() || documents.is_empty() || limit == 0 {
         return Vec::new();
     }
@@ -100,14 +107,23 @@ pub fn rank_documents(query: &str, documents: &[SearchDocument], limit: usize) -
             counts
         })
         .collect();
-    let lengths: Vec<f64> = term_counts.iter().map(|counts| counts.values().sum::<usize>() as f64).collect();
+    let lengths: Vec<f64> = term_counts
+        .iter()
+        .map(|counts| counts.values().sum::<usize>() as f64)
+        .collect();
     let average = lengths.iter().sum::<f64>() / documents.len() as f64;
     let average_length = if average == 0.0 { 1.0 } else { average };
     let idf: HashMap<&String, f64> = query_terms
         .iter()
         .map(|term| {
-            let frequency = term_counts.iter().filter(|counts| counts.contains_key(term)).count() as f64;
-            (term, (1.0 + (documents.len() as f64 - frequency + 0.5) / (frequency + 0.5)).ln())
+            let frequency = term_counts
+                .iter()
+                .filter(|counts| counts.contains_key(term))
+                .count() as f64;
+            (
+                term,
+                (1.0 + (documents.len() as f64 - frequency + 0.5) / (frequency + 0.5)).ln(),
+            )
         })
         .collect();
     let mut matches: Vec<(&str, f64)> = Vec::new();
@@ -119,12 +135,22 @@ pub fn rank_documents(query: &str, documents: &[SearchDocument], limit: usize) -
                 _ => continue,
             };
             let norm = k1 * (1.0 - b + (b * lengths[index]) / average_length);
-            score += idf.get(term).copied().unwrap_or(0.0) * ((count * (k1 + 1.0)) / (count + norm));
+            score +=
+                idf.get(term).copied().unwrap_or(0.0) * ((count * (k1 + 1.0)) / (count + norm));
         }
         if score > 0.0 {
             matches.push((&document.name, score));
         }
     }
-    matches.sort_by(|left, right| right.1.partial_cmp(&left.1).unwrap_or(std::cmp::Ordering::Equal));
-    matches.into_iter().take(limit).map(|(name, _)| name.to_owned()).collect()
+    matches.sort_by(|left, right| {
+        right
+            .1
+            .partial_cmp(&left.1)
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
+    matches
+        .into_iter()
+        .take(limit)
+        .map(|(name, _)| name.to_owned())
+        .collect()
 }

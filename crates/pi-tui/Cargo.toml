@@ -32,18 +32,23 @@ thiserror.workspace = true
 unicode-segmentation.workspace = true
 unicode-width.workspace = true
 
-# Unix only: the keyboard-protocol handshake needs a bounded `poll` on the
-# stdin descriptor, and `std` has no non-blocking stdin read.
-[target.'cfg(unix)'.dependencies]
-rustix.workspace = true
-
 # Phase 18 adapter layer (P18.3) — `TextAreaBridge` wraps `ratatui-textarea`
 # (replaces 4,581-line self-rolled `components/editor.rs`); `FilePicker`
 # wraps `ratatui-explorer` for `@`-completion (replaces `walk_directory` /
 # `score_entry` in `components/autocomplete.rs`). Both versions match the
 # sibling Martty crate (`pi-rust/Martty/Cargo.toml:18-19`).
+#
+# These two are ordinary dependencies, not unix-only ones: the adapter
+# modules that import them are not gated, and a table entry under
+# `[target.'cfg(unix)'.dependencies]` would leave the import unresolved on
+# Windows — which is exactly what the first Windows release build did.
 ratatui-textarea.workspace = true
 ratatui-explorer.workspace = true
+
+# Unix only: the keyboard-protocol handshake needs a bounded `poll` on the
+# stdin descriptor, and `std` has no non-blocking stdin read.
+[target.'cfg(unix)'.dependencies]
+rustix.workspace = true
 
 [dev-dependencies]
 pi-ai = { path = "../pi-ai" }

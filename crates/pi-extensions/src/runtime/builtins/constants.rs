@@ -28,6 +28,22 @@
 //! numbers rather than operating-system ones and have exactly one correct
 //! value everywhere.
 //!
+//! **The four flags the host *interprets* are the exception, and they are
+//! pinned.** `O_CREAT`, `O_EXCL`, `O_TRUNC` and `O_APPEND` are not merely
+//! reported: a numeric `flags` word carrying them is *acted on*, and the
+//! host has to read the same number as the same flag on every platform it
+//! runs on. Their values are therefore node's published ones — `O_CREAT` is
+//! 512, `O_EXCL` 2048, `O_TRUNC` 1024, `O_APPEND` 8 — transcribed once, in
+//! `fs_descriptors`, and translated onto the platform's own `open(2)` bits
+//! when the file is opened. The alternative is what this table used to do:
+//! report the platform's numbers and *parse* the platform's numbers, which
+//! means a recording taken on one platform cannot be replayed on another,
+//! and an extension that composes a flag word out of `fs.constants` and
+//! hands it back to the host is at the mercy of whichever platform it
+//! happens to be running on. The flags the host does *not* honour stay
+//! platform-derived, because nothing here interprets them and a header is
+//! the honest source for them.
+//!
 //! **What is deliberately absent.** Node also exports the OpenSSL constants
 //! (`SSL_OP_*`, `TLS1_3_VERSION`, `OPENSSL_VERSION_NUMBER`), the engine and
 //! DH selectors, and the RSA padding modes. This host has no TLS stack, so
@@ -44,7 +60,108 @@
 //! which `@llmgates_api/pi-llmgates-provider` requires) opens its lstat
 //! through `fs.openSync(path, constants.O_RDONLY | constants.O_SYMLINK)`.
 
+#[cfg(unix)]
 use nix::libc as c;
+
+/// The Windows half of the constant table.
+///
+/// `nix` is a unix-only crate, so on Windows the numbers come from `libc`'s
+/// Windows module instead — the same CRT `errno` / `signal` / `fcntl`
+/// headers Node's own `constants` module is built from, which is why the
+/// `E*` family matches Node there value for value.
+///
+/// The families Windows has no equivalent for are written out below with
+/// the POSIX numbering, and they are marked as such: Windows has no
+/// process groups, no `rtld` modes, no `open` flags for symlinks and no
+/// `stat` mode bits, so there is no honest Windows number to publish. The
+/// POSIX number is published instead so that an extension comparing a
+/// constant keeps comparing the same value it does on every other
+/// platform, rather than reading a zero it cannot interpret.
+#[cfg(windows)]
+mod c {
+    pub use libc::*;
+
+    // `access(2)` modes. Windows' `_access` understands the existence,
+    // read and write bits; it has no execute bit, so `X_OK` keeps the
+    // POSIX number it has everywhere else.
+    pub const F_OK: i32 = 0;
+    pub const R_OK: i32 = 4;
+    pub const W_OK: i32 = 2;
+    pub const X_OK: i32 = 1;
+
+    // The `open(2)` flags Windows has no name for. libuv's Windows values:
+    // the no-ops are 0, and `O_SYNC` / `O_DSYNC` are the CRT's write-through
+    // bits (`UV_FS_O_SYNC` / `UV_FS_O_DSYNC` in `uv/win.h`).
+    pub const O_NOCTTY: i32 = 0;
+    pub const O_NONBLOCK: i32 = 0;
+    pub const O_NOFOLLOW: i32 = 0;
+    pub const O_DIRECTORY: i32 = 0;
+    pub const O_DSYNC: i32 = 0x04000000;
+    pub const O_SYNC: i32 = 0x08000000;
+
+    // The dynamic-linker modes. Windows has no `dlopen` modes to mirror;
+    // POSIX numbering (the values the unix build reads from `libc`).
+    pub const RTLD_LAZY: i32 = 1;
+    pub const RTLD_NOW: i32 = 2;
+    pub const RTLD_GLOBAL: i32 = 0x100;
+    pub const RTLD_LOCAL: i32 = 0;
+
+    // The signals Windows does not raise. The six it does have
+    // (`SIGABRT`, `SIGFPE`, `SIGILL`, `SIGINT`, `SIGSEGV`, `SIGTERM`) come
+    // from `libc`'s Windows module above, with the CRT's numbers; the rest
+    // keep the POSIX numbering (`SIGHUP`, `SIGQUIT`, `SIGKILL` and
+    // `SIGWINCH` are the values libuv's `uv/win.h` defines).
+    pub const SIGHUP: i32 = 1;
+    pub const SIGALRM: i32 = 14;
+    pub const SIGBUS: i32 = 10;
+    pub const SIGCHLD: i32 = 17;
+    pub const SIGCONT: i32 = 18;
+    pub const SIGIO: i32 = 29;
+    pub const SIGIOT: i32 = 6;
+    pub const SIGKILL: i32 = 9;
+    pub const SIGPIPE: i32 = 13;
+    pub const SIGPROF: i32 = 27;
+    pub const SIGQUIT: i32 = 3;
+    pub const SIGSTOP: i32 = 19;
+    pub const SIGSYS: i32 = 31;
+    pub const SIGTRAP: i32 = 5;
+    pub const SIGTSTP: i32 = 20;
+    pub const SIGTTIN: i32 = 21;
+    pub const SIGTTOU: i32 = 22;
+    pub const SIGURG: i32 = 23;
+    pub const SIGUSR1: i32 = 10;
+    pub const SIGUSR2: i32 = 12;
+    pub const SIGVTALRM: i32 = 26;
+    pub const SIGWINCH: i32 = 28;
+    pub const SIGXCPU: i32 = 24;
+    pub const SIGXFSZ: i32 = 25;
+
+    // The `stat` mode bits Windows has no equivalent for, and the
+    // permission bits it spells differently (`_S_IREAD` and friends are
+    // the Windows names for the same nine bits). POSIX numbering.
+    pub const S_IFBLK: i32 = 0o060000;
+    pub const S_IFIFO: i32 = 0o010000;
+    pub const S_IFLNK: i32 = 0o120000;
+    pub const S_IFSOCK: i32 = 0o140000;
+    pub const S_IRUSR: i32 = 0o400;
+    pub const S_IWUSR: i32 = 0o200;
+    pub const S_IXUSR: i32 = 0o100;
+    pub const S_IRGRP: i32 = 0o040;
+    pub const S_IWGRP: i32 = 0o020;
+    pub const S_IXGRP: i32 = 0o010;
+    pub const S_IROTH: i32 = 0o004;
+    pub const S_IWOTH: i32 = 0o002;
+    pub const S_IXOTH: i32 = 0o001;
+    pub const S_IRWXU: i32 = 0o700;
+    pub const S_IRWXG: i32 = 0o070;
+    pub const S_IRWXO: i32 = 0o007;
+
+    // The `errno` values Windows' CRT has no name for. POSIX numbering.
+    pub const EDQUOT: i32 = 122;
+    pub const EMULTIHOP: i32 = 72;
+    pub const ENOLINK: i32 = 67;
+    pub const ESTALE: i32 = 116;
+}
 
 use super::VirtualModule;
 
@@ -238,15 +355,17 @@ pub(crate) const EXPORTS: &[&str] = &[
 
 /// The table itself. The export list above is checked against it.
 const TABLE: &[(&str, i64)] = &[
-    // The `O_*` open flags, from this platform's headers
+    // The `O_*` open flags. The four the host acts on are node's published
+    // values (`fs_descriptors` owns the transcription); the rest are this
+    // platform's own, read off its headers.
     ("O_RDONLY", c::O_RDONLY as i64),
     ("O_WRONLY", c::O_WRONLY as i64),
     ("O_RDWR", c::O_RDWR as i64),
-    ("O_CREAT", c::O_CREAT as i64),
-    ("O_EXCL", c::O_EXCL as i64),
+    ("O_CREAT", crate::fs_descriptors::O_CREAT as i64),
+    ("O_EXCL", crate::fs_descriptors::O_EXCL as i64),
     ("O_NOCTTY", c::O_NOCTTY as i64),
-    ("O_TRUNC", c::O_TRUNC as i64),
-    ("O_APPEND", c::O_APPEND as i64),
+    ("O_TRUNC", crate::fs_descriptors::O_TRUNC as i64),
+    ("O_APPEND", crate::fs_descriptors::O_APPEND as i64),
     ("O_NONBLOCK", c::O_NONBLOCK as i64),
     ("O_NOFOLLOW", c::O_NOFOLLOW as i64),
     ("O_DIRECTORY", c::O_DIRECTORY as i64),
@@ -461,8 +580,11 @@ mod tests {
     /// an extension composes these into a flag word and hands it to
     /// `open(2)`. If the table and the platform disagree, the disagreement is
     /// invisible until a real file operation misbehaves.
+    ///
+    /// The four flags the host *acts on* are the exception, and they are
+    /// pinned to one vocabulary on every platform — see the module doc.
     #[test]
-    fn the_flag_values_are_this_platform_s() {
+    fn the_flag_values_are_this_platform_s_unless_the_host_honours_them() {
         let table = table();
         let value = |name: &str| {
             table
@@ -471,29 +593,36 @@ mod tests {
                 .map(|(_, value)| *value)
                 .unwrap_or_else(|| panic!("`{name}` is missing"))
         };
-        for name in ["O_APPEND", "O_CREAT", "O_TRUNC", "O_SYNC", "O_DSYNC"] {
+        for name in ["O_SYNC", "O_DSYNC"] {
             assert_eq!(
                 value(name),
                 match name {
-                    "O_APPEND" => c::O_APPEND as i64,
-                    "O_CREAT" => c::O_CREAT as i64,
-                    "O_TRUNC" => c::O_TRUNC as i64,
                     "O_SYNC" => c::O_SYNC as i64,
                     _ => c::O_DSYNC as i64,
                 },
                 "`{name}` must be this platform's value, not a written-out one"
             );
         }
+        // The four the host interprets: node's published numbers, so that a
+        // flag word means the same thing on every platform the host runs on.
+        assert_eq!(value("O_CREAT"), crate::fs_descriptors::O_CREAT as i64);
+        assert_eq!(value("O_EXCL"), crate::fs_descriptors::O_EXCL as i64);
+        assert_eq!(value("O_TRUNC"), crate::fs_descriptors::O_TRUNC as i64);
+        assert_eq!(value("O_APPEND"), crate::fs_descriptors::O_APPEND as i64);
         assert_eq!(value("EACCES"), c::EACCES as i64);
         assert_eq!(value("ENOENT"), c::ENOENT as i64);
         assert_eq!(value("R_OK"), c::R_OK as i64);
     }
 
     /// The number that would have caught the Linux-values-on-macOS bug as a
-    /// test rather than as a `graceful-fs` failure report.
-    #[cfg(not(any(target_os = "linux", target_os = "android")))]
+    /// test rather than as a `graceful-fs` failure report — and, now, the
+    /// numbers that pin the four flags the host honours to a single
+    /// vocabulary on every platform. The recording
+    /// (`tests/fixtures/fs_descriptors_node.json`) was taken on macOS and is
+    /// replayed on Linux too, so the values cannot be the platform's.
+    #[cfg(unix)]
     #[test]
-    fn the_open_flags_are_not_the_linux_ones() {
+    fn the_open_flags_are_the_published_ones_on_every_platform() {
         let table = table();
         let value = |name: &str| {
             table
@@ -502,28 +631,14 @@ mod tests {
                 .map(|(_, value)| *value)
                 .unwrap_or_else(|| panic!("`{name}` is missing"))
         };
+        assert_eq!(value("O_CREAT"), 512);
+        assert_eq!(value("O_EXCL"), 2048);
+        assert_eq!(value("O_TRUNC"), 1024);
+        assert_eq!(value("O_APPEND"), 8);
         // Linux `O_APPEND` is 0o2000 and `O_CREAT` is 0o100. If either comes
         // back, the table has gone back to literals.
         assert_ne!(value("O_APPEND"), 0o2000);
         assert_ne!(value("O_CREAT"), 0o100);
-    }
-
-    /// The same table on Linux: there the platform's own values *are* the
-    /// Linux ones, so the assertion above cannot hold and this pins the
-    /// positive half instead.
-    #[cfg(any(target_os = "linux", target_os = "android"))]
-    #[test]
-    fn the_open_flags_are_the_linux_ones_on_linux() {
-        let table = table();
-        let value = |name: &str| {
-            table
-                .iter()
-                .find(|(entry, _)| entry == name)
-                .map(|(_, value)| *value)
-                .unwrap_or_else(|| panic!("`{name}` is missing"))
-        };
-        assert_eq!(value("O_APPEND"), 0o2000);
-        assert_eq!(value("O_CREAT"), 0o100);
     }
 
     #[test]
@@ -563,7 +678,8 @@ mod tests {
         assert_eq!(value("O_RDONLY") | value("O_SYMLINK"), c::O_SYMLINK as i64);
         assert_eq!(
             value("O_CREAT") | value("O_EXCL") | value("O_WRONLY"),
-            (c::O_CREAT | c::O_EXCL | c::O_WRONLY) as i64
+            (crate::fs_descriptors::O_CREAT | crate::fs_descriptors::O_EXCL | c::O_WRONLY as u32)
+                as i64
         );
         assert_eq!(value("S_IFMT") & value("S_IFREG"), value("S_IFREG"));
     }

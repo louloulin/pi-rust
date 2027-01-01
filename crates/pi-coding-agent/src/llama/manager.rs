@@ -33,7 +33,11 @@ pub enum NotifyLevel {
 pub trait ManagerHost: Send {
     /// Publish `catalog` (the server's current model list) to the model
     /// registry, so `/model` sees what is selectable now.
-    async fn sync_catalog(&mut self, catalog: &[LlamaModelInfo], server_url: &str) -> Result<(), String>;
+    async fn sync_catalog(
+        &mut self,
+        catalog: &[LlamaModelInfo],
+        server_url: &str,
+    ) -> Result<(), String>;
     /// Show a message outside the manager screen.
     fn notify(&mut self, message: &str, level: NotifyLevel);
 }
@@ -45,11 +49,18 @@ fn model_is_loaded(model: &LlamaModelInfo) -> bool {
 /// Network-ish failures get a friendly message instead of the raw error.
 pub fn is_connection_error(message: &str) -> bool {
     let lower = message.to_lowercase();
-    lower.contains("could not connect") || lower.contains("timed out") || lower.contains("timeout") || lower.contains("network")
+    lower.contains("could not connect")
+        || lower.contains("timed out")
+        || lower.contains("timeout")
+        || lower.contains("network")
 }
 
 fn connection_error_message(error: &str) -> String {
-    if is_connection_error(error) { "Could not connect to the server.".to_string() } else { error.to_string() }
+    if is_connection_error(error) {
+        "Could not connect to the server.".to_string()
+    } else {
+        error.to_string()
+    }
 }
 
 /// `owner/repo[:quant]` into its parts.
@@ -58,7 +69,10 @@ pub fn parse_hugging_face_model(value: &str) -> (String, Option<String>) {
     match value[search_from..].find(':') {
         Some(offset) => {
             let colon = search_from + offset;
-            (value[..colon].to_string(), Some(value[colon + 1..].to_string()))
+            (
+                value[..colon].to_string(),
+                Some(value[colon + 1..].to_string()),
+            )
         }
         None => (value.to_string(), None),
     }
@@ -77,14 +91,19 @@ pub struct LlamaManager<'a, H: ManagerHost> {
 }
 
 impl<H: ManagerHost> LlamaManager<'_, H> {
-    async fn sync(&mut self, catalog: Option<Vec<LlamaModelInfo>>) -> Result<Vec<LlamaModelInfo>, String> {
+    async fn sync(
+        &mut self,
+        catalog: Option<Vec<LlamaModelInfo>>,
+    ) -> Result<Vec<LlamaModelInfo>, String> {
         let current = match catalog {
             Some(catalog) => catalog,
             None => tokio::time::timeout(CATALOG_TIMEOUT, self.client.list(true))
                 .await
                 .map_err(|_| "Model catalog refresh timed out.".to_string())??,
         };
-        self.host.sync_catalog(&current, self.client.server_url()).await?;
+        self.host
+            .sync_catalog(&current, self.client.server_url())
+            .await?;
         Ok(current)
     }
 
@@ -95,7 +114,12 @@ impl<H: ManagerHost> LlamaManager<'_, H> {
                 Ok(catalog) => return Some(catalog),
                 Err(error) => {
                     let url = self.client.server_url().to_string();
-                    if self.ui.connection_error(&url, &connection_error_message(&error)).await == ConnectionChoice::Close {
+                    if self
+                        .ui
+                        .connection_error(&url, &connection_error_message(&error))
+                        .await
+                        == ConnectionChoice::Close
+                    {
                         return None;
                     }
                 }
@@ -105,21 +129,32 @@ impl<H: ManagerHost> LlamaManager<'_, H> {
 
     /// Run until the user closes the manager.
     pub async fn run(&mut self) {
-        let Some(mut catalog) = self.read_catalog().await else { return };
+        let Some(mut catalog) = self.read_catalog().await else {
+            return;
+        };
         loop {
             let url = self.client.server_url().to_string();
             let action = self.ui.show_models(&url, &catalog).await;
             let outcome = match action {
                 LlamaManagerAction::Close => return,
                 LlamaManagerAction::Download => self.download().await,
-                LlamaManagerAction::Model(model) if model_is_loaded(&model) => self.unload(&model).await,
-                LlamaManagerAction::Model(model) if model.status.value == "unloaded" => self.load(&catalog, &model).await,
+                LlamaManagerAction::Model(model) if model_is_loaded(&model) => {
+                    self.unload(&model).await
+                }
+                LlamaManagerAction::Model(model) if model.status.value == "unloaded" => {
+                    self.load(&catalog, &model).await
+                }
                 LlamaManagerAction::Model(model) => {
-                    self.host.notify(&format!("{} is {}", model.id, model.status.value), NotifyLevel::Warning);
+                    self.host.notify(
+                        &format!("{} is {}", model.id, model.status.value),
+                        NotifyLevel::Warning,
+                    );
                     Ok(())
                 }
             };
-            let Some(refreshed) = self.read_catalog().await else { return };
+            let Some(refreshed) = self.read_catalog().await else {
+                return;
+            };
             catalog = refreshed;
             if let Err(error) = outcome {
                 if !is_connection_error(&error) {
@@ -130,21 +165,41 @@ impl<H: ManagerHost> LlamaManager<'_, H> {
     }
 
     async fn restore_loaded(&mut self, loaded: &[LlamaModelInfo]) -> Result<(), String> {
-        self.host.notify("Restoring previously loaded models", NotifyLevel::Info);
+        self.host
+            .notify("Restoring previously loaded models", NotifyLevel::Info);
         for model in loaded {
             let none = tokio_util::sync::CancellationToken::new();
-            self.client.load_and_wait(&model.id, std::sync::Arc::new(|_| {}), &none).await?;
+            self.client
+                .load_and_wait(&model.id, std::sync::Arc::new(|_| {}), &none)
+                .await?;
         }
         self.sync(None).await.map(|_| ())
     }
 
-    async fn load(&mut self, catalog: &[LlamaModelInfo], target: &LlamaModelInfo) -> Result<(), String> {
-        let loaded: Vec<LlamaModelInfo> =
-            catalog.iter().filter(|m| m.id != target.id && model_is_loaded(m)).cloned().collect();
+    async fn load(
+        &mut self,
+        catalog: &[LlamaModelInfo],
+        target: &LlamaModelInfo,
+    ) -> Result<(), String> {
+        let loaded: Vec<LlamaModelInfo> = catalog
+            .iter()
+            .filter(|m| m.id != target.id && model_is_loaded(m))
+            .cloned()
+            .collect();
         let mut replace = false;
         if !loaded.is_empty() {
-            let title = format!("{} model{} loaded", loaded.len(), if loaded.len() == 1 { " is" } else { "s are" });
-            let choice = self.ui.select(&title, &["Unload all and load", "Keep loaded and load", "Cancel"]).await;
+            let title = format!(
+                "{} model{} loaded",
+                loaded.len(),
+                if loaded.len() == 1 { " is" } else { "s are" }
+            );
+            let choice = self
+                .ui
+                .select(
+                    &title,
+                    &["Unload all and load", "Keep loaded and load", "Cancel"],
+                )
+                .await;
             match choice.as_deref() {
                 None | Some("Cancel") => return Ok(()),
                 Some(choice) => replace = choice == "Unload all and load",
@@ -182,9 +237,15 @@ impl<H: ManagerHost> LlamaManager<'_, H> {
             }
             Ok(ProgressOutcome::Completed(_)) => {
                 let refreshed = self.sync(None).await?;
-                let is_loaded = refreshed.iter().find(|m| m.id == target.id).is_some_and(|m| m.status.value == "loaded");
-                let message =
-                    if is_loaded { format!("Loaded {}", target.id) } else { format!("Load started for {}", target.id) };
+                let is_loaded = refreshed
+                    .iter()
+                    .find(|m| m.id == target.id)
+                    .is_some_and(|m| m.status.value == "loaded");
+                let message = if is_loaded {
+                    format!("Loaded {}", target.id)
+                } else {
+                    format!("Load started for {}", target.id)
+                };
                 self.host.notify(&message, NotifyLevel::Info);
                 Ok(())
             }
@@ -204,7 +265,8 @@ impl<H: ManagerHost> LlamaManager<'_, H> {
         let none = tokio_util::sync::CancellationToken::new();
         self.client.unload_and_wait(&model.id, &none).await?;
         self.sync(None).await?;
-        self.host.notify(&format!("Unloaded {}", model.id), NotifyLevel::Info);
+        self.host
+            .notify(&format!("Unloaded {}", model.id), NotifyLevel::Info);
         Ok(())
     }
 
@@ -224,12 +286,22 @@ impl<H: ManagerHost> LlamaManager<'_, H> {
         self.ui.show_status("Loading model details", &repository);
         let details = self.hugging_face.details(&repository).await?;
         if details.gated != Gated::No {
-            let approval = if details.gated == Gated::Manual { "Manual approval is required" } else { "Accept the access terms" };
+            let approval = if details.gated == Gated::Manual {
+                "Manual approval is required"
+            } else {
+                "Accept the access terms"
+            };
             let title = format!(
                 "Hugging Face access required\n{id}\n\n{approval} at:\nhttps://huggingface.co/{id}\n\nThe llama.cpp server needs HF_TOKEN with access.",
                 id = details.id
             );
-            if self.ui.select(&title, &["Continue", "Back"]).await.as_deref() != Some("Continue") {
+            if self
+                .ui
+                .select(&title, &["Continue", "Back"])
+                .await
+                .as_deref()
+                != Some("Continue")
+            {
                 return Ok(());
             }
         }
@@ -245,14 +317,24 @@ impl<H: ManagerHost> LlamaManager<'_, H> {
                     if entry.name == "Q4_K_M" {
                         parts.push("recommended".to_string());
                     }
-                    if parts.is_empty() { entry.name.clone() } else { format!("{} \u{b7} {}", entry.name, parts.join(" \u{b7} ")) }
+                    if parts.is_empty() {
+                        entry.name.clone()
+                    } else {
+                        format!("{} \u{b7} {}", entry.name, parts.join(" \u{b7} "))
+                    }
                 })
                 .collect();
             let options: Vec<&str> = labels.iter().map(String::as_str).collect();
-            let Some(choice) = self.ui.select(&format!("Select quantization\n{}", details.id), &options).await else {
+            let Some(choice) = self
+                .ui
+                .select(&format!("Select quantization\n{}", details.id), &options)
+                .await
+            else {
                 return Ok(());
             };
-            let Some(index) = labels.iter().position(|l| *l == choice) else { return Ok(()) };
+            let Some(index) = labels.iter().position(|l| *l == choice) else {
+                return Ok(());
+            };
             quantization = Some(details.quantizations[index].name.clone());
         }
         let model = match &quantization {
@@ -276,9 +358,12 @@ impl<H: ManagerHost> LlamaManager<'_, H> {
                 || async { self.client.unload(&model).await },
             )
             .await?;
-        let ProgressOutcome::Completed(catalog) = result else { return Ok(()) };
+        let ProgressOutcome::Completed(catalog) = result else {
+            return Ok(());
+        };
         self.sync(Some(catalog)).await?;
-        self.host.notify(&format!("Downloaded {model}"), NotifyLevel::Info);
+        self.host
+            .notify(&format!("Downloaded {model}"), NotifyLevel::Info);
         Ok(())
     }
 }
@@ -306,15 +391,24 @@ struct ChannelHost {
 
 #[async_trait]
 impl ManagerHost for ChannelHost {
-    async fn sync_catalog(&mut self, catalog: &[LlamaModelInfo], server_url: &str) -> Result<(), String> {
+    async fn sync_catalog(
+        &mut self,
+        catalog: &[LlamaModelInfo],
+        server_url: &str,
+    ) -> Result<(), String> {
         let router_autoload = router_autoload_enabled(&self.client, catalog).await;
         publish_classifiers(catalog, server_url, router_autoload)?;
-        let _ = self.events.send(SessionEvent::Catalog { catalog: catalog.to_vec(), router_autoload });
+        let _ = self.events.send(SessionEvent::Catalog {
+            catalog: catalog.to_vec(),
+            router_autoload,
+        });
         Ok(())
     }
 
     fn notify(&mut self, message: &str, level: NotifyLevel) {
-        let _ = self.events.send(SessionEvent::Notify(message.to_string(), level));
+        let _ = self
+            .events
+            .send(SessionEvent::Notify(message.to_string(), level));
     }
 }
 
@@ -336,13 +430,28 @@ impl LlamaSession {
         let hugging_face = HuggingFaceClient::new(token, None);
         let (view, mut ui) = LlamaUi::new();
         let (events, receiver) = unbounded_channel();
-        let mut host = ChannelHost { client: client.clone(), events };
+        let mut host = ChannelHost {
+            client: client.clone(),
+            events,
+        };
         let task = tokio::spawn(async move {
-            LlamaManager { ui: &mut ui, client: &client, hugging_face: &hugging_face, host: &mut host }
-                .run()
-                .await;
+            LlamaManager {
+                ui: &mut ui,
+                client: &client,
+                hugging_face: &hugging_face,
+                host: &mut host,
+            }
+            .run()
+            .await;
         });
-        Ok((view, LlamaSession { server, events: receiver, task }))
+        Ok((
+            view,
+            LlamaSession {
+                server,
+                events: receiver,
+                task,
+            },
+        ))
     }
 
     /// Everything reported since the last call.
@@ -368,6 +477,8 @@ impl Drop for LlamaSession {
 
 impl std::fmt::Debug for LlamaSession {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("LlamaSession").field("server", &self.server.url).finish_non_exhaustive()
+        f.debug_struct("LlamaSession")
+            .field("server", &self.server.url)
+            .finish_non_exhaustive()
     }
 }

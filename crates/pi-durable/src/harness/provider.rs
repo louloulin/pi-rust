@@ -24,7 +24,10 @@ static PROVIDER_DOC: LazyLock<DocToken> = LazyLock::new(|| {
     define_doc(
         "pi.provider",
         1,
-        DocumentSemantics::Conversation { history: HistoryPolicy::Latest, fork: ForkPolicy::Initial },
+        DocumentSemantics::Conversation {
+            history: HistoryPolicy::Latest,
+            fork: ForkPolicy::Initial,
+        },
         || {
             let mut object = crate::types::JsonObject::new();
             object.insert("sessionId".into(), uuid().into());
@@ -43,9 +46,15 @@ pub fn provider_doc() -> &'static DocToken {
 
 /// Return the persisted identity without writing in the normal path. A legacy conversation without `pi.provider` gets
 /// one migration commit whose `tx.doc()` runs `initial()` before the provider request starts.
-pub async fn ensure_provider_session_id(runtime: &TaskRuntime, context: &Context) -> Result<String> {
+pub async fn ensure_provider_session_id(
+    runtime: &TaskRuntime,
+    context: &Context,
+) -> Result<String> {
     let conversation_id = runtime.conversation_id();
-    if let Some(existing) = runtime.snapshot_as::<ProviderState>(provider_doc(), conversation_id, context).await? {
+    if let Some(existing) = runtime
+        .snapshot_as::<ProviderState>(provider_doc(), conversation_id, context)
+        .await?
+    {
         return Ok(existing.session_id);
     }
     let created = std::sync::Arc::new(parking_lot::Mutex::new(None::<String>));
@@ -55,7 +64,8 @@ pub async fn ensure_provider_session_id(runtime: &TaskRuntime, context: &Context
             move |tx, _| {
                 let slot = slot.clone();
                 async move {
-                    let state: ProviderState = read_doc(&tx, provider_doc(), conversation_id).await?;
+                    let state: ProviderState =
+                        read_doc(&tx, provider_doc(), conversation_id).await?;
                     *slot.lock() = Some(state.session_id);
                     Ok(None)
                 }
@@ -64,5 +74,9 @@ pub async fn ensure_provider_session_id(runtime: &TaskRuntime, context: &Context
         )
         .await?;
     let id = created.lock().take();
-    id.ok_or_else(|| Error::msg(format!("Conversation {conversation_id} has no provider session ID")))
+    id.ok_or_else(|| {
+        Error::msg(format!(
+            "Conversation {conversation_id} has no provider session ID"
+        ))
+    })
 }

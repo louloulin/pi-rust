@@ -210,7 +210,10 @@ fn leaves_out_long_tags_and_escapes_line_terminators() {
 #[test]
 fn drops_constraint_tags_before_rendering_a_type_over_the_budget_as_unknown() {
     let schema = json!({"type": "object", "properties": {"n": {"type": "integer", "minimum": 1}}});
-    assert_eq!(schema_to_type(&schema, None), "{\n  // @integer @minimum 1\n  n?: number;\n}");
+    assert_eq!(
+        schema_to_type(&schema, None),
+        "{\n  // @integer @minimum 1\n  n?: number;\n}"
+    );
     assert_eq!(schema_to_type(&schema, Some(20)), "{ n?: number; }");
     assert_eq!(schema_to_type(&schema, Some(10)), "unknown");
 }
@@ -242,7 +245,10 @@ fn resolves_local_references_and_stops_at_recursive_ones() {
 
 #[test]
 fn renders_arrays_and_tuples() {
-    assert_eq!(ty(json!({"type": "array", "items": {"type": "string"}})), "Array<string>");
+    assert_eq!(
+        ty(json!({"type": "array", "items": {"type": "string"}})),
+        "Array<string>"
+    );
     assert_eq!(
         ty(json!({"type": "array", "prefixItems": [{"type": "string"}, {"type": "number"}]})),
         "[string, number]"
@@ -282,7 +288,9 @@ fn renders_signatures_with_normalized_identifiers() {
             "required": ["city"],
             "additionalProperties": false,
         })),
-        output_schema: Some(json!({"type": "object", "properties": {"ok": {"type": "boolean"}}, "required": ["ok"]})),
+        output_schema: Some(
+            json!({"type": "object", "properties": {"ok": {"type": "boolean"}}, "required": ["ok"]}),
+        ),
     };
     assert_eq!(
         render_tool_signature(&tool, None),

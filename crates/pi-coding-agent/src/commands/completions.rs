@@ -199,9 +199,15 @@ mod tests {
     fn llama_is_offered_only_when_a_server_is_configured() {
         let off = composer_commands(&CompletionSources::default(), vec![]);
         assert!(!off.iter().any(|c| c.name == "llama"));
-        let sources = CompletionSources { llama: true, ..Default::default() };
+        let sources = CompletionSources {
+            llama: true,
+            ..Default::default()
+        };
         let on = composer_commands(&sources, vec![]);
         let llama = on.iter().find(|c| c.name == "llama").expect("llama row");
-        assert_eq!(llama.description.as_deref(), Some("Manage llama.cpp router models"));
+        assert_eq!(
+            llama.description.as_deref(),
+            Some("Manage llama.cpp router models")
+        );
     }
 }

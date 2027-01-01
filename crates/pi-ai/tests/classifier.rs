@@ -82,7 +82,10 @@ fn options(key: &str) -> ClassifierOptions {
 #[test]
 fn catalog_mirrors_the_upstream_typesafe_provider() {
     let jev = get_classifier_model("typesafe", "jev-latest").expect("typesafe/jev-latest");
-    assert_eq!(jev.api, ClassifierApi::Known(KnownClassifierApi::TypesafeSystemOne));
+    assert_eq!(
+        jev.api,
+        ClassifierApi::Known(KnownClassifierApi::TypesafeSystemOne)
+    );
     assert_eq!(jev.base_url, "https://api.typesafe.ai/v1/");
     assert_eq!(jev.context_window, 64000);
     assert!(!jev.accepts_images());
@@ -99,7 +102,10 @@ fn catalog_mirrors_the_upstream_typesafe_provider() {
     }
     // Tiered pricing and image input survive the generator.
     let luna = get_classifier_model("openai", "gpt-6-luna").expect("luna");
-    assert_eq!(luna.api, ClassifierApi::Known(KnownClassifierApi::OpenAiDecisions));
+    assert_eq!(
+        luna.api,
+        ClassifierApi::Known(KnownClassifierApi::OpenAiDecisions)
+    );
     assert!(luna.accepts_images());
     assert_eq!(luna.cost.tiers.len(), 1);
     assert_eq!(luna.cost.tiers[0].input_tokens_above, 272000);
@@ -171,12 +177,22 @@ async fn typesafe_system_one_round_trip() {
         }),
     )])
     .await;
-    let model = model(KnownClassifierApi::TypesafeSystemOne, "typesafe", &format!("{base}/v1/"), false);
+    let model = model(
+        KnownClassifierApi::TypesafeSystemOne,
+        "typesafe",
+        &format!("{base}/v1/"),
+        false,
+    );
     let mut opts = options("secret");
     opts.headers.insert("X-Extra".into(), Some("1".into()));
     let result = classify(&model, &context(), &opts).await;
 
-    assert_eq!(result.stop_reason, ClassifierStopReason::Stop, "{:?}", result.error_message);
+    assert_eq!(
+        result.stop_reason,
+        ClassifierStopReason::Stop,
+        "{:?}",
+        result.error_message
+    );
     assert_eq!(result.answers.len(), 3);
     assert!(matches!(&result.answers["spam"], ClassifierAnswer::Bool(a) if a.probability == 0.05));
     match &result.answers["tone"] {
@@ -202,8 +218,14 @@ async fn typesafe_system_one_round_trip() {
     assert_eq!(body["questions"]["spam"]["type"], "noul");
     assert_eq!(body["questions"]["tone"]["type"], "choice");
     assert_eq!(body["questions"]["tone"]["criteria"]["calm"], "relaxed");
-    assert_eq!(body["questions"]["urgency"]["criteria"], json!(["low", "high"]));
-    assert_eq!(body["questions"]["spam"]["criteria"], json!({"true": "junk", "false": "wanted"}));
+    assert_eq!(
+        body["questions"]["urgency"]["criteria"],
+        json!(["low", "high"])
+    );
+    assert_eq!(
+        body["questions"]["spam"]["criteria"],
+        json!({"true": "junk", "false": "wanted"})
+    );
 }
 
 #[tokio::test]
@@ -213,7 +235,12 @@ async fn missing_answers_fail_after_usage_is_recorded() {
         json!({"answers": {}, "usage": {"input_tokens": 4}}),
     )])
     .await;
-    let model = model(KnownClassifierApi::TypesafeSystemOne, "typesafe", &base, false);
+    let model = model(
+        KnownClassifierApi::TypesafeSystemOne,
+        "typesafe",
+        &base,
+        false,
+    );
     let result = classify(&model, &context(), &options("k")).await;
     assert_eq!(result.stop_reason, ClassifierStopReason::Error);
     assert_eq!(
@@ -227,20 +254,36 @@ async fn missing_answers_fail_after_usage_is_recorded() {
 #[tokio::test]
 async fn provider_errors_carry_the_status_and_body() {
     let (base, _) = serve(vec![Reply::json(401, json!({"error": "bad key"}))]).await;
-    let model = model(KnownClassifierApi::TypesafeSystemOne, "typesafe", &base, false);
+    let model = model(
+        KnownClassifierApi::TypesafeSystemOne,
+        "typesafe",
+        &base,
+        false,
+    );
     let result = classify(&model, &context(), &options("k")).await;
     assert_eq!(result.stop_reason, ClassifierStopReason::Error);
     let message = result.error_message.expect("message");
-    assert!(message.starts_with("System One API error (401): "), "{message}");
+    assert!(
+        message.starts_with("System One API error (401): "),
+        "{message}"
+    );
     assert!(message.contains("bad key"), "{message}");
 }
 
 #[tokio::test]
 async fn a_missing_key_and_an_image_on_a_text_model_are_error_results() {
-    let model = model(KnownClassifierApi::TypesafeSystemOne, "no-such-provider", "http://127.0.0.1:9", false);
+    let model = model(
+        KnownClassifierApi::TypesafeSystemOne,
+        "no-such-provider",
+        "http://127.0.0.1:9",
+        false,
+    );
     let no_key = classify(&model, &context(), &ClassifierOptions::default()).await;
     assert_eq!(no_key.stop_reason, ClassifierStopReason::Error);
-    assert_eq!(no_key.error_message.as_deref(), Some("No API key for provider: no-such-provider"));
+    assert_eq!(
+        no_key.error_message.as_deref(),
+        Some("No API key for provider: no-such-provider")
+    );
 
     let mut with_image = context();
     with_image.images.push(ImageContent {
@@ -265,8 +308,14 @@ fn tokenize_reply(ids: &[i64]) -> Reply {
 }
 
 fn completion_reply(entries: &[(i64, f64)]) -> Reply {
-    let top: Vec<_> = entries.iter().map(|(id, l)| json!({"id": id, "logprob": l})).collect();
-    Reply::json(200, json!({ "completion_probabilities": [{ "top_logprobs": top }] }))
+    let top: Vec<_> = entries
+        .iter()
+        .map(|(id, l)| json!({"id": id, "logprob": l}))
+        .collect();
+    Reply::json(
+        200,
+        json!({ "completion_probabilities": [{ "top_logprobs": top }] }),
+    )
 }
 
 #[tokio::test]
@@ -279,18 +328,48 @@ async fn llama_cpp_reads_label_logprobs_without_an_api_key() {
         completion_reply(&[(100, -0.2231435513), (200, -1.6094379124), (7, -3.0)]),
     ])
     .await;
-    let model = model(KnownClassifierApi::LlamaCppClassify, "llama.cpp", &format!("{base}/v1"), false);
-    let opts = ClassifierOptions { max_retries: Some(0), ..Default::default() };
+    let model = model(
+        KnownClassifierApi::LlamaCppClassify,
+        "llama.cpp",
+        &format!("{base}/v1"),
+        false,
+    );
+    let opts = ClassifierOptions {
+        max_retries: Some(0),
+        ..Default::default()
+    };
     let result = classify(&model, &bool_context(), &opts).await;
-    assert_eq!(result.stop_reason, ClassifierStopReason::Stop, "{:?}", result.error_message);
-    let ClassifierAnswer::Bool(answer) = &result.answers["spam"] else { panic!("bool") };
+    assert_eq!(
+        result.stop_reason,
+        ClassifierStopReason::Stop,
+        "{:?}",
+        result.error_message
+    );
+    let ClassifierAnswer::Bool(answer) = &result.answers["spam"] else {
+        panic!("bool")
+    };
     // softmax(-0.2231, -1.6094) = (0.8, 0.2)
-    assert!((answer.probability - 0.8).abs() < 1e-6, "{}", answer.probability);
+    assert!(
+        (answer.probability - 0.8).abs() < 1e-6,
+        "{}",
+        answer.probability
+    );
 
     let seen = seen.lock().unwrap();
     let paths: Vec<_> = seen.iter().map(|r| r.path.as_str()).collect();
-    assert_eq!(paths, ["/tokenize", "/tokenize", "/tokenize", "/apply-template", "/completion"]);
-    assert!(seen.iter().all(|r| !r.headers.contains_key("authorization")));
+    assert_eq!(
+        paths,
+        [
+            "/tokenize",
+            "/tokenize",
+            "/tokenize",
+            "/apply-template",
+            "/completion"
+        ]
+    );
+    assert!(seen
+        .iter()
+        .all(|r| !r.headers.contains_key("authorization")));
     assert_eq!(seen[1].json()["content"], "\nYes");
     let template = seen[3].json();
     assert_eq!(template["chat_template_kwargs"]["enable_thinking"], false);
@@ -312,11 +391,27 @@ async fn llama_cpp_deepens_the_readout_when_a_label_is_missing() {
         completion_reply(&[(300, -0.6931471806), (400, -0.6931471806)]),
     ])
     .await;
-    let model = model(KnownClassifierApi::LlamaCppClassify, "llama.cpp", &base, false);
-    let opts = ClassifierOptions { max_retries: Some(0), temperature: Some(1.0), ..Default::default() };
+    let model = model(
+        KnownClassifierApi::LlamaCppClassify,
+        "llama.cpp",
+        &base,
+        false,
+    );
+    let opts = ClassifierOptions {
+        max_retries: Some(0),
+        temperature: Some(1.0),
+        ..Default::default()
+    };
     let result = classify(&model, &bool_context(), &opts).await;
-    assert_eq!(result.stop_reason, ClassifierStopReason::Stop, "{:?}", result.error_message);
-    let ClassifierAnswer::Bool(answer) = &result.answers["spam"] else { panic!("bool") };
+    assert_eq!(
+        result.stop_reason,
+        ClassifierStopReason::Stop,
+        "{:?}",
+        result.error_message
+    );
+    let ClassifierAnswer::Bool(answer) = &result.answers["spam"] else {
+        panic!("bool")
+    };
     assert!((answer.probability - 0.5).abs() < 1e-6);
     let seen = seen.lock().unwrap();
     assert_eq!(seen[4].json()["n_probs"], 256);
@@ -325,16 +420,39 @@ async fn llama_cpp_deepens_the_readout_when_a_label_is_missing() {
 
 #[tokio::test]
 async fn llama_cpp_reports_server_errors_and_unsupported_input() {
-    let (base, _) = serve(vec![Reply::json(500, json!({"error": {"message": "boom"}}))]).await;
-    let model = model(KnownClassifierApi::LlamaCppClassify, "llama.cpp", &base, true);
-    let opts = ClassifierOptions { max_retries: Some(0), ..Default::default() };
+    let (base, _) = serve(vec![Reply::json(
+        500,
+        json!({"error": {"message": "boom"}}),
+    )])
+    .await;
+    let model = model(
+        KnownClassifierApi::LlamaCppClassify,
+        "llama.cpp",
+        &base,
+        true,
+    );
+    let opts = ClassifierOptions {
+        max_retries: Some(0),
+        ..Default::default()
+    };
     let failed = classify(&model, &bool_context(), &opts).await;
     assert_eq!(failed.stop_reason, ClassifierStopReason::Error);
     assert!(failed.answers.is_empty());
-    assert!(failed.error_message.as_deref().unwrap().contains("llama.cpp"), "{:?}", failed.error_message);
+    assert!(
+        failed
+            .error_message
+            .as_deref()
+            .unwrap()
+            .contains("llama.cpp"),
+        "{:?}",
+        failed.error_message
+    );
 
     let mut with_image = bool_context();
-    with_image.images.push(ImageContent { mime_type: "image/png".into(), data: "AAAA".into() });
+    with_image.images.push(ImageContent {
+        mime_type: "image/png".into(),
+        data: "AAAA".into(),
+    });
     let rejected = classify(&model, &with_image, &opts).await;
     assert_eq!(
         rejected.error_message.as_deref(),
@@ -356,14 +474,24 @@ async fn openai_decisions_wire_shape_and_answers() {
         }),
     )])
     .await;
-    let model = model(KnownClassifierApi::OpenAiDecisions, "openai", &format!("{base}/v1"), true);
+    let model = model(
+        KnownClassifierApi::OpenAiDecisions,
+        "openai",
+        &format!("{base}/v1"),
+        true,
+    );
     let mut ctx = context();
     ctx.images.push(ImageContent {
         mime_type: "image/png".into(),
         data: "AAAA".into(),
     });
     let result = classify(&model, &ctx, &options("sk")).await;
-    assert_eq!(result.stop_reason, ClassifierStopReason::Stop, "{:?}", result.error_message);
+    assert_eq!(
+        result.stop_reason,
+        ClassifierStopReason::Stop,
+        "{:?}",
+        result.error_message
+    );
     assert!(matches!(&result.answers["spam"], ClassifierAnswer::Bool(a) if a.probability == 0.2));
 
     let request = seen.lock().unwrap()[0].clone();
@@ -372,12 +500,24 @@ async fn openai_decisions_wire_shape_and_answers() {
     let input = &body["input"][0];
     assert_eq!(input["role"], "user");
     assert_eq!(input["content"][0]["type"], "input_text");
-    assert_eq!(input["content"][1]["image_url"], "data:image/png;base64,AAAA");
+    assert_eq!(
+        input["content"][1]["image_url"],
+        "data:image/png;base64,AAAA"
+    );
     let questions = body["questions"].as_array().unwrap();
-    let names: Vec<_> = questions.iter().map(|q| q["name"].as_str().unwrap()).collect();
+    let names: Vec<_> = questions
+        .iter()
+        .map(|q| q["name"].as_str().unwrap())
+        .collect();
     assert_eq!(names, ["tone", "urgency", "spam"]);
-    assert_eq!(questions[0]["choices"], json!([{"value": "calm", "description": "relaxed"}, {"value": "angry"}]));
-    assert_eq!(questions[1]["levels"], json!([{"label": "low"}, {"label": "high"}]));
+    assert_eq!(
+        questions[0]["choices"],
+        json!([{"value": "calm", "description": "relaxed"}, {"value": "angry"}])
+    );
+    assert_eq!(
+        questions[1]["levels"],
+        json!([{"label": "low"}, {"label": "high"}])
+    );
     assert_eq!(questions[2]["type"], "predicate");
     assert_eq!(
         questions[2]["instructions"],
@@ -409,7 +549,10 @@ async fn openai_decisions_gateway_timeout_is_not_retried_and_refusals_fail() {
     .await;
     let model = self::model(KnownClassifierApi::OpenAiDecisions, "openai", &base, false);
     let refused = classify(&model, &context(), &options("sk")).await;
-    assert_eq!(refused.error_message.as_deref(), Some("OpenAI Decisions refused to answer tone"));
+    assert_eq!(
+        refused.error_message.as_deref(),
+        Some("OpenAI Decisions refused to answer tone")
+    );
 }
 
 #[tokio::test]
@@ -436,11 +579,19 @@ async fn cloudflare_envelopes_are_unwrapped_and_the_account_id_expands() {
     opts.env = Some([("ACCT_FOR_TEST".to_string(), "acct-1".to_string())].into());
     for _ in 0..2 {
         let result = classify(&model, &context(), &opts).await;
-        assert_eq!(result.stop_reason, ClassifierStopReason::Stop, "{:?}", result.error_message);
+        assert_eq!(
+            result.stop_reason,
+            ClassifierStopReason::Stop,
+            "{:?}",
+            result.error_message
+        );
         assert_eq!(result.answers.len(), 3);
     }
     let failed = classify(&model, &context(), &opts).await;
-    assert_eq!(failed.error_message.as_deref(), Some("Cloudflare Workers AI error: no quota"));
+    assert_eq!(
+        failed.error_message.as_deref(),
+        Some("Cloudflare Workers AI error: no quota")
+    );
 
     let first = seen.lock().unwrap()[0].clone();
     assert_eq!(first.path, "/client/v4/accounts/acct-1/ai/run");
@@ -456,7 +607,12 @@ async fn on_payload_replaces_the_body_and_the_timeout_aborts_the_attempt() {
         Reply::json(200, json!({"answers": {}})).delayed(2_000),
     ])
     .await;
-    let model = model(KnownClassifierApi::TypesafeSystemOne, "typesafe", &base, false);
+    let model = model(
+        KnownClassifierApi::TypesafeSystemOne,
+        "typesafe",
+        &base,
+        false,
+    );
     let mut opts = options("k");
     opts.on_payload = Some(ClassifierPayloadHook::sync(|payload, _| {
         let mut payload = payload.clone();

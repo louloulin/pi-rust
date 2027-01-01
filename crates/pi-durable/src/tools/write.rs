@@ -12,7 +12,9 @@ use crate::error::{Error, Result};
 use crate::harness::{ToolExecutionResult, ToolRegistration};
 
 pub(crate) fn aborted(context: &Context) -> bool {
-    context.abort_signal().is_some_and(|signal| signal.is_aborted())
+    context
+        .abort_signal()
+        .is_some_and(|signal| signal.is_aborted())
 }
 
 /// Writes a file, creating it and its parent directories, or replacing it.
@@ -39,7 +41,12 @@ pub fn create_write_tool() -> ToolRegistration {
 }
 
 /// Runs `write` against `host`.
-pub async fn write(host: &dyn ToolHost, path: &str, content: &str, context: &Context) -> Result<ToolExecutionResult> {
+pub async fn write(
+    host: &dyn ToolHost,
+    path: &str,
+    content: &str,
+    context: &Context,
+) -> Result<ToolExecutionResult> {
     let env = require_env(host)?;
     let absolute_path = resolve_tool_path(env.as_ref(), path, context).await?;
     with_file_mutation_queue(
@@ -49,11 +56,19 @@ pub async fn write(host: &dyn ToolHost, path: &str, content: &str, context: &Con
             if aborted(context) {
                 return Err(Error::msg("Operation aborted"));
             }
-            env.write_file(&absolute_path, FileContent::Text(content.to_owned()), context).await.map_err(throw)?;
+            env.write_file(
+                &absolute_path,
+                FileContent::Text(content.to_owned()),
+                context,
+            )
+            .await
+            .map_err(throw)?;
             if aborted(context) {
                 return Err(Error::msg("Operation aborted"));
             }
-            Ok(ToolExecutionResult::text(format!("Successfully wrote to {path}")))
+            Ok(ToolExecutionResult::text(format!(
+                "Successfully wrote to {path}"
+            )))
         },
         context,
     )

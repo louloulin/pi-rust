@@ -3,26 +3,29 @@
 //! error and result rules.
 
 use std::collections::{HashMap, VecDeque};
-use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use async_trait::async_trait;
 use pi_chord::context::{AbortController, AbortSignal, Context};
 use pi_durable::env::{
-    BinaryReader, CreateDirOptions, DirPage, DirReader, ExecutionError, ExecutionErrorCode, FileContent, FileError,
-    FileErrorCode, FileInfo, FileKind, FileListing, FileSystem, FileWatcher, LineScan, ListFilesOptions,
-    OutputStream, RemoveOptions, Shell, ShellCommand, ShellExecOptions, ShellExecResult, ShellOutputInfo,
-    ShellOutputSkip, StreamDecoder, TempFileOptions, TextLine, TextLineReader, WatchCallback, WatchTarget,
+    BinaryReader, CreateDirOptions, DirPage, DirReader, ExecutionError, ExecutionErrorCode,
+    FileContent, FileError, FileErrorCode, FileInfo, FileKind, FileListing, FileSystem,
+    FileWatcher, LineScan, ListFilesOptions, OutputStream, RemoveOptions, Shell, ShellCommand,
+    ShellExecOptions, ShellExecResult, ShellOutputInfo, ShellOutputSkip, StreamDecoder,
+    TempFileOptions, TextLine, TextLineReader, WatchCallback, WatchTarget,
 };
-use serde_json::{json, Map, Value};
+use serde_json::{Map, Value, json};
 use tokio::sync::oneshot;
 use tokio::task::JoinHandle;
 
-use crate::connection::{node_platform, Connection, RemoteError, RemoteInfo, Reply, RequestOptions};
-use crate::errors::{abort_check, is_aborted, remote_to_file_error, to_file_error, OpError};
+use crate::connection::{
+    Connection, RemoteError, RemoteInfo, Reply, RequestOptions, node_platform,
+};
+use crate::errors::{OpError, abort_check, is_aborted, remote_to_file_error, to_file_error};
 use crate::list_files::list_files_over;
-use crate::paths::{file_url_to_path, PathRules};
+use crate::paths::{PathRules, file_url_to_path};
 use crate::watch::{RemoteWatchOptions, RemoteWatcher};
 
 const MAX_TIMEOUT_MS: u64 = 2_147_483_647;
@@ -57,7 +60,11 @@ pub async fn remote_path(connection: &Connection) -> Result<PathRules, RemoteErr
 }
 
 fn rules_of(info: &RemoteInfo) -> PathRules {
-    if node_platform(&info.os, &info.arch).0 == "win32" { PathRules::Win32 } else { PathRules::Posix }
+    if node_platform(&info.os, &info.arch).0 == "win32" {
+        PathRules::Win32
+    } else {
+        PathRules::Posix
+    }
 }
 
 fn to_info(path: &str, remote: &Value, rules: PathRules) -> Result<FileInfo, FileError> {
@@ -65,14 +72,21 @@ fn to_info(path: &str, remote: &Value, rules: PathRules) -> Result<FileInfo, Fil
         Some("file") => FileKind::File,
         Some("directory") => FileKind::Directory,
         Some("symlink") => FileKind::Symlink,
-        _ => return Err(FileError::new(FileErrorCode::Invalid, "Unsupported file type", Some(path))),
+        _ => {
+            return Err(FileError::new(
+                FileErrorCode::Invalid,
+                "Unsupported file type",
+                Some(path),
+            ));
+        }
     };
     Ok(FileInfo {
         name: rules.basename(path),
         path: path.to_owned(),
         kind,
         size: remote["size"].as_u64().unwrap_or(0),
-        mtime_ms: remote["mtimeSec"].as_f64().unwrap_or(0.0) * 1000.0 + remote["mtimeNsec"].as_f64().unwrap_or(0.0) / 1e6,
+        mtime_ms: remote["mtimeSec"].as_f64().unwrap_or(0.0) * 1000.0
+            + remote["mtimeNsec"].as_f64().unwrap_or(0.0) / 1e6,
     })
 }
 
@@ -96,10 +110,23 @@ struct Handle {
 }
 
 impl Handle {
-    async fn request(&self, op: &str, mut json: Value, signal: Option<AbortSignal>) -> Result<Reply, RemoteError> {
+    async fn request(
+        &self,
+        op: &str,
+        mut json: Value,
+        signal: Option<AbortSignal>,
+    ) -> Result<Reply, RemoteError> {
         json["handle"] = json!(self.id);
         self.connection
-            .request(op, json, RequestOptions { signal, session: Some(self.session), ..Default::default() })
+            .request(
+                op,
+                json,
+                RequestOptions {
+                    signal,
+                    session: Some(self.session),
+                    ..Default::default()
+                },
+            )
             .await
     }
 
@@ -133,7 +160,10 @@ async fn read_range(
             let size = (offset + length - next).min(chunk);
             let reader = handle.clone();
             let at = next;
-            in_flight.push_back((size, tokio::spawn(async move { reader.pread(Some(at), size as usize).await })));
+            in_flight.push_back((
+                size,
+                tokio::spawn(async move { reader.pread(Some(at), size as usize).await }),
+            ));
             next += size;
         }
         let (requested, task) = in_flight.pop_front().expect("a read is in flight");
@@ -175,18 +205,33 @@ impl BinaryReader for RemoteBinaryReader {
     async fn info(&self, context: &Context) -> Result<FileInfo, FileError> {
         self.early(context)?;
         let path = &self.handle.path;
-        let reply = self.handle.request("fstat", json!({}), None).await.map_err(|e| remote_to_file_error(&e, Some(path)))?;
-        let rules = remote_path(&self.handle.connection).await.map_err(|e| remote_to_file_error(&e, Some(path)))?;
+        let reply = self
+            .handle
+            .request("fstat", json!({}), None)
+            .await
+            .map_err(|e| remote_to_file_error(&e, Some(path)))?;
+        let rules = remote_path(&self.handle.connection)
+            .await
+            .map_err(|e| remote_to_file_error(&e, Some(path)))?;
         to_info(path, &reply.json, rules)
     }
 
-    async fn read(&self, offset: u64, length: usize, context: &Context) -> Result<Vec<u8>, FileError> {
+    async fn read(
+        &self,
+        offset: u64,
+        length: usize,
+        context: &Context,
+    ) -> Result<Vec<u8>, FileError> {
         self.early(context)?;
         let path = &self.handle.path;
         let aborted = || is_aborted(context);
         match read_range(&self.handle, offset, length as u64, READ_CHUNK, &aborted).await {
             Ok(Some(bytes)) => Ok(bytes),
-            Ok(None) => Err(FileError::new(FileErrorCode::Aborted, "aborted", Some(path))),
+            Ok(None) => Err(FileError::new(
+                FileErrorCode::Aborted,
+                "aborted",
+                Some(path),
+            )),
             Err(error) => Err(remote_to_file_error(&error, Some(path))),
         }
     }
@@ -249,12 +294,18 @@ impl DirReader for RemoteDirReader {
             return Err(invalid("maxEntries must be a positive safe integer", &path));
         }
         let mut entries: Vec<FileInfo> = Vec::new();
-        let rules = remote_path(&self.handle.connection).await.map_err(|e| remote_to_file_error(&e, Some(&path)))?;
+        let rules = remote_path(&self.handle.connection)
+            .await
+            .map_err(|e| remote_to_file_error(&e, Some(&path)))?;
         // Count only entries that are part of the listing.
         while !self.done && entries.len() < max_entries {
             let reply = self
                 .handle
-                .request("readdir", json!({ "max": max_entries - entries.len() }), None)
+                .request(
+                    "readdir",
+                    json!({ "max": max_entries - entries.len() }),
+                    None,
+                )
                 .await
                 .map_err(|e| remote_to_file_error(&e, Some(&path)))?;
             abort_check(context, Some(&path))?;
@@ -265,7 +316,10 @@ impl DirReader for RemoteDirReader {
                     if error["code"].as_str() == Some("ENOENT") {
                         continue;
                     }
-                    return Err(remote_to_file_error(&RemoteError::from_fields(error.clone()), Some(&entry_path)));
+                    return Err(remote_to_file_error(
+                        &RemoteError::from_fields(error.clone()),
+                        Some(&entry_path),
+                    ));
                 }
                 if let Ok(info) = to_info(&entry_path, &entry["info"], rules) {
                     entries.push(info);
@@ -273,7 +327,10 @@ impl DirReader for RemoteDirReader {
             }
             self.done = reply.json["done"].as_bool() == Some(true);
         }
-        Ok(DirPage { entries, done: self.done })
+        Ok(DirPage {
+            entries,
+            done: self.done,
+        })
     }
 
     async fn close(&mut self, _context: &Context) {
@@ -307,13 +364,19 @@ impl TextLineReader for RemoteTextLineReader {
             if let Some(newline) = self.buffered.find('\n') {
                 let text = self.buffered[..newline].to_owned();
                 self.buffered.drain(..=newline);
-                return Ok(Some(TextLine { text, terminated: true }));
+                return Ok(Some(TextLine {
+                    text,
+                    terminated: true,
+                }));
             }
             if self.ended {
                 if self.buffered.is_empty() {
                     return Ok(None);
                 }
-                return Ok(Some(TextLine { text: std::mem::take(&mut self.buffered), terminated: false }));
+                return Ok(Some(TextLine {
+                    text: std::mem::take(&mut self.buffered),
+                    terminated: false,
+                }));
             }
             let bytes = self
                 .handle
@@ -410,7 +473,9 @@ impl RemoteExecutionEnv {
                         .get(&drive.to_uppercase())
                         .cloned()
                         .unwrap_or_else(|| info.cwd.clone());
-                    if !base.get(..2).unwrap_or("").eq_ignore_ascii_case(drive) && base.as_bytes().get(2) == Some(&b'\\') {
+                    if !base.get(..2).unwrap_or("").eq_ignore_ascii_case(drive)
+                        && base.as_bytes().get(2) == Some(&b'\\')
+                    {
                         base = format!("{drive}\\");
                     }
                     return Ok(rules.resolve(&base, &normalized));
@@ -422,7 +487,10 @@ impl RemoteExecutionEnv {
 
     /// Resolve `path` and check for an abort, before the work of a file operation.
     async fn pre(&self, path: &str, context: &Context) -> Result<String, FileError> {
-        let resolved = self.resolve(path).await.map_err(|e| remote_to_file_error(&e, Some(path)))?;
+        let resolved = self
+            .resolve(path)
+            .await
+            .map_err(|e| remote_to_file_error(&e, Some(path)))?;
         abort_check(context, Some(&resolved))?;
         Ok(resolved)
     }
@@ -446,7 +514,10 @@ impl RemoteExecutionEnv {
         if let (Value::Object(target), Value::Object(extra)) = (&mut json, extra) {
             target.extend(extra);
         }
-        let reply = self.connection.request("open", json, RequestOptions::default()).await?;
+        let reply = self
+            .connection
+            .request("open", json, RequestOptions::default())
+            .await?;
         let handle = Handle {
             connection: self.connection.clone(),
             id: reply.json["handle"].as_u64().unwrap_or(0),
@@ -457,7 +528,14 @@ impl RemoteExecutionEnv {
     }
 
     async fn open_dir(&self, resolved: &str) -> Result<Handle, RemoteError> {
-        let reply = self.connection.request("opendir", json!({ "path": resolved }), RequestOptions::default()).await?;
+        let reply = self
+            .connection
+            .request(
+                "opendir",
+                json!({ "path": resolved }),
+                RequestOptions::default(),
+            )
+            .await?;
         Ok(Handle {
             connection: self.connection.clone(),
             id: reply.json["handle"].as_u64().unwrap_or(0),
@@ -473,7 +551,13 @@ impl RemoteExecutionEnv {
             let (handle, json) = self.open(&resolved, json!({ "mode": "read" })).await?;
             let outcome = async {
                 let aborted = || is_aborted(context);
-                let abort = || FileError::new(FileErrorCode::Aborted, "The operation was aborted", Some(&resolved));
+                let abort = || {
+                    FileError::new(
+                        FileErrorCode::Aborted,
+                        "The operation was aborted",
+                        Some(&resolved),
+                    )
+                };
                 if let Some(error) = json.get("statError") {
                     return Err(OpError::Remote(RemoteError::from_fields(error.clone())));
                 }
@@ -481,7 +565,11 @@ impl RemoteExecutionEnv {
                     return Err(abort().into());
                 }
                 let stat = &json["stat"];
-                let size = if stat["kind"].as_str() == Some("file") { stat["size"].as_u64().unwrap_or(0) } else { 0 };
+                let size = if stat["kind"].as_str() == Some("file") {
+                    stat["size"].as_u64().unwrap_or(0)
+                } else {
+                    0
+                };
                 if size > READ_FILE_MAX {
                     return Err(FileError::new(
                         FileErrorCode::Unknown,
@@ -520,7 +608,13 @@ impl RemoteExecutionEnv {
 
     /// `writeFile` (abort checked before each 512 KiB write) or `appendFile` (no checks, one after): the first request
     /// creates parents, opens, and writes the first chunk; later chunks go to the same open file.
-    async fn write(&self, path: &str, content: &FileContent, append: bool, context: &Context) -> Result<(), FileError> {
+    async fn write(
+        &self,
+        path: &str,
+        content: &FileContent,
+        append: bool,
+        context: &Context,
+    ) -> Result<(), FileError> {
         let bytes = content.as_bytes();
         let resolved = self.pre(path, context).await?;
         let check_abort = !append;
@@ -532,7 +626,10 @@ impl RemoteExecutionEnv {
                 .request(
                     "write",
                     json!({ "path": resolved, "append": append, "keep": keep }),
-                    RequestOptions { payload: first.to_vec(), ..Default::default() },
+                    RequestOptions {
+                        payload: first.to_vec(),
+                        ..Default::default()
+                    },
                 )
                 .await?;
             if !keep {
@@ -544,7 +641,8 @@ impl RemoteExecutionEnv {
                 session: reply.session,
                 path: resolved.clone(),
             };
-            let mut in_flight: VecDeque<oneshot::Receiver<Result<Reply, RemoteError>>> = VecDeque::new();
+            let mut in_flight: VecDeque<oneshot::Receiver<Result<Reply, RemoteError>>> =
+                VecDeque::new();
             let outcome = async {
                 let mut offset = WRITE_CHUNK;
                 while offset < bytes.len() {
@@ -612,11 +710,15 @@ impl FileSystem for RemoteExecutionEnv {
     }
 
     async fn absolute_path(&self, path: &str, _context: &Context) -> Result<String, FileError> {
-        self.resolve(path).await.map_err(|e| remote_to_file_error(&e, Some(path)))
+        self.resolve(path)
+            .await
+            .map_err(|e| remote_to_file_error(&e, Some(path)))
     }
 
     async fn join_path(&self, parts: &[String], _context: &Context) -> Result<String, FileError> {
-        let rules = remote_path(&self.connection).await.map_err(|e| remote_to_file_error(&e, None))?;
+        let rules = remote_path(&self.connection)
+            .await
+            .map_err(|e| remote_to_file_error(&e, None))?;
         Ok(rules.join(parts))
     }
 
@@ -636,13 +738,19 @@ impl FileSystem for RemoteExecutionEnv {
         context: &Context,
     ) -> Result<Arc<dyn BinaryReader>, FileError> {
         let resolved = self.pre(path, context).await?;
-        let opened = self.open(&resolved, json!({ "noFollow": no_follow })).await.map(|(handle, _)| handle);
+        let opened = self
+            .open(&resolved, json!({ "noFollow": no_follow }))
+            .await
+            .map(|(handle, _)| handle);
         let handle = Self::post(opened.map_err(OpError::from), &resolved, context, false)?;
         if let Err(error) = abort_check(context, Some(&handle.path)) {
             handle.close().await;
             return Err(error);
         }
-        Ok(Arc::new(RemoteBinaryReader { handle, closed: AtomicBool::new(false) }))
+        Ok(Arc::new(RemoteBinaryReader {
+            handle,
+            closed: AtomicBool::new(false),
+        }))
     }
 
     async fn open_text_line_reader(
@@ -651,7 +759,10 @@ impl FileSystem for RemoteExecutionEnv {
         context: &Context,
     ) -> Result<Box<dyn TextLineReader>, FileError> {
         let resolved = self.pre(path, context).await?;
-        let opened = self.open(&resolved, json!({ "mode": "read" })).await.map(|(handle, _)| handle);
+        let opened = self
+            .open(&resolved, json!({ "mode": "read" }))
+            .await
+            .map(|(handle, _)| handle);
         let handle = Self::post(opened.map_err(OpError::from), &resolved, context, false)?;
         if let Err(error) = abort_check(context, Some(&handle.path)) {
             handle.close().await;
@@ -693,19 +804,38 @@ impl FileSystem for RemoteExecutionEnv {
         Ok(lines)
     }
 
-    async fn write_file(&self, path: &str, content: FileContent, context: &Context) -> Result<(), FileError> {
+    async fn write_file(
+        &self,
+        path: &str,
+        content: FileContent,
+        context: &Context,
+    ) -> Result<(), FileError> {
         self.write(path, &content, false, context).await
     }
 
-    async fn append_file(&self, path: &str, content: FileContent, context: &Context) -> Result<(), FileError> {
+    async fn append_file(
+        &self,
+        path: &str,
+        content: FileContent,
+        context: &Context,
+    ) -> Result<(), FileError> {
         self.write(path, &content, true, context).await
     }
 
-    async fn truncate_file(&self, path: &str, size: u64, context: &Context) -> Result<(), FileError> {
+    async fn truncate_file(
+        &self,
+        path: &str,
+        size: u64,
+        context: &Context,
+    ) -> Result<(), FileError> {
         let resolved = self.pre(path, context).await?;
         let result = self
             .connection
-            .request("truncate", json!({ "path": resolved, "size": size }), RequestOptions::default())
+            .request(
+                "truncate",
+                json!({ "path": resolved, "size": size }),
+                RequestOptions::default(),
+            )
             .await
             .map(|_| ())
             .map_err(OpError::from);
@@ -716,20 +846,38 @@ impl FileSystem for RemoteExecutionEnv {
         let resolved = self.pre(path, context).await?;
         let result = self
             .connection
-            .request("fsync", json!({ "path": resolved }), RequestOptions::default())
+            .request(
+                "fsync",
+                json!({ "path": resolved }),
+                RequestOptions::default(),
+            )
             .await
             .map(|_| ())
             .map_err(OpError::from);
         Self::post(result, &resolved, context, true)
     }
 
-    async fn rename_file(&self, source: &str, destination: &str, context: &Context) -> Result<(), FileError> {
-        let source_path = self.resolve(source).await.map_err(|e| remote_to_file_error(&e, Some(source)))?;
-        let destination_path =
-            self.resolve(destination).await.map_err(|e| remote_to_file_error(&e, Some(source)))?;
+    async fn rename_file(
+        &self,
+        source: &str,
+        destination: &str,
+        context: &Context,
+    ) -> Result<(), FileError> {
+        let source_path = self
+            .resolve(source)
+            .await
+            .map_err(|e| remote_to_file_error(&e, Some(source)))?;
+        let destination_path = self
+            .resolve(destination)
+            .await
+            .map_err(|e| remote_to_file_error(&e, Some(source)))?;
         abort_check(context, Some(&destination_path))?;
         self.connection
-            .request("rename", json!({ "path": source_path, "to": destination_path }), RequestOptions::default())
+            .request(
+                "rename",
+                json!({ "path": source_path, "to": destination_path }),
+                RequestOptions::default(),
+            )
             .await
             .map(|_| ())
             .map_err(|e| remote_to_file_error(&e, Some(&source_path)))
@@ -738,7 +886,14 @@ impl FileSystem for RemoteExecutionEnv {
     async fn file_info(&self, path: &str, context: &Context) -> Result<FileInfo, FileError> {
         let resolved = self.pre(path, context).await?;
         let result = async {
-            let reply = self.connection.request("lstat", json!({ "path": resolved }), RequestOptions::default()).await?;
+            let reply = self
+                .connection
+                .request(
+                    "lstat",
+                    json!({ "path": resolved }),
+                    RequestOptions::default(),
+                )
+                .await?;
             let rules = remote_path(&self.connection).await?;
             Ok::<_, OpError>(to_info(&resolved, &reply.json, rules)?)
         }
@@ -753,8 +908,15 @@ impl FileSystem for RemoteExecutionEnv {
             let mut entries: Vec<Value> = Vec::new();
             let listed = async {
                 loop {
-                    let reply = handle.request("readdir", json!({ "max": 1000 }), None).await?;
-                    entries.extend(reply.json["entries"].as_array().cloned().unwrap_or_default());
+                    let reply = handle
+                        .request("readdir", json!({ "max": 1000 }), None)
+                        .await?;
+                    entries.extend(
+                        reply.json["entries"]
+                            .as_array()
+                            .cloned()
+                            .unwrap_or_default(),
+                    );
                     if reply.json["done"].as_bool() == Some(true) {
                         return Ok::<(), RemoteError>(());
                     }
@@ -769,7 +931,10 @@ impl FileSystem for RemoteExecutionEnv {
             if rules == PathRules::Posix {
                 let key = |entry: &Value| -> Vec<u8> {
                     match entry["raw"].as_array() {
-                        Some(raw) => raw.iter().map(|byte| byte.as_u64().unwrap_or(0) as u8).collect(),
+                        Some(raw) => raw
+                            .iter()
+                            .map(|byte| byte.as_u64().unwrap_or(0) as u8)
+                            .collect(),
                         None => entry["name"].as_str().unwrap_or("").as_bytes().to_vec(),
                     }
                 };
@@ -778,7 +943,9 @@ impl FileSystem for RemoteExecutionEnv {
             let mut infos = Vec::new();
             for entry in &entries {
                 if is_aborted(context) {
-                    return Err(FileError::new(FileErrorCode::Aborted, "aborted", Some(&resolved)).into());
+                    return Err(
+                        FileError::new(FileErrorCode::Aborted, "aborted", Some(&resolved)).into(),
+                    );
                 }
                 let entry_path = rules.resolve(&resolved, entry["name"].as_str().unwrap_or(""));
                 if let Some(error) = entry.get("error") {
@@ -804,11 +971,18 @@ impl FileSystem for RemoteExecutionEnv {
         options: &ListFilesOptions,
         context: &Context,
     ) -> Result<FileListing, FileError> {
-        let resolved = self.resolve(path).await.map_err(|e| remote_to_file_error(&e, Some(path)))?;
+        let resolved = self
+            .resolve(path)
+            .await
+            .map_err(|e| remote_to_file_error(&e, Some(path)))?;
         list_files_over(&self.connection, &resolved, options, context).await
     }
 
-    async fn open_dir_reader(&self, path: &str, context: &Context) -> Result<Box<dyn DirReader>, FileError> {
+    async fn open_dir_reader(
+        &self,
+        path: &str,
+        context: &Context,
+    ) -> Result<Box<dyn DirReader>, FileError> {
         let resolved = self.pre(path, context).await?;
         let opened = self.open_dir(&resolved).await;
         let handle = Self::post(opened.map_err(OpError::from), &resolved, context, false)?;
@@ -816,7 +990,11 @@ impl FileSystem for RemoteExecutionEnv {
             handle.close().await;
             return Err(error);
         }
-        Ok(Box::new(RemoteDirReader { handle, done: false, closed: false }))
+        Ok(Box::new(RemoteDirReader {
+            handle,
+            done: false,
+            closed: false,
+        }))
     }
 
     async fn watch(
@@ -828,13 +1006,24 @@ impl FileSystem for RemoteExecutionEnv {
         abort_check(context, None)?;
         let mut resolved = Vec::with_capacity(targets.len());
         for target in targets {
-            let path = self.resolve(&target.path).await.map_err(|e| remote_to_file_error(&e, None))?;
-            resolved.push(WatchTarget { path, ..target.clone() });
+            let path = self
+                .resolve(&target.path)
+                .await
+                .map_err(|e| remote_to_file_error(&e, None))?;
+            resolved.push(WatchTarget {
+                path,
+                ..target.clone()
+            });
         }
         abort_check(context, None)?;
-        let watcher = RemoteWatcher::open(self.connection.clone(), resolved, on_change, self.watch_options)
-            .await
-            .map_err(|e| remote_to_file_error(&e, None))?;
+        let watcher = RemoteWatcher::open(
+            self.connection.clone(),
+            resolved,
+            on_change,
+            self.watch_options,
+        )
+        .await
+        .map_err(|e| remote_to_file_error(&e, None))?;
         if let Err(error) = abort_check(context, None) {
             FileWatcher::close(&watcher, context).await;
             return Err(error);
@@ -846,7 +1035,11 @@ impl FileSystem for RemoteExecutionEnv {
         let resolved = self.pre(path, context).await?;
         let result = self
             .connection
-            .request("realpath", json!({ "path": resolved }), RequestOptions::default())
+            .request(
+                "realpath",
+                json!({ "path": resolved }),
+                RequestOptions::default(),
+            )
             .await
             .map(|reply| reply.json["path"].as_str().unwrap_or_default().to_owned())
             .map_err(OpError::from);
@@ -861,18 +1054,32 @@ impl FileSystem for RemoteExecutionEnv {
         }
     }
 
-    async fn create_dir(&self, path: &str, options: CreateDirOptions, context: &Context) -> Result<(), FileError> {
+    async fn create_dir(
+        &self,
+        path: &str,
+        options: CreateDirOptions,
+        context: &Context,
+    ) -> Result<(), FileError> {
         let resolved = self.pre(path, context).await?;
         let result = self
             .connection
-            .request("mkdir", json!({ "path": resolved, "recursive": options.recursive }), RequestOptions::default())
+            .request(
+                "mkdir",
+                json!({ "path": resolved, "recursive": options.recursive }),
+                RequestOptions::default(),
+            )
             .await
             .map(|_| ())
             .map_err(OpError::from);
         Self::post(result, &resolved, context, false)
     }
 
-    async fn remove(&self, path: &str, options: RemoveOptions, context: &Context) -> Result<(), FileError> {
+    async fn remove(
+        &self,
+        path: &str,
+        options: RemoveOptions,
+        context: &Context,
+    ) -> Result<(), FileError> {
         let resolved = self.pre(path, context).await?;
         let result = self
             .connection
@@ -887,7 +1094,11 @@ impl FileSystem for RemoteExecutionEnv {
         Self::post(result, &resolved, context, false)
     }
 
-    async fn create_temp_dir(&self, prefix: Option<&str>, context: &Context) -> Result<String, FileError> {
+    async fn create_temp_dir(
+        &self,
+        prefix: Option<&str>,
+        context: &Context,
+    ) -> Result<String, FileError> {
         abort_check(context, None)?;
         let result = async {
             let info = self.connection.info().await?;
@@ -906,9 +1117,15 @@ impl FileSystem for RemoteExecutionEnv {
         result.map_err(|e| remote_to_file_error(&e, None))
     }
 
-    async fn create_temp_file(&self, options: &TempFileOptions, context: &Context) -> Result<String, FileError> {
+    async fn create_temp_file(
+        &self,
+        options: &TempFileOptions,
+        context: &Context,
+    ) -> Result<String, FileError> {
         let dir = self.create_temp_dir(Some("tmp-"), context).await?;
-        let rules = remote_path(&self.connection).await.map_err(|e| remote_to_file_error(&e, None))?;
+        let rules = remote_path(&self.connection)
+            .await
+            .map_err(|e| remote_to_file_error(&e, None))?;
         let name = format!(
             "{}{}{}",
             options.prefix.as_deref().unwrap_or(""),
@@ -979,7 +1196,8 @@ impl Shell for RemoteExecutionEnv {
         for (key, value) in &options.env {
             env.insert(key.clone(), json!(value));
         }
-        let mut request = json!({ "cwd": cwd, "env": Value::Object(env), "inheritEnv": inherit_env });
+        let mut request =
+            json!({ "cwd": cwd, "env": Value::Object(env), "inheritEnv": inherit_env });
         match command {
             ShellCommand::Line(line) => request["command"] = json!(line),
             ShellCommand::Argv(argv) => request["argv"] = json!(argv),
@@ -991,7 +1209,8 @@ impl Shell for RemoteExecutionEnv {
             request["timeoutMs"] = json!(timeout_ms);
         }
         if let Some(spill) = options.spill {
-            request["spill"] = json!({ "afterBytes": spill.after_bytes, "afterLines": spill.after_lines });
+            request["spill"] =
+                json!({ "afterBytes": spill.after_bytes, "afterLines": spill.after_lines });
         }
         if let Some(window) = options.window {
             request["window"] = json!({
@@ -1042,14 +1261,18 @@ impl Shell for RemoteExecutionEnv {
                         ends_with_newline: skipped["endsWithNewline"].as_bool() == Some(true),
                     });
                 }
-                if let Err(panic) = catch_unwind(AssertUnwindSafe(|| on_output(&text, &context, &info))) {
+                if let Err(panic) =
+                    catch_unwind(AssertUnwindSafe(|| on_output(&text, &context, &info)))
+                {
                     let message = panic
                         .downcast_ref::<&str>()
                         .map(|text| (*text).to_owned())
                         .or_else(|| panic.downcast_ref::<String>().cloned())
                         .unwrap_or_else(|| "output callback failed".to_owned());
-                    *callback_error.lock().unwrap() =
-                        Some(ExecutionError::new(ExecutionErrorCode::CallbackError, message));
+                    *callback_error.lock().unwrap() = Some(ExecutionError::new(
+                        ExecutionErrorCode::CallbackError,
+                        message,
+                    ));
                     controller.abort("output callback failed");
                 }
             })
@@ -1092,13 +1315,19 @@ impl Shell for RemoteExecutionEnv {
                 let mut failure = match error.code.as_str() {
                     "timeout" => {
                         let seconds = options.timeout_ms.unwrap_or(0) as f64 / 1000.0;
-                        ExecutionError::new(ExecutionErrorCode::Timeout, format!("timeout:{seconds}"))
+                        ExecutionError::new(
+                            ExecutionErrorCode::Timeout,
+                            format!("timeout:{seconds}"),
+                        )
                     }
                     "aborted" => aborted(),
-                    "shell_unavailable" => {
-                        ExecutionError::new(ExecutionErrorCode::ShellUnavailable, error.message.clone())
+                    "shell_unavailable" => ExecutionError::new(
+                        ExecutionErrorCode::ShellUnavailable,
+                        error.message.clone(),
+                    ),
+                    "spawn_error" => {
+                        ExecutionError::new(ExecutionErrorCode::SpawnError, error.message.clone())
                     }
-                    "spawn_error" => ExecutionError::new(ExecutionErrorCode::SpawnError, error.message.clone()),
                     _ => ExecutionError::new(ExecutionErrorCode::Unknown, error.message.clone()),
                 };
                 if let Some(spill) = error.fields["spillPath"].as_str() {

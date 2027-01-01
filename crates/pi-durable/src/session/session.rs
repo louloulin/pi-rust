@@ -44,20 +44,22 @@ use serde::de::DeserializeOwned;
 use serde_json::Value;
 use tokio::sync::{oneshot, watch};
 
-use super::observation::{retirement_operations, CommittedWatch, DocumentState, ObservedValue, StateCore, WatchCore};
-use super::transaction::{Tx, TransactionScope};
+use super::observation::{
+    retirement_operations, CommittedWatch, DocumentState, ObservedValue, StateCore, WatchCore,
+};
 use super::tracker::TrackedDoc;
+use super::transaction::{TransactionScope, Tx};
 use crate::documents::{
-    address_id, check_record_version, check_stored_record_scope, materialize_document, resolve_address, DocDefinition,
-    DocOwner, DocToken,
+    address_id, check_record_version, check_stored_record_scope, materialize_document,
+    resolve_address, DocDefinition, DocOwner, DocToken,
 };
 use crate::error::{Error, Result};
 use crate::ids::{ConversationId, DocumentId, EntryId, Seq, SubmissionId, TaskId};
 use crate::types::{
-    CommitChange, CommitPublication, ConversationQuery, ConversationRecord, Cursor, DocumentAddress,
-    DocumentCommitChange, DocumentPoint, DocumentQuery, DocumentRecord, DocumentScope, EntryQuery, EntryRecord,
-    Page, SessionEnd, Storage, StorageWrite, StoredDocument, StoredEntry, SubmissionQuery, SubmissionRecord,
-    TaskQuery, TaskRecord,
+    CommitChange, CommitPublication, ConversationQuery, ConversationRecord, Cursor,
+    DocumentAddress, DocumentCommitChange, DocumentPoint, DocumentQuery, DocumentRecord,
+    DocumentScope, EntryQuery, EntryRecord, Page, SessionEnd, Storage, StorageWrite,
+    StoredDocument, StoredEntry, SubmissionQuery, SubmissionRecord, TaskQuery, TaskRecord,
 };
 
 /// Listener of committed publications.
@@ -227,7 +229,8 @@ impl IdleList {
 
     fn push_back(&mut self, address: &str, time: u64) {
         self.counter += 1;
-        self.by_address.insert(address.to_owned(), (self.counter, time));
+        self.by_address
+            .insert(address.to_owned(), (self.counter, time));
         self.order.insert(self.counter, address.to_owned());
     }
 
@@ -299,7 +302,9 @@ fn join_error(error: tokio::task::JoinError) -> Error {
 
 impl SessionInner {
     fn upgrade(&self) -> Arc<SessionInner> {
-        self.weak.upgrade().expect("a Session job runs while the Session exists")
+        self.weak
+            .upgrade()
+            .expect("a Session job runs while the Session exists")
     }
 
     /// Take a line position now and run `job` in a spawned task once every earlier job finished.
@@ -338,7 +343,10 @@ impl SessionInner {
 
     pub(crate) fn install(&self, document: Arc<LoadedDocument>) {
         let address = document.address_id.clone();
-        self.shared.lock().documents.insert(address.clone(), document);
+        self.shared
+            .lock()
+            .documents
+            .insert(address.clone(), document);
         self.upgrade().touch_document(&address);
     }
 
@@ -354,7 +362,11 @@ impl SessionInner {
         }
     }
 
-    pub(crate) async fn conversation_created(&self, tx: &Tx, record: &ConversationRecord) -> Result<()> {
+    pub(crate) async fn conversation_created(
+        &self,
+        tx: &Tx,
+        record: &ConversationRecord,
+    ) -> Result<()> {
         self.hooks.conversation_created(tx, record).await
     }
 
@@ -391,7 +403,8 @@ impl SessionInner {
             }
             shared.failure = Some(error.clone());
         }
-        self.failed_tx.send_replace(Some(Error::SessionFailed(Arc::new(error.clone()))));
+        self.failed_tx
+            .send_replace(Some(Error::SessionFailed(Arc::new(error.clone()))));
         // Seal first, so a report handler that calls back finds the Session failed. Closing runs the close
         // listeners synchronously; a failing backend close is the caller's to see, and here nobody waits.
         let close = self.clone().close_future(background_context().clone());
@@ -565,7 +578,8 @@ impl SessionInner {
         let weak = self.weak.clone();
         let timer = tokio::spawn(async move {
             if delay > 0.0 {
-                tokio::time::sleep(Duration::from_millis(delay.min(MAX_TIMER_DELAY_MS) as u64)).await;
+                tokio::time::sleep(Duration::from_millis(delay.min(MAX_TIMER_DELAY_MS) as u64))
+                    .await;
             }
             let Some(inner) = weak.upgrade() else {
                 return;
@@ -602,7 +616,11 @@ impl SessionInner {
             let mut shared = self.shared.lock();
             let expired = self.clock() as f64 - self.retention_ms;
             loop {
-                let Some((address, since)) = shared.idle.oldest().map(|(address, since)| (address.clone(), since)) else {
+                let Some((address, since)) = shared
+                    .idle
+                    .oldest()
+                    .map(|(address, since)| (address.clone(), since))
+                else {
                     break;
                 };
                 if since as f64 > expired {
@@ -616,7 +634,11 @@ impl SessionInner {
     }
 
     /// Pin a cached incarnation for one observer; the returned release unpins it once, idle again after the last.
-    fn pin_document(self: &Arc<Self>, address: &str, record_id: DocumentId) -> Box<dyn FnOnce() + Send> {
+    fn pin_document(
+        self: &Arc<Self>,
+        address: &str,
+        record_id: DocumentId,
+    ) -> Box<dyn FnOnce() + Send> {
         {
             let mut shared = self.shared.lock();
             *shared.attached.entry(record_id).or_insert(0) += 1;
@@ -666,14 +688,23 @@ impl SessionInner {
         if cached.is_some() {
             self.drop_document(address_id);
         }
-        let Some(record) = self.storage.find_document(address, DocumentPoint::Current, context).await? else {
+        let Some(record) = self
+            .storage
+            .find_document(address, DocumentPoint::Current, context)
+            .await?
+        else {
             return Ok(None);
         };
         let stored = self
             .storage
             .document(record.id, DocumentPoint::Current, context)
             .await?
-            .ok_or_else(|| Error::msg(format!("Current document {} ({}) cannot be read", record.id, record.kind)))?;
+            .ok_or_else(|| {
+                Error::msg(format!(
+                    "Current document {} ({}) cannot be read",
+                    record.id, record.kind
+                ))
+            })?;
         let value = materialize_document(definition, &stored)?;
         let loaded = Arc::new(LoadedDocument::new(
             address_id.to_owned(),
@@ -683,29 +714,50 @@ impl SessionInner {
             stored.deltas_since_base,
             TrackedDoc::new(value),
         ));
-        self.shared.lock().documents.insert(address_id.to_owned(), loaded.clone());
+        self.shared
+            .lock()
+            .documents
+            .insert(address_id.to_owned(), loaded.clone());
         self.touch_document(address_id);
         Ok(Some(loaded))
     }
 
-    fn publish(&self, seq: Seq, writes: &[StorageWrite], documents: Vec<DocumentCommitChange>, context: &Context) {
+    fn publish(
+        &self,
+        seq: Seq,
+        writes: &[StorageWrite],
+        documents: Vec<DocumentCommitChange>,
+        context: &Context,
+    ) {
         let (internal, external) = {
             let shared = self.shared.lock();
             if shared.commit_listeners.is_empty() && shared.internal_listeners.is_empty() {
                 return;
             }
             (
-                shared.internal_listeners.iter().map(|(_, l)| l.clone()).collect::<Vec<_>>(),
-                shared.commit_listeners.iter().map(|(_, l)| l.clone()).collect::<Vec<_>>(),
+                shared
+                    .internal_listeners
+                    .iter()
+                    .map(|(_, l)| l.clone())
+                    .collect::<Vec<_>>(),
+                shared
+                    .commit_listeners
+                    .iter()
+                    .map(|(_, l)| l.clone())
+                    .collect::<Vec<_>>(),
             )
         };
         let mut changes = Vec::new();
         for write in writes {
             match write {
-                StorageWrite::Conversation { value } => changes.push(CommitChange::Conversation(value.clone())),
+                StorageWrite::Conversation { value } => {
+                    changes.push(CommitChange::Conversation(value.clone()))
+                }
                 StorageWrite::Entry { value } => changes.push(CommitChange::Entry(value.clone())),
                 StorageWrite::Task { value } => changes.push(CommitChange::Task(value.clone())),
-                StorageWrite::Submission { value } => changes.push(CommitChange::Submission(value.clone())),
+                StorageWrite::Submission { value } => {
+                    changes.push(CommitChange::Submission(value.clone()))
+                }
                 _ => {}
             }
         }
@@ -720,7 +772,10 @@ impl SessionInner {
             );
         }
         for listener in external {
-            contained(|| listener(&publication, context), |error| self.report(&error));
+            contained(
+                || listener(&publication, context),
+                |error| self.report(&error),
+            );
         }
     }
 
@@ -765,7 +820,11 @@ impl SessionInner {
             return Ok(result);
         }
         // Once admitted, caller cancellation does not interrupt Storage settlement.
-        let seq = match self.storage.commit(&writes, &without_abort_signal(&context)).await {
+        let seq = match self
+            .storage
+            .commit(&writes, &without_abort_signal(&context))
+            .await
+        {
             Ok(seq) => seq,
             Err(error) => {
                 // The guard has failed the Session.
@@ -783,7 +842,8 @@ impl SessionInner {
         };
         for document in &documents {
             let record = match document {
-                DocumentCommitChange::Document { record, .. } | DocumentCommitChange::Copy { record, .. } => record,
+                DocumentCommitChange::Document { record, .. }
+                | DocumentCommitChange::Copy { record, .. } => record,
             };
             self.touch_document(&address_id(&record.address()));
         }
@@ -851,7 +911,11 @@ impl GuardedStorage {
     /// Run one backend call under the guard. `read` is a read's context; `commit()` and `mint_id()` pass none,
     /// so nothing exempts their errors: once a batch is admitted, whether it committed is unknown. A call still
     /// underway when another fails the Session ends with `SessionFailed` too, whatever it returns.
-    async fn call<T>(&self, read: Option<&Context>, run: impl Future<Output = Result<T>>) -> Result<T> {
+    async fn call<T>(
+        &self,
+        read: Option<&Context>,
+        run: impl Future<Output = Result<T>>,
+    ) -> Result<T> {
         self.assert_healthy()?;
         if self.closing.load(Ordering::Acquire) {
             return Err(Error::msg("Session is closed"));
@@ -868,7 +932,10 @@ impl GuardedStorage {
                 self.assert_healthy()?;
                 // An invalid read, or one its caller cancelled, says nothing about the Storage; it fails that call only.
                 let exempt = read.is_some_and(|context| {
-                    error.is_storage_request() || context.abort_signal().is_some_and(|signal| signal.is_aborted())
+                    error.is_storage_request()
+                        || context
+                            .abort_signal()
+                            .is_some_and(|signal| signal.is_aborted())
                 });
                 if !exempt {
                     if let Some(session) = self.session.upgrade() {
@@ -896,8 +963,13 @@ impl Storage for GuardedStorage {
         self.call(None, self.storage.mint_id()).await
     }
 
-    async fn conversation(&self, id: ConversationId, context: &Context) -> Result<Option<ConversationRecord>> {
-        self.call(Some(context), self.storage.conversation(id, context)).await
+    async fn conversation(
+        &self,
+        id: ConversationId,
+        context: &Context,
+    ) -> Result<Option<ConversationRecord>> {
+        self.call(Some(context), self.storage.conversation(id, context))
+            .await
     }
 
     async fn scan_conversations(
@@ -907,12 +979,17 @@ impl Storage for GuardedStorage {
         cursor: Option<&Cursor>,
         context: &Context,
     ) -> Result<Page<ConversationRecord>> {
-        self.call(Some(context), self.storage.scan_conversations(query, limit, cursor, context))
-            .await
+        self.call(
+            Some(context),
+            self.storage
+                .scan_conversations(query, limit, cursor, context),
+        )
+        .await
     }
 
     async fn entry(&self, id: EntryId, context: &Context) -> Result<Option<StoredEntry>> {
-        self.call(Some(context), self.storage.entry(id, context)).await
+        self.call(Some(context), self.storage.entry(id, context))
+            .await
     }
 
     async fn visible_entry(
@@ -921,8 +998,11 @@ impl Storage for GuardedStorage {
         id: EntryId,
         context: &Context,
     ) -> Result<Option<StoredEntry>> {
-        self.call(Some(context), self.storage.visible_entry(conversation_id, id, context))
-            .await
+        self.call(
+            Some(context),
+            self.storage.visible_entry(conversation_id, id, context),
+        )
+        .await
     }
 
     async fn find_latest_head_marker(
@@ -946,12 +1026,16 @@ impl Storage for GuardedStorage {
         cursor: Option<&Cursor>,
         context: &Context,
     ) -> Result<Page<EntryRecord>> {
-        self.call(Some(context), self.storage.scan_entries(query, limit, cursor, context))
-            .await
+        self.call(
+            Some(context),
+            self.storage.scan_entries(query, limit, cursor, context),
+        )
+        .await
     }
 
     async fn task(&self, id: TaskId, context: &Context) -> Result<Option<TaskRecord>> {
-        self.call(Some(context), self.storage.task(id, context)).await
+        self.call(Some(context), self.storage.task(id, context))
+            .await
     }
 
     async fn scan_tasks(
@@ -961,12 +1045,20 @@ impl Storage for GuardedStorage {
         cursor: Option<&Cursor>,
         context: &Context,
     ) -> Result<Page<TaskRecord>> {
-        self.call(Some(context), self.storage.scan_tasks(query, limit, cursor, context))
-            .await
+        self.call(
+            Some(context),
+            self.storage.scan_tasks(query, limit, cursor, context),
+        )
+        .await
     }
 
-    async fn submission(&self, id: SubmissionId, context: &Context) -> Result<Option<SubmissionRecord>> {
-        self.call(Some(context), self.storage.submission(id, context)).await
+    async fn submission(
+        &self,
+        id: SubmissionId,
+        context: &Context,
+    ) -> Result<Option<SubmissionRecord>> {
+        self.call(Some(context), self.storage.submission(id, context))
+            .await
     }
 
     async fn scan_submissions(
@@ -976,8 +1068,11 @@ impl Storage for GuardedStorage {
         cursor: Option<&Cursor>,
         context: &Context,
     ) -> Result<Page<SubmissionRecord>> {
-        self.call(Some(context), self.storage.scan_submissions(query, limit, cursor, context))
-            .await
+        self.call(
+            Some(context),
+            self.storage.scan_submissions(query, limit, cursor, context),
+        )
+        .await
     }
 
     async fn submission_by_request(
@@ -988,7 +1083,8 @@ impl Storage for GuardedStorage {
     ) -> Result<Option<SubmissionRecord>> {
         self.call(
             Some(context),
-            self.storage.submission_by_request(conversation_id, request_id, context),
+            self.storage
+                .submission_by_request(conversation_id, request_id, context),
         )
         .await
     }
@@ -999,12 +1095,21 @@ impl Storage for GuardedStorage {
         at: DocumentPoint,
         context: &Context,
     ) -> Result<Option<DocumentRecord>> {
-        self.call(Some(context), self.storage.find_document(address, at, context))
-            .await
+        self.call(
+            Some(context),
+            self.storage.find_document(address, at, context),
+        )
+        .await
     }
 
-    async fn document(&self, id: DocumentId, at: DocumentPoint, context: &Context) -> Result<Option<StoredDocument>> {
-        self.call(Some(context), self.storage.document(id, at, context)).await
+    async fn document(
+        &self,
+        id: DocumentId,
+        at: DocumentPoint,
+        context: &Context,
+    ) -> Result<Option<StoredDocument>> {
+        self.call(Some(context), self.storage.document(id, at, context))
+            .await
     }
 
     async fn scan_documents(
@@ -1014,8 +1119,11 @@ impl Storage for GuardedStorage {
         cursor: Option<&Cursor>,
         context: &Context,
     ) -> Result<Page<DocumentRecord>> {
-        self.call(Some(context), self.storage.scan_documents(query, limit, cursor, context))
-            .await
+        self.call(
+            Some(context),
+            self.storage.scan_documents(query, limit, cursor, context),
+        )
+        .await
     }
 
     /// Close the backend once every call underway has settled, so none outlives it or fails after `closed`
@@ -1074,7 +1182,12 @@ impl LineAccess {
             return Ok(None);
         };
         check_stored_record_scope(definition, &loaded.record)?;
-        check_record_version(definition, loaded.record.id, &loaded.record.kind, loaded.stored_version())?;
+        check_record_version(
+            definition,
+            loaded.record.id,
+            &loaded.record.kind,
+            loaded.stored_version(),
+        )?;
         Ok(Some(LineDocument {
             record: loaded.record.clone(),
             version: loaded.value_version,
@@ -1108,7 +1221,9 @@ impl Session {
                 drained: tokio::sync::Notify::new(),
                 closing: AtomicBool::new(false),
             },
-            line: Line { tail: Mutex::new(None) },
+            line: Line {
+                tail: Mutex::new(None),
+            },
             shared: Mutex::new(Shared_ {
                 documents: HashMap::new(),
                 idle: IdleList::default(),
@@ -1143,7 +1258,11 @@ impl Session {
     /// function is called, not when the returned future is first polled. Inside the callback read only through
     /// `tx`: `snapshot()`, `document_state()`, `watch_doc()` and the other Session reads may queue on the line
     /// the callback holds, and then never resolve.
-    pub fn commit<T, F, Fut>(&self, change: F, context: &Context) -> impl Future<Output = Result<T>> + Send + 'static
+    pub fn commit<T, F, Fut>(
+        &self,
+        change: F,
+        context: &Context,
+    ) -> impl Future<Output = Result<T>> + Send + 'static
     where
         T: Send + 'static,
         F: FnOnce(Tx) -> Fut + Send + 'static,
@@ -1270,7 +1389,8 @@ impl Session {
         owner: impl Into<DocOwner>,
         context: &Context,
     ) -> Result<Option<Arc<Value>>> {
-        self.snapshot_inner(token, owner.into(), None, context).await
+        self.snapshot_inner(token, owner.into(), None, context)
+            .await
     }
 
     /// [`snapshot`](Self::snapshot) of one family member.
@@ -1281,7 +1401,8 @@ impl Session {
         key: &str,
         context: &Context,
     ) -> Result<Option<Arc<Value>>> {
-        self.snapshot_inner(token, owner.into(), Some(key), context).await
+        self.snapshot_inner(token, owner.into(), Some(key), context)
+            .await
     }
 
     /// [`snapshot`](Self::snapshot) deserialized into `T`.
@@ -1306,7 +1427,13 @@ impl Session {
     ) -> Result<Option<Arc<Value>>> {
         self.inner.assert_usable()?;
         let (definition, resolved) = self.resolve(token, owner, key)?;
-        let cached = self.inner.shared.lock().documents.get(&resolved.id).cloned();
+        let cached = self
+            .inner
+            .shared
+            .lock()
+            .documents
+            .get(&resolved.id)
+            .cloned();
         let loaded = match cached {
             Some(cached) if cached.value_version == definition.version => {
                 self.inner.touch_document(&resolved.id);
@@ -1321,7 +1448,12 @@ impl Session {
                         async move {
                             inner.assert_healthy()?;
                             inner
-                                .load_document(&definition, &resolved.id, &resolved.address, &context)
+                                .load_document(
+                                    &definition,
+                                    &resolved.id,
+                                    &resolved.address,
+                                    &context,
+                                )
                                 .await
                         }
                         .boxed()
@@ -1333,7 +1465,12 @@ impl Session {
             return Ok(None);
         };
         check_stored_record_scope(&definition, &loaded.record)?;
-        check_record_version(&definition, loaded.record.id, &loaded.record.kind, loaded.stored_version())?;
+        check_record_version(
+            &definition,
+            loaded.record.id,
+            &loaded.record.kind,
+            loaded.stored_version(),
+        )?;
         Ok(Some(loaded.tracker.value()))
     }
 
@@ -1345,7 +1482,8 @@ impl Session {
         at: EntryId,
         context: &Context,
     ) -> Result<Option<Value>> {
-        self.snapshot_as_of_inner(token, conversation_id, None, at, context).await
+        self.snapshot_as_of_inner(token, conversation_id, None, at, context)
+            .await
     }
 
     /// [`snapshot_as_of`](Self::snapshot_as_of) of one family member.
@@ -1357,7 +1495,8 @@ impl Session {
         at: EntryId,
         context: &Context,
     ) -> Result<Option<Value>> {
-        self.snapshot_as_of_inner(token, conversation_id, Some(key), at, context).await
+        self.snapshot_as_of_inner(token, conversation_id, Some(key), at, context)
+            .await
     }
 
     async fn snapshot_as_of_inner(
@@ -1369,9 +1508,12 @@ impl Session {
         context: &Context,
     ) -> Result<Option<Value>> {
         self.inner.assert_usable()?;
-        let (definition, resolved) = self.resolve(token, DocOwner::Conversation(conversation_id), key)?;
+        let (definition, resolved) =
+            self.resolve(token, DocOwner::Conversation(conversation_id), key)?;
         if !matches!(resolved.address.scope, DocumentScope::Conversation { .. }) {
-            return Err(Error::type_error("Session.snapshotAsOf() requires a conversation document"));
+            return Err(Error::type_error(
+                "Session.snapshotAsOf() requires a conversation document",
+            ));
         }
         let context = context.clone();
         self.inner
@@ -1383,20 +1525,36 @@ impl Session {
                         .visible_entry(conversation_id, at, &context)
                         .await?
                         .ok_or_else(|| {
-                            Error::msg(format!("Entry {at} is not visible from conversation {conversation_id}"))
+                            Error::msg(format!(
+                                "Entry {at} is not visible from conversation {conversation_id}"
+                            ))
                         })?;
                     let mut address = resolved.address.clone();
                     address.scope = DocumentScope::Conversation {
                         conversation_id: stored_entry.entry.conversation_id,
                     };
                     let point = DocumentPoint::At(stored_entry.commit_seq);
-                    let Some(record) = inner.storage.find_document(&address, point, &context).await? else {
+                    let Some(record) = inner
+                        .storage
+                        .find_document(&address, point, &context)
+                        .await?
+                    else {
                         return Ok(None);
                     };
-                    let stored = inner.storage.document(record.id, point, &context).await?.ok_or_else(|| {
-                        Error::msg(format!("Historical document {} ({}) cannot be read", record.id, record.kind))
-                    })?;
-                    Ok(Some(Value::Object(materialize_document(&definition, &stored)?)))
+                    let stored = inner
+                        .storage
+                        .document(record.id, point, &context)
+                        .await?
+                        .ok_or_else(|| {
+                            Error::msg(format!(
+                                "Historical document {} ({}) cannot be read",
+                                record.id, record.kind
+                            ))
+                        })?;
+                    Ok(Some(Value::Object(materialize_document(
+                        &definition,
+                        &stored,
+                    )?)))
                 }
                 .boxed()
             })
@@ -1414,7 +1572,8 @@ impl Session {
         owner: impl Into<DocOwner>,
         context: &Context,
     ) -> Result<Option<DocumentState>> {
-        self.document_state_inner(token, owner.into(), None, context).await
+        self.document_state_inner(token, owner.into(), None, context)
+            .await
     }
 
     /// [`document_state`](Self::document_state) of one family member.
@@ -1425,7 +1584,8 @@ impl Session {
         key: &str,
         context: &Context,
     ) -> Result<Option<DocumentState>> {
-        self.document_state_inner(token, owner.into(), Some(key), context).await
+        self.document_state_inner(token, owner.into(), Some(key), context)
+            .await
     }
 
     async fn document_state_inner(
@@ -1449,7 +1609,12 @@ impl Session {
                         return Ok(None);
                     };
                     check_stored_record_scope(&definition, &loaded.record)?;
-                    check_record_version(&definition, loaded.record.id, &loaded.record.kind, loaded.stored_version())?;
+                    check_record_version(
+                        &definition,
+                        loaded.record.id,
+                        &loaded.record.kind,
+                        loaded.stored_version(),
+                    )?;
                     let parts = DetachParts::new();
                     let core = StateCore::new(loaded.tracker.value(), parts.release());
                     let advance_core = core.clone();
@@ -1459,7 +1624,9 @@ impl Session {
                         &loaded,
                         &parts,
                         true,
-                        Box::new(move |value, _ops, frame_context| advance_core.advance(value, frame_context)),
+                        Box::new(move |value, _ops, frame_context| {
+                            advance_core.advance(value, frame_context)
+                        }),
                         Box::new(move |_failure| close_core.close_session()),
                     )?;
                     Ok(Some(DocumentState::new(core)))
@@ -1477,7 +1644,8 @@ impl Session {
         owner: impl Into<DocOwner>,
         context: &Context,
     ) -> Result<Option<CommittedWatch>> {
-        self.watch_doc_inner(token, owner.into(), None, context).await
+        self.watch_doc_inner(token, owner.into(), None, context)
+            .await
     }
 
     /// [`watch_doc`](Self::watch_doc) of one family member.
@@ -1488,7 +1656,8 @@ impl Session {
         key: &str,
         context: &Context,
     ) -> Result<Option<CommittedWatch>> {
-        self.watch_doc_inner(token, owner.into(), Some(key), context).await
+        self.watch_doc_inner(token, owner.into(), Some(key), context)
+            .await
     }
 
     async fn watch_doc_inner(
@@ -1522,7 +1691,12 @@ impl Session {
                         return Ok(None);
                     };
                     check_stored_record_scope(&definition, &loaded.record)?;
-                    check_record_version(&definition, loaded.record.id, &loaded.record.kind, loaded.stored_version())?;
+                    check_record_version(
+                        &definition,
+                        loaded.record.id,
+                        &loaded.record.kind,
+                        loaded.stored_version(),
+                    )?;
                     let parts = DetachParts::new();
                     let report_inner = inner.clone();
                     let core = WatchCore::new(
@@ -1538,7 +1712,9 @@ impl Session {
                         &loaded,
                         &parts,
                         false,
-                        Box::new(move |value, ops, frame_context| advance_core.advance(value, ops, frame_context)),
+                        Box::new(move |value, ops, frame_context| {
+                            advance_core.advance(value, ops, frame_context)
+                        }),
                         Box::new(move |failure| close_core.close_session(failure)),
                     )?;
                     Ok(Some(CommittedWatch::new(core)))
@@ -1608,7 +1784,11 @@ impl Session {
         };
         let inner = self.inner.clone();
         Ok(Box::new(move || {
-            inner.shared.lock().commit_listeners.retain(|(candidate, _)| *candidate != id);
+            inner
+                .shared
+                .lock()
+                .commit_listeners
+                .retain(|(candidate, _)| *candidate != id);
         }))
     }
 
@@ -1625,7 +1805,10 @@ impl Session {
 
     /// Observe close synchronously when it begins, also when a failed Storage call closes the Session. The
     /// listener must not block or call Session APIs. Returns a function that unsubscribes.
-    pub fn subscribe_close(&self, listener: impl Fn() + Send + Sync + 'static) -> Result<Box<dyn FnOnce() + Send + Sync>> {
+    pub fn subscribe_close(
+        &self,
+        listener: impl Fn() + Send + Sync + 'static,
+    ) -> Result<Box<dyn FnOnce() + Send + Sync>> {
         self.inner.assert_usable()?;
         Ok(subscribe_close(&self.inner, Arc::new(listener)))
     }
@@ -1658,7 +1841,10 @@ impl Session {
     }
 }
 
-fn observe_commits(inner: &Arc<SessionInner>, listener: CommitListener) -> Box<dyn FnOnce() + Send + Sync> {
+fn observe_commits(
+    inner: &Arc<SessionInner>,
+    listener: CommitListener,
+) -> Box<dyn FnOnce() + Send + Sync> {
     let id = {
         let mut shared = inner.shared.lock();
         let id = shared.next_listener;
@@ -1668,11 +1854,18 @@ fn observe_commits(inner: &Arc<SessionInner>, listener: CommitListener) -> Box<d
     };
     let inner = inner.clone();
     Box::new(move || {
-        inner.shared.lock().internal_listeners.retain(|(candidate, _)| *candidate != id);
+        inner
+            .shared
+            .lock()
+            .internal_listeners
+            .retain(|(candidate, _)| *candidate != id);
     })
 }
 
-fn subscribe_close(inner: &Arc<SessionInner>, listener: Arc<dyn Fn() + Send + Sync>) -> Box<dyn FnOnce() + Send + Sync> {
+fn subscribe_close(
+    inner: &Arc<SessionInner>,
+    listener: Arc<dyn Fn() + Send + Sync>,
+) -> Box<dyn FnOnce() + Send + Sync> {
     let id = {
         let mut shared = inner.shared.lock();
         let id = shared.next_listener;
@@ -1682,7 +1875,11 @@ fn subscribe_close(inner: &Arc<SessionInner>, listener: Arc<dyn Fn() + Send + Sy
     };
     let inner = inner.clone();
     Box::new(move || {
-        inner.shared.lock().close_listeners.retain(|(candidate, _)| *candidate != id);
+        inner
+            .shared
+            .lock()
+            .close_listeners
+            .retain(|(candidate, _)| *candidate != id);
     })
 }
 
@@ -1762,7 +1959,9 @@ fn attach_observer(
     // it would never hear the close it missed.
     inner.assert_usable()?;
     // Attached, the incarnation stays cached; once its last observer detaches, or it retires, it is idle again.
-    let unpin = Arc::new(Mutex::new(Some(inner.pin_document(&loaded.address_id, loaded.record.id))));
+    let unpin = Arc::new(Mutex::new(Some(
+        inner.pin_document(&loaded.address_id, loaded.record.id),
+    )));
     let unpin_for_parts = unpin.clone();
     parts.push(Box::new(move || {
         if let Some(unpin) = unpin_for_parts.lock().take() {
@@ -1786,7 +1985,11 @@ fn attach_observer(
                     continue;
                 }
                 // A document state's frames carry no caller cancellation; a watch observes its own cancellation.
-                let frame_context = if state_frames { without_abort_signal(context) } else { context.clone() };
+                let frame_context = if state_frames {
+                    without_abort_signal(context)
+                } else {
+                    context.clone()
+                };
                 let ops = observed_operations(&mut observed.lock(), change);
                 // A migration-only base changes nothing for an observer of the new version.
                 if ops.is_empty() {
@@ -1804,10 +2007,8 @@ fn attach_observer(
     );
     parts.push(Box::new(move || unsubscribe_commit()));
     let close_inner = inner.clone();
-    let unsubscribe_close = subscribe_close(
-        inner,
-        Arc::new(move || on_close(close_inner.failure())),
-    );
+    let unsubscribe_close =
+        subscribe_close(inner, Arc::new(move || on_close(close_inner.failure())));
     parts.push(Box::new(move || unsubscribe_close()));
     Ok(())
 }

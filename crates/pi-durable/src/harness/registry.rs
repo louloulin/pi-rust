@@ -12,7 +12,11 @@ use crate::error::{Error, Result};
 
 /// Built-in task definitions every registry holds; they are not an extension and cannot be removed or replaced.
 pub fn builtin_tasks() -> Vec<Task> {
-    vec![super::generation::generation_task().clone(), super::tool::tool_task().clone(), super::compaction::compaction_task().clone()]
+    vec![
+        super::generation::generation_task().clone(),
+        super::tool::tool_task().clone(),
+        super::compaction::compaction_task().clone(),
+    ]
 }
 
 struct RegistryState {
@@ -31,7 +35,10 @@ pub struct RegistrySnapshot {
 
 impl RegistrySnapshot {
     fn build(extensions: Vec<Arc<Extension>>) -> Result<Self> {
-        let by_name = extensions.iter().map(|extension| (extension.name.clone(), extension.clone())).collect();
+        let by_name = extensions
+            .iter()
+            .map(|extension| (extension.name.clone(), extension.clone()))
+            .collect();
         let mut tasks = HashMap::new();
         let mut task_order = Vec::new();
         for task in builtin_tasks() {
@@ -42,13 +49,23 @@ impl RegistrySnapshot {
             for task in &extension.tasks {
                 let name = task.definition.name.clone();
                 if tasks.contains_key(&name) {
-                    return Err(Error::msg(format!("Task {name} of extension {} is already installed", extension.name)));
+                    return Err(Error::msg(format!(
+                        "Task {name} of extension {} is already installed",
+                        extension.name
+                    )));
                 }
                 task_order.push(name.clone());
                 tasks.insert(name, task.clone());
             }
         }
-        Ok(RegistrySnapshot { state: Arc::new(RegistryState { extensions, by_name, tasks, task_order }) })
+        Ok(RegistrySnapshot {
+            state: Arc::new(RegistryState {
+                extensions,
+                by_name,
+                tasks,
+                task_order,
+            }),
+        })
     }
 
     /// Whether both are the same published state.
@@ -71,7 +88,12 @@ impl RegistrySnapshot {
         self.state
             .extensions
             .iter()
-            .flat_map(|extension| extension.tools.iter().map(|tool| (extension.clone(), tool.clone())))
+            .flat_map(|extension| {
+                extension
+                    .tools
+                    .iter()
+                    .map(|tool| (extension.clone(), tool.clone()))
+            })
             .collect()
     }
 
@@ -80,13 +102,22 @@ impl RegistrySnapshot {
         self.state
             .extensions
             .iter()
-            .flat_map(|extension| extension.sections.iter().map(|section| (extension.clone(), section.clone())))
+            .flat_map(|extension| {
+                extension
+                    .sections
+                    .iter()
+                    .map(|section| (extension.clone(), section.clone()))
+            })
             .collect()
     }
 
     /// Built-in and installed task definitions.
     pub fn tasks(&self) -> Vec<Task> {
-        self.state.task_order.iter().filter_map(|name| self.state.tasks.get(name).cloned()).collect()
+        self.state
+            .task_order
+            .iter()
+            .filter_map(|name| self.state.tasks.get(name).cloned())
+            .collect()
     }
 
     /// The definition named `name`.
@@ -120,7 +151,9 @@ impl Registry {
     pub fn new() -> Self {
         Registry {
             inner: Arc::new(RegistryInner {
-                current: Mutex::new(RegistrySnapshot::build(Vec::new()).expect("built-in tasks are unique")),
+                current: Mutex::new(
+                    RegistrySnapshot::build(Vec::new()).expect("built-in tasks are unique"),
+                ),
                 listeners: Mutex::new(Vec::new()),
                 next: Mutex::new(0),
             }),
@@ -133,7 +166,10 @@ impl Registry {
     }
 
     /// Called synchronously after every publication; returns a function that unsubscribes.
-    pub fn subscribe(&self, listener: impl Fn() + Send + Sync + 'static) -> Box<dyn FnOnce() + Send + Sync> {
+    pub fn subscribe(
+        &self,
+        listener: impl Fn() + Send + Sync + 'static,
+    ) -> Box<dyn FnOnce() + Send + Sync> {
         let id = {
             let mut next = self.inner.next.lock();
             *next += 1;
@@ -141,7 +177,12 @@ impl Registry {
         };
         self.inner.listeners.lock().push((id, Arc::new(listener)));
         let inner = self.inner.clone();
-        Box::new(move || inner.listeners.lock().retain(|(candidate, _)| *candidate != id))
+        Box::new(move || {
+            inner
+                .listeners
+                .lock()
+                .retain(|(candidate, _)| *candidate != id)
+        })
     }
 
     /// Internal, for tests: how many subscriptions are live (`countingReader` of the TypeScript tests).
@@ -155,7 +196,10 @@ impl Registry {
         validate_extension(&extension)?;
         let current = self.snapshot();
         let mut next: Vec<Arc<Extension>> = current.installed().to_vec();
-        match next.iter().position(|installed| installed.name == extension.name) {
+        match next
+            .iter()
+            .position(|installed| installed.name == extension.name)
+        {
             Some(index) => next[index] = extension,
             None => next.push(extension),
         }
@@ -165,10 +209,19 @@ impl Registry {
     /// Remove the installed extension named `extension.name`, whichever object it is. A later install appends.
     pub fn uninstall(&self, name: &str) -> Result<()> {
         let current = self.snapshot();
-        if !current.installed().iter().any(|installed| installed.name == name) {
+        if !current
+            .installed()
+            .iter()
+            .any(|installed| installed.name == name)
+        {
             return Ok(());
         }
-        let next = current.installed().iter().filter(|installed| installed.name != name).cloned().collect();
+        let next = current
+            .installed()
+            .iter()
+            .filter(|installed| installed.name != name)
+            .cloned()
+            .collect();
         self.publish(next)
     }
 
@@ -176,7 +229,13 @@ impl Registry {
     fn publish(&self, extensions: Vec<Arc<Extension>>) -> Result<()> {
         let snapshot = RegistrySnapshot::build(extensions)?;
         *self.inner.current.lock() = snapshot;
-        let listeners: Vec<Listener> = self.inner.listeners.lock().iter().map(|(_, listener)| listener.clone()).collect();
+        let listeners: Vec<Listener> = self
+            .inner
+            .listeners
+            .lock()
+            .iter()
+            .map(|(_, listener)| listener.clone())
+            .collect();
         for listener in listeners {
             listener();
         }
@@ -188,7 +247,10 @@ fn validate_extension(extension: &Extension) -> Result<()> {
     let mut tools = std::collections::HashSet::new();
     for tool in &extension.tools {
         if !tools.insert(tool.name.clone()) {
-            return Err(Error::msg(format!("Extension {} has two tools named {}", extension.name, tool.name)));
+            return Err(Error::msg(format!(
+                "Extension {} has two tools named {}",
+                extension.name, tool.name
+            )));
         }
     }
     let mut sections = std::collections::HashSet::new();
@@ -196,7 +258,8 @@ fn validate_extension(extension: &Extension) -> Result<()> {
         let valid = {
             let mut chars = section.key.chars();
             chars.next().is_some_and(|c| c.is_ascii_lowercase())
-                && chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_' || c == '-')
+                && chars
+                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_' || c == '-')
         };
         if !valid {
             return Err(Error::type_error(format!(

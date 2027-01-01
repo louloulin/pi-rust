@@ -1156,7 +1156,10 @@ mod tests {
         assert_eq!(canonical_provider_id("azure"), "azure-openai-responses");
         assert_eq!(canonical_provider_id("openai"), "openai");
         assert!(find_model_spec("azure", "gpt-5.4").is_some() || !aliased.models.is_empty());
-        assert_eq!(api_key_env_vars("azure"), api_key_env_vars("azure-openai-responses"));
+        assert_eq!(
+            api_key_env_vars("azure"),
+            api_key_env_vars("azure-openai-responses")
+        );
     }
 
     #[test]

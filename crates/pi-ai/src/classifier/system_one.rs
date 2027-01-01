@@ -40,15 +40,23 @@ pub(crate) fn join_url(base_url: &str, segment: &str) -> String {
     format!("{}/{segment}", base_url.trim_end_matches('/'))
 }
 
-fn probabilities(label: &str, value: Option<&Value>, id: &str) -> Result<std::collections::BTreeMap<String, f64>, String> {
+fn probabilities(
+    label: &str,
+    value: Option<&Value>,
+    id: &str,
+) -> Result<std::collections::BTreeMap<String, f64>, String> {
     let Some(object) = value.and_then(Value::as_object) else {
         return Err(format!("{label} returned invalid probabilities for {id}"));
     };
     object
         .iter()
         .map(|(key, probability)| {
-            required_number(label, Some(probability), &format!("probability for {id}.{key}"))
-                .map(|probability| (key.clone(), probability))
+            required_number(
+                label,
+                Some(probability),
+                &format!("probability for {id}.{key}"),
+            )
+            .map(|probability| (key.clone(), probability))
         })
         .collect()
 }
@@ -148,15 +156,10 @@ pub(crate) async fn classify_system_one(
         }
         let body = wire_request(context)?;
         let url = (transport.url)(model);
-        let response = post_classifier_request(
-            &url,
-            model,
-            (transport.payload)(model, body),
-            options,
-            &[],
-        )
-        .await
-        .map_err(|error| error_message(transport.label, &error))?;
+        let response =
+            post_classifier_request(&url, model, (transport.payload)(model, body), options, &[])
+                .await
+                .map_err(|error| error_message(transport.label, &error))?;
         let result = (transport.output)(&response)?;
         // Set before parsing answers: a request with malformed answers was
         // still billed.
@@ -252,7 +255,9 @@ fn cloudflare_output(body: &Value) -> Result<&Map<String, Value>, String> {
             Some(other) => other.to_string(),
             None => "undefined".to_string(),
         };
-        return Err(format!("{CLOUDFLARE_LABEL} run did not complete (state: {state})"));
+        return Err(format!(
+            "{CLOUDFLARE_LABEL} run did not complete (state: {state})"
+        ));
     }
     result
         .get("result")

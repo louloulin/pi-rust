@@ -15,7 +15,10 @@ pub fn range_decoder() -> RangeDecoder {
 impl RangeDecoder {
     /// Decode `bytes`, holding back an incomplete character unless `last`.
     pub fn decode(&mut self, bytes: &[u8], last: bool) -> String {
-        let capacity = self.0.max_utf8_buffer_length(bytes.len()).unwrap_or(bytes.len() * 3 + 8);
+        let capacity = self
+            .0
+            .max_utf8_buffer_length(bytes.len())
+            .unwrap_or(bytes.len() * 3 + 8);
         let mut out = String::with_capacity(capacity);
         let _ = self.0.decode_to_string(bytes, &mut out, last);
         out
@@ -41,7 +44,10 @@ impl Default for StreamDecoder {
 
 impl StreamDecoder {
     pub fn new() -> Self {
-        StreamDecoder { decoder: range_decoder(), started: false }
+        StreamDecoder {
+            decoder: range_decoder(),
+            started: false,
+        }
     }
 
     /// Text for `bytes`, holding back an incomplete character.

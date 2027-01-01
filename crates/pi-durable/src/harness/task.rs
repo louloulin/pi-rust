@@ -49,28 +49,48 @@ pub enum NextTaskState {
 impl NextTaskState {
     /// `Running` with a serializable checkpoint.
     pub fn running(checkpoint: &impl Serialize) -> Result<Self> {
-        Ok(NextTaskState::Running { checkpoint: serde_json::to_value(checkpoint)? })
+        Ok(NextTaskState::Running {
+            checkpoint: serde_json::to_value(checkpoint)?,
+        })
     }
 
     /// `Waiting` with a serializable checkpoint.
-    pub fn waiting(checkpoint: &impl Serialize, on: Vec<TaskId>, policy: JoinPolicy) -> Result<Self> {
-        Ok(NextTaskState::Waiting { checkpoint: serde_json::to_value(checkpoint)?, on, policy })
+    pub fn waiting(
+        checkpoint: &impl Serialize,
+        on: Vec<TaskId>,
+        policy: JoinPolicy,
+    ) -> Result<Self> {
+        Ok(NextTaskState::Waiting {
+            checkpoint: serde_json::to_value(checkpoint)?,
+            on,
+            policy,
+        })
     }
 
     /// `Terminal` completed with a serializable result.
     pub fn completed(result: &impl Serialize) -> Result<Self> {
-        Ok(NextTaskState::Terminal { outcome: TaskOutcome::Completed { result: serde_json::to_value(result)? } })
+        Ok(NextTaskState::Terminal {
+            outcome: TaskOutcome::Completed {
+                result: serde_json::to_value(result)?,
+            },
+        })
     }
 
     /// `Terminal` aborted.
     pub fn aborted(reason: Option<String>) -> Self {
-        NextTaskState::Terminal { outcome: TaskOutcome::Aborted { reason, result: None } }
+        NextTaskState::Terminal {
+            outcome: TaskOutcome::Aborted {
+                reason,
+                result: None,
+            },
+        }
     }
 }
 
 /// Runs one checkpoint phase. It must commit a changed checkpoint or a terminal outcome through
 /// [`TaskRuntime::commit`]; returning without durable progress faults the task.
-pub type PhaseHandler = Arc<dyn Fn(RunningTask, TaskRuntime, Context) -> BoxFuture<'static, Result<()>> + Send + Sync>;
+pub type PhaseHandler =
+    Arc<dyn Fn(RunningTask, TaskRuntime, Context) -> BoxFuture<'static, Result<()>> + Send + Sync>;
 
 /// Converts a record stored by an older version: `(input, checkpoint, from_version)` to `(input, checkpoint)`.
 pub type MigrateFn = Arc<dyn Fn(&Value, &Value, u32) -> Result<(Value, Value)> + Send + Sync>;
@@ -175,7 +195,9 @@ impl TaskBuilder {
 
     /// Finish the definition.
     pub fn build(self) -> Task {
-        Task { definition: Arc::new(self.definition) }
+        Task {
+            definition: Arc::new(self.definition),
+        }
     }
 }
 
@@ -197,6 +219,10 @@ pub fn input_of<T: serde::de::DeserializeOwned>(task: &TaskRecord) -> Result<T> 
 
 /// Deserialize a running task's checkpoint.
 pub fn state_of<T: serde::de::DeserializeOwned>(task: &TaskRecord) -> Result<T> {
-    serde_json::from_value(checkpoint_of(task).clone())
-        .map_err(|error| Error::msg(format!("Task {} has an invalid checkpoint: {error}", task.id)))
+    serde_json::from_value(checkpoint_of(task).clone()).map_err(|error| {
+        Error::msg(format!(
+            "Task {} has an invalid checkpoint: {error}",
+            task.id
+        ))
+    })
 }

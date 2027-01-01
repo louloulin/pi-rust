@@ -16,7 +16,8 @@ use pi_codemode::{CodemodeError, CodemodeErrorKind, CodemodeOutputItem, Codemode
 use serde_json::{json, Value};
 
 /// Writes a file of the result under a fixed name; its path, or why it could not be written.
-pub type OutputFile = Arc<dyn Fn(String, Vec<u8>) -> BoxFuture<'static, Result<String, String>> + Send + Sync>;
+pub type OutputFile =
+    Arc<dyn Fn(String, Vec<u8>) -> BoxFuture<'static, Result<String, String>> + Send + Sync>;
 
 /// The tool's output limits, which the Harness enforces by cutting without a spill file: results stay inside them.
 #[derive(Clone, Copy, Debug)]
@@ -90,7 +91,10 @@ fn value_text(value: &Value) -> String {
 /// Lay out the script's output so the model can tell items apart: with more than one text item, each starts with a
 /// `==> text N/M <==` line; `console` lines follow all other output in one `<console_output>` block.
 fn format_items(output: &[CodemodeOutputItem]) -> Vec<Value> {
-    let total = output.iter().filter(|item| matches!(item, CodemodeOutputItem::Text { console: false, .. })).count();
+    let total = output
+        .iter()
+        .filter(|item| matches!(item, CodemodeOutputItem::Text { console: false, .. }))
+        .count();
     let mut items = Vec::new();
     let mut console_lines: Vec<&str> = Vec::new();
     let mut index = 0;
@@ -99,15 +103,28 @@ fn format_items(output: &[CodemodeOutputItem]) -> Vec<Value> {
             CodemodeOutputItem::Image { data, mime_type } => {
                 items.push(json!({"type": "image", "data": data, "mimeType": mime_type}));
             }
-            CodemodeOutputItem::Text { text, console: true } => console_lines.push(text),
-            CodemodeOutputItem::Text { text, console: false } => {
+            CodemodeOutputItem::Text {
+                text,
+                console: true,
+            } => console_lines.push(text),
+            CodemodeOutputItem::Text {
+                text,
+                console: false,
+            } => {
                 index += 1;
-                items.push(text_item(if total > 1 { format!("==> text {index}/{total} <==\n{text}") } else { text.clone() }));
+                items.push(text_item(if total > 1 {
+                    format!("==> text {index}/{total} <==\n{text}")
+                } else {
+                    text.clone()
+                }));
             }
         }
     }
     if !console_lines.is_empty() {
-        items.push(text_item(format!("<console_output>\n{}\n</console_output>", console_lines.join("\n"))));
+        items.push(text_item(format!(
+            "<console_output>\n{}\n</console_output>",
+            console_lines.join("\n")
+        )));
     }
     items
 }
@@ -147,11 +164,22 @@ fn join_adjacent_text(items: Vec<Value>) -> Vec<Value> {
 
 /// Apply the token budget: when the combined text exceeds it, the text items become one item that keeps the start and
 /// end of the text, and images follow it. The complete text is written to a temp file.
-async fn truncate(items: Vec<Value>, max_tokens: u64, limits: Limits, write: &OutputFile) -> (Vec<Value>, Option<String>) {
-    let texts: Vec<&str> = items.iter().filter(|item| is_text(item)).map(text_of).collect();
+async fn truncate(
+    items: Vec<Value>,
+    max_tokens: u64,
+    limits: Limits,
+    write: &OutputFile,
+) -> (Vec<Value>, Option<String>) {
+    let texts: Vec<&str> = items
+        .iter()
+        .filter(|item| is_text(item))
+        .map(text_of)
+        .collect();
     let combined = texts.join("\n");
     // Within the limits too: a UTF-16 unit is at most 3 UTF-8 bytes, and the rest of the result is a few short lines.
-    let token_budget = usize::try_from(max_tokens).unwrap_or(usize::MAX).saturating_mul(CHARS_PER_TOKEN);
+    let token_budget = usize::try_from(max_tokens)
+        .unwrap_or(usize::MAX)
+        .saturating_mul(CHARS_PER_TOKEN);
     let budget = token_budget.min(limits.max_bytes / 4);
     let line_budget = limits.max_lines.saturating_sub(LINE_MARGIN) / 2;
     let lines = combined.split('\n').count();
@@ -161,7 +189,11 @@ async fn truncate(items: Vec<Value>, max_tokens: u64, limits: Limits, write: &Ou
     }
     let head_chars = budget / 2;
     let tail_chars = budget - head_chars;
-    let head: String = head_units(&combined, head_chars).split('\n').take(line_budget).collect::<Vec<_>>().join("\n");
+    let head: String = head_units(&combined, head_chars)
+        .split('\n')
+        .take(line_budget)
+        .collect::<Vec<_>>()
+        .join("\n");
     let tail_text = tail_units(&combined, tail_chars);
     let tail = if tail_chars > 0 {
         let tail_lines: Vec<&str> = tail_text.split('\n').collect();
@@ -169,7 +201,9 @@ async fn truncate(items: Vec<Value>, max_tokens: u64, limits: Limits, write: &Ou
     } else {
         String::new()
     };
-    let removed = combined_len.saturating_sub(js_len(&head)).saturating_sub(js_len(&tail));
+    let removed = combined_len
+        .saturating_sub(js_len(&head))
+        .saturating_sub(js_len(&tail));
     let mut text = format!(
         "Warning: truncated output (original token count: {})\nTotal output lines: {lines}\n\n{head}…{} tokens truncated…{tail}",
         combined_len.div_ceil(CHARS_PER_TOKEN),
@@ -177,7 +211,9 @@ async fn truncate(items: Vec<Value>, max_tokens: u64, limits: Limits, write: &Ou
     );
     let spilled = write("output.txt".to_owned(), combined.into_bytes()).await;
     match &spilled {
-        Ok(path) => text.push_str(&format!("\n\n[Full output: {path} (read with offset/limit)]")),
+        Ok(path) => text.push_str(&format!(
+            "\n\n[Full output: {path} (read with offset/limit)]"
+        )),
         Err(error) => text.push_str(&format!("\n\n[Could not save the full output: {error}]")),
     }
     let mut result = vec![text_item(text)];
@@ -194,19 +230,31 @@ async fn save_images(items: Vec<Value>, write: &OutputFile) -> Vec<Value> {
             result.push(item);
             continue;
         }
-        let data = item.get("data").and_then(Value::as_str).unwrap_or("").to_owned();
+        let data = item
+            .get("data")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_owned();
         let label = match labels.get(&data) {
             Some(label) => label.clone(),
             None => {
                 let index = labels.len() + 1;
                 let mime_type = item.get("mimeType").and_then(Value::as_str).unwrap_or("");
-                let cleaned: String = data.chars().filter(|c| !c.is_whitespace() && *c != '=').collect();
+                let cleaned: String = data
+                    .chars()
+                    .filter(|c| !c.is_whitespace() && *c != '=')
+                    .collect();
                 let label = match STANDARD_NO_PAD.decode(cleaned) {
                     Ok(bytes) => {
                         let kind = format!("{mime_type}, {} bytes", bytes.len());
                         // A failed write must not discard the result of a script whose calls already ran: it becomes
                         // part of the label.
-                        match write(format!("image-{index}{}", image_extension(mime_type)), bytes).await {
+                        match write(
+                            format!("image-{index}{}", image_extension(mime_type)),
+                            bytes,
+                        )
+                        .await
+                        {
                             Ok(path) => format!("[Image saved to {path} ({kind})]"),
                             Err(error) => format!("[Image ({kind}) could not be saved: {error}]"),
                         }
@@ -225,10 +273,13 @@ async fn save_images(items: Vec<Value>, write: &OutputFile) -> Vec<Value> {
 
 fn format_error(error: &CodemodeError, calls: &[(String, String)]) -> String {
     let head = match error.kind {
-        CodemodeErrorKind::Script => error
-            .stack
-            .clone()
-            .unwrap_or_else(|| format!("{}: {}", error.name.as_deref().unwrap_or("Error"), error.message)),
+        CodemodeErrorKind::Script => error.stack.clone().unwrap_or_else(|| {
+            format!(
+                "{}: {}",
+                error.name.as_deref().unwrap_or("Error"),
+                error.message
+            )
+        }),
         CodemodeErrorKind::Timeout => format!("Script timed out: {}", error.message),
         CodemodeErrorKind::Aborted => format!("Script aborted: {}", error.message),
         CodemodeErrorKind::Sandbox => format!("Script sandbox failed: {}", error.message),
@@ -236,8 +287,14 @@ fn format_error(error: &CodemodeError, calls: &[(String, String)]) -> String {
     let summary = if calls.is_empty() {
         "No tool calls were made.".to_owned()
     } else {
-        let listed: Vec<String> = calls.iter().map(|(name, status)| format!("{name} ({status})")).collect();
-        format!("Tool calls made before the failure (they are not undone): {}", listed.join(", "))
+        let listed: Vec<String> = calls
+            .iter()
+            .map(|(name, status)| format!("{name} ({status})"))
+            .collect();
+        format!(
+            "Tool calls made before the failure (they are not undone): {}",
+            listed.join(", ")
+        )
     };
     format!("{head}\n\n{summary}")
 }
@@ -259,14 +316,23 @@ pub struct FormatOptions {
 }
 
 /// The tool result's content for a script's result, and the path of the complete text when it was cut.
-pub async fn format_result(result: &CodemodeResult, options: &FormatOptions) -> (Vec<Value>, Option<String>) {
+pub async fn format_result(
+    result: &CodemodeResult,
+    options: &FormatOptions,
+) -> (Vec<Value>, Option<String>) {
     let mut output = result.output.clone();
     if let Some(value) = result.value() {
-        output.push(CodemodeOutputItem::Text { text: value_text(value), console: false });
+        output.push(CodemodeOutputItem::Text {
+            text: value_text(value),
+            console: false,
+        });
     }
     let mut items = format_items(&output);
     if let Err(error) = &result.outcome {
-        items.push(text_item(format!("Script error:\n{}", format_error(error, &options.calls))));
+        items.push(text_item(format!(
+            "Script error:\n{}",
+            format_error(error, &options.calls)
+        )));
     }
     let generated = options.generated_images;
     if generated > 0 && !items.iter().any(is_image) {
@@ -275,13 +341,22 @@ pub async fn format_result(result: &CodemodeResult, options: &FormatOptions) -> 
             if generated == 1 { "" } else { "s" }
         )));
     }
-    let (truncated, full_output_path) =
-        truncate(join_adjacent_text(items), options.max_output_tokens, options.limits, &options.write).await;
+    let (truncated, full_output_path) = truncate(
+        join_adjacent_text(items),
+        options.max_output_tokens,
+        options.limits,
+        &options.write,
+    )
+    .await;
     // After truncation, which joins the text items and moves images after them, so each path stays next to its image.
     let content = join_adjacent_text(save_images(truncated, &options.write).await);
     let header = format!(
         "{}\nWall time {:.1} seconds\nOutput:\n",
-        if result.is_ok() { "Script completed" } else { "Script failed" },
+        if result.is_ok() {
+            "Script completed"
+        } else {
+            "Script failed"
+        },
         options.wall_ms as f64 / 1000.0
     );
     let mut all = vec![text_item(header)];

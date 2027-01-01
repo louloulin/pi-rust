@@ -59,7 +59,10 @@ pub fn stream_api_documentation() -> String {
             ],
         },
     });
-    format!("{}\n", serde_json::to_string_pretty(&documentation).unwrap_or_default())
+    format!(
+        "{}\n",
+        serde_json::to_string_pretty(&documentation).unwrap_or_default()
+    )
 }
 
 /// Which vendor protocol the fixture speaks.
@@ -99,7 +102,10 @@ fn handle(mode: AcmeMode, received: &AtomicBool, request: &RecordedRequest) -> F
     if request.method != "POST" {
         return FixtureResponse::error(405, "Expected POST");
     }
-    if !request.header("content-type").is_some_and(|value| value.starts_with("application/json")) {
+    if !request
+        .header("content-type")
+        .is_some_and(|value| value.starts_with("application/json"))
+    {
         return FixtureResponse::error(415, "Expected application/json");
     }
     let Some(payload) = request.json() else {
@@ -119,7 +125,10 @@ fn handle(mode: AcmeMode, received: &AtomicBool, request: &RecordedRequest) -> F
             if model != Some(STREAM_MODEL_ID) || prompt.is_none() || !streaming {
                 return FixtureResponse::error(422, "Invalid Acme Stream request");
             }
-            received.store(prompt.as_deref() == Some(STREAM_PROBE_PROMPT), Ordering::SeqCst);
+            received.store(
+                prompt.as_deref() == Some(STREAM_PROBE_PROMPT),
+                Ordering::SeqCst,
+            );
             let events = [
                 json!({ "type": "text_delta", "text": "ACME_" }),
                 json!({ "type": "text_delta", "text": "STREAM_OK" }),
@@ -127,16 +136,24 @@ fn handle(mode: AcmeMode, received: &AtomicBool, request: &RecordedRequest) -> F
                 json!({ "type": "done", "reason": "stop" }),
             ];
             let body: String = events.iter().map(|event| format!("{event}\n")).collect();
-            FixtureResponse { status: 200, content_type: "application/x-ndjson".into(), body }
+            FixtureResponse {
+                status: 200,
+                content_type: "application/x-ndjson".into(),
+                body,
+            }
         }
         AcmeMode::OpenAi => {
-            if request.header("authorization") != Some(format!("Bearer {OPENAI_API_KEY}").as_str()) {
+            if request.header("authorization") != Some(format!("Bearer {OPENAI_API_KEY}").as_str())
+            {
                 return FixtureResponse::error(401, "Invalid Acme credential");
             }
             if model != Some(OPENAI_MODEL_ID) || prompt.is_none() || !streaming {
                 return FixtureResponse::error(422, "Invalid OpenAI-compatible request");
             }
-            received.store(prompt.as_deref() == Some(OPENAI_PROBE_PROMPT), Ordering::SeqCst);
+            received.store(
+                prompt.as_deref() == Some(OPENAI_PROBE_PROMPT),
+                Ordering::SeqCst,
+            );
             FixtureResponse::sse(sse_text(OPENAI_MODEL_ID, OPENAI_PROBE_RESPONSE, 3, 2))
         }
     }
@@ -148,7 +165,10 @@ impl AcmeServer {
         let received_valid_request = Arc::new(AtomicBool::new(false));
         let flag = Arc::clone(&received_valid_request);
         let server = FixtureServer::start(move |request| handle(mode, &flag, request))?;
-        Ok(Self { server, received_valid_request })
+        Ok(Self {
+            server,
+            received_valid_request,
+        })
     }
 
     /// Forget whether the probe was received.
@@ -184,7 +204,12 @@ pub struct HttpReply {
 }
 
 /// POST JSON over a raw TCP connection (no HTTP client dependency needed).
-pub fn post_json(origin: &str, path: &str, headers: &[(&str, &str)], payload: &Value) -> std::io::Result<HttpReply> {
+pub fn post_json(
+    origin: &str,
+    path: &str,
+    headers: &[(&str, &str)],
+    payload: &Value,
+) -> std::io::Result<HttpReply> {
     let address = origin.trim_start_matches("http://");
     let body = payload.to_string();
     let mut head = format!(
@@ -201,8 +226,16 @@ pub fn post_json(origin: &str, path: &str, headers: &[(&str, &str)], payload: &V
     let mut raw = String::new();
     stream.read_to_string(&mut raw)?;
     let (head, body) = raw.split_once("\r\n\r\n").unwrap_or((raw.as_str(), ""));
-    let status = head.split_whitespace().nth(1).and_then(|code| code.parse().ok()).unwrap_or(0);
-    Ok(HttpReply { status, head: head.to_ascii_lowercase(), body: body.to_string() })
+    let status = head
+        .split_whitespace()
+        .nth(1)
+        .and_then(|code| code.parse().ok())
+        .unwrap_or(0);
+    Ok(HttpReply {
+        status,
+        head: head.to_ascii_lowercase(),
+        body: body.to_string(),
+    })
 }
 
 /// Concatenate the streamed text of an Acme reply for `mode`.
@@ -213,7 +246,12 @@ pub fn streamed_text(mode: AcmeMode, raw: &str) -> String {
             .filter(|line| !line.is_empty())
             .filter_map(|line| serde_json::from_str::<Value>(line).ok())
             .filter(|event| event.get("type").and_then(Value::as_str) == Some("text_delta"))
-            .filter_map(|event| event.get("text").and_then(Value::as_str).map(str::to_string))
+            .filter_map(|event| {
+                event
+                    .get("text")
+                    .and_then(Value::as_str)
+                    .map(str::to_string)
+            })
             .collect(),
         AcmeMode::OpenAi => raw
             .lines()
@@ -288,7 +326,13 @@ mod tests {
     #[test]
     fn accepts_the_probe_request_and_records_it() {
         each_fixture(|fixture, server| {
-            let reply = post_json(server.origin(), fixture.path, fixture.headers, &body(fixture.model, fixture.prompt, true)).unwrap();
+            let reply = post_json(
+                server.origin(),
+                fixture.path,
+                fixture.headers,
+                &body(fixture.model, fixture.prompt, true),
+            )
+            .unwrap();
             assert_eq!(reply.status, 200);
             assert!(reply.head.contains(fixture.content_type), "{}", reply.head);
             assert_eq!(streamed_text(fixture.mode, &reply.body), fixture.response);
@@ -315,7 +359,13 @@ mod tests {
     #[test]
     fn rejects_a_malformed_request_with_422_and_does_not_record_a_probe() {
         each_fixture(|fixture, server| {
-            let reply = post_json(server.origin(), fixture.path, fixture.headers, &body(fixture.model, fixture.prompt, false)).unwrap();
+            let reply = post_json(
+                server.origin(),
+                fixture.path,
+                fixture.headers,
+                &body(fixture.model, fixture.prompt, false),
+            )
+            .unwrap();
             assert_eq!(reply.status, 422);
             assert_eq!(reply.body, fixture.invalid);
             assert!(!server.valid_request_received());
@@ -325,7 +375,13 @@ mod tests {
     #[test]
     fn does_not_treat_a_non_probe_success_as_the_probe() {
         each_fixture(|fixture, server| {
-            let reply = post_json(server.origin(), fixture.path, fixture.headers, &body(fixture.model, "hello", true)).unwrap();
+            let reply = post_json(
+                server.origin(),
+                fixture.path,
+                fixture.headers,
+                &body(fixture.model, "hello", true),
+            )
+            .unwrap();
             assert_eq!(reply.status, 200);
             assert!(!server.valid_request_received());
         });
@@ -334,7 +390,13 @@ mod tests {
     #[test]
     fn clears_the_probe_flag_on_reset() {
         each_fixture(|fixture, server| {
-            post_json(server.origin(), fixture.path, fixture.headers, &body(fixture.model, fixture.prompt, true)).unwrap();
+            post_json(
+                server.origin(),
+                fixture.path,
+                fixture.headers,
+                &body(fixture.model, fixture.prompt, true),
+            )
+            .unwrap();
             assert!(server.valid_request_received());
             server.reset();
             assert!(!server.valid_request_received());
@@ -345,9 +407,15 @@ mod tests {
     fn rejects_unknown_paths_methods_and_shapes() {
         let server = AcmeServer::start(AcmeMode::Stream).unwrap();
         let wrong_path = post_json(server.origin(), "/nope", &[], &json!({})).unwrap();
-        assert_eq!((wrong_path.status, wrong_path.body.as_str()), (404, "Unknown endpoint"));
+        assert_eq!(
+            (wrong_path.status, wrong_path.body.as_str()),
+            (404, "Unknown endpoint")
+        );
         let not_object = post_json(server.origin(), "/generate", &[], &json!([1])).unwrap();
-        assert_eq!((not_object.status, not_object.body.as_str()), (422, "Expected a JSON object"));
+        assert_eq!(
+            (not_object.status, not_object.body.as_str()),
+            (422, "Expected a JSON object")
+        );
     }
 
     #[test]

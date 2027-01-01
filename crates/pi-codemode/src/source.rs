@@ -141,11 +141,9 @@ pub fn parse_codemode_source(input: &str) -> Result<ParsedCodemodeSource, Codemo
         ));
     }
     let lines: Vec<&str> = input.split('\n').collect();
-    if let Some(misplaced) = lines
-        .iter()
-        .enumerate()
-        .position(|(index, line)| index > 0 && js_trim_start(line).starts_with(CODEMODE_OPTIONS_PREFIX))
-    {
+    if let Some(misplaced) = lines.iter().enumerate().position(|(index, line)| {
+        index > 0 && js_trim_start(line).starts_with(CODEMODE_OPTIONS_PREFIX)
+    }) {
         return Err(CodemodeSourceError::new(format!(
             "The {CODEMODE_OPTIONS_PREFIX} line must be the first line of the input; found one on line {}",
             misplaced + 1

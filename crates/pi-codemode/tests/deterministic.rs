@@ -23,7 +23,11 @@ const STARTED_AT: f64 = 1_768_471_200_000.0; // 2026-01-15T10:00:00Z in ms since
 const PINNED_SEED_ZERO: [f64; 2] = [0.3588899754427616, 0.6752904796446454];
 const PINNED_FIRST_RANDOM: f64 = 0.18967728553554145;
 
-fn sandbox(backend: Backend, memory_limit_bytes: Option<usize>, delay_first: bool) -> CodemodeSandbox {
+fn sandbox(
+    backend: Backend,
+    memory_limit_bytes: Option<usize>,
+    delay_first: bool,
+) -> CodemodeSandbox {
     let options = SandboxOptions {
         memory_limit_bytes,
         ..SandboxOptions::default()
@@ -63,7 +67,11 @@ impl Recorded {
         self.idles.lock().unwrap().clone()
     }
     fn fingerprint(&self) -> String {
-        self.fingerprint.lock().unwrap().clone().expect("fingerprint")
+        self.fingerprint
+            .lock()
+            .unwrap()
+            .clone()
+            .expect("fingerprint")
     }
     async fn result(&self) -> CodemodeResult {
         tokio::time::timeout(Duration::from_secs(20), self.run.result())
@@ -115,8 +123,13 @@ fn start(sandbox: &CodemodeSandbox, code: &str, config: Config) -> Recorded {
                     }
                     tokio::task::yield_now().await;
                 };
-                run.deliver(number, STARTED_AT + 1000.0 * number as f64, call.id, outcome)
-                    .expect("deliver");
+                run.deliver(
+                    number,
+                    STARTED_AT + 1000.0 * number as f64,
+                    call.id,
+                    outcome,
+                )
+                .expect("deliver");
             });
         })
     };
@@ -210,7 +223,11 @@ async fn same_calls_and_output_for_same_start_seed_and_results(backend: Backend)
         (
             result.outcome.clone(),
             result.output.clone(),
-            result.calls.iter().map(|c| (c.name.clone(), c.status)).collect::<Vec<_>>(),
+            result
+                .calls
+                .iter()
+                .map(|c| (c.name.clone(), c.status))
+                .collect::<Vec<_>>(),
             result.during,
         )
     };
@@ -231,14 +248,43 @@ async fn same_calls_and_output_for_same_start_seed_and_results(backend: Backend)
     assert_eq!(random, PINNED_FIRST_RANDOM);
 
     // The seed decides the random values, not the start time.
-    let later = start(&sandbox, code, Config { started_at: Some(STARTED_AT + 5000.0), ..Default::default() });
-    let reseeded = start(&sandbox, code, Config { seed: Some(2), ..Default::default() });
+    let later = start(
+        &sandbox,
+        code,
+        Config {
+            started_at: Some(STARTED_AT + 5000.0),
+            ..Default::default()
+        },
+    );
+    let reseeded = start(
+        &sandbox,
+        code,
+        Config {
+            seed: Some(2),
+            ..Default::default()
+        },
+    );
     later.result().await;
     reseeded.result().await;
-    assert_eq!(later.calls()[0].args.as_ref().unwrap()[2].as_f64().unwrap(), random);
-    assert_ne!(reseeded.calls()[0].args.as_ref().unwrap()[2].as_f64().unwrap(), random);
+    assert_eq!(
+        later.calls()[0].args.as_ref().unwrap()[2].as_f64().unwrap(),
+        random
+    );
+    assert_ne!(
+        reseeded.calls()[0].args.as_ref().unwrap()[2]
+            .as_f64()
+            .unwrap(),
+        random
+    );
     // Seed 0 has its own values.
-    let zero = start(&sandbox, "return [Math.random(), Math.random()]", Config { seed: Some(0), ..Default::default() });
+    let zero = start(
+        &sandbox,
+        "return [Math.random(), Math.random()]",
+        Config {
+            seed: Some(0),
+            ..Default::default()
+        },
+    );
     let zero_result = zero.result().await;
     assert_eq!(zero_result.value(), Some(&json!(PINNED_SEED_ZERO)));
     assert!(!PINNED_SEED_ZERO.contains(&random));
@@ -250,11 +296,21 @@ async fn runs_without_weakref_and_in_utc(backend: Backend) {
     let result = plain(code, &sandbox).result().await;
     assert_eq!(
         result.value(),
-        Some(&json!([0, 0, "undefined", "undefined", "2026-01-15T10:00:00.000Z", "Thu Jan 01 1970 00:00:00 GMT+0000 (Coordinated Universal Time)"]))
+        Some(&json!([
+            0,
+            0,
+            "undefined",
+            "undefined",
+            "2026-01-15T10:00:00.000Z",
+            "Thu Jan 01 1970 00:00:00 GMT+0000 (Coordinated Universal Time)"
+        ]))
     );
     // execute() is unchanged: every intrinsic.
     let plain_run = sandbox
-        .execute("return [typeof WeakRef, typeof FinalizationRegistry]", Default::default())
+        .execute(
+            "return [typeof WeakRef, typeof FinalizationRegistry]",
+            Default::default(),
+        )
         .await
         .unwrap();
     assert_eq!(plain_run.value(), Some(&json!(["function", "function"])));
@@ -271,8 +327,14 @@ async fn applies_results_in_seq_order(backend: Backend) {
     wait_for(|| recorded.calls().len() == 2 && recorded.idles().len() == 1).await;
     let calls = recorded.calls();
     // b is result 1 and a result 2, but a arrives first.
-    recorded.run.deliver(2, STARTED_AT + 2000.0, calls[0].id, ok(Value::Null)).unwrap();
-    recorded.run.deliver(1, STARTED_AT + 1000.0, calls[1].id, ok(Value::Null)).unwrap();
+    recorded
+        .run
+        .deliver(2, STARTED_AT + 2000.0, calls[0].id, ok(Value::Null))
+        .unwrap();
+    recorded
+        .run
+        .deliver(1, STARTED_AT + 1000.0, calls[1].id, ok(Value::Null))
+        .unwrap();
     assert_eq!(recorded.result().await.value(), Some(&json!(["b", "a"])));
     // No idle after the last result: the script finished in that drain, and the host stopped the VM.
     assert_eq!(recorded.idles(), vec![(0, 2), (1, 2)]);
@@ -285,7 +347,10 @@ async fn reports_the_fingerprint_and_calls_issued_after_each_result(backend: Bac
         &sandbox,
     );
     assert!(recorded.result().await.is_ok());
-    assert_eq!(recorded.events.lock().unwrap()[..3], ["started", "call 1", "idle 0"]);
+    assert_eq!(
+        recorded.events.lock().unwrap()[..3],
+        ["started", "call 1", "idle 0"]
+    );
     assert_eq!(recorded.idles(), vec![(0, 1), (1, 3), (2, 3)]);
     let calls: Vec<_> = recorded
         .calls()
@@ -303,7 +368,10 @@ async fn reports_the_fingerprint_and_calls_issued_after_each_result(backend: Bac
     let fingerprint = recorded.fingerprint();
     let parts: Vec<&str> = fingerprint.split(", ").collect();
     assert!(parts[0].starts_with("rquickjs-core "), "{fingerprint}");
-    assert!(parts[1].starts_with("prelude ") && parts[1].len() == "prelude ".len() + 8, "{fingerprint}");
+    assert!(
+        parts[1].starts_with("prelude ") && parts[1].len() == "prelude ".len() + 8,
+        "{fingerprint}"
+    );
     assert!(parts[2].starts_with("deterministic "), "{fingerprint}");
     assert!(parts[3].starts_with("stack "), "{fingerprint}");
     assert_eq!(parts[4], "heap 67108864");
@@ -314,7 +382,10 @@ async fn reports_the_fingerprint_and_calls_issued_after_each_result(backend: Bac
     }
 
     let same = plain("return 1", &sandbox);
-    let other = plain("return 1", &self::sandbox(backend, Some(32 * 1024 * 1024), false));
+    let other = plain(
+        "return 1",
+        &self::sandbox(backend, Some(32 * 1024 * 1024), false),
+    );
     same.result().await;
     other.result().await;
     assert_eq!(same.fingerprint(), fingerprint);
@@ -362,14 +433,23 @@ async fn numbers_calls_to_globals_with_tools_and_answers_errors_as_rejections(ba
     assert_eq!(result.value(), Some(&json!(["found"])));
     assert_eq!(
         result.output,
-        vec![pi_codemode::CodemodeOutputItem::Text { text: "no".into(), console: false }]
+        vec![pi_codemode::CodemodeOutputItem::Text {
+            text: "no".into(),
+            console: false
+        }]
     );
-    assert_eq!((calls[1].id, calls[1].target, calls[1].name.as_str()), (2, CallTarget::Tool, "echo"));
+    assert_eq!(
+        (calls[1].id, calls[1].target, calls[1].name.as_str()),
+        (2, CallTarget::Tool, "echo")
+    );
     // Calls to globals count as issued calls too.
     assert_eq!(recorded.idles()[..2], [(0, 1), (1, 2)]);
     assert_eq!(result.calls.len(), 1);
     assert_eq!(result.calls[0].name, "echo");
-    assert_eq!(result.calls[0].status, pi_codemode::CodemodeCallStatus::Error);
+    assert_eq!(
+        result.calls[0].status,
+        pi_codemode::CodemodeCallStatus::Error
+    );
 }
 
 async fn keeps_the_clock_monotonic_and_rejects_a_non_finite_clock_value(backend: Backend) {
@@ -379,10 +459,16 @@ async fn keeps_the_clock_monotonic_and_rejects_a_non_finite_clock_value(backend:
         &sandbox,
     );
     wait_for(|| recorded.calls().len() == 1).await;
-    let error = recorded.run.deliver(1, f64::NAN, 1, ok(Value::Null)).unwrap_err();
+    let error = recorded
+        .run
+        .deliver(1, f64::NAN, 1, ok(Value::Null))
+        .unwrap_err();
     assert!(error.to_string().contains("not a finite number"), "{error}");
     // A resumed host whose clock is behind the run's start.
-    recorded.run.deliver(1, STARTED_AT - 2000.0, 1, ok(Value::Null)).unwrap();
+    recorded
+        .run
+        .deliver(1, STARTED_AT - 2000.0, 1, ok(Value::Null))
+        .unwrap();
     assert_eq!(
         recorded.result().await.value(),
         Some(&json!([STARTED_AT as i64, STARTED_AT as i64, 0]))
@@ -399,12 +485,24 @@ async fn reports_the_result_the_vm_was_processing_when_the_script_ended(backend:
     let first = plain("return 1", &sandbox);
     let returned = returned.result().await;
     assert_eq!(returned.value(), Some(&json!(2)));
-    assert_eq!(returned.during, Some(pi_codemode::CodemodeDuring { seq: 2, issued: 2 }));
+    assert_eq!(
+        returned.during,
+        Some(pi_codemode::CodemodeDuring { seq: 2, issued: 2 })
+    );
     let thrown = thrown.result().await;
     assert!(!thrown.is_ok());
-    assert_eq!(thrown.during, Some(pi_codemode::CodemodeDuring { seq: 3, issued: 3 }));
-    assert_eq!(first.result().await.during, Some(pi_codemode::CodemodeDuring { seq: 0, issued: 0 }));
-    let plain_run = sandbox.execute("return 1", Default::default()).await.unwrap();
+    assert_eq!(
+        thrown.during,
+        Some(pi_codemode::CodemodeDuring { seq: 3, issued: 3 })
+    );
+    assert_eq!(
+        first.result().await.during,
+        Some(pi_codemode::CodemodeDuring { seq: 0, issued: 0 })
+    );
+    let plain_run = sandbox
+        .execute("return 1", Default::default())
+        .await
+        .unwrap();
     assert_eq!(plain_run.during, None);
 }
 
@@ -434,20 +532,43 @@ async fn rejects_invalid_properties_and_tools_sharing_a_script_name(backend: Bac
     for properties in [Value::Null, json!([1])] {
         let error = recorded
             .run
-            .deliver(1, STARTED_AT, 1, CodemodeOutcome::Err { message: "x".into(), properties: Some(properties) })
+            .deliver(
+                1,
+                STARTED_AT,
+                1,
+                CodemodeOutcome::Err {
+                    message: "x".into(),
+                    properties: Some(properties),
+                },
+            )
             .unwrap_err();
         assert!(error.to_string().contains("not an object"), "{error}");
     }
-    recorded.run.deliver(1, STARTED_AT, 1, ok(json!(1))).unwrap();
+    recorded
+        .run
+        .deliver(1, STARTED_AT, 1, ok(json!(1)))
+        .unwrap();
     assert_eq!(recorded.result().await.value(), Some(&json!(1)));
 
     let mut options = CodemodeRunOptions::new(STARTED_AT, 1, Arc::new(|_| {}));
     options.tools = vec![
-        pi_codemode::CodemodeDeclaredTool { name: "a-b".into(), ..Default::default() },
-        pi_codemode::CodemodeDeclaredTool { name: "a_b".into(), ..Default::default() },
+        pi_codemode::CodemodeDeclaredTool {
+            name: "a-b".into(),
+            ..Default::default()
+        },
+        pi_codemode::CodemodeDeclaredTool {
+            name: "a_b".into(),
+            ..Default::default()
+        },
     ];
-    let error = sandbox.start("", options).err().expect("duplicate script names");
-    assert!(error.to_string().contains("script names must be unique"), "{error}");
+    let error = sandbox
+        .start("", options)
+        .err()
+        .expect("duplicate script names");
+    assert!(
+        error.to_string().contains("script names must be unique"),
+        "{error}"
+    );
 }
 
 async fn uses_the_script_names_the_run_passes(backend: Backend) {
@@ -490,7 +611,10 @@ async fn ends_with_an_error_the_script_cannot_catch_when_the_caller_aborts(backe
     assert_eq!(error.message, "diverged");
     assert!(result.output.is_empty());
     // Answering a finished run is not an error.
-    recorded.run.deliver(1, STARTED_AT, 1, ok(Value::Null)).unwrap();
+    recorded
+        .run
+        .deliver(1, STARTED_AT, 1, ok(Value::Null))
+        .unwrap();
 }
 
 async fn is_finished_once_it_has_its_outcome(backend: Backend) {
@@ -498,18 +622,26 @@ async fn is_finished_once_it_has_its_outcome(backend: Backend) {
     let recorded = plain("await tools.wait(1); return 2", &sandbox);
     wait_for(|| recorded.calls().len() == 1).await;
     assert!(!recorded.run.finished());
-    recorded.run.deliver(1, STARTED_AT, 1, ok(Value::Null)).unwrap();
+    recorded
+        .run
+        .deliver(1, STARTED_AT, 1, ok(Value::Null))
+        .unwrap();
     recorded.result().await;
     assert!(recorded.run.finished());
 }
 
 async fn rejects_a_call_that_is_not_waiting_and_a_result_number_used_twice(backend: Backend) {
     let sandbox = sandbox(backend, None, false);
-    let recorded = plain("await Promise.all([tools.wait(1), tools.wait(2)])", &sandbox);
+    let recorded = plain(
+        "await Promise.all([tools.wait(1), tools.wait(2)])",
+        &sandbox,
+    );
     wait_for(|| recorded.calls().len() == 2).await;
     let run = &recorded.run;
     let message = |result: Result<(), pi_codemode::SandboxError>| result.unwrap_err().to_string();
-    assert!(message(run.deliver(1, STARTED_AT, 99, ok(Value::Null))).contains("Call 99 is not waiting"));
+    assert!(
+        message(run.deliver(1, STARTED_AT, 99, ok(Value::Null))).contains("Call 99 is not waiting")
+    );
     run.deliver(1, STARTED_AT, 1, ok(Value::Null)).unwrap();
     assert!(message(run.deliver(1, STARTED_AT, 2, ok(Value::Null))).contains("used once"));
     assert!(message(run.deliver(0, STARTED_AT, 2, ok(Value::Null))).contains("used once"));
@@ -544,8 +676,14 @@ async fn remote_transport_applies_results_in_seq_order_when_replies_are_reordere
     );
     wait_for(|| recorded.calls().len() == 2).await;
     let calls = recorded.calls();
-    recorded.run.deliver(1, STARTED_AT + 1000.0, calls[0].id, ok(Value::Null)).unwrap();
-    recorded.run.deliver(2, STARTED_AT + 2000.0, calls[1].id, ok(Value::Null)).unwrap();
+    recorded
+        .run
+        .deliver(1, STARTED_AT + 1000.0, calls[0].id, ok(Value::Null))
+        .unwrap();
+    recorded
+        .run
+        .deliver(2, STARTED_AT + 2000.0, calls[1].id, ok(Value::Null))
+        .unwrap();
     assert_eq!(recorded.result().await.value(), Some(&json!(["a", "b"])));
 }
 
@@ -556,8 +694,14 @@ async fn execute_reads_the_real_clock_and_real_randomness() {
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap()
         .as_millis() as f64;
-    let first = sandbox.execute("return [Date.now(), Math.random()]", Default::default()).await.unwrap();
-    let second = sandbox.execute("return [Date.now(), Math.random()]", Default::default()).await.unwrap();
+    let first = sandbox
+        .execute("return [Date.now(), Math.random()]", Default::default())
+        .await
+        .unwrap();
+    let second = sandbox
+        .execute("return [Date.now(), Math.random()]", Default::default())
+        .await
+        .unwrap();
     let values = |result: &CodemodeResult| -> Vec<f64> {
         serde_json::from_value(result.value().cloned().unwrap()).unwrap()
     };

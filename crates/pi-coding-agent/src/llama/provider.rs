@@ -193,9 +193,12 @@ pub async fn login(
         })
         .await?;
     let entered = entered.trim();
-    let server_url =
-        normalize_llama_server_url(if entered.is_empty() { fallback } else { entered })
-            .map_err(AuthError::Store)?;
+    let server_url = normalize_llama_server_url(if entered.is_empty() {
+        fallback
+    } else {
+        entered
+    })
+    .map_err(AuthError::Store)?;
     let api_key = interaction
         .prompt(AuthPrompt::Secret {
             signal: None,
@@ -209,7 +212,10 @@ pub async fn login(
     client.list(false).await.map_err(AuthError::Store)?;
     let mut env = ProviderEnv::new();
     env.insert("LLAMA_BASE_URL".to_string(), server_url);
-    Ok(ApiKeyCredential { key: (!api_key.is_empty()).then_some(api_key), env: Some(env) })
+    Ok(ApiKeyCredential {
+        key: (!api_key.is_empty()).then_some(api_key),
+        env: Some(env),
+    })
 }
 
 /// Whether the router loads preset models on demand (`GET /props`), which
@@ -260,7 +266,12 @@ pub async fn chat_models_of(
         } else {
             None
         };
-        out.push(to_model_json(model, client.server_url(), props.as_ref(), cached)?);
+        out.push(to_model_json(
+            model,
+            client.server_url(),
+            props.as_ref(),
+            cached,
+        )?);
     }
     Ok(out)
 }
@@ -273,7 +284,10 @@ mod tests {
     fn info(id: &str, status: &str) -> LlamaModelInfo {
         LlamaModelInfo {
             id: id.into(),
-            status: LlamaStatus { value: status.into(), ..LlamaStatus::default() },
+            status: LlamaStatus {
+                value: status.into(),
+                ..LlamaStatus::default()
+            },
             ..LlamaModelInfo::default()
         }
     }
@@ -282,12 +296,21 @@ mod tests {
     fn loaded_and_sleeping_models_are_selectable() {
         let mut loaded = info("loaded", "loaded");
         loaded.status.args = vec!["llama-server".into(), "--n-gpu-layers".into(), "999".into()];
-        loaded.meta = Some(LlamaMeta { n_ctx: Some(65536), n_ctx_train: Some(131072), size: None });
+        loaded.meta = Some(LlamaMeta {
+            n_ctx: Some(65536),
+            n_ctx_train: Some(131072),
+            size: None,
+        });
         loaded.architecture = Some(LlamaArchitecture {
             input_modalities: vec!["text".into(), "image".into()],
             output_modalities: vec![],
         });
-        let catalog = [loaded, info("sleeping", "sleeping"), info("unloaded", "unloaded"), info("loading", "loading")];
+        let catalog = [
+            loaded,
+            info("sleeping", "sleeping"),
+            info("unloaded", "unloaded"),
+            info("loading", "loading"),
+        ];
         let models = catalog_models(&catalog, "http://localhost:8080/v1", false).unwrap();
         let ids: Vec<_> = models.iter().map(|m| m["id"].as_str().unwrap()).collect();
         assert_eq!(ids, ["loaded", "sleeping"]);
@@ -314,7 +337,11 @@ mod tests {
     #[test]
     fn context_window_prefers_runtime_then_args_then_cache_then_training() {
         let mut m = info("m", "unloaded");
-        m.meta = Some(LlamaMeta { n_ctx: None, n_ctx_train: Some(4096), size: None });
+        m.meta = Some(LlamaMeta {
+            n_ctx: None,
+            n_ctx_train: Some(4096),
+            size: None,
+        });
         assert_eq!(context_window_of(&m, None), 4096);
         assert_eq!(context_window_of(&m, Some(8192)), 8192);
         m.status.args = vec!["-c".into(), "16384".into()];
@@ -348,7 +375,11 @@ mod tests {
         });
         assert!(is_decision_model(&m));
         assert!(!is_chat_model(&m));
-        m.architecture.as_mut().unwrap().output_modalities.push("text".into());
+        m.architecture
+            .as_mut()
+            .unwrap()
+            .output_modalities
+            .push("text".into());
         assert!(is_chat_model(&m));
     }
 }

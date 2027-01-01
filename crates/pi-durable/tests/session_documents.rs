@@ -62,9 +62,11 @@ fn live_doc_v2() -> DocToken {
 }
 
 fn counter_doc() -> DocToken {
-    define_doc("test.counter", 1, DocumentSemantics::Session, || obj(json!({"count": 0})))
-        .build()
-        .unwrap()
+    define_doc("test.counter", 1, DocumentSemantics::Session, || {
+        obj(json!({"count": 0}))
+    })
+    .build()
+    .unwrap()
 }
 
 /// Start `future` (run its synchronous prefix, as a JS call does) and keep driving it on a spawned task, so the
@@ -117,14 +119,26 @@ async fn setup_live() -> Live {
         )
         .await
         .unwrap();
-    Live { harness, conversation_id }
+    Live {
+        harness,
+        conversation_id,
+    }
 }
 
-async fn snapshot(session: &pi_durable::session::Session, token: &DocToken, owner: impl Into<DocOwner>) -> Option<Arc<Value>> {
+async fn snapshot(
+    session: &pi_durable::session::Session,
+    token: &DocToken,
+    owner: impl Into<DocOwner>,
+) -> Option<Arc<Value>> {
     session.snapshot(token, owner, ctx()).await.unwrap()
 }
 
-async fn set_message(session: &pi_durable::session::Session, token: &DocToken, owner: ConversationId, message: &str) {
+async fn set_message(
+    session: &pi_durable::session::Session,
+    token: &DocToken,
+    owner: ConversationId,
+    message: &str,
+) {
     let token = token.clone();
     let message = message.to_owned();
     session
@@ -147,7 +161,10 @@ async fn creates_an_initial_base_on_first_access_and_adopts_it_after_storage_suc
     match &writes[0] {
         StorageWrite::DocumentCreate { record, content } => {
             assert_eq!(record.kind, "test.live");
-            assert_eq!(record.scope, DocumentScope::Conversation { conversation_id });
+            assert_eq!(
+                record.scope,
+                DocumentScope::Conversation { conversation_id }
+            );
             assert_eq!(record.history, Some(HistoryPolicy::Latest));
             assert_eq!(record.fork, Some(ForkPolicy::Initial));
             match content {
@@ -161,7 +178,9 @@ async fn creates_an_initial_base_on_first_access_and_adopts_it_after_storage_suc
         }
         other => panic!("expected document.create, got {other:?}"),
     }
-    let value = snapshot(&harness.session, &token, conversation_id).await.unwrap();
+    let value = snapshot(&harness.session, &token, conversation_id)
+        .await
+        .unwrap();
     assert_eq!(
         *value,
         json!({"message": "hello", "items": [], "nested": {"count": 0}, "other": {"label": "x"}})
@@ -189,8 +208,14 @@ async fn never_creates_on_snapshot_and_returns_none_when_absent() {
     let harness = open_test_session();
     let conversation_id = create_conversation(&harness.session).await;
     let before = harness.storage.commit_count();
-    assert!(snapshot(&harness.session, &live_doc(), conversation_id).await.is_none());
-    assert!(snapshot(&harness.session, &counter_doc(), DocOwner::Session).await.is_none());
+    assert!(snapshot(&harness.session, &live_doc(), conversation_id)
+        .await
+        .is_none());
+    assert!(
+        snapshot(&harness.session, &counter_doc(), DocOwner::Session)
+            .await
+            .is_none()
+    );
     assert!(harness
         .session
         .snapshot_family(&member_doc(), DocOwner::Session, "k", ctx())
@@ -203,10 +228,20 @@ async fn never_creates_on_snapshot_and_returns_none_when_absent() {
 
 #[tokio::test(flavor = "current_thread")]
 async fn returns_shared_snapshots_and_keeps_prior_revisions_stable() {
-    let Live { harness, conversation_id } = setup_live().await;
+    let Live {
+        harness,
+        conversation_id,
+    } = setup_live().await;
     let token = live_doc();
-    let first = snapshot(&harness.session, &token, conversation_id).await.unwrap();
-    assert!(Arc::ptr_eq(&first, &snapshot(&harness.session, &token, conversation_id).await.unwrap()));
+    let first = snapshot(&harness.session, &token, conversation_id)
+        .await
+        .unwrap();
+    assert!(Arc::ptr_eq(
+        &first,
+        &snapshot(&harness.session, &token, conversation_id)
+            .await
+            .unwrap()
+    ));
     let commit_token = token.clone();
     harness
         .session
@@ -220,7 +255,9 @@ async fn returns_shared_snapshots_and_keeps_prior_revisions_stable() {
         )
         .await
         .unwrap();
-    let second = snapshot(&harness.session, &token, conversation_id).await.unwrap();
+    let second = snapshot(&harness.session, &token, conversation_id)
+        .await
+        .unwrap();
     assert!(!Arc::ptr_eq(&first, &second));
     assert_eq!(first["nested"]["count"], json!(0));
     assert_eq!(second["nested"]["count"], json!(1));
@@ -229,24 +266,31 @@ async fn returns_shared_snapshots_and_keeps_prior_revisions_stable() {
 
 #[tokio::test(flavor = "current_thread")]
 async fn adopts_by_pointer_swap_and_shares_operation_payloads_with_the_published_revision() {
-    let Live { harness, conversation_id } = setup_live().await;
+    let Live {
+        harness,
+        conversation_id,
+    } = setup_live().await;
     let token = live_doc();
     let commit_token = token.clone();
     harness
         .session
         .commit(
             move |tx| async move {
-                tx.doc(&commit_token, conversation_id).await?.update(|value| {
-                    value.insert("other".into(), json!({"label": "y"}));
-                    value["items"].as_array_mut().unwrap().push(json!("c"));
-                })
+                tx.doc(&commit_token, conversation_id)
+                    .await?
+                    .update(|value| {
+                        value.insert("other".into(), json!({"label": "y"}));
+                        value["items"].as_array_mut().unwrap().push(json!("c"));
+                    })
             },
             ctx(),
         )
         .await
         .unwrap();
     flush().await;
-    let value = snapshot(&harness.session, &token, conversation_id).await.unwrap();
+    let value = snapshot(&harness.session, &token, conversation_id)
+        .await
+        .unwrap();
     let published = document_changes(&harness.last_publication()).remove(0);
     let DocumentCommitChange::Document {
         value: published_value,
@@ -266,7 +310,10 @@ async fn adopts_by_pointer_swap_and_shares_operation_payloads_with_the_published
             _ => None,
         })
         .expect("a document.change write");
-    let DocumentContent::Delta { ops: admitted_ops, .. } = admitted else {
+    let DocumentContent::Delta {
+        ops: admitted_ops, ..
+    } = admitted
+    else {
         panic!("expected delta");
     };
     assert_eq!(ops, admitted_ops);
@@ -277,7 +324,10 @@ async fn adopts_by_pointer_swap_and_shares_operation_payloads_with_the_published
 
 #[tokio::test(flavor = "current_thread")]
 async fn suppresses_writes_and_publications_for_empty_batches() {
-    let Live { harness, conversation_id } = setup_live().await;
+    let Live {
+        harness,
+        conversation_id,
+    } = setup_live().await;
     flush().await;
     let commits = harness.storage.commit_count();
     let published = harness.publications.lock().len();
@@ -304,18 +354,27 @@ async fn suppresses_writes_and_publications_for_empty_batches() {
 
 #[tokio::test(flavor = "current_thread")]
 async fn aborts_every_change_when_the_callback_fails() {
-    let Live { harness, conversation_id } = setup_live().await;
+    let Live {
+        harness,
+        conversation_id,
+    } = setup_live().await;
     let token = live_doc();
     let counter = counter_doc();
-    let before = snapshot(&harness.session, &token, conversation_id).await.unwrap();
+    let before = snapshot(&harness.session, &token, conversation_id)
+        .await
+        .unwrap();
     let commits = harness.storage.commit_count();
     let (live_token, counter_token) = (token.clone(), counter.clone());
     let result: pi_durable::Result<()> = harness
         .session
         .commit(
             move |tx| async move {
-                tx.doc(&live_token, conversation_id).await?.set("message", "lost")?;
-                tx.doc(&counter_token, DocOwner::Session).await?.set("count", 5)?;
+                tx.doc(&live_token, conversation_id)
+                    .await?
+                    .set("message", "lost")?;
+                tx.doc(&counter_token, DocOwner::Session)
+                    .await?
+                    .set("count", 5)?;
                 Err(pi_durable::Error::msg("callback failed"))
             },
             ctx(),
@@ -323,10 +382,22 @@ async fn aborts_every_change_when_the_callback_fails() {
         .await;
     expect_err_contains(result, "callback failed");
     assert_eq!(harness.storage.commit_count(), commits);
-    assert!(Arc::ptr_eq(&before, &snapshot(&harness.session, &token, conversation_id).await.unwrap()));
-    assert!(snapshot(&harness.session, &counter, DocOwner::Session).await.is_none());
+    assert!(Arc::ptr_eq(
+        &before,
+        &snapshot(&harness.session, &token, conversation_id)
+            .await
+            .unwrap()
+    ));
+    assert!(snapshot(&harness.session, &counter, DocOwner::Session)
+        .await
+        .is_none());
     set_message(&harness.session, &token, conversation_id, "kept").await;
-    assert_eq!(snapshot(&harness.session, &token, conversation_id).await.unwrap()["message"], json!("kept"));
+    assert_eq!(
+        snapshot(&harness.session, &token, conversation_id)
+            .await
+            .unwrap()["message"],
+        json!("kept")
+    );
 }
 
 #[tokio::test(flavor = "current_thread")]
@@ -340,7 +411,10 @@ async fn memoizes_concurrent_duplicate_acquisition_and_initializes_once() {
         .session
         .commit(
             move |tx| async move {
-                let (first, second) = tokio::join!(tx.doc(&token, conversation_id), tx.doc(&token, conversation_id));
+                let (first, second) = tokio::join!(
+                    tx.doc(&token, conversation_id),
+                    tx.doc(&token, conversation_id)
+                );
                 let (first, second) = (first?, second?);
                 assert!(first.same_draft(&second));
                 assert!(tx.doc(&token, conversation_id).await?.same_draft(&first));
@@ -373,8 +447,12 @@ async fn uses_the_first_family_seed_and_ignores_seeds_for_existing_members() {
         .session
         .commit(
             move |tx| async move {
-                let first = tx.doc_family(&first_token, DocOwner::Session, "k", json!("first")).await?;
-                let second = tx.doc_family(&first_token, DocOwner::Session, "k", json!("second")).await?;
+                let first = tx
+                    .doc_family(&first_token, DocOwner::Session, "k", json!("first"))
+                    .await?;
+                let second = tx
+                    .doc_family(&first_token, DocOwner::Session, "k", json!("second"))
+                    .await?;
                 assert!(second.same_draft(&first));
                 first.update(|value| value["hits"] = json!(value["hits"].as_i64().unwrap() + 1))
             },
@@ -390,7 +468,9 @@ async fn uses_the_first_family_seed_and_ignores_seeds_for_existing_members() {
                 for (key, seed) in [("k", "third"), ("other", "fourth")] {
                     tx.doc_family(&second_token, DocOwner::Session, key, json!(seed))
                         .await?
-                        .update(|value| value["hits"] = json!(value["hits"].as_i64().unwrap() + 1))?;
+                        .update(|value| {
+                            value["hits"] = json!(value["hits"].as_i64().unwrap() + 1)
+                        })?;
                 }
                 Ok(())
             },
@@ -398,16 +478,32 @@ async fn uses_the_first_family_seed_and_ignores_seeds_for_existing_members() {
         )
         .await
         .unwrap();
-    assert_eq!(SEEDS.lock()[initial_seeds..], ["first".to_owned(), "fourth".to_owned()]);
-    let k = harness.session.snapshot_family(&token, DocOwner::Session, "k", ctx()).await.unwrap().unwrap();
+    assert_eq!(
+        SEEDS.lock()[initial_seeds..],
+        ["first".to_owned(), "fourth".to_owned()]
+    );
+    let k = harness
+        .session
+        .snapshot_family(&token, DocOwner::Session, "k", ctx())
+        .await
+        .unwrap()
+        .unwrap();
     assert_eq!(*k, json!({"seed": "first", "hits": 2}));
-    let other = harness.session.snapshot_family(&token, DocOwner::Session, "other", ctx()).await.unwrap().unwrap();
+    let other = harness
+        .session
+        .snapshot_family(&token, DocOwner::Session, "other", ctx())
+        .await
+        .unwrap()
+        .unwrap();
     assert_eq!(*other, json!({"seed": "fourth", "hits": 1}));
 }
 
 #[tokio::test(flavor = "current_thread")]
 async fn rejects_a_callback_that_succeeds_with_a_pending_acquisition_and_drains_it() {
-    let Live { harness, conversation_id } = setup_live().await;
+    let Live {
+        harness,
+        conversation_id,
+    } = setup_live().await;
     let token = live_doc();
     harness.session.unload_documents().await.unwrap();
     let gate = harness.storage.hold_find_document();
@@ -433,7 +529,12 @@ async fn rejects_a_callback_that_succeeds_with_a_pending_acquisition_and_drains_
     expect_err_contains(late, "Transaction has settled");
     assert_eq!(harness.storage.commit_count(), commits);
     set_message(&harness.session, &token, conversation_id, "after").await;
-    assert_eq!(snapshot(&harness.session, &token, conversation_id).await.unwrap()["message"], json!("after"));
+    assert_eq!(
+        snapshot(&harness.session, &token, conversation_id)
+            .await
+            .unwrap()["message"],
+        json!("after")
+    );
 }
 
 #[tokio::test(flavor = "current_thread")]
@@ -470,7 +571,10 @@ async fn does_not_initialize_or_mint_for_an_absent_acquisition_that_finishes_aft
 
 #[tokio::test(flavor = "current_thread")]
 async fn rejects_with_the_callback_error_when_it_fails_with_a_pending_acquisition() {
-    let Live { harness, conversation_id } = setup_live().await;
+    let Live {
+        harness,
+        conversation_id,
+    } = setup_live().await;
     let token = live_doc();
     harness.session.unload_documents().await.unwrap();
     let gate = harness.storage.hold_find_document();
@@ -493,31 +597,55 @@ async fn rejects_with_the_callback_error_when_it_fails_with_a_pending_acquisitio
 
 #[tokio::test(flavor = "current_thread")]
 async fn rejects_tx_use_after_the_callback_settles() {
-    let Live { harness, conversation_id } = setup_live().await;
+    let Live {
+        harness,
+        conversation_id,
+    } = setup_live().await;
     let captured = harness
         .session
         .commit(move |tx| async move { Ok(tx) }, ctx())
         .await
         .unwrap();
-    expect_err_contains(captured.doc(&live_doc(), conversation_id).await, "Transaction has settled");
-    expect_err_contains(captured.conversation(conversation_id).await, "Transaction has settled");
-    let record = task_record(TaskId(1), conversation_id, "x", Value::Null, pending(Value::Null));
+    expect_err_contains(
+        captured.doc(&live_doc(), conversation_id).await,
+        "Transaction has settled",
+    );
+    expect_err_contains(
+        captured.conversation(conversation_id).await,
+        "Transaction has settled",
+    );
+    let record = task_record(
+        TaskId(1),
+        conversation_id,
+        "x",
+        Value::Null,
+        pending(Value::Null),
+    );
     expect_err_contains(captured.set_task(record), "Transaction has settled");
 }
 
 #[tokio::test(flavor = "current_thread")]
 async fn rejects_tokens_whose_semantics_or_version_disagree_with_the_stored_incarnation() {
-    let Live { harness, conversation_id } = setup_live().await;
+    let Live {
+        harness,
+        conversation_id,
+    } = setup_live().await;
     let rewindable = rewindable_live_doc();
     expect_err_contains(
-        harness.session.snapshot(&rewindable, conversation_id, ctx()).await,
+        harness
+            .session
+            .snapshot(&rewindable, conversation_id, ctx())
+            .await,
         "does not match the supplied definition semantics",
     );
     let token = rewindable.clone();
     expect_err_contains(
         harness
             .session
-            .commit(move |tx| async move { tx.doc(&token, conversation_id).await.map(|_| ()) }, ctx())
+            .commit(
+                move |tx| async move { tx.doc(&token, conversation_id).await.map(|_| ()) },
+                ctx(),
+            )
             .await,
         "does not match the supplied definition semantics",
     );
@@ -525,7 +653,10 @@ async fn rejects_tokens_whose_semantics_or_version_disagree_with_the_stored_inca
     expect_err_contains(
         harness
             .session
-            .commit(move |tx| async move { tx.doc(&v2, conversation_id).await.map(|_| ()) }, ctx())
+            .commit(
+                move |tx| async move { tx.doc(&v2, conversation_id).await.map(|_| ()) },
+                ctx(),
+            )
             .await,
         "requires migration from version 1",
     );
@@ -533,19 +664,30 @@ async fn rejects_tokens_whose_semantics_or_version_disagree_with_the_stored_inca
 
 #[tokio::test(flavor = "current_thread")]
 async fn rolls_back_prepared_documents_when_batch_assembly_fails() {
-    let Live { harness, conversation_id } = setup_live().await;
+    let Live {
+        harness,
+        conversation_id,
+    } = setup_live().await;
     let (live_token, counter_token) = (live_doc(), counter_doc());
     let commit_token = counter_token.clone();
     harness
         .session
         .commit(
-            move |tx| async move { tx.doc(&commit_token, DocOwner::Session).await?.set("count", 1) },
+            move |tx| async move {
+                tx.doc(&commit_token, DocOwner::Session)
+                    .await?
+                    .set("count", 1)
+            },
             ctx(),
         )
         .await
         .unwrap();
-    let live = snapshot(&harness.session, &live_token, conversation_id).await.unwrap();
-    let counter = snapshot(&harness.session, &counter_token, DocOwner::Session).await.unwrap();
+    let live = snapshot(&harness.session, &live_token, conversation_id)
+        .await
+        .unwrap();
+    let counter = snapshot(&harness.session, &counter_token, DocOwner::Session)
+        .await
+        .unwrap();
     let commits = harness.storage.commit_count();
     let (a, b) = (live_token.clone(), counter_token.clone());
     let result = harness
@@ -568,8 +710,18 @@ async fn rolls_back_prepared_documents_when_batch_assembly_fails() {
         .await;
     expect_err_contains(result, "Task 999 does not exist");
     assert_eq!(harness.storage.commit_count(), commits);
-    assert!(Arc::ptr_eq(&live, &snapshot(&harness.session, &live_token, conversation_id).await.unwrap()));
-    assert!(Arc::ptr_eq(&counter, &snapshot(&harness.session, &counter_token, DocOwner::Session).await.unwrap()));
+    assert!(Arc::ptr_eq(
+        &live,
+        &snapshot(&harness.session, &live_token, conversation_id)
+            .await
+            .unwrap()
+    ));
+    assert!(Arc::ptr_eq(
+        &counter,
+        &snapshot(&harness.session, &counter_token, DocOwner::Session)
+            .await
+            .unwrap()
+    ));
     let (a, b) = (live_token.clone(), counter_token.clone());
     harness
         .session
@@ -582,57 +734,93 @@ async fn rolls_back_prepared_documents_when_batch_assembly_fails() {
         )
         .await
         .unwrap();
-    assert_eq!(snapshot(&harness.session, &counter_token, DocOwner::Session).await.unwrap()["count"], json!(3));
+    assert_eq!(
+        snapshot(&harness.session, &counter_token, DocOwner::Session)
+            .await
+            .unwrap()["count"],
+        json!(3)
+    );
 }
 
 #[tokio::test(flavor = "current_thread")]
 async fn fails_the_session_after_a_storage_failure_and_publishes_nothing() {
-    let Live { harness, conversation_id } = setup_live().await;
+    let Live {
+        harness,
+        conversation_id,
+    } = setup_live().await;
     flush().await;
     let token = live_doc();
     let published = harness.publications.lock().len();
-    harness.storage.fail_next_commit(pi_durable::Error::msg("disk vanished"));
+    harness
+        .storage
+        .fail_next_commit(pi_durable::Error::msg("disk vanished"));
     let commit_token = token.clone();
     let result = harness
         .session
         .commit(
-            move |tx| async move { tx.doc(&commit_token, conversation_id).await?.set("message", "uncertain") },
+            move |tx| async move {
+                tx.doc(&commit_token, conversation_id)
+                    .await?
+                    .set("message", "uncertain")
+            },
             ctx(),
         )
         .await;
     expect_err_contains(result, "disk vanished");
     flush().await;
     assert_eq!(harness.publications.lock().len(), published);
-    let error = harness.session.snapshot(&token, conversation_id, ctx()).await.unwrap_err();
+    let error = harness
+        .session
+        .snapshot(&token, conversation_id, ctx())
+        .await
+        .unwrap_err();
     assert!(error.is_session_failed(), "{error}");
-    let error = harness.session.commit(|_tx| async move { Ok(()) }, ctx()).await.unwrap_err();
+    let error = harness
+        .session
+        .commit(|_tx| async move { Ok(()) }, ctx())
+        .await
+        .unwrap_err();
     assert!(error.is_session_failed(), "{error}");
     harness.session.close(ctx()).await.unwrap();
 }
 
 #[tokio::test(flavor = "current_thread")]
 async fn keeps_the_previous_revision_unchanged_through_storage_settlement() {
-    let Live { harness, conversation_id } = setup_live().await;
+    let Live {
+        harness,
+        conversation_id,
+    } = setup_live().await;
     let token = live_doc();
-    let before = snapshot(&harness.session, &token, conversation_id).await.unwrap();
+    let before = snapshot(&harness.session, &token, conversation_id)
+        .await
+        .unwrap();
     let copy = (*before).clone();
     let gate = harness.storage.hold_commits();
     let commit_token = token.clone();
     let commit = tokio::spawn(harness.session.commit(
         move |tx| async move {
-            tx.doc(&commit_token, conversation_id).await?.update(|value| {
-                value["items"].as_array_mut().unwrap().push(json!("c"));
-                value["nested"]["count"] = json!(9);
-            })
+            tx.doc(&commit_token, conversation_id)
+                .await?
+                .update(|value| {
+                    value["items"].as_array_mut().unwrap().push(json!("c"));
+                    value["nested"]["count"] = json!(9);
+                })
         },
         ctx(),
     ));
     gate.entered().await;
-    assert!(Arc::ptr_eq(&before, &snapshot(&harness.session, &token, conversation_id).await.unwrap()));
+    assert!(Arc::ptr_eq(
+        &before,
+        &snapshot(&harness.session, &token, conversation_id)
+            .await
+            .unwrap()
+    ));
     assert_eq!(*before, copy);
     gate.release();
     commit.await.unwrap().unwrap();
-    let after = snapshot(&harness.session, &token, conversation_id).await.unwrap();
+    let after = snapshot(&harness.session, &token, conversation_id)
+        .await
+        .unwrap();
     assert_eq!(after["items"], json!(["a", "b", "c"]));
     assert_eq!(*before, copy);
 }
@@ -646,7 +834,10 @@ fn published_document_id(harness: &TestSession) -> DocumentId {
 
 #[tokio::test(flavor = "current_thread")]
 async fn retires_documents_and_creates_a_new_incarnation_at_the_same_address() {
-    let Live { harness, conversation_id } = setup_live().await;
+    let Live {
+        harness,
+        conversation_id,
+    } = setup_live().await;
     flush().await;
     let token = live_doc();
     let old_id = published_document_id(&harness);
@@ -705,23 +896,38 @@ async fn retires_documents_and_creates_a_new_incarnation_at_the_same_address() {
     assert!(created_ops.is_empty());
     let created_value = created_value.clone().unwrap();
     assert_eq!(created_value["message"], json!("new"));
-    assert!(Arc::ptr_eq(&created_value, &snapshot(&harness.session, &token, conversation_id).await.unwrap()));
+    assert!(Arc::ptr_eq(
+        &created_value,
+        &snapshot(&harness.session, &token, conversation_id)
+            .await
+            .unwrap()
+    ));
 
     let retire_token = token.clone();
     harness
         .session
-        .commit(move |tx| async move { tx.retire_doc(&retire_token, conversation_id).await }, ctx())
+        .commit(
+            move |tx| async move { tx.retire_doc(&retire_token, conversation_id).await },
+            ctx(),
+        )
         .await
         .unwrap();
-    assert!(snapshot(&harness.session, &token, conversation_id).await.is_none());
+    assert!(snapshot(&harness.session, &token, conversation_id)
+        .await
+        .is_none());
     harness.session.unload_documents().await.unwrap();
-    assert!(snapshot(&harness.session, &token, conversation_id).await.is_none());
+    assert!(snapshot(&harness.session, &token, conversation_id)
+        .await
+        .is_none());
     // Retiring an absent address is a no-op.
     let commits = harness.storage.commit_count();
     let retire_token = token.clone();
     harness
         .session
-        .commit(move |tx| async move { tx.retire_doc(&retire_token, conversation_id).await }, ctx())
+        .commit(
+            move |tx| async move { tx.retire_doc(&retire_token, conversation_id).await },
+            ctx(),
+        )
         .await
         .unwrap();
     assert_eq!(harness.storage.commit_count(), commits);
@@ -729,7 +935,10 @@ async fn retires_documents_and_creates_a_new_incarnation_at_the_same_address() {
 
 #[tokio::test(flavor = "current_thread")]
 async fn retires_without_acquisition_and_recreates_existing_and_absent_addresses() {
-    let Live { harness, conversation_id } = setup_live().await;
+    let Live {
+        harness,
+        conversation_id,
+    } = setup_live().await;
     flush().await;
     let token = live_doc();
     let old_id = published_document_id(&harness);
@@ -740,7 +949,9 @@ async fn retires_without_acquisition_and_recreates_existing_and_absent_addresses
         .commit(
             move |tx| async move {
                 tx.retire_doc(&commit_token, conversation_id).await?;
-                tx.doc(&commit_token, conversation_id).await?.set("message", "replacement")
+                tx.doc(&commit_token, conversation_id)
+                    .await?
+                    .set("message", "replacement")
             },
             ctx(),
         )
@@ -761,7 +972,8 @@ async fn retires_without_acquisition_and_recreates_existing_and_absent_addresses
         .session
         .commit(
             move |tx| async move {
-                tx.retire_doc_family(&commit_token, DocOwner::Session, "absent").await?;
+                tx.retire_doc_family(&commit_token, DocOwner::Session, "absent")
+                    .await?;
                 tx.doc_family(&commit_token, DocOwner::Session, "absent", json!("seed"))
                     .await?
                     .set("hits", 1)
@@ -771,8 +983,20 @@ async fn retires_without_acquisition_and_recreates_existing_and_absent_addresses
         .await
         .unwrap();
     let writes = harness.storage.last_commit();
-    assert_eq!(writes.iter().filter(|write| matches!(write, StorageWrite::DocumentRetire { .. })).count(), 0);
-    assert_eq!(writes.iter().filter(|write| matches!(write, StorageWrite::DocumentCreate { .. })).count(), 1);
+    assert_eq!(
+        writes
+            .iter()
+            .filter(|write| matches!(write, StorageWrite::DocumentRetire { .. }))
+            .count(),
+        0
+    );
+    assert_eq!(
+        writes
+            .iter()
+            .filter(|write| matches!(write, StorageWrite::DocumentCreate { .. }))
+            .count(),
+        1
+    );
     let value = harness
         .session
         .snapshot_family(&member, DocOwner::Session, "absent", ctx())
@@ -784,11 +1008,18 @@ async fn retires_without_acquisition_and_recreates_existing_and_absent_addresses
 
 #[tokio::test(flavor = "current_thread")]
 async fn reloads_an_unloaded_document_from_storage() {
-    let Live { harness, conversation_id } = setup_live().await;
+    let Live {
+        harness,
+        conversation_id,
+    } = setup_live().await;
     let token = live_doc();
-    let loaded = snapshot(&harness.session, &token, conversation_id).await.unwrap();
+    let loaded = snapshot(&harness.session, &token, conversation_id)
+        .await
+        .unwrap();
     harness.session.unload_documents().await.unwrap();
-    let reloaded = snapshot(&harness.session, &token, conversation_id).await.unwrap();
+    let reloaded = snapshot(&harness.session, &token, conversation_id)
+        .await
+        .unwrap();
     assert!(!Arc::ptr_eq(&reloaded, &loaded));
     assert_eq!(*reloaded, *loaded);
     let commit_token = token.clone();
@@ -806,14 +1037,19 @@ async fn reloads_an_unloaded_document_from_storage() {
         .unwrap();
     harness.session.unload_documents().await.unwrap();
     assert_eq!(
-        snapshot(&harness.session, &token, conversation_id).await.unwrap()["items"],
+        snapshot(&harness.session, &token, conversation_id)
+            .await
+            .unwrap()["items"],
         json!(["a", "b", "c"])
     );
 }
 
 #[tokio::test(flavor = "current_thread")]
 async fn delivers_complete_publications_synchronously_after_adoption() {
-    let Live { harness, conversation_id } = setup_live().await;
+    let Live {
+        harness,
+        conversation_id,
+    } = setup_live().await;
     let published = harness.publications.lock().len();
     let token = live_doc();
     let result = harness
@@ -836,9 +1072,15 @@ async fn publishes_close_synchronously_and_supports_unsubscription() {
     let harness = open_test_session();
     let calls = Arc::new(parking_lot::Mutex::new(Vec::<&'static str>::new()));
     let active = calls.clone();
-    let _keep = harness.session.subscribe_close(move || active.lock().push("active")).unwrap();
+    let _keep = harness
+        .session
+        .subscribe_close(move || active.lock().push("active"))
+        .unwrap();
     let removed = calls.clone();
-    let unsubscribe = harness.session.subscribe_close(move || removed.lock().push("removed")).unwrap();
+    let unsubscribe = harness
+        .session
+        .subscribe_close(move || removed.lock().push("removed"))
+        .unwrap();
     unsubscribe();
     harness.session.close(ctx()).await.unwrap();
     assert_eq!(*calls.lock(), ["active"]);
@@ -846,29 +1088,54 @@ async fn publishes_close_synchronously_and_supports_unsubscription() {
 
 #[tokio::test(flavor = "current_thread")]
 async fn settles_admitted_commits_before_close_and_rejects_later_admission() {
-    let Live { harness, conversation_id } = setup_live().await;
+    let Live {
+        harness,
+        conversation_id,
+    } = setup_live().await;
     let token = live_doc();
     let gate = harness.storage.hold_commits();
     let first_token = token.clone();
     let commit = tokio::spawn(harness.session.commit(
-        move |tx| async move { tx.doc(&first_token, conversation_id).await?.set("message", "admitted") },
+        move |tx| async move {
+            tx.doc(&first_token, conversation_id)
+                .await?
+                .set("message", "admitted")
+        },
         ctx(),
     ));
     gate.entered().await;
     let queued_token = token.clone();
     let queued = tokio::spawn(harness.session.commit(
-        move |tx| async move { tx.doc(&queued_token, conversation_id).await?.set("message", "queued") },
+        move |tx| async move {
+            tx.doc(&queued_token, conversation_id)
+                .await?
+                .set("message", "queued")
+        },
         ctx(),
     ));
     let session = harness.session.clone();
     let member = member_doc();
     let admitted_snapshot = tokio::spawn(async move {
-        session.snapshot_family(&member, DocOwner::Session, "absent", ctx()).await
+        session
+            .snapshot_family(&member, DocOwner::Session, "absent", ctx())
+            .await
     });
     flush().await;
     let closed = harness.session.close(ctx());
-    expect_err_contains(harness.session.commit(|_tx| async move { Ok(()) }, ctx()).await, "closed");
-    expect_err_contains(harness.session.snapshot(&token, conversation_id, ctx()).await, "closed");
+    expect_err_contains(
+        harness
+            .session
+            .commit(|_tx| async move { Ok(()) }, ctx())
+            .await,
+        "closed",
+    );
+    expect_err_contains(
+        harness
+            .session
+            .snapshot(&token, conversation_id, ctx())
+            .await,
+        "closed",
+    );
     gate.release();
     commit.await.unwrap().unwrap();
     queued.await.unwrap().unwrap();

@@ -91,7 +91,9 @@ pub type PayloadFuture = futures::future::BoxFuture<'static, Option<serde_json::
 /// Upstream `onPayload`: inspect or replace the provider request body before
 /// it is sent. Returning `None` keeps the payload unchanged.
 #[derive(Clone)]
-pub struct PayloadHook(std::sync::Arc<dyn Fn(serde_json::Value, pi_protocol::Model) -> PayloadFuture + Send + Sync>);
+pub struct PayloadHook(
+    std::sync::Arc<dyn Fn(serde_json::Value, pi_protocol::Model) -> PayloadFuture + Send + Sync>,
+);
 
 impl PayloadHook {
     /// Wrap an async hook.
@@ -115,7 +117,11 @@ impl PayloadHook {
     }
 
     /// Run the hook; the replacement wins, `None` keeps `payload`.
-    pub async fn apply(&self, payload: serde_json::Value, model: &pi_protocol::Model) -> serde_json::Value {
+    pub async fn apply(
+        &self,
+        payload: serde_json::Value,
+        model: &pi_protocol::Model,
+    ) -> serde_json::Value {
         match (self.0)(payload.clone(), model.clone()).await {
             Some(replacement) => replacement,
             None => payload,

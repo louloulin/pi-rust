@@ -13,21 +13,22 @@ use parking_lot::Mutex;
 use pi_chord::context::Context;
 use pi_codemode::{CodemodeRun, CodemodeSandbox, HostOptions, SandboxOptions};
 use pi_durable::codemode::{
-    create_codemode_extension, create_codemode_tool, CodemodeGlobal, CodemodeNamespace, CodemodeToolOptions, EnvHandle,
+    create_codemode_extension, create_codemode_tool, CodemodeGlobal, CodemodeNamespace,
+    CodemodeToolOptions, EnvHandle,
 };
 use pi_durable::env::local::{LocalEnv, LocalEnvOptions};
 use pi_durable::env::{
-    BinaryReader, CreateDirOptions, DirReader, ExecutionError, FileContent, FileError, FileInfo, FileListing,
-    FileSystem, FileWatcher, ListFilesOptions, RemoveOptions, Shell, ShellCommand, ShellExecOptions,
-    ShellExecResult, TempFileOptions, TextLineReader, WatchCallback, WatchTarget,
+    BinaryReader, CreateDirOptions, DirReader, ExecutionError, FileContent, FileError, FileInfo,
+    FileListing, FileSystem, FileWatcher, ListFilesOptions, RemoveOptions, Shell, ShellCommand,
+    ShellExecOptions, ShellExecResult, TempFileOptions, TextLineReader, WatchCallback, WatchTarget,
 };
 use pi_durable::harness::{
-    AgentChange, Change, Extension, ExecutionEnv, Harness, HarnessOptions, ModelRef, Models, SubmissionDraft,
-    ToolExecutionApi, ToolExecutionResult, ToolRegistration,
+    AgentChange, Change, ExecutionEnv, Extension, Harness, HarnessOptions, ModelRef, Models,
+    SubmissionDraft, ToolExecutionApi, ToolExecutionResult, ToolRegistration,
 };
+use pi_durable::ids::TaskId;
 use pi_durable::storage::MemoryStorage;
 use pi_durable::types::{EntryRecord, TaskQuery};
-use pi_durable::ids::TaskId;
 use pi_durable::{Error, Result};
 use serde_json::{json, Value};
 use tokio::sync::watch;
@@ -49,13 +50,20 @@ where
         json!({"type": "object", "properties": {"text": {"type": "string"}, "id": {"type": "number"}}}),
         execute,
     );
-    tool.replay = Some(if replay_safe { pi_durable::harness::Replay::Safe } else { pi_durable::harness::Replay::Unsafe });
+    tool.replay = Some(if replay_safe {
+        pi_durable::harness::Replay::Safe
+    } else {
+        pi_durable::harness::Replay::Unsafe
+    });
     tool
 }
 
 pub fn add_tool(setup: &Setup, tool: ToolRegistration) {
     let name = format!("test-{}", tool.name);
-    setup.registry.install(Extension::new(name).with_tool(tool)).expect("install tool");
+    setup
+        .registry
+        .install(Extension::new(name).with_tool(tool))
+        .expect("install tool");
 }
 
 /// A deferred value: `reached()` is set once and awaited any number of times.
@@ -99,7 +107,11 @@ pub struct Slows {
 
 impl Slows {
     pub fn gate(&self, id: u64) -> Signal {
-        self.gates.lock().entry(id).or_insert_with(Signal::new).clone()
+        self.gates
+            .lock()
+            .entry(id)
+            .or_insert_with(Signal::new)
+            .clone()
     }
     pub fn release(&self, id: u64) {
         self.gate(id).set();
@@ -132,7 +144,10 @@ impl Chat {
 }
 
 pub fn new_sandbox() -> Arc<CodemodeSandbox> {
-    let options = SandboxOptions { memory_limit_bytes: Some(64 * 1024 * 1024), ..Default::default() };
+    let options = SandboxOptions {
+        memory_limit_bytes: Some(64 * 1024 * 1024),
+        ..Default::default()
+    };
     Arc::new(CodemodeSandbox::host(options, HostOptions::default()).expect("sandbox"))
 }
 
@@ -170,13 +185,21 @@ pub fn codemode_chat(globals: Vec<CodemodeGlobal>, namespaces: Vec<CodemodeNames
         tool("echo", false, move |args, _, _| {
             let echo_runs = echo_runs.clone();
             async move {
-                let text = args.get("text").and_then(Value::as_str).unwrap_or("").to_owned();
+                let text = args
+                    .get("text")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .to_owned();
                 *echo_runs.lock().entry(text.clone()).or_insert(0) += 1;
                 text_result(format!("echo {text}"))
             }
         }),
     );
-    let holds = Arc::new(Holds { block: AtomicBool::new(true), reached: Signal::new(), runs: AtomicUsize::new(0) });
+    let holds = Arc::new(Holds {
+        block: AtomicBool::new(true),
+        reached: Signal::new(),
+        runs: AtomicUsize::new(0),
+    });
     let hold_state = holds.clone();
     add_tool(
         &setup,
@@ -195,7 +218,10 @@ pub fn codemode_chat(globals: Vec<CodemodeGlobal>, namespaces: Vec<CodemodeNames
             }
         }),
     );
-    let pauses = Arc::new(Pauses { block: AtomicBool::new(true), reached: Signal::new() });
+    let pauses = Arc::new(Pauses {
+        block: AtomicBool::new(true),
+        reached: Signal::new(),
+    });
     let pause_state = pauses.clone();
     add_tool(
         &setup,
@@ -212,7 +238,10 @@ pub fn codemode_chat(globals: Vec<CodemodeGlobal>, namespaces: Vec<CodemodeNames
             }
         }),
     );
-    let slows = Arc::new(Slows { gates: Mutex::default(), finished: Mutex::default() });
+    let slows = Arc::new(Slows {
+        gates: Mutex::default(),
+        finished: Mutex::default(),
+    });
     let slow_state = slows.clone();
     add_tool(
         &setup,
@@ -226,16 +255,31 @@ pub fn codemode_chat(globals: Vec<CodemodeGlobal>, namespaces: Vec<CodemodeNames
             }
         }),
     );
-    Chat { setup, sandbox, starts, on_start, echo, holds, pauses, slows }
+    Chat {
+        setup,
+        sandbox,
+        starts,
+        on_start,
+        echo,
+        holds,
+        pauses,
+        slows,
+    }
 }
 
 pub fn add_tool_extension(setup: &Setup, tool: ToolRegistration) {
-    setup.registry.install(Extension::new("codemode").with_tool(tool)).expect("install codemode");
+    setup
+        .registry
+        .install(Extension::new("codemode").with_tool(tool))
+        .expect("install codemode");
 }
 
 /// Install the whole code mode extension instead (tool, internal model tools, section).
 pub fn install_extension(setup: &Setup, options: CodemodeToolOptions) {
-    setup.registry.install(create_codemode_extension(options)).expect("install codemode extension");
+    setup
+        .registry
+        .install(create_codemode_extension(options))
+        .expect("install codemode extension");
 }
 
 /// A model message that calls the code mode tool with `code`.
@@ -248,22 +292,36 @@ pub fn done() -> Value {
 }
 
 /// Open a Harness over `storage` with the root conversation using the faux model; `env` builds the environment.
-pub async fn open_with(storage: Arc<ControlledStorage>, setup: &Setup, env: Option<Arc<dyn pi_durable::env::ExecutionEnv>>) -> (Harness, pi_durable::harness::Conversation) {
+pub async fn open_with(
+    storage: Arc<ControlledStorage>,
+    setup: &Setup,
+    env: Option<Arc<dyn pi_durable::env::ExecutionEnv>>,
+) -> (Harness, pi_durable::harness::Conversation) {
     let models: Models = setup.faux.clone();
     let settings = setup.settings.clone();
     let reports = setup.reports.clone();
     let mut options = HarnessOptions::new(models, setup.registry.clone());
     options.settings = Some(Arc::new(move || settings.lock().clone()));
-    options.on_report = Some(Arc::new(move |error: &Error| reports.lock().push(error.to_string())));
+    options.on_report = Some(Arc::new(move |error: &Error| {
+        reports.lock().push(error.to_string())
+    }));
     if let Some(env) = env {
         options.env = Some(Arc::new(move |_target, _context| {
             let env = env.clone();
             Box::pin(async move { Ok(Some(Arc::new(EnvHandle(env)) as Arc<dyn ExecutionEnv>)) })
         }));
     }
-    let harness = Harness::open(storage, options, ctx()).await.expect("open harness");
+    let harness = Harness::open(storage, options, ctx())
+        .await
+        .expect("open harness");
     let root = harness
-        .root(Some(AgentChange { model: Change::Set(ModelRef::new("faux", "faux")), ..Default::default() }), ctx())
+        .root(
+            Some(AgentChange {
+                model: Change::Set(ModelRef::new("faux", "faux")),
+                ..Default::default()
+            }),
+            ctx(),
+        )
         .await
         .expect("root");
     (harness, root)
@@ -275,7 +333,10 @@ pub fn storage() -> Arc<ControlledStorage> {
 
 /// The `pi.tool` task of the code mode call (the model-issued one).
 pub async fn script_task(harness: &Harness) -> TaskId {
-    nested_and_model(harness).await.0.expect("a model-issued tool task")
+    nested_and_model(harness)
+        .await
+        .0
+        .expect("a model-issued tool task")
 }
 
 pub async fn nested_count(harness: &Harness) -> usize {
@@ -286,14 +347,28 @@ pub async fn nested_tasks(harness: &Harness) -> Vec<pi_durable::types::TaskRecor
     nested_and_model(harness).await.1
 }
 
-async fn nested_and_model(harness: &Harness) -> (Option<TaskId>, Vec<pi_durable::types::TaskRecord>) {
-    let query = TaskQuery { kind: Some("pi.tool".into()), ..Default::default() };
+async fn nested_and_model(
+    harness: &Harness,
+) -> (Option<TaskId>, Vec<pi_durable::types::TaskRecord>) {
+    let query = TaskQuery {
+        kind: Some("pi.tool".into()),
+        ..Default::default()
+    };
     let tasks = harness
-        .commit(move |tx| async move { Ok(tx.scan_tasks(&query, 100, None).await?.items) }, ctx())
+        .commit(
+            move |tx| async move { Ok(tx.scan_tasks(&query, 100, None).await?.items) },
+            ctx(),
+        )
         .await
         .expect("scan tasks");
-    let model = tasks.iter().find(|task| task.input["kind"] == "model").map(|task| task.id);
-    let nested = tasks.into_iter().filter(|task| task.input["kind"] == "nested").collect();
+    let model = tasks
+        .iter()
+        .find(|task| task.input["kind"] == "model")
+        .map(|task| task.id);
+    let nested = tasks
+        .into_iter()
+        .filter(|task| task.input["kind"] == "nested")
+        .collect();
     (model, nested)
 }
 
@@ -301,7 +376,12 @@ async fn nested_and_model(harness: &Harness) -> (Option<TaskId>, Vec<pi_durable:
 pub fn message_text(message: &Value) -> String {
     let joined: String = message["content"]
         .as_array()
-        .map(|blocks| blocks.iter().map(|block| block["text"].as_str().unwrap_or("")).collect())
+        .map(|blocks| {
+            blocks
+                .iter()
+                .map(|block| block["text"].as_str().unwrap_or(""))
+                .collect()
+        })
         .unwrap_or_default();
     strip_header(&joined)
 }
@@ -323,13 +403,23 @@ pub struct ResultText {
 }
 
 pub fn result_message(entries: &[EntryRecord]) -> Value {
-    entries.iter().find(|entry| entry.kind == "pi.tool-result").expect("a tool result").model.as_ref().unwrap()[0].clone()
+    entries
+        .iter()
+        .find(|entry| entry.kind == "pi.tool-result")
+        .expect("a tool result")
+        .model
+        .as_ref()
+        .unwrap()[0]
+        .clone()
 }
 
 /// The code mode call's result text.
 pub async fn result_text(root: &pi_durable::harness::Conversation) -> ResultText {
     let message = result_message(&crate::harness_support::all_entries(root).await);
-    ResultText { text: message_text(&message), is_error: message["isError"].as_bool().unwrap_or(false) }
+    ResultText {
+        text: message_text(&message),
+        is_error: message["isError"].as_bool().unwrap_or(false),
+    }
 }
 
 pub type RestartStep = Box<dyn FnOnce(Harness, TaskId) -> BoxFuture<'static, ()> + Send>;
@@ -354,12 +444,21 @@ pub struct Restarted {
 
 /// Run `code` until `holds.reached`, close the Harness (a restart), let `between` change the stored state, then reopen
 /// with `hold` no longer blocking and wait for the answer. `before_close` runs before the close.
-pub async fn restart(chat: &Chat, code: &str, between: RestartStep, before_close: RestartStep) -> Restarted {
+pub async fn restart(
+    chat: &Chat,
+    code: &str,
+    between: RestartStep,
+    before_close: RestartStep,
+) -> Restarted {
     let storage = storage();
     chat.setup.faux.respond([script(code), done()]);
     let (harness, root) = open_with(storage.clone(), &chat.setup, None).await;
     harness.resume().unwrap();
-    let id = root.submit(SubmissionDraft::input("go"), ctx()).await.unwrap().id;
+    let id = root
+        .submit(SubmissionDraft::input("go"), ctx())
+        .await
+        .unwrap()
+        .id;
     chat.holds.reached.wait().await;
     before_close(harness.clone(), script_task(&harness).await).await;
     harness.close(ctx()).await.unwrap();
@@ -368,10 +467,21 @@ pub async fn restart(chat: &Chat, code: &str, between: RestartStep, before_close
     let (harness, root) = open_with(storage.clone(), &chat.setup, None).await;
     between(harness.clone(), script_task(&harness).await).await;
     harness.resume().unwrap();
-    let settled = harness.submission(id, ctx()).await.unwrap().unwrap().wait(ctx()).await.unwrap();
+    let settled = harness
+        .submission(id, ctx())
+        .await
+        .unwrap()
+        .unwrap()
+        .wait(ctx())
+        .await
+        .unwrap();
     assert_eq!(settled.status, pi_durable::types::SubmissionStatus::Done);
     let result = result_text(&root).await;
-    Restarted { harness, root, result }
+    Restarted {
+        harness,
+        root,
+        result,
+    }
 }
 
 pub async fn wait_until<F, Fut>(check: F)
@@ -400,13 +510,22 @@ impl HookedEnv {
     pub fn new(directory: &std::path::Path) -> HookedEnv {
         let mut options = LocalEnvOptions::new(directory.to_string_lossy().into_owned());
         options.temp_dir = Some(directory.to_path_buf());
-        HookedEnv { inner: LocalEnv::new(options), after_write: None, before_temp_dir: None }
+        HookedEnv {
+            inner: LocalEnv::new(options),
+            after_write: None,
+            before_temp_dir: None,
+        }
     }
 }
 
 #[async_trait]
 impl Shell for HookedEnv {
-    async fn exec(&self, command: &ShellCommand, options: &ShellExecOptions, context: &Context) -> std::result::Result<ShellExecResult, ExecutionError> {
+    async fn exec(
+        &self,
+        command: &ShellCommand,
+        options: &ShellExecOptions,
+        context: &Context,
+    ) -> std::result::Result<ShellExecResult, ExecutionError> {
         Shell::exec(&self.inner, command, options, context).await
     }
     async fn cleanup(&self, context: &Context) {
@@ -433,26 +552,52 @@ impl FileSystem for HookedEnv {
     async fn read_text_file(&self, path: &str, context: &Context) -> FileResult<String> {
         self.inner.read_text_file(path, context).await
     }
-    async fn open_text_line_reader(&self, path: &str, context: &Context) -> FileResult<Box<dyn TextLineReader>> {
+    async fn open_text_line_reader(
+        &self,
+        path: &str,
+        context: &Context,
+    ) -> FileResult<Box<dyn TextLineReader>> {
         self.inner.open_text_line_reader(path, context).await
     }
-    async fn read_text_lines(&self, path: &str, max_lines: Option<usize>, context: &Context) -> FileResult<Vec<String>> {
+    async fn read_text_lines(
+        &self,
+        path: &str,
+        max_lines: Option<usize>,
+        context: &Context,
+    ) -> FileResult<Vec<String>> {
         self.inner.read_text_lines(path, max_lines, context).await
     }
     async fn read_binary_file(&self, path: &str, context: &Context) -> FileResult<Vec<u8>> {
         self.inner.read_binary_file(path, context).await
     }
-    async fn open_binary_reader(&self, path: &str, no_follow: bool, context: &Context) -> FileResult<Arc<dyn BinaryReader>> {
-        self.inner.open_binary_reader(path, no_follow, context).await
+    async fn open_binary_reader(
+        &self,
+        path: &str,
+        no_follow: bool,
+        context: &Context,
+    ) -> FileResult<Arc<dyn BinaryReader>> {
+        self.inner
+            .open_binary_reader(path, no_follow, context)
+            .await
     }
-    async fn write_file(&self, path: &str, content: FileContent, context: &Context) -> FileResult<()> {
+    async fn write_file(
+        &self,
+        path: &str,
+        content: FileContent,
+        context: &Context,
+    ) -> FileResult<()> {
         let result = self.inner.write_file(path, content, context).await;
         if let Some(hook) = &self.after_write {
             hook(path.to_owned(), context.clone()).await;
         }
         result
     }
-    async fn append_file(&self, path: &str, content: FileContent, context: &Context) -> FileResult<()> {
+    async fn append_file(
+        &self,
+        path: &str,
+        content: FileContent,
+        context: &Context,
+    ) -> FileResult<()> {
         self.inner.append_file(path, content, context).await
     }
     async fn truncate_file(&self, path: &str, size: u64, context: &Context) -> FileResult<()> {
@@ -461,7 +606,12 @@ impl FileSystem for HookedEnv {
     async fn flush_file(&self, path: &str, context: &Context) -> FileResult<()> {
         self.inner.flush_file(path, context).await
     }
-    async fn rename_file(&self, source: &str, destination: &str, context: &Context) -> FileResult<()> {
+    async fn rename_file(
+        &self,
+        source: &str,
+        destination: &str,
+        context: &Context,
+    ) -> FileResult<()> {
         self.inner.rename_file(source, destination, context).await
     }
     async fn file_info(&self, path: &str, context: &Context) -> FileResult<FileInfo> {
@@ -470,13 +620,27 @@ impl FileSystem for HookedEnv {
     async fn list_dir(&self, path: &str, context: &Context) -> FileResult<Vec<FileInfo>> {
         self.inner.list_dir(path, context).await
     }
-    async fn list_files(&self, path: &str, options: &ListFilesOptions, context: &Context) -> FileResult<FileListing> {
+    async fn list_files(
+        &self,
+        path: &str,
+        options: &ListFilesOptions,
+        context: &Context,
+    ) -> FileResult<FileListing> {
         self.inner.list_files(path, options, context).await
     }
-    async fn open_dir_reader(&self, path: &str, context: &Context) -> FileResult<Box<dyn DirReader>> {
+    async fn open_dir_reader(
+        &self,
+        path: &str,
+        context: &Context,
+    ) -> FileResult<Box<dyn DirReader>> {
         self.inner.open_dir_reader(path, context).await
     }
-    async fn watch(&self, targets: &[WatchTarget], on_change: WatchCallback, context: &Context) -> FileResult<Box<dyn FileWatcher>> {
+    async fn watch(
+        &self,
+        targets: &[WatchTarget],
+        on_change: WatchCallback,
+        context: &Context,
+    ) -> FileResult<Box<dyn FileWatcher>> {
         self.inner.watch(targets, on_change, context).await
     }
     async fn canonical_path(&self, path: &str, context: &Context) -> FileResult<String> {
@@ -485,10 +649,20 @@ impl FileSystem for HookedEnv {
     async fn exists(&self, path: &str, context: &Context) -> FileResult<bool> {
         self.inner.exists(path, context).await
     }
-    async fn create_dir(&self, path: &str, options: CreateDirOptions, context: &Context) -> FileResult<()> {
+    async fn create_dir(
+        &self,
+        path: &str,
+        options: CreateDirOptions,
+        context: &Context,
+    ) -> FileResult<()> {
         self.inner.create_dir(path, options, context).await
     }
-    async fn remove(&self, path: &str, options: RemoveOptions, context: &Context) -> FileResult<()> {
+    async fn remove(
+        &self,
+        path: &str,
+        options: RemoveOptions,
+        context: &Context,
+    ) -> FileResult<()> {
         self.inner.remove(path, options, context).await
     }
     async fn create_temp_dir(&self, prefix: Option<&str>, context: &Context) -> FileResult<String> {
@@ -497,7 +671,11 @@ impl FileSystem for HookedEnv {
         }
         self.inner.create_temp_dir(prefix, context).await
     }
-    async fn create_temp_file(&self, options: &TempFileOptions, context: &Context) -> FileResult<String> {
+    async fn create_temp_file(
+        &self,
+        options: &TempFileOptions,
+        context: &Context,
+    ) -> FileResult<String> {
         self.inner.create_temp_file(options, context).await
     }
     async fn cleanup(&self, context: &Context) {

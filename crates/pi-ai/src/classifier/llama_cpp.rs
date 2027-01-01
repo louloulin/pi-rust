@@ -83,7 +83,14 @@ fn question_labels(question: &ClassifierQuestion) -> Result<(Vec<String>, Vec<St
                     keys.len()
                 ));
             }
-            Ok((CHOICE_LABELS.chars().take(keys.len()).map(String::from).collect(), keys))
+            Ok((
+                CHOICE_LABELS
+                    .chars()
+                    .take(keys.len())
+                    .map(String::from)
+                    .collect(),
+                keys,
+            ))
         }
         ClassifierQuestion::Score(score) => {
             let n = score.criteria.len();
@@ -120,7 +127,11 @@ fn render_task(question: &ClassifierQuestion, labels: Option<&[String]>) -> Stri
                     }
                 })
                 .collect();
-            format!("Question: {}\n\nOptions:\n{}", choice.instructions, lines.join("\n"))
+            format!(
+                "Question: {}\n\nOptions:\n{}",
+                choice.instructions,
+                lines.join("\n")
+            )
         }
         ClassifierQuestion::Score(score) => {
             let lines: Vec<String> = score
@@ -129,7 +140,11 @@ fn render_task(question: &ClassifierQuestion, labels: Option<&[String]>) -> Stri
                 .enumerate()
                 .map(|(index, level)| format!("{index}. {level}"))
                 .collect();
-            format!("Question: {}\n\nLevels:\n{}", score.instructions, lines.join("\n"))
+            format!(
+                "Question: {}\n\nLevels:\n{}",
+                score.instructions,
+                lines.join("\n")
+            )
         }
         ClassifierQuestion::Bool(boolean) => {
             let head = format!("Question: {}", boolean.instructions);
@@ -186,7 +201,11 @@ pub fn render_question(context: &ClassifierContext, id: &str) -> Result<LabeledQ
         answer_instruction(question)
     );
     let content = [state.clone(), render_overview(context), state, last].join("\n\n");
-    Ok(LabeledQuestion { content, labels, keys })
+    Ok(LabeledQuestion {
+        content,
+        labels,
+        keys,
+    })
 }
 
 /// Softmax over label log-probabilities after dividing them by `temperature`.
@@ -201,7 +220,10 @@ pub fn label_probabilities(logprobs: &[f64], temperature: f64) -> Vec<f64> {
 /// TypeSafe's choice confidence, `(n * peak - 1) / (n - 1)`, clamped to [0, 1].
 pub fn peak_confidence(probabilities: &[f64]) -> f64 {
     let n = probabilities.len() as f64;
-    let peak = probabilities.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+    let peak = probabilities
+        .iter()
+        .copied()
+        .fold(f64::NEG_INFINITY, f64::max);
     ((n * peak - 1.0) / (n - 1.0)).clamp(0.0, 1.0)
 }
 
@@ -214,10 +236,16 @@ pub fn answer_from_probabilities(
     match question {
         ClassifierQuestion::Bool(_) => {
             let index = keys.iter().position(|k| k == "true").unwrap_or(0);
-            ClassifierAnswer::Bool(ClassifierBoolAnswer { probability: probabilities[index] })
+            ClassifierAnswer::Bool(ClassifierBoolAnswer {
+                probability: probabilities[index],
+            })
         }
         ClassifierQuestion::Score(_) => ClassifierAnswer::Score(ClassifierScoreAnswer {
-            score: probabilities.iter().enumerate().map(|(i, p)| i as f64 * p).sum(),
+            score: probabilities
+                .iter()
+                .enumerate()
+                .map(|(i, p)| i as f64 * p)
+                .sum(),
             confidence: peak_confidence(probabilities),
         }),
         ClassifierQuestion::Choice(_) => {
@@ -229,7 +257,11 @@ pub fn answer_from_probabilities(
             }
             ClassifierAnswer::Choice(ClassifierChoiceAnswer {
                 choice: keys[best].clone(),
-                probabilities: keys.iter().cloned().zip(probabilities.iter().copied()).collect(),
+                probabilities: keys
+                    .iter()
+                    .cloned()
+                    .zip(probabilities.iter().copied())
+                    .collect(),
                 confidence: peak_confidence(probabilities),
             })
         }
@@ -270,7 +302,10 @@ impl Request<'_> {
             )
             .await?;
         let unexpected = || format!("{LABEL} returned an unexpected tokenization");
-        let tokens = body.get("tokens").and_then(Value::as_array).ok_or_else(unexpected)?;
+        let tokens = body
+            .get("tokens")
+            .and_then(Value::as_array)
+            .ok_or_else(unexpected)?;
         tokens
             .iter()
             .map(|token| {
@@ -286,7 +321,11 @@ impl Request<'_> {
     /// The token the model emits for `label` at the start of its reply. The
     /// reply follows a newline in the rendered template, so the label is
     /// tokenized after one.
-    async fn resolve_label_token(&self, newline: &[i64], label: &str) -> Result<Option<i64>, String> {
+    async fn resolve_label_token(
+        &self,
+        newline: &[i64],
+        label: &str,
+    ) -> Result<Option<i64>, String> {
         let with_label = self.tokenize(&format!("\n{label}")).await?;
         if with_label.len() == newline.len() + 1 && with_label.starts_with(newline) {
             return Ok(Some(with_label[newline.len()]));
@@ -300,7 +339,10 @@ impl Request<'_> {
         let mut newline: Option<Vec<i64>> = None;
         for label in labels {
             let key = (self.root.clone(), self.model.id.clone(), label.clone());
-            let cached = label_token_cache().lock().ok().and_then(|c| c.get(&key).copied());
+            let cached = label_token_cache()
+                .lock()
+                .ok()
+                .and_then(|c| c.get(&key).copied());
             let id = match cached {
                 Some(id) => id,
                 None => {
@@ -478,11 +520,15 @@ impl ProviderClassifier for LlamaCppClassifier {
                 return Err(format!("Unsupported classifier API: {}", model.api));
             }
             if !context.images.is_empty() {
-                return Err(format!("{LABEL} classification does not support image input"));
+                return Err(format!(
+                    "{LABEL} classification does not support image input"
+                ));
             }
             let temperature = options.temperature.unwrap_or(1.0);
             if !(temperature > 0.0) || !temperature.is_finite() {
-                return Err(format!("Temperature must be a positive number, got {temperature}"));
+                return Err(format!(
+                    "Temperature must be a positive number, got {temperature}"
+                ));
             }
             // Validate every question before the first request.
             for id in context.questions.keys() {

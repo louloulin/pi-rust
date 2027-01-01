@@ -38,7 +38,10 @@ mod tests {
 
     #[test]
     fn normalizes_names() {
-        assert_eq!(to_codemode_identifier("mcp__docs__search"), "mcp__docs__search");
+        assert_eq!(
+            to_codemode_identifier("mcp__docs__search"),
+            "mcp__docs__search"
+        );
         assert_eq!(to_codemode_identifier("my-tool"), "my_tool");
         assert_eq!(to_codemode_identifier("1abc"), "_abc");
         assert_eq!(to_codemode_identifier(""), "_");

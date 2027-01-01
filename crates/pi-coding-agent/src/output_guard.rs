@@ -72,7 +72,9 @@ pub fn write_raw_stdout(text: &str) -> io::Result<()> {
     if text.is_empty() {
         return Ok(());
     }
-    let _guard = WRITE_LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    let _guard = WRITE_LOCK
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
     let mut stdout = io::stdout().lock();
     write_all_retrying(&mut stdout, text.as_bytes())?;
     stdout.flush()
@@ -80,7 +82,9 @@ pub fn write_raw_stdout(text: &str) -> io::Result<()> {
 
 /// Wait for any in-flight raw write, then flush stdout.
 pub fn flush_raw_stdout() -> io::Result<()> {
-    let _guard = WRITE_LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    let _guard = WRITE_LOCK
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
     io::stdout().lock().flush()
 }
 
@@ -112,7 +116,11 @@ mod tests {
 
     #[test]
     fn retries_a_full_pipe_until_everything_is_written() {
-        let mut out = Choppy { data: Vec::new(), calls: 0, limit: 3 };
+        let mut out = Choppy {
+            data: Vec::new(),
+            calls: 0,
+            limit: 3,
+        };
         write_all_retrying(&mut out, b"hello world").unwrap();
         assert_eq!(out.data, b"hello world");
     }

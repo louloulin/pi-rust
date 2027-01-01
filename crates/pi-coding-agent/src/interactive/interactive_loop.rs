@@ -559,10 +559,9 @@ pub(super) async fn run_loop(
                     // Before the writer: the cache-miss scan must run on the
                     // session without the message it is checking.
                     if let Some(warming) = options.cache_warming.clone() {
-                        app.add_event_handler(Box::new(super::cache_notices::CacheEventHandler::new(
-                            warming,
-                            store.clone(),
-                        )));
+                        app.add_event_handler(Box::new(
+                            super::cache_notices::CacheEventHandler::new(warming, store.clone()),
+                        ));
                     }
                     app.add_event_handler(Box::new(TranscriptWriter::new(store.clone())));
                     // `pi.setLabel` is the one `ctx.sessionManager`-adjacent

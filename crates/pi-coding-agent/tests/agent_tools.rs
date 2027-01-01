@@ -327,8 +327,8 @@ async fn unknown_tool_surfaces_as_error_without_stopping_the_loop() {
 
     let text = first_tool_text(&agent);
     assert!(
-        text.contains("unknown tool"),
-        "an unregistered tool name must report 'unknown tool', got: {text:?}"
+        text.contains("not found") && text.contains("not_a_tool"),
+        "an unregistered tool name must report that the tool was not found, got: {text:?}"
     );
     assert_eq!(
         stream.call_count(),

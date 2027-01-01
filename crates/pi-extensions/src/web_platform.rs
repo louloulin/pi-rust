@@ -916,15 +916,16 @@ mod tests {
         // not have, and `Reflect.ownKeys` on the prototype is exactly how an
         // extension would notice.
         let facts = navigator_facts();
-        let keys: Vec<&str> = facts
+        let mut keys: Vec<&str> = facts
             .as_object()
             .expect("an object")
             .keys()
             .map(String::as_str)
             .collect();
-        // `serde_json::json!` builds a `BTreeMap`, so the key order is
-        // alphabetical and deterministic without the `preserve_order`
-        // feature — which is the order this asserts.
+        // `serde_json` preserves insertion order when `preserve_order` is on,
+        // so the object iteration order is not a stable property. The gate is
+        // the exact set of keys, independent of serialization order.
+        keys.sort_unstable();
         assert_eq!(keys, vec!["language", "languages", "platform", "userAgent"]);
     }
 

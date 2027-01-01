@@ -160,7 +160,9 @@ fn apply_leaf(parent: &mut Value, key: &Seg, op: &Op, path: &[Seg]) -> Result<()
             })?;
             write_child(parent, key, Value::String(next), path)
         }
-        Op::Replace(_) | Op::Patch { .. } | Op::Reorder { .. } => unreachable!("handled by the caller"),
+        Op::Replace(_) | Op::Patch { .. } | Op::Reorder { .. } => {
+            unreachable!("handled by the caller")
+        }
     }
 }
 

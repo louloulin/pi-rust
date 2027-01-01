@@ -113,13 +113,8 @@ pub fn deep_equal(a: &Value, b: &Value) -> bool {
 /// Fails with `invalid/<reason>` and the first schema errors when `value`
 /// does not match `schema`.
 pub fn assert_valid(reason: &str, what: &str, schema: &Value, value: &Value) -> ChordResult<()> {
-    let compiled = jsonschema::JSONSchema::compile(schema).map_err(|error| {
-        invalid(
-            "schema",
-            format!("{what}: unusable schema: {error}"),
-            None,
-        )
-    })?;
+    let compiled = jsonschema::JSONSchema::compile(schema)
+        .map_err(|error| invalid("schema", format!("{what}: unusable schema: {error}"), None))?;
     let Err(errors) = compiled.validate(value) else {
         return Ok(());
     };
@@ -133,7 +128,9 @@ pub fn assert_valid(reason: &str, what: &str, schema: &Value, value: &Value) -> 
     Err(invalid(
         reason,
         format!("{what}: {}", errors.join("; ")),
-        Some(Value::Array(errors.into_iter().map(Value::String).collect())),
+        Some(Value::Array(
+            errors.into_iter().map(Value::String).collect(),
+        )),
     ))
 }
 
@@ -629,7 +626,10 @@ mod tests {
         assert_eq!(canonical_json(&json!(1.0)), "1");
         assert_eq!(canonical_json(&json!(0.000001)), "0.000001");
         assert_eq!(canonical_json(&json!(1e-7)), "1e-7");
-        assert_eq!(canonical_json(&json!(123456789012345680000.0)), "123456789012345680000");
+        assert_eq!(
+            canonical_json(&json!(123456789012345680000.0)),
+            "123456789012345680000"
+        );
     }
 
     fn view() -> Value {
@@ -646,7 +646,10 @@ mod tests {
         let a = normalize(&input, &json!({"session": "s", "extra": 1}), "input").unwrap();
         assert_eq!(a, json!({"session": "s", "conversation": 0}));
         let b = normalize(&input, &json!({"conversation": 0, "session": "s"}), "input").unwrap();
-        assert_eq!(canonical_identity(&input, &a), canonical_identity(&input, &b));
+        assert_eq!(
+            canonical_identity(&input, &a),
+            canonical_identity(&input, &b)
+        );
         assert_eq!(canonical_identity(&input, &a), "{\"session\":\"s\"}");
         let error = normalize(&input, &json!({"session": 1}), "input").unwrap_err();
         assert_eq!(error.code.as_str(), "invalid");
@@ -656,7 +659,10 @@ mod tests {
     #[test]
     fn null_input_normalizes_like_an_empty_object() {
         let schema = json!({"type":"object","properties":{"n":{"type":"number","default":3}}});
-        assert_eq!(normalize(&schema, &Value::Null, "input").unwrap(), json!({"n": 3}));
+        assert_eq!(
+            normalize(&schema, &Value::Null, "input").unwrap(),
+            json!({"n": 3})
+        );
     }
 
     #[test]

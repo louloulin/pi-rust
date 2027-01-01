@@ -34,6 +34,7 @@
 #![forbid(unsafe_code)]
 
 use std::io::IsTerminal;
+#[cfg(unix)]
 use std::os::fd::AsFd;
 use std::path::{Path, PathBuf};
 
@@ -269,23 +270,45 @@ pub fn read_stdin_if_piped_available() -> std::io::Result<Option<String>> {
         return Ok(None);
     }
 
-    let stdin = std::io::stdin();
-    let fd = stdin.as_fd();
+    #[cfg(unix)]
+    {
+        let stdin = std::io::stdin();
+        let fd = stdin.as_fd();
 
-    // Take the flags once; a descriptor that is already non-blocking (some
-    // parents hand pi a non-blocking pipe) restores to exactly what it had.
-    let original = rustix::fs::fcntl_getfl(fd)?;
+        // Take the flags once; a descriptor that is already non-blocking (some
+        // parents hand pi a non-blocking pipe) restores to exactly what it had.
+        let original = rustix::fs::fcntl_getfl(fd)?;
 
-    // Read, then put the descriptor back the way it was. The restore runs on
-    // every path out of `drain_available`, so a failed read cannot leave the
-    // process with a non-blocking stdin.
-    rustix::fs::fcntl_setfl(fd, original | rustix::fs::OFlags::NONBLOCK)?;
-    let outcome = drain_available(fd);
-    rustix::fs::fcntl_setfl(fd, original)?;
+        // Read, then put the descriptor back the way it was. The restore runs on
+        // every path out of `drain_available`, so a failed read cannot leave the
+        // process with a non-blocking stdin.
+        rustix::fs::fcntl_setfl(fd, original | rustix::fs::OFlags::NONBLOCK)?;
+        let outcome = drain_available(fd);
+        rustix::fs::fcntl_setfl(fd, original)?;
 
-    // Empty reads keep the blocking path's shape: `expand_prompt` only tests
-    // for `Some` without empty content, so `Some("")` and `None` agree.
-    outcome.map(Some)
+        // Empty reads keep the blocking path's shape: `expand_prompt` only tests
+        // for `Some` without empty content, so `Some("")` and `None` agree.
+        outcome.map(Some)
+    }
+
+    // Windows has no `fcntl` to flip a pipe non-blocking and this crate does
+    // not allow the `unsafe` a `PeekNamedPipe` call would need. The read runs
+    // on a helper thread instead and is collected within a short grace
+    // period: piped input that is already waiting (or at EOF, as with `< file`)
+    // answers the same as on unix, while a pipe its parent never writes to
+    // answers `Ok(None)` instead of hanging — the hang this function exists
+    // to prevent. A helper still blocked on the pipe ends with the process.
+    #[cfg(not(unix))]
+    {
+        let (sender, receiver) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let _ = sender.send(read_stdin_if_piped());
+        });
+        match receiver.recv_timeout(std::time::Duration::from_millis(250)) {
+            Ok(outcome) => outcome,
+            Err(_) => Ok(None),
+        }
+    }
 }
 
 /// `stdin`'s available bytes as UTF-8, bounded by [`MAX_STDIN_BYTES`].
@@ -295,6 +318,7 @@ pub fn read_stdin_if_piped_available() -> std::io::Result<Option<String>> {
 /// producer that fills the pipe faster than one read per iteration is the
 /// one way past that, so the loop is capped and says so rather than
 /// truncating the prompt.
+#[cfg(unix)]
 fn drain_available(fd: std::os::fd::BorrowedFd<'_>) -> std::io::Result<String> {
     let mut buf: Vec<u8> = Vec::new();
     let mut chunk = [0u8; 8 * 1024];
@@ -344,7 +368,10 @@ pub(crate) enum FileRead {
 /// otherwise treat it as relative to the current working directory.
 fn resolve_path(raw: &str) -> PathBuf {
     if let Some(stripped) = raw.strip_prefix("~/") {
-        if let Some(home) = std::env::var_os("HOME") {
+        if let Some(home) = std::env::var_os("HOME")
+            .map(PathBuf::from)
+            .or_else(dirs::home_dir)
+        {
             return PathBuf::from(home).join(stripped);
         }
     }

@@ -236,7 +236,11 @@ pub struct EntryRecord {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub model: Option<Vec<Value>>,
     /// JSON payload consumed by views, extensions or bookkeeping logic.
-    #[serde(default, deserialize_with = "present_value::deserialize", skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "present_value::deserialize",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub data: Option<Value>,
     /// First entry in the active context selected by this entry.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -336,7 +340,11 @@ pub struct SubmissionRecord {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reason: Option<String>,
     /// Structured detail of the reason.
-    #[serde(default, deserialize_with = "present_value::deserialize", skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "present_value::deserialize",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub detail: Option<Value>,
 }
 
@@ -363,7 +371,11 @@ pub struct SubmissionCreate {
 
 impl SubmissionCreate {
     /// A queued submission.
-    pub fn queued(conversation_id: ConversationId, kind: SubmissionKind, request_id: Option<String>) -> Self {
+    pub fn queued(
+        conversation_id: ConversationId,
+        kind: SubmissionKind,
+        request_id: Option<String>,
+    ) -> Self {
         SubmissionCreate {
             conversation_id,
             request_id,
@@ -415,7 +427,11 @@ pub struct TaskOutcomeError {
     /// Message.
     pub message: String,
     /// Optional structured diagnostic data.
-    #[serde(default, deserialize_with = "present_value::deserialize", skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "present_value::deserialize",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub detail: Option<Value>,
 }
 
@@ -433,7 +449,11 @@ pub enum TaskOutcome {
         /// The error.
         error: TaskOutcomeError,
         /// Partial result.
-        #[serde(default, deserialize_with = "present_value::deserialize", skip_serializing_if = "Option::is_none")]
+        #[serde(
+            default,
+            deserialize_with = "present_value::deserialize",
+            skip_serializing_if = "Option::is_none"
+        )]
         result: Option<Value>,
     },
     /// Explicit cancellation handled by the task's abort protocol.
@@ -442,7 +462,11 @@ pub enum TaskOutcome {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         reason: Option<String>,
         /// Partial result.
-        #[serde(default, deserialize_with = "present_value::deserialize", skip_serializing_if = "Option::is_none")]
+        #[serde(
+            default,
+            deserialize_with = "present_value::deserialize",
+            skip_serializing_if = "Option::is_none"
+        )]
         result: Option<Value>,
     },
     /// Task that cannot resume because its definition or migration is unavailable.
@@ -670,7 +694,8 @@ impl DocumentRecord {
 
     /// Whether the document keeps only its current state.
     pub fn is_current_only(&self) -> bool {
-        !matches!(self.scope, DocumentScope::Conversation { .. }) || self.history == Some(HistoryPolicy::Latest)
+        !matches!(self.scope, DocumentScope::Conversation { .. })
+            || self.history == Some(HistoryPolicy::Latest)
     }
 
     /// The create fields of this record (identity without commit stamps).
@@ -805,8 +830,12 @@ impl<'de> Deserialize<'de> for DocumentPoint {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> std::result::Result<Self, D::Error> {
         match Value::deserialize(deserializer)? {
             Value::String(text) if text == "current" => Ok(DocumentPoint::Current),
-            Value::Number(number) if number.is_u64() => Ok(DocumentPoint::At(Seq(number.as_u64().unwrap_or(0)))),
-            other => Err(serde::de::Error::custom(format!("invalid document point: {other}"))),
+            Value::Number(number) if number.is_u64() => {
+                Ok(DocumentPoint::At(Seq(number.as_u64().unwrap_or(0))))
+            }
+            other => Err(serde::de::Error::custom(format!(
+                "invalid document point: {other}"
+            ))),
         }
     }
 }
@@ -856,7 +885,9 @@ impl DocumentContent {
     /// Definition version.
     pub fn version(&self) -> u32 {
         match self {
-            DocumentContent::Base { version, .. } | DocumentContent::Delta { version, .. } => *version,
+            DocumentContent::Base { version, .. } | DocumentContent::Delta { version, .. } => {
+                *version
+            }
         }
     }
 
@@ -1105,7 +1136,11 @@ pub trait Storage: Send + Sync {
     async fn mint_id(&self) -> Result<u64>;
 
     /// Look up one conversation by exact ID.
-    async fn conversation(&self, id: ConversationId, context: &Context) -> Result<Option<ConversationRecord>>;
+    async fn conversation(
+        &self,
+        id: ConversationId,
+        context: &Context,
+    ) -> Result<Option<ConversationRecord>>;
 
     /// Scan conversations in `query.order` (default ascending) by ID.
     async fn scan_conversations(
@@ -1158,7 +1193,11 @@ pub trait Storage: Send + Sync {
     ) -> Result<Page<TaskRecord>>;
 
     /// Look up the latest complete record for one admitted submission.
-    async fn submission(&self, id: SubmissionId, context: &Context) -> Result<Option<SubmissionRecord>>;
+    async fn submission(
+        &self,
+        id: SubmissionId,
+        context: &Context,
+    ) -> Result<Option<SubmissionRecord>>;
 
     /// Scan submissions matching every supplied filter in `query.order` (default ascending) by ID.
     async fn scan_submissions(
@@ -1186,7 +1225,12 @@ pub trait Storage: Send + Sync {
     ) -> Result<Option<DocumentRecord>>;
 
     /// Materialize one specific incarnation by ID at the selected point without following a replacement at its address.
-    async fn document(&self, id: DocumentId, at: DocumentPoint, context: &Context) -> Result<Option<StoredDocument>>;
+    async fn document(
+        &self,
+        id: DocumentId,
+        at: DocumentPoint,
+        context: &Context,
+    ) -> Result<Option<StoredDocument>>;
 
     /// Scan incarnations alive in one exact scope at the selected point.
     async fn scan_documents(

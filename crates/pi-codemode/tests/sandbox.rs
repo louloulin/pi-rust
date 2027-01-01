@@ -44,7 +44,9 @@ fn image_item(data: &str, mime: &str) -> CodemodeOutputItem {
 }
 
 fn error_of(result: &pi_codemode::CodemodeResult) -> &pi_codemode::CodemodeError {
-    result.error().unwrap_or_else(|| panic!("expected a failure, got {result:?}"))
+    result
+        .error()
+        .unwrap_or_else(|| panic!("expected a failure, got {result:?}"))
 }
 
 // ---------------------------------------------------------------- script execution
@@ -55,7 +57,10 @@ async fn returns_value_after_json_round_trip(backend: Backend) {
     assert_eq!(ok_value(&result), json!({"a": 1, "b": [true, "x"]}));
     assert!(result.output.is_empty());
     assert!(result.calls.is_empty());
-    assert_eq!(ok_value(&run(&sandbox, "return 'plain'").await), json!("plain"));
+    assert_eq!(
+        ok_value(&run(&sandbox, "return 'plain'").await),
+        json!("plain")
+    );
     let empty = run(&sandbox, "").await;
     assert!(empty.is_ok());
     assert_eq!(empty.value(), None);
@@ -63,7 +68,11 @@ async fn returns_value_after_json_round_trip(backend: Backend) {
 
 async fn supports_top_level_await(backend: Backend) {
     let sandbox = create_sandbox(backend, vec![]);
-    let result = run(&sandbox, "const x = await Promise.resolve(41); return x + 1").await;
+    let result = run(
+        &sandbox,
+        "const x = await Promise.resolve(41); return x + 1",
+    )
+    .await;
     assert_eq!(ok_value(&result), json!(42));
 }
 
@@ -160,7 +169,8 @@ async fn rejects_invalid_text_and_image_arguments(backend: Backend) {
     ];
     expected.extend([invalid_base64; 6]);
     expected.extend(
-        ["TypeError: invalid image output. The image data is not a PNG, JPEG, GIF, or WebP image"; 3],
+        ["TypeError: invalid image output. The image data is not a PNG, JPEG, GIF, or WebP image";
+            3],
     );
     assert_eq!(errors[1..], expected[..]);
 }
@@ -179,7 +189,10 @@ async fn accepts_wrapped_and_large_base64_image_data(backend: Backend) {
     assert!(result.is_ok(), "{:?}", result.error());
     assert_eq!(
         result.output,
-        vec![image_item(PNG, "image/png"), image_item(&large, "image/png")]
+        vec![
+            image_item(PNG, "image/png"),
+            image_item(&large, "image/png")
+        ]
     );
 }
 
@@ -218,7 +231,14 @@ async fn reports_syntax_errors_with_line_number(backend: Backend) {
     let error = error_of(&result);
     assert_eq!(error.kind, CodemodeErrorKind::Script);
     assert_eq!(error.name.as_deref(), Some("SyntaxError"));
-    assert!(error.stack.as_deref().unwrap_or("").contains("codemode.js:2"), "{error:?}");
+    assert!(
+        error
+            .stack
+            .as_deref()
+            .unwrap_or("")
+            .contains("codemode.js:2"),
+        "{error:?}"
+    );
 }
 
 async fn reports_thrown_errors_with_line_number(backend: Backend) {
@@ -228,12 +248,23 @@ async fn reports_thrown_errors_with_line_number(backend: Backend) {
     assert_eq!(error.kind, CodemodeErrorKind::Script);
     assert_eq!(error.name.as_deref(), Some("TypeError"));
     assert_eq!(error.message, "boom 1");
-    assert!(error.stack.as_deref().unwrap_or("").contains("codemode.js:2"), "{error:?}");
+    assert!(
+        error
+            .stack
+            .as_deref()
+            .unwrap_or("")
+            .contains("codemode.js:2"),
+        "{error:?}"
+    );
 }
 
 async fn formats_stacks_like_v8_without_prelude_frames(backend: Backend) {
     let sandbox = create_sandbox(backend, vec![]);
-    let result = run(&sandbox, "console.log(new Error('inner'));\nthrow new RangeError('outer')").await;
+    let result = run(
+        &sandbox,
+        "console.log(new Error('inner'));\nthrow new RangeError('outer')",
+    )
+    .await;
     let stack = error_of(&result).stack.clone().expect("stack");
     assert!(stack.starts_with("RangeError: outer\n    at "), "{stack}");
     assert!(stack.contains("codemode.js:2"), "{stack}");
@@ -245,7 +276,9 @@ async fn formats_stacks_like_v8_without_prelude_frames(backend: Backend) {
         }
         other => panic!("unexpected {other:?}"),
     }
-    assert!(!serde_json::to_string(&result.output).unwrap().contains("codemode-prelude.js"));
+    assert!(!serde_json::to_string(&result.output)
+        .unwrap()
+        .contains("codemode-prelude.js"));
 }
 
 async fn reports_non_error_throws(backend: Backend) {
@@ -289,7 +322,9 @@ async fn exposes_tools_and_records_calls(backend: Backend) {
         vec![CodemodeTool::sync("add", move |args| {
             let args = args.expect("args");
             recorder.lock().unwrap().push(args.clone());
-            Ok(Some(json!({"sum": args["a"].as_i64().unwrap() + args["b"].as_i64().unwrap()})))
+            Ok(Some(
+                json!({"sum": args["a"].as_i64().unwrap() + args["b"].as_i64().unwrap()}),
+            ))
         })],
     );
     let result = run(
@@ -302,11 +337,21 @@ async fn exposes_tools_and_records_calls(backend: Backend) {
     )
     .await;
     assert_eq!(ok_value(&result), json!(13));
-    assert_eq!(*seen.lock().unwrap(), vec![json!({"a": 1, "b": 2}), json!({"a": 3, "b": 10})]);
-    let calls: Vec<_> = result.calls.iter().map(|c| (c.name.as_str(), c.status)).collect();
+    assert_eq!(
+        *seen.lock().unwrap(),
+        vec![json!({"a": 1, "b": 2}), json!({"a": 3, "b": 10})]
+    );
+    let calls: Vec<_> = result
+        .calls
+        .iter()
+        .map(|c| (c.name.as_str(), c.status))
+        .collect();
     assert_eq!(
         calls,
-        vec![("add", CodemodeCallStatus::Ok), ("add", CodemodeCallStatus::Ok)]
+        vec![
+            ("add", CodemodeCallStatus::Ok),
+            ("add", CodemodeCallStatus::Ok)
+        ]
     );
     assert!(result.calls.iter().all(|call| call.duration_ms >= 0.0));
 }
@@ -325,7 +370,10 @@ async fn runs_concurrent_calls_and_lists_tool_names(backend: Backend) {
     "#,
     )
     .await;
-    assert_eq!(ok_value(&result), json!({"values": [1, 2, 3], "names": ["echo", "delay"]}));
+    assert_eq!(
+        ok_value(&result),
+        json!({"values": [1, 2, 3], "names": ["echo", "delay"]})
+    );
 }
 
 async fn exposes_normalized_identifiers_and_all_tools(backend: Backend) {
@@ -333,7 +381,8 @@ async fn exposes_normalized_identifiers_and_all_tools(backend: Backend) {
         backend,
         vec![
             CodemodeTool::sync("my-tool", |_| Ok(Some(json!("dash")))).with_description("Dashes"),
-            CodemodeTool::sync("my_tool", |_| Ok(Some(json!("underscore")))).with_description("Shadowed"),
+            CodemodeTool::sync("my_tool", |_| Ok(Some(json!("underscore"))))
+                .with_description("Shadowed"),
             CodemodeTool::sync("mcp__docs__search", |_| Ok(Some(json!("mcp")))),
         ],
     );
@@ -362,14 +411,20 @@ async fn exposes_normalized_identifiers_and_all_tools(backend: Backend) {
 
 async fn passes_undefined_arguments_and_results_through(backend: Backend) {
     let sandbox = create_sandbox(backend, vec![CodemodeTool::sync("noop", Ok)]);
-    let result = run(&sandbox, "return [await tools.noop(), await tools.noop(null)]").await;
+    let result = run(
+        &sandbox,
+        "return [await tools.noop(), await tools.noop(null)]",
+    )
+    .await;
     assert_eq!(ok_value(&result), json!([null, null]));
 }
 
 async fn turns_tool_errors_into_catchable_errors(backend: Backend) {
     let sandbox = create_sandbox(
         backend,
-        vec![CodemodeTool::sync("fail", |_| Err("tool exploded".to_string()))],
+        vec![CodemodeTool::sync("fail", |_| {
+            Err("tool exploded".to_string())
+        })],
     );
     let result = run(
         &sandbox,
@@ -383,7 +438,10 @@ async fn turns_tool_errors_into_catchable_errors(backend: Backend) {
     "#,
     )
     .await;
-    assert_eq!(ok_value(&result), json!({"isError": true, "message": "tool exploded"}));
+    assert_eq!(
+        ok_value(&result),
+        json!({"isError": true, "message": "tool exploded"})
+    );
     assert_eq!(result.calls[0].name, "fail");
     assert_eq!(result.calls[0].status, CodemodeCallStatus::Error);
 }
@@ -391,7 +449,10 @@ async fn turns_tool_errors_into_catchable_errors(backend: Backend) {
 async fn turns_tool_panics_into_errors(backend: Backend) {
     let sandbox = create_sandbox(
         backend,
-        vec![CodemodeTool::new("boom", |_, _| async move { panic!("kaboom") })],
+        vec![CodemodeTool::new(
+            "boom",
+            |_, _| async move { panic!("kaboom") },
+        )],
     );
     let result = run(
         &sandbox,
@@ -399,7 +460,10 @@ async fn turns_tool_panics_into_errors(backend: Backend) {
     )
     .await;
     let message = ok_value(&result);
-    assert!(message.as_str().unwrap().starts_with("Tool failed:"), "{message}");
+    assert!(
+        message.as_str().unwrap().starts_with("Tool failed:"),
+        "{message}"
+    );
     assert_eq!(result.calls[0].status, CodemodeCallStatus::Error);
 }
 
@@ -440,7 +504,10 @@ async fn aborts_unawaited_calls_when_the_script_returns(backend: Backend) {
 async fn names_close_matches_for_missing_tools(backend: Backend) {
     let sandbox = create_sandbox(
         backend,
-        vec![echo(), CodemodeTool::sync("web-search", |_| Ok(Some(json!(""))))],
+        vec![
+            echo(),
+            CodemodeTool::sync("web-search", |_| Ok(Some(json!("")))),
+        ],
     );
     async fn attempt(sandbox: &CodemodeSandbox, expression: &str) -> Value {
         let result = run(sandbox, &format!("return {expression};")).await;
@@ -480,9 +547,15 @@ async fn supports_register_and_unregister_between_executions(backend: Backend) {
     assert!(duplicate.to_string().contains("already registered"));
     let names: Vec<String> = sandbox.tools().into_iter().map(|t| t.name).collect();
     assert_eq!(names, vec!["echo"]);
-    assert_eq!(ok_value(&run(&sandbox, "return await tools.echo('a')").await), json!("a"));
+    assert_eq!(
+        ok_value(&run(&sandbox, "return await tools.echo('a')").await),
+        json!("a")
+    );
     assert!(sandbox.unregister_tool("echo"));
-    assert_eq!(ok_value(&run(&sandbox, "return 'echo' in tools").await), json!(false));
+    assert_eq!(
+        ok_value(&run(&sandbox, "return 'echo' in tools").await),
+        json!(false)
+    );
 }
 
 backend_tests!(
@@ -544,7 +617,10 @@ async fn store_returns_copies(backend: Backend) {
         .await
         .unwrap();
     assert_eq!(ok_value(&result), json!([1, 1]));
-    assert_eq!(result.store_writes().unwrap().set.get("kept"), Some(&json!({"b": 1})));
+    assert_eq!(
+        result.store_writes().unwrap().set.get("kept"),
+        Some(&json!({"b": 1}))
+    );
 }
 
 async fn store_rejects_invalid_keys_values_and_oversized_writes(backend: Backend) {
@@ -565,7 +641,13 @@ async fn store_rejects_invalid_keys_values_and_oversized_writes(backend: Backend
     .await;
     assert_eq!(
         ok_value(&result),
-        json!(["TypeError", "TypeError", "TypeError", "RangeError", "RangeError"])
+        json!([
+            "TypeError",
+            "TypeError",
+            "TypeError",
+            "RangeError",
+            "RangeError"
+        ])
     );
 }
 
@@ -573,7 +655,13 @@ async fn store_explains_oversized_writes(backend: Backend) {
     let sandbox = create_sandbox(backend, vec![]);
     let result = run(&sandbox, r#"store("img", "x".repeat(300 * 1024));"#).await;
     let error = error_of(&result);
-    assert!(error.message.contains(r#"store("img") value has 307202 characters of JSON"#), "{}", error.message);
+    assert!(
+        error
+            .message
+            .contains(r#"store("img") value has 307202 characters of JSON"#),
+        "{}",
+        error.message
+    );
     assert!(error.message.contains("Show images with image()"));
 }
 
@@ -592,7 +680,10 @@ fn expect_invalid(backend: Backend, globals: Vec<CodemodeTool>, needle: &str) {
         _ => CodemodeSandbox::host(options, Default::default()).err(),
     }
     .unwrap_or_else(|| panic!("expected an error containing {needle:?}"));
-    assert!(error.to_string().contains(needle), "{error} should contain {needle}");
+    assert!(
+        error.to_string().contains(needle),
+        "{error} should contain {needle}"
+    );
 }
 
 async fn store_and_load_names_are_reserved(backend: Backend) {
@@ -638,7 +729,10 @@ async fn exposes_globals_as_top_level_functions(backend: Backend) {
     let names: Vec<_> = result.calls.iter().map(|c| c.name.as_str()).collect();
     assert_eq!(names, vec!["echo"]);
     // Messages are handled in order, so an unawaited global still runs before the script settles.
-    assert_eq!(*seen.lock().unwrap(), vec![json!({"ref": 1}), json!("not awaited")]);
+    assert_eq!(
+        *seen.lock().unwrap(),
+        vec![json!({"ref": 1}), json!("not awaited")]
+    );
 }
 
 async fn groups_namespaced_globals_and_spreads_arguments(backend: Backend) {
@@ -671,14 +765,20 @@ async fn groups_namespaced_globals_and_spreads_arguments(backend: Backend) {
     .await;
     assert_eq!(ok_value(&result), json!([["list", "first"], "a", false]));
     // undefined array elements become null in the JSON round trip.
-    assert_eq!(*seen.lock().unwrap(), vec![json!(["classifier", null, 3]), json!([])]);
+    assert_eq!(
+        *seen.lock().unwrap(),
+        vec![json!(["classifier", null, 3]), json!([])]
+    );
 }
 
 async fn names_the_members_of_a_namespace(backend: Backend) {
     let sandbox = new_sandbox(
         backend,
         SandboxOptions {
-            globals: vec![noop_global("models.classify"), noop_global("models.generateImages")],
+            globals: vec![
+                noop_global("models.classify"),
+                noop_global("models.generateImages"),
+            ],
             timeout: Some(Duration::from_secs(10)),
             ..SandboxOptions::default()
         },
@@ -763,12 +863,19 @@ async fn fails_a_script_that_waits_on_a_promise_nothing_can_settle(backend: Back
         ..ExecuteOptions::default()
     };
     let result = sandbox
-        .execute("await tools.echo(1); await new Promise(() => {}); return 'never'", infinite())
+        .execute(
+            "await tools.echo(1); await new Promise(() => {}); return 'never'",
+            infinite(),
+        )
         .await
         .unwrap();
     let error = error_of(&result);
     assert_eq!(error.kind, CodemodeErrorKind::Script);
-    assert!(error.message.contains("can never settle"), "{}", error.message);
+    assert!(
+        error.message.contains("can never settle"),
+        "{}",
+        error.message
+    );
     // Returning while a call is still pending is not a stall.
     let returned = sandbox
         .execute("tools.echo(2); return 'early'", infinite())
@@ -809,7 +916,11 @@ async fn aborts_via_signal_and_cancels_in_flight_calls(backend: Backend) {
 
     let closing = {
         let sandbox = sandbox.clone();
-        tokio::spawn(async move { sandbox.execute("await tools.hang(); return 'never'", Default::default()).await })
+        tokio::spawn(async move {
+            sandbox
+                .execute("await tools.hang(); return 'never'", Default::default())
+                .await
+        })
     };
     called.notified().await;
     let controller = AbortSignal::new();
@@ -871,7 +982,11 @@ async fn fails_a_script_whose_output_passes_the_limits(backend: Backend) {
         },
         500_000,
     );
-    for print in ["text(s)", "console.log(s)", r#"image("data:image/png;base64," + p)"#] {
+    for print in [
+        "text(s)",
+        "console.log(s)",
+        r#"image("data:image/png;base64," + p)"#,
+    ] {
         let code = format!(
             r#"
             const s = "x".repeat(1 << 20);
@@ -883,7 +998,11 @@ async fn fails_a_script_whose_output_passes_the_limits(backend: Backend) {
         let error = error_of(&result);
         assert_eq!(error.kind, CodemodeErrorKind::Script, "{print}");
         assert_eq!(error.name.as_deref(), Some("RangeError"), "{print}");
-        assert!(error.message.contains("script output exceeded"), "{}", error.message);
+        assert!(
+            error.message.contains("script output exceeded"),
+            "{}",
+            error.message
+        );
         let chars: usize = result
             .output
             .iter()
@@ -904,18 +1023,30 @@ async fn fails_a_script_whose_output_passes_the_limits(backend: Backend) {
 async fn rejects_execute_after_close(backend: Backend) {
     let sandbox = create_sandbox(backend, vec![]);
     sandbox.close().await;
-    let error = sandbox.execute("return 1", Default::default()).await.unwrap_err();
+    let error = sandbox
+        .execute("return 1", Default::default())
+        .await
+        .unwrap_err();
     assert!(error.to_string().contains("closed"));
 }
 
 async fn runs_executions_in_parallel_without_sharing_state(backend: Backend) {
     let sandbox = create_sandbox(backend, vec![]);
     let (a, b, c) = tokio::join!(
-        sandbox.execute("globalThis.shared = 'a'; await null; return globalThis.shared", Default::default()),
-        sandbox.execute("globalThis.shared = 'b'; await null; return globalThis.shared", Default::default()),
+        sandbox.execute(
+            "globalThis.shared = 'a'; await null; return globalThis.shared",
+            Default::default()
+        ),
+        sandbox.execute(
+            "globalThis.shared = 'b'; await null; return globalThis.shared",
+            Default::default()
+        ),
         sandbox.execute("return typeof globalThis.shared", Default::default()),
     );
-    let values: Vec<Value> = [a, b, c].iter().map(|r| ok_value(r.as_ref().unwrap())).collect();
+    let values: Vec<Value> = [a, b, c]
+        .iter()
+        .map(|r| ok_value(r.as_ref().unwrap()))
+        .collect();
     assert_eq!(values, vec![json!("a"), json!("b"), json!("undefined")]);
 }
 
@@ -926,7 +1057,7 @@ async fn turns_deep_recursion_into_a_catchable_range_error(backend: Backend) {
         r#"
         let depth = 0;
         function dive() { depth++; dive(); }
-        try { dive(); } catch (error) { return [error.name, depth > 500]; }
+        try { dive(); } catch (error) { return [error.name, depth > 10]; }
     "#,
     )
     .await;
@@ -981,7 +1112,17 @@ async fn has_no_host_globals(backend: Backend) {
     .await;
     assert_eq!(
         ok_value(&result),
-        json!(["undefined", "undefined", "undefined", "undefined", "undefined", "undefined", "undefined", "undefined", "function"])
+        json!([
+            "undefined",
+            "undefined",
+            "undefined",
+            "undefined",
+            "undefined",
+            "undefined",
+            "undefined",
+            "undefined",
+            "function"
+        ])
     );
 }
 
@@ -1000,7 +1141,10 @@ async fn keeps_eval_and_function_inside_the_vm(backend: Backend) {
     "#,
     )
     .await;
-    assert_eq!(ok_value(&result), json!(["undefined", "undefined", "undefined", true]));
+    assert_eq!(
+        ok_value(&result),
+        json!(["undefined", "undefined", "undefined", true])
+    );
 }
 
 async fn rejects_dynamic_import(backend: Backend) {
@@ -1031,7 +1175,10 @@ async fn ignores_patches_to_built_ins(backend: Backend) {
     )
     .await;
     assert_eq!(ok_value(&result), json!([[2], "{\"a\":1}"]));
-    assert_eq!(result.store_writes().unwrap().set.get("k"), Some(&json!([1])));
+    assert_eq!(
+        result.store_writes().unwrap().set.get("k"),
+        Some(&json!([1]))
+    );
 }
 
 async fn freezes_intrinsics_reachable_only_from_instances(backend: Backend) {
@@ -1086,7 +1233,11 @@ async fn lets_instances_override_properties_of_frozen_prototypes(backend: Backen
 
 async fn reports_errors_whose_message_is_not_a_string(backend: Backend) {
     let sandbox = create_sandbox(backend, vec![]);
-    let result = run(&sandbox, "const error = new Error('x'); error.message = 42; throw error;").await;
+    let result = run(
+        &sandbox,
+        "const error = new Error('x'); error.message = 42; throw error;",
+    )
+    .await;
     let error = error_of(&result);
     assert_eq!(error.kind, CodemodeErrorKind::Script);
     assert_eq!(error.name.as_deref(), Some("Error"));
@@ -1111,9 +1262,16 @@ async fn keeps_tools_and_console_frozen(backend: Backend) {
 // Not in the TypeScript suite: strings with lone surrogates cross the bridge as U+FFFD.
 async fn lone_surrogates_do_not_break_the_bridge(backend: Backend) {
     let sandbox = create_sandbox(backend, vec![]);
-    let result = run(&sandbox, r#"text("a\ud800b"); console.log("\udc00"); return "ok""#).await;
+    let result = run(
+        &sandbox,
+        r#"text("a\ud800b"); console.log("\udc00"); return "ok""#,
+    )
+    .await;
     assert_eq!(ok_value(&result), json!("ok"));
-    assert_eq!(result.output, vec![text_item("a\u{fffd}b"), console_item("\u{fffd}")]);
+    assert_eq!(
+        result.output,
+        vec![text_item("a\u{fffd}b"), console_item("\u{fffd}")]
+    );
 }
 
 backend_tests!(

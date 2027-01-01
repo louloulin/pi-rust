@@ -271,7 +271,9 @@ impl PackageManager {
                     Some(scope) => self.base_dir(scope),
                     None => self.cwd.clone(),
                 };
-                format!("local:{}", self.resolve_from(&path, &base).display())
+                let resolved =
+                    crate::paths::canonicalize_allow_missing(&self.resolve_from(&path, &base));
+                format!("local:{}", resolved.display())
             }
         }
     }
@@ -282,8 +284,9 @@ impl PackageManager {
         let Source::Local { path } = parse_source(source) else {
             return source.to_string();
         };
-        let resolved = self.resolve_from(&path, &self.cwd);
-        let base = self.base_dir(scope);
+        let resolved =
+            crate::paths::canonicalize_allow_missing(&self.resolve_from(&path, &self.cwd));
+        let base = crate::paths::canonicalize_allow_missing(&self.base_dir(scope));
         relative_path(&base, &resolved)
     }
 

@@ -30,8 +30,8 @@ pub mod text_diff;
 pub mod write;
 
 pub use bash::{
-    create_bash_tool, create_powershell_tool, BashExecution, BashPrepare, BashToolOptions, PowerShellToolOptions,
-    ShellStructuredOutput,
+    create_bash_tool, create_powershell_tool, BashExecution, BashPrepare, BashToolOptions,
+    PowerShellToolOptions, ShellStructuredOutput,
 };
 pub use edit::{create_edit_tool, EditToolDetails};
 pub use env::{require_env, ToolEnv};
@@ -73,7 +73,10 @@ pub trait ToolHost: Send + Sync {
 #[async_trait]
 impl ToolHost for ToolExecutionApi {
     fn env(&self) -> Option<Arc<dyn ExecutionEnv>> {
-        self.env.as_ref().and_then(|env| env.as_any().downcast_ref::<ToolEnv>()).map(|env| env.0.clone())
+        self.env
+            .as_ref()
+            .and_then(|env| env.as_any().downcast_ref::<ToolEnv>())
+            .map(|env| env.0.clone())
     }
 
     fn output_sink(&self) -> OutputSink {
@@ -96,7 +99,10 @@ impl ToolHost for ToolExecutionApi {
     /// The harness's `ModelInfo` carries neither `input` nor `inputLimits`, so every model counts as one that takes
     /// images within `DEFAULT_IMAGE_LIMITS`, as a conversation without a resolvable model does in TypeScript.
     async fn image_model(&self, _context: &Context) -> Result<ImageModel> {
-        Ok(ImageModel { vision: true, limits: DEFAULT_IMAGE_LIMITS })
+        Ok(ImageModel {
+            vision: true,
+            limits: DEFAULT_IMAGE_LIMITS,
+        })
     }
 }
 
@@ -131,7 +137,11 @@ pub(crate) fn js_number(value: f64) -> String {
     } else if value == 0.0 {
         "0".to_owned()
     } else if value.is_infinite() {
-        if value > 0.0 { "Infinity".to_owned() } else { "-Infinity".to_owned() }
+        if value > 0.0 {
+            "Infinity".to_owned()
+        } else {
+            "-Infinity".to_owned()
+        }
     } else {
         value.to_string()
     }

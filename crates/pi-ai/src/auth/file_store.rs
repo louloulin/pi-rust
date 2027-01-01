@@ -38,12 +38,12 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use async_trait::async_trait;
 
+use super::config_value::resolve_config_value;
 use super::credential_store::{acquire, signal_of};
 use super::types::{
     ApiKeyCredential, AuthOperationOptions, Credential, CredentialInfo, CredentialModifyFn,
     CredentialStore,
 };
-use super::config_value::resolve_config_value;
 use super::{check_abort, AuthError};
 
 /// Attempts made to take the credential file's cooperative lock before giving
@@ -741,10 +741,7 @@ mod tests {
         write_auth_json(&path, r#"{"a": {"type": "api_key", "key": "!echo hi"}}"#);
         let store = FileCredentialStore::new(&path);
         let read = block_on(store.read("a", None)).unwrap().unwrap();
-        assert_eq!(
-            read.as_api_key().and_then(|k| k.key.as_deref()),
-            Some("hi")
-        );
+        assert_eq!(read.as_api_key().and_then(|k| k.key.as_deref()), Some("hi"));
 
         write_auth_json(&path, r#"{"a": {"type": "api_key", "key": "!exit 1"}}"#);
         let store = FileCredentialStore::new(&path);
@@ -863,7 +860,10 @@ mod tests {
             Box::new(|_| Box::pin(async { Ok(Some(api_key("1"))) })),
             None,
         ));
-        assert!(result.is_err(), "a live `<file>.lock` directory excludes writers");
+        assert!(
+            result.is_err(),
+            "a live `<file>.lock` directory excludes writers"
+        );
         // The holder's lock is untouched.
         assert!(lock_path(&path).is_dir());
 

@@ -18,7 +18,9 @@ impl<K: Hash + Eq + Clone, V> OrderedMap<K, V> {
     }
 
     pub(crate) fn get(&self, key: &K) -> Option<&V> {
-        self.index.get(key).map(|position| &self.entries[*position].1)
+        self.index
+            .get(key)
+            .map(|position| &self.entries[*position].1)
     }
 
     pub(crate) fn insert(&mut self, key: K, value: V) {

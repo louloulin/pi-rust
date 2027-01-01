@@ -598,10 +598,8 @@ fn opening_a_second_editor_session_cancels_the_first() {
 fn stacked_overlays_paint_in_focus_order_and_report_bounds() {
     let mut app = app();
     let (first, disposed, _) = Probe::new(["AAAAAA"], None);
-    let first_handle = app.open_custom(
-        Box::new(first),
-        CustomOptions::overlay().margin(0).width(6),
-    );
+    let first_handle =
+        app.open_custom(Box::new(first), CustomOptions::overlay().margin(0).width(6));
     let second_handle = app.open_custom(
         Box::new(TextComponent::new(["BB"])),
         CustomOptions::overlay().margin(0).width(2),
@@ -616,7 +614,9 @@ fn stacked_overlays_paint_in_focus_order_and_report_bounds() {
         .collect();
     assert!(text.contains("AABBAA"), "second overlay on top: {text:?}");
     assert_eq!(
-        second_handle.bounds().map(|b| (b.row, b.col, b.width, b.height)),
+        second_handle
+            .bounds()
+            .map(|b| (b.row, b.col, b.width, b.height)),
         Some((2, 9, 2, 1))
     );
     assert_eq!(
@@ -681,7 +681,10 @@ fn key_release_is_delivered_only_to_an_opted_in_overlay() {
             TextComponent::new(["R"]).render(10)
         }
         fn handle_input_with_raw(&mut self, _key: Key, raw: Option<&str>) -> bool {
-            self.seen.lock().expect("lock").push(raw.map(str::to_string));
+            self.seen
+                .lock()
+                .expect("lock")
+                .push(raw.map(str::to_string));
             true
         }
         fn wants_key_release(&self) -> bool {
@@ -693,7 +696,10 @@ fn key_release_is_delivered_only_to_an_opted_in_overlay() {
     assert!(!app.wants_key_release());
     assert!(!app.step_key_release(key, Some("\x1b[97;1:3u")));
     let seen = Arc::new(Mutex::new(Vec::new()));
-    app.open_custom(Box::new(Releases { seen: seen.clone() }), CustomOptions::overlay());
+    app.open_custom(
+        Box::new(Releases { seen: seen.clone() }),
+        CustomOptions::overlay(),
+    );
     assert!(app.wants_key_release());
     assert!(app.step_key_release(key, Some("\x1b[97;1:3u")));
     assert_eq!(

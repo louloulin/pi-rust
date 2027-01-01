@@ -196,7 +196,10 @@ mod tests {
         .await
         .expect("queue hung");
         assert_eq!(total.load(Ordering::SeqCst), 400);
-        assert!(!queues().lock().unwrap().contains_key(&resolve_key(&path).unwrap()));
+        assert!(!queues()
+            .lock()
+            .unwrap()
+            .contains_key(&resolve_key(&path).unwrap()));
         std::fs::remove_dir_all(&dir).ok();
     }
 

@@ -20,8 +20,8 @@ use pi_chord::context::AbortSignal;
 use pi_durable::harness::live::{live_doc, LiveState};
 use pi_durable::harness::models::PartialSink;
 use pi_durable::harness::{
-    AgentChange, Change, Harness, HarnessModels, HarnessOptions, HarnessSettings, ModelInfo, ModelRef, Models,
-    PartialRetryPolicy, StreamOptions, SubmissionDraft,
+    AgentChange, Change, Harness, HarnessModels, HarnessOptions, HarnessSettings, ModelInfo,
+    ModelRef, Models, PartialRetryPolicy, StreamOptions, SubmissionDraft,
 };
 use pi_durable::storage::MemoryStorage;
 use pi_durable::types::SubmissionRecord;
@@ -88,7 +88,12 @@ impl HarnessModels for DeferredModels {
         self.faux.stream(model, messages, options, on_partial).await
     }
 
-    async fn fetch_deferred(&self, _model: &ModelInfo, _handle: &Value, _signal: Option<AbortSignal>) -> Result<Value> {
+    async fn fetch_deferred(
+        &self,
+        _model: &ModelInfo,
+        _handle: &Value,
+        _signal: Option<AbortSignal>,
+    ) -> Result<Value> {
         let count = self.fetches.fetch_add(1, Ordering::SeqCst) + 1;
         if count <= self.pending_fetches {
             Ok(self.deferred_message())
@@ -97,7 +102,12 @@ impl HarnessModels for DeferredModels {
         }
     }
 
-    async fn cancel_deferred(&self, _model: &ModelInfo, handle: &Value, _signal: Option<AbortSignal>) -> Result<()> {
+    async fn cancel_deferred(
+        &self,
+        _model: &ModelInfo,
+        handle: &Value,
+        _signal: Option<AbortSignal>,
+    ) -> Result<()> {
         self.cancelled.lock().push(handle.clone());
         if self.fail_cancel {
             return Err(Error::msg("cancel failed"));
@@ -111,10 +121,19 @@ struct Open {
     reports: Arc<Mutex<Vec<String>>>,
 }
 
-async fn open_with(storage: Arc<MemoryStorage>, models: Arc<DeferredModels>, now: Option<Arc<AtomicU64>>) -> Open {
+async fn open_with(
+    storage: Arc<MemoryStorage>,
+    models: Arc<DeferredModels>,
+    now: Option<Arc<AtomicU64>>,
+) -> Open {
     let settings = HarnessSettings {
         stream: Some(json!({"deferred": true}).as_object().unwrap().clone()),
-        retry: PartialRetryPolicy { enabled: Some(true), max_retries: Some(2), base_delay_ms: Some(1), max_agent_delay_ms: None },
+        retry: PartialRetryPolicy {
+            enabled: Some(true),
+            max_retries: Some(2),
+            base_delay_ms: Some(1),
+            max_agent_delay_ms: None,
+        },
         ..Default::default()
     };
     let reports: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
@@ -122,7 +141,9 @@ async fn open_with(storage: Arc<MemoryStorage>, models: Arc<DeferredModels>, now
     let models: Models = models;
     let mut options = HarnessOptions::new(models, pi_durable::harness::Registry::new());
     options.settings = Some(Arc::new(move || settings.clone()));
-    options.on_report = Some(Arc::new(move |error: &Error| sink.lock().push(error.to_string())));
+    options.on_report = Some(Arc::new(move |error: &Error| {
+        sink.lock().push(error.to_string())
+    }));
     if let Some(now) = now {
         options.now = Some(Arc::new(move || now.load(Ordering::SeqCst)));
     }
@@ -132,17 +153,34 @@ async fn open_with(storage: Arc<MemoryStorage>, models: Arc<DeferredModels>, now
 
 async fn root_of(harness: &Harness) -> pi_durable::harness::Conversation {
     harness
-        .root(Some(AgentChange { model: Change::Set(ModelRef::new("faux", "faux")), ..Default::default() }), ctx())
+        .root(
+            Some(AgentChange {
+                model: Change::Set(ModelRef::new("faux", "faux")),
+                ..Default::default()
+            }),
+            ctx(),
+        )
         .await
         .unwrap()
 }
 
 async fn live(harness: &Harness, root: &pi_durable::harness::Conversation) -> LiveState {
-    harness.session().snapshot_as::<LiveState>(live_doc(), root.id, ctx()).await.unwrap().unwrap_or_default()
+    harness
+        .session()
+        .snapshot_as::<LiveState>(live_doc(), root.id, ctx())
+        .await
+        .unwrap()
+        .unwrap_or_default()
 }
 
 async fn wait_deferred(harness: &Harness, root: &pi_durable::harness::Conversation) {
-    wait_for(|| async { live(harness, root).await.generation.is_some_and(|generation| generation.deferred.is_some()) }).await;
+    wait_for(|| async {
+        live(harness, root)
+            .await
+            .generation
+            .is_some_and(|generation| generation.deferred.is_some())
+    })
+    .await;
 }
 
 async fn settled(submission: &pi_durable::harness::Submission) -> SubmissionRecord {
@@ -152,18 +190,21 @@ async fn settled(submission: &pi_durable::harness::Submission) -> SubmissionReco
 #[tokio::test]
 async fn polls_a_deferred_response_until_it_is_ready() {
     let models = DeferredModels::new(1, 1, assistant("deferred answer"));
-    let Open { harness, .. } = open_with(Arc::new(MemoryStorage::new()), models.clone(), None).await;
+    let Open { harness, .. } =
+        open_with(Arc::new(MemoryStorage::new()), models.clone(), None).await;
     let root = root_of(&harness).await;
     let poll_times: Arc<Mutex<Vec<u64>>> = Arc::new(Mutex::new(Vec::new()));
     {
         let poll_times = poll_times.clone();
         let _ = harness.session().subscribe_commits(move |publication, _| {
             for change in &publication.changes {
-                if let pi_durable::types::CommitChange::Document(pi_durable::types::DocumentCommitChange::Document {
-                    record,
-                    value: Some(value),
-                    ..
-                }) = change
+                if let pi_durable::types::CommitChange::Document(
+                    pi_durable::types::DocumentCommitChange::Document {
+                        record,
+                        value: Some(value),
+                        ..
+                    },
+                ) = change
                 {
                     if record.kind == "pi.live" {
                         if let Some(at) = value["generation"]["deferred"]["pollAt"].as_u64() {
@@ -175,7 +216,13 @@ async fn polls_a_deferred_response_until_it_is_ready() {
         });
     }
     harness.resume().unwrap();
-    let record = settled(&root.submit(SubmissionDraft::input("hi"), ctx()).await.unwrap()).await;
+    let record = settled(
+        &root
+            .submit(SubmissionDraft::input("hi"), ctx())
+            .await
+            .unwrap(),
+    )
+    .await;
     assert_eq!(format!("{:?}", record.status), "Done");
     assert_eq!(models.fetches.load(Ordering::SeqCst), 2);
     let times = poll_times.lock().clone();
@@ -189,10 +236,14 @@ async fn polls_a_deferred_response_until_it_is_ready() {
 #[tokio::test]
 async fn cancels_a_deferred_response_when_aborted_during_polling() {
     let models = DeferredModels::new(100, 60_000, assistant("never"));
-    let Open { harness, .. } = open_with(Arc::new(MemoryStorage::new()), models.clone(), None).await;
+    let Open { harness, .. } =
+        open_with(Arc::new(MemoryStorage::new()), models.clone(), None).await;
     let root = root_of(&harness).await;
     harness.resume().unwrap();
-    let submission = root.submit(SubmissionDraft::input("hi"), ctx()).await.unwrap();
+    let submission = root
+        .submit(SubmissionDraft::input("hi"), ctx())
+        .await
+        .unwrap();
     wait_deferred(&harness, &root).await;
     let task = live(&harness, &root).await.run.unwrap().task_id;
     harness.abort_task(task, ctx()).await.unwrap();
@@ -210,12 +261,21 @@ async fn reports_a_failed_deferred_cancellation_and_still_ends_the_run_aborted()
     let Open { harness, reports } = open_with(Arc::new(MemoryStorage::new()), inner, None).await;
     let root = root_of(&harness).await;
     harness.resume().unwrap();
-    let submission = root.submit(SubmissionDraft::input("hi"), ctx()).await.unwrap();
+    let submission = root
+        .submit(SubmissionDraft::input("hi"), ctx())
+        .await
+        .unwrap();
     wait_deferred(&harness, &root).await;
     let task = live(&harness, &root).await.run.unwrap().task_id;
     harness.abort_task(task, ctx()).await.unwrap();
-    assert_eq!(settled(&submission).await.reason.as_deref(), Some("aborted"));
-    assert!(reports.lock().iter().any(|report| report.contains("cancel failed")));
+    assert_eq!(
+        settled(&submission).await.reason.as_deref(),
+        Some("aborted")
+    );
+    assert!(reports
+        .lock()
+        .iter()
+        .any(|report| report.contains("cancel failed")));
     assert_eq!(live(&harness, &root).await, LiveState::default());
     harness.close(ctx()).await.unwrap();
 }
@@ -228,21 +288,35 @@ async fn resumes_polling_a_deferred_response_after_reopen() {
     let first = open_with(storage.clone(), models.clone(), Some(now.clone())).await;
     let root = root_of(&first.harness).await;
     first.harness.resume().unwrap();
-    let id = root.submit(SubmissionDraft::input("hi"), ctx()).await.unwrap().id;
+    let id = root
+        .submit(SubmissionDraft::input("hi"), ctx())
+        .await
+        .unwrap()
+        .id;
     wait_deferred(&first.harness, &root).await;
     let task = live(&first.harness, &root).await.run.unwrap().task_id;
     first.harness.close(ctx()).await.unwrap();
 
     storage.reopen();
     let reopened = open_with(storage.clone(), models.clone(), Some(now.clone())).await;
-    let record = reopened.harness.get_task(task, ctx()).await.unwrap().unwrap();
+    let record = reopened
+        .harness
+        .get_task(task, ctx())
+        .await
+        .unwrap()
+        .unwrap();
     let checkpoint = pi_durable::harness::task::checkpoint_of(&record);
     assert_eq!(checkpoint["phase"], "poll");
     assert_eq!(checkpoint["attempt"], 1);
     assert_eq!(checkpoint["pollAt"], 61_000);
     now.store(61_000, Ordering::SeqCst);
     reopened.harness.resume().unwrap();
-    let submission = reopened.harness.submission(id, ctx()).await.unwrap().unwrap();
+    let submission = reopened
+        .harness
+        .submission(id, ctx())
+        .await
+        .unwrap()
+        .unwrap();
     let done = settled(&submission).await;
     assert_eq!(format!("{:?}", done.status), "Done");
     assert_eq!(models.fetches.load(Ordering::SeqCst), 1);
@@ -256,7 +330,11 @@ async fn fails_no_model_when_the_pinned_model_is_gone_after_reopen_in_poll() {
     let first = open_with(storage.clone(), models.clone(), None).await;
     let root = root_of(&first.harness).await;
     first.harness.resume().unwrap();
-    let id = root.submit(SubmissionDraft::input("two"), ctx()).await.unwrap().id;
+    let id = root
+        .submit(SubmissionDraft::input("two"), ctx())
+        .await
+        .unwrap()
+        .id;
     wait_deferred(&first.harness, &root).await;
     first.harness.close(ctx()).await.unwrap();
 
@@ -265,8 +343,15 @@ async fn fails_no_model_when_the_pinned_model_is_gone_after_reopen_in_poll() {
     Arc::get_mut(&mut gone).unwrap().known = false;
     let reopened = open_with(storage.clone(), gone, None).await;
     reopened.harness.resume().unwrap();
-    let submission = reopened.harness.submission(id, ctx()).await.unwrap().unwrap();
-    let record = tokio::time::timeout(Duration::from_secs(5), settled(&submission)).await.unwrap();
+    let submission = reopened
+        .harness
+        .submission(id, ctx())
+        .await
+        .unwrap()
+        .unwrap();
+    let record = tokio::time::timeout(Duration::from_secs(5), settled(&submission))
+        .await
+        .unwrap();
     assert_eq!(record.reason.as_deref(), Some("no_model"));
     reopened.harness.close(ctx()).await.unwrap();
 }

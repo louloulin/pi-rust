@@ -48,13 +48,26 @@ pub(super) fn drain_llama(app: &mut App, options: &mut InteractiveOptions) {
     for event in events {
         match event {
             SessionEvent::Notify(message, NotifyLevel::Info) => app.info(message),
-            SessionEvent::Notify(message, NotifyLevel::Warning) => app.info(format!("warning: {message}")),
-            SessionEvent::Notify(message, NotifyLevel::Error) => app.info(format!("error: {message}")),
-            SessionEvent::Catalog { catalog, router_autoload } => {
+            SessionEvent::Notify(message, NotifyLevel::Warning) => {
+                app.info(format!("warning: {message}"))
+            }
+            SessionEvent::Notify(message, NotifyLevel::Error) => {
+                app.info(format!("error: {message}"))
+            }
+            SessionEvent::Catalog {
+                catalog,
+                router_autoload,
+            } => {
                 let Some(router) = options.router.as_mut() else {
                     continue;
                 };
-                if let Err(error) = apply_catalog(router, &mut options.models, &server, &catalog, router_autoload) {
+                if let Err(error) = apply_catalog(
+                    router,
+                    &mut options.models,
+                    &server,
+                    &catalog,
+                    router_autoload,
+                ) {
                     app.info(format!("/llama: {error}"));
                 }
             }

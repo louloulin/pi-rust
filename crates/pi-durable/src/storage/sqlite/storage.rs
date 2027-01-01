@@ -30,13 +30,16 @@ use tokio::sync::Notify;
 use super::migrations::apply_current_sqlite_migrations;
 use super::schema::{create_sqlite_schema, SqliteSchema};
 use crate::error::{Error, Result};
-use crate::ids::{ConversationId, DocumentId, EntryId, Seq, SubmissionId, TaskId, MAX_SAFE_INTEGER};
+use crate::ids::{
+    ConversationId, DocumentId, EntryId, Seq, SubmissionId, TaskId, MAX_SAFE_INTEGER,
+};
 use crate::storage::scan::{next_cursor, optional_cursor_after, scan_start, ScanStart};
 use crate::types::{
-    ConversationQuery, ConversationRecord, Cursor, DocumentAddress, DocumentContent, DocumentCopySource,
-    DocumentCreate, DocumentPoint, DocumentQuery, DocumentRecord, DocumentScope, EntryQuery, EntryRecord,
-    JsonObject, Page, ScanOrder, Storage, StorageWrite, StoredDocument, StoredEntry, SubmissionQuery,
-    SubmissionRecord, SubmissionStatus, TaskQuery, TaskRecord,
+    ConversationQuery, ConversationRecord, Cursor, DocumentAddress, DocumentContent,
+    DocumentCopySource, DocumentCreate, DocumentPoint, DocumentQuery, DocumentRecord,
+    DocumentScope, EntryQuery, EntryRecord, JsonObject, Page, ScanOrder, Storage, StorageWrite,
+    StoredDocument, StoredEntry, SubmissionQuery, SubmissionRecord, SubmissionStatus, TaskQuery,
+    TaskRecord,
 };
 
 const CLOSED_MESSAGE: &str = "SqliteStorage is closed";
@@ -126,7 +129,11 @@ fn submission_status_text(status: SubmissionStatus) -> &'static str {
 }
 
 /// Parse a page of rows holding one JSON `record` column.
-fn json_rows<T: DeserializeOwned>(conn: &Connection, sql: &str, values: Vec<SqlValue>) -> Result<Vec<T>> {
+fn json_rows<T: DeserializeOwned>(
+    conn: &Connection,
+    sql: &str,
+    values: Vec<SqlValue>,
+) -> Result<Vec<T>> {
     let mut statement = conn.prepare_cached(sql)?;
     let texts = statement
         .query_map(params_from_iter(values), |row| row.get::<_, String>(0))?
@@ -134,7 +141,11 @@ fn json_rows<T: DeserializeOwned>(conn: &Connection, sql: &str, values: Vec<SqlV
     texts.iter().map(|text| parse_json(text)).collect()
 }
 
-fn json_row<T: DeserializeOwned>(conn: &Connection, sql: &str, values: Vec<SqlValue>) -> Result<Option<T>> {
+fn json_row<T: DeserializeOwned>(
+    conn: &Connection,
+    sql: &str,
+    values: Vec<SqlValue>,
+) -> Result<Option<T>> {
     let mut statement = conn.prepare_cached(sql)?;
     let text = statement
         .query_row(params_from_iter(values), |row| row.get::<_, String>(0))
@@ -149,7 +160,13 @@ trait HasId {
 macro_rules! has_id {
     ($($ty:ty),*) => {$(impl HasId for $ty { fn id_number(&self) -> u64 { self.id.0 } })*};
 }
-has_id!(ConversationRecord, EntryRecord, TaskRecord, SubmissionRecord, DocumentRecord);
+has_id!(
+    ConversationRecord,
+    EntryRecord,
+    TaskRecord,
+    SubmissionRecord,
+    DocumentRecord
+);
 
 /// The first `limit` of up to `limit + 1` fetched values, with a continuation when more remain.
 fn page<T: HasId>(mut values: Vec<T>, limit: usize, order: ScanOrder) -> Page<T> {
@@ -160,8 +177,13 @@ fn page<T: HasId>(mut values: Vec<T>, limit: usize, order: ScanOrder) -> Page<T>
         };
     }
     values.truncate(limit);
-    let next = values.last().map(|last| next_cursor(last.id_number(), order));
-    Page { items: values, next }
+    let next = values
+        .last()
+        .map(|last| next_cursor(last.id_number(), order));
+    Page {
+        items: values,
+        next,
+    }
 }
 
 /// The ID condition, its parameter, and the `ORDER BY` direction of a table scan.
@@ -175,7 +197,9 @@ fn scan_sql(start: &ScanStart) -> (&'static str, i64, &'static str) {
 fn scope_columns(scope: &DocumentScope) -> (&'static str, i64) {
     match scope {
         DocumentScope::Session => ("session", 0),
-        DocumentScope::Conversation { conversation_id } => ("conversation", conversation_id.0 as i64),
+        DocumentScope::Conversation { conversation_id } => {
+            ("conversation", conversation_id.0 as i64)
+        }
         DocumentScope::Task { task_id } => ("task", task_id.0 as i64),
     }
 }
@@ -210,7 +234,9 @@ fn address_key(address: &DocumentAddress) -> String {
 fn is_alive_at(record: &DocumentRecord, at: DocumentPoint) -> bool {
     match at {
         DocumentPoint::Current => record.retired_at.is_none(),
-        DocumentPoint::At(seq) => record.created_at <= seq && record.retired_at.is_none_or(|retired| seq < retired),
+        DocumentPoint::At(seq) => {
+            record.created_at <= seq && record.retired_at.is_none_or(|retired| seq < retired)
+        }
     }
 }
 
@@ -220,7 +246,9 @@ fn write_id(write: &StorageWrite) -> Option<u64> {
         StorageWrite::Entry { value } => Some(value.id.0),
         StorageWrite::Task { value } => Some(value.id.0),
         StorageWrite::Submission { value } => Some(value.id.0),
-        StorageWrite::DocumentCreate { record, .. } | StorageWrite::DocumentCopy { record, .. } => Some(record.id.0),
+        StorageWrite::DocumentCreate { record, .. } | StorageWrite::DocumentCopy { record, .. } => {
+            Some(record.id.0)
+        }
         StorageWrite::DocumentChange { .. } | StorageWrite::DocumentRetire { .. } => None,
     }
 }
@@ -267,17 +295,21 @@ impl std::fmt::Debug for SqliteStorage {
 impl SqliteStorage {
     /// Initialize storage over an owned SQLite connection: apply pending migrations and load the ID
     /// allocator. The connection is closed when initialization fails.
-    pub async fn open_connection(connection: Connection, options: SqliteStorageOptions) -> Result<SqliteStorage> {
+    pub async fn open_connection(
+        connection: Connection,
+        options: SqliteStorageOptions,
+    ) -> Result<SqliteStorage> {
         let schema = create_sqlite_schema(options.prefix.as_deref())?;
         let schema_for_task = schema.clone();
-        let (connection, next_id) = tokio::task::spawn_blocking(move || -> Result<(Connection, u64)> {
-            let mut connection = connection;
-            apply_current_sqlite_migrations(&mut connection, &schema_for_task)?;
-            let (next_id, _) = read_metadata(&connection, &schema_for_task)?;
-            Ok((connection, next_id))
-        })
-        .await
-        .map_err(join_error)??;
+        let (connection, next_id) =
+            tokio::task::spawn_blocking(move || -> Result<(Connection, u64)> {
+                let mut connection = connection;
+                apply_current_sqlite_migrations(&mut connection, &schema_for_task)?;
+                let (next_id, _) = read_metadata(&connection, &schema_for_task)?;
+                Ok((connection, next_id))
+            })
+            .await
+            .map_err(join_error)??;
         Ok(SqliteStorage {
             shared: Arc::new(Shared {
                 connection: Mutex::new(Some(connection)),
@@ -380,9 +412,11 @@ fn read_metadata(conn: &Connection, schema: &SqliteSchema) -> Result<(u64, u64)>
     let Some((next_id, next_seq)) = row else {
         return Err(Error::msg("Durable SQLite metadata is missing"));
     };
-    let next_id = next_id
-        .parse::<u64>()
-        .map_err(|_| Error::msg(format!("Durable SQLite metadata has an invalid next_id {next_id:?}")))?;
+    let next_id = next_id.parse::<u64>().map_err(|_| {
+        Error::msg(format!(
+            "Durable SQLite metadata has an invalid next_id {next_id:?}"
+        ))
+    })?;
     Ok((next_id, next_seq as u64))
 }
 
@@ -416,7 +450,10 @@ impl Storage for SqliteStorage {
                     "UPDATE {} SET next_id = ?, next_seq = ? WHERE singleton = 1",
                     schema.tables.durable_metadata
                 ),
-                params![stored_next_id.max(candidate).to_string(), (next_seq + 1) as i64],
+                params![
+                    stored_next_id.max(candidate).to_string(),
+                    (next_seq + 1) as i64
+                ],
             )?;
             transaction.commit()?;
             shared.next_id.fetch_max(candidate, Ordering::SeqCst);
@@ -435,8 +472,13 @@ impl Storage for SqliteStorage {
             .map_err(|_| Error::msg("ID space is exhausted"))
     }
 
-    async fn conversation(&self, id: ConversationId, _context: &Context) -> Result<Option<ConversationRecord>> {
-        self.run(move |conn, schema| read_conversation(conn, schema, id)).await
+    async fn conversation(
+        &self,
+        id: ConversationId,
+        _context: &Context,
+    ) -> Result<Option<ConversationRecord>> {
+        self.run(move |conn, schema| read_conversation(conn, schema, id))
+            .await
     }
 
     async fn scan_conversations(
@@ -477,7 +519,8 @@ impl Storage for SqliteStorage {
     }
 
     async fn entry(&self, id: EntryId, _context: &Context) -> Result<Option<StoredEntry>> {
-        self.run(move |conn, schema| read_entry_row(conn, schema, id)).await
+        self.run(move |conn, schema| read_entry_row(conn, schema, id))
+            .await
     }
 
     async fn visible_entry(
@@ -563,8 +606,12 @@ impl Storage for SqliteStorage {
         let start = scan_start(query.order, cursor, ScanOrder::Descending)?;
         let query = query.clone();
         self.run(move |conn, schema| match start.order {
-            ScanOrder::Ascending => read_entries_ascending(conn, schema, &query, limit, start.after),
-            ScanOrder::Descending => read_entries_descending(conn, schema, &query, limit, start.after),
+            ScanOrder::Ascending => {
+                read_entries_ascending(conn, schema, &query, limit, start.after)
+            }
+            ScanOrder::Descending => {
+                read_entries_descending(conn, schema, &query, limit, start.after)
+            }
         })
         .await
     }
@@ -629,11 +676,18 @@ impl Storage for SqliteStorage {
         .await
     }
 
-    async fn submission(&self, id: SubmissionId, _context: &Context) -> Result<Option<SubmissionRecord>> {
+    async fn submission(
+        &self,
+        id: SubmissionId,
+        _context: &Context,
+    ) -> Result<Option<SubmissionRecord>> {
         self.run(move |conn, schema| {
             json_row(
                 conn,
-                &format!("SELECT record FROM {} WHERE id = ?", schema.tables.submissions),
+                &format!(
+                    "SELECT record FROM {} WHERE id = ?",
+                    schema.tables.submissions
+                ),
                 vec![sql_id(id.0)],
             )
         })
@@ -735,7 +789,12 @@ impl Storage for SqliteStorage {
         .await
     }
 
-    async fn document(&self, id: DocumentId, at: DocumentPoint, _context: &Context) -> Result<Option<StoredDocument>> {
+    async fn document(
+        &self,
+        id: DocumentId,
+        at: DocumentPoint,
+        _context: &Context,
+    ) -> Result<Option<StoredDocument>> {
         self.run(move |conn, schema| {
             // The record and revision queries must observe one committed state.
             let transaction = conn.transaction()?;
@@ -803,20 +862,36 @@ fn unknown_conversation(id: ConversationId) -> Error {
     Error::storage_request(format!("Unknown conversation: {id}"))
 }
 
-fn read_conversation(conn: &Connection, schema: &SqliteSchema, id: ConversationId) -> Result<Option<ConversationRecord>> {
+fn read_conversation(
+    conn: &Connection,
+    schema: &SqliteSchema,
+    id: ConversationId,
+) -> Result<Option<ConversationRecord>> {
     json_row(
         conn,
-        &format!("SELECT record FROM {} WHERE id = ?", schema.tables.conversations),
+        &format!(
+            "SELECT record FROM {} WHERE id = ?",
+            schema.tables.conversations
+        ),
         vec![sql_id(id.0)],
     )
 }
 
 /// A fork parent that must exist.
-fn required_conversation(conn: &Connection, schema: &SqliteSchema, id: ConversationId) -> Result<ConversationRecord> {
-    read_conversation(conn, schema, id)?.ok_or_else(|| Error::msg(format!("Conversation {id} is missing")))
+fn required_conversation(
+    conn: &Connection,
+    schema: &SqliteSchema,
+    id: ConversationId,
+) -> Result<ConversationRecord> {
+    read_conversation(conn, schema, id)?
+        .ok_or_else(|| Error::msg(format!("Conversation {id} is missing")))
 }
 
-fn read_entry_row(conn: &Connection, schema: &SqliteSchema, id: EntryId) -> Result<Option<StoredEntry>> {
+fn read_entry_row(
+    conn: &Connection,
+    schema: &SqliteSchema,
+    id: EntryId,
+) -> Result<Option<StoredEntry>> {
     let mut statement = conn.prepare_cached(&format!(
         "SELECT record, commit_seq FROM {} WHERE id = ?",
         schema.tables.entries
@@ -869,7 +944,9 @@ fn read_entries_descending(
             ),
             values,
         )?);
-        let Some(parent) = conversation.parent else { break };
+        let Some(parent) = conversation.parent else {
+            break;
+        };
         if records.len() > limit {
             break;
         }
@@ -898,7 +975,9 @@ fn read_entries_ascending(
     let mut upper = query.max_entry_id.map(|id| id.0 as i64);
     loop {
         segments.push((conversation.id, upper));
-        let Some(parent) = conversation.parent else { break };
+        let Some(parent) = conversation.parent else {
+            break;
+        };
         let bound = upper.map_or(parent.at.0 as i64, |upper| upper.min(parent.at.0 as i64));
         upper = Some(bound);
         if query.min_entry_id.is_some_and(|min| bound < min.0 as i64) {
@@ -947,7 +1026,10 @@ fn materialize_document(
 ) -> Result<Option<StoredDocument>> {
     let Some(record) = json_row::<DocumentRecord>(
         conn,
-        &format!("SELECT record FROM {} WHERE id = ?", schema.tables.documents),
+        &format!(
+            "SELECT record FROM {} WHERE id = ?",
+            schema.tables.documents
+        ),
         vec![sql_id(id.0)],
     )?
     else {
@@ -976,7 +1058,9 @@ fn materialize_document(
         })
         .optional()?;
     let Some((base_seq, base_version, base_content)) = base else {
-        return Err(Error::msg(format!("Document {id} is missing a required base")));
+        return Err(Error::msg(format!(
+            "Document {id} is missing a required base"
+        )));
     };
     let mut value: Value = Value::Object(parse_json::<JsonObject>(&base_content)?);
     let tail: Vec<(String, i64, String)> = {
@@ -1011,7 +1095,11 @@ fn materialize_document(
 
 // ─── commit ───────────────────────────────────────────────────────────────────────────────────
 
-fn check_global_ids(conn: &Connection, schema: &SqliteSchema, writes: &[StorageWrite]) -> Result<()> {
+fn check_global_ids(
+    conn: &Connection,
+    schema: &SqliteSchema,
+    writes: &[StorageWrite],
+) -> Result<()> {
     let mut claimed: HashMap<u64, TableName> = HashMap::new();
     let mut statement = conn.prepare_cached(&format!(
         "SELECT record_type FROM {} WHERE id = ?",
@@ -1024,9 +1112,8 @@ fn check_global_ids(conn: &Connection, schema: &SqliteSchema, writes: &[StorageW
             StorageWrite::Entry { value } => (TableName::Entry, value.id.0),
             StorageWrite::Task { value } => (TableName::Task, value.id.0),
             StorageWrite::Submission { value } => (TableName::Submission, value.id.0),
-            StorageWrite::DocumentCreate { record, .. } | StorageWrite::DocumentCopy { record, .. } => {
-                (TableName::Document, record.id.0)
-            }
+            StorageWrite::DocumentCreate { record, .. }
+            | StorageWrite::DocumentCopy { record, .. } => (TableName::Document, record.id.0),
         };
         let existing = statement
             .query_row([id as i64], |row| row.get::<_, String>(0))
@@ -1034,19 +1121,30 @@ fn check_global_ids(conn: &Connection, schema: &SqliteSchema, writes: &[StorageW
             .map(|text| TableName::parse(&text))
             .transpose()?;
         let earlier = claimed.get(&id).copied();
-        if matches!(table, TableName::Conversation | TableName::Entry | TableName::Document) {
+        if matches!(
+            table,
+            TableName::Conversation | TableName::Entry | TableName::Document
+        ) {
             if let Some(existing) = existing {
-                return Err(Error::msg(format!("ID {id} already belongs to {}", existing.as_str())));
+                return Err(Error::msg(format!(
+                    "ID {id} already belongs to {}",
+                    existing.as_str()
+                )));
             }
             if earlier.is_some() {
                 return Err(Error::msg(format!("ID {id} is written more than once")));
             }
         } else {
             if let Some(existing) = existing.filter(|existing| *existing != table) {
-                return Err(Error::msg(format!("ID {id} already belongs to {}", existing.as_str())));
+                return Err(Error::msg(format!(
+                    "ID {id} already belongs to {}",
+                    existing.as_str()
+                )));
             }
             if earlier.is_some_and(|earlier| earlier != table) {
-                return Err(Error::msg(format!("ID {id} is written as two record types")));
+                return Err(Error::msg(format!(
+                    "ID {id} is written as two record types"
+                )));
             }
         }
         claimed.insert(id, table);
@@ -1059,7 +1157,8 @@ fn prepare_document_actions(writes: &[StorageWrite]) -> Result<DocumentActions> 
     let mut positions: HashMap<u64, usize> = HashMap::new();
     for write in writes {
         let id = match write {
-            StorageWrite::DocumentCreate { record, .. } | StorageWrite::DocumentCopy { record, .. } => record.id,
+            StorageWrite::DocumentCreate { record, .. }
+            | StorageWrite::DocumentCopy { record, .. } => record.id,
             StorageWrite::DocumentChange { id, .. } | StorageWrite::DocumentRetire { id } => *id,
             _ => continue,
         };
@@ -1092,7 +1191,9 @@ fn prepare_document_actions(writes: &[StorageWrite]) -> Result<DocumentActions> 
             }
             StorageWrite::DocumentRetire { .. } => {
                 if action.retire {
-                    return Err(Error::msg(format!("Document {id} is retired more than once")));
+                    return Err(Error::msg(format!(
+                        "Document {id} is retired more than once"
+                    )));
                 }
                 action.retire = true;
             }
@@ -1102,15 +1203,26 @@ fn prepare_document_actions(writes: &[StorageWrite]) -> Result<DocumentActions> 
     Ok(actions)
 }
 
-fn read_document_record(conn: &Connection, schema: &SqliteSchema, id: DocumentId) -> Result<Option<DocumentRecord>> {
+fn read_document_record(
+    conn: &Connection,
+    schema: &SqliteSchema,
+    id: DocumentId,
+) -> Result<Option<DocumentRecord>> {
     json_row(
         conn,
-        &format!("SELECT record FROM {} WHERE id = ?", schema.tables.documents),
+        &format!(
+            "SELECT record FROM {} WHERE id = ?",
+            schema.tables.documents
+        ),
         vec![sql_id(id.0)],
     )
 }
 
-fn check_document_actions(conn: &Connection, schema: &SqliteSchema, actions: &DocumentActions) -> Result<()> {
+fn check_document_actions(
+    conn: &Connection,
+    schema: &SqliteSchema,
+    actions: &DocumentActions,
+) -> Result<()> {
     let mut live_counts: HashMap<String, i64> = HashMap::new();
     for (id, action) in actions {
         if let Some(copy) = &action.copy {
@@ -1127,7 +1239,10 @@ fn check_document_actions(conn: &Connection, schema: &SqliteSchema, actions: &Do
         if action.create.is_some() && existing.is_some() {
             return Err(Error::msg(format!("Document {id} already exists")));
         }
-        if existing.as_ref().is_some_and(|existing| existing.retired_at.is_some()) {
+        if existing
+            .as_ref()
+            .is_some_and(|existing| existing.retired_at.is_some())
+        {
             return Err(Error::msg(format!("Document {id} is retired")));
         }
         if let Some(DocumentContent::Delta { version, .. }) = &action.content {
@@ -1142,7 +1257,9 @@ fn check_document_actions(conn: &Connection, schema: &SqliteSchema, actions: &Do
                 return Err(Error::msg(format!("Document {id} delta has no base")));
             };
             if previous != i64::from(*version) {
-                return Err(Error::msg(format!("Document {id} version transition requires a base")));
+                return Err(Error::msg(format!(
+                    "Document {id} version transition requires a base"
+                )));
             }
         }
         let address = match (&action.create, &existing) {
@@ -1164,12 +1281,18 @@ fn check_document_actions(conn: &Connection, schema: &SqliteSchema, actions: &Do
         live_counts.insert(key, live);
     }
     if live_counts.values().any(|live| *live > 1) {
-        return Err(Error::msg("Document address already has a current incarnation"));
+        return Err(Error::msg(
+            "Document address already has a current incarnation",
+        ));
     }
     Ok(())
 }
 
-fn current_document_id(conn: &Connection, schema: &SqliteSchema, address: &DocumentAddress) -> Result<Option<u64>> {
+fn current_document_id(
+    conn: &Connection,
+    schema: &SqliteSchema,
+    address: &DocumentAddress,
+) -> Result<Option<u64>> {
     let parts = address_parts(address);
     let id: Option<i64> = conn
         .prepare_cached(&format!(
@@ -1195,7 +1318,12 @@ fn claim_id(conn: &Connection, schema: &SqliteSchema, id: u64, table: TableName)
     Ok(())
 }
 
-fn apply_table_write(conn: &Connection, schema: &SqliteSchema, write: &StorageWrite, seq: Seq) -> Result<()> {
+fn apply_table_write(
+    conn: &Connection,
+    schema: &SqliteSchema,
+    write: &StorageWrite,
+    seq: Seq,
+) -> Result<()> {
     match write {
         StorageWrite::Conversation { value } => {
             claim_id(conn, schema, value.id.0, TableName::Conversation)?;
@@ -1278,8 +1406,10 @@ fn apply_document_actions(
         let mut content = action.content.clone();
         if let Some(copy) = &action.copy {
             let resolved = (|| -> Result<DocumentContent> {
-                let stored = materialize_document(conn, schema, copy.id, copy.at)?
-                    .ok_or_else(|| Error::msg(format!("Fork source document {} cannot be read", copy.id)))?;
+                let stored =
+                    materialize_document(conn, schema, copy.id, copy.at)?.ok_or_else(|| {
+                        Error::msg(format!("Fork source document {} cannot be read", copy.id))
+                    })?;
                 let create = action
                     .create
                     .as_ref()
@@ -1301,10 +1431,9 @@ fn apply_document_actions(
                     value: stored.value,
                 })
             })();
-            content = Some(
-                resolved
-                    .map_err(|cause| Error::with_cause(format!("Document copy {id} was rejected"), cause))?,
-            );
+            content = Some(resolved.map_err(|cause| {
+                Error::with_cause(format!("Document copy {id} was rejected"), cause)
+            })?);
         }
         let mut record: DocumentRecord;
         if let Some(create) = &action.create {
@@ -1356,7 +1485,11 @@ fn apply_document_actions(
                     "UPDATE {} SET retired_at = ?, record = ? WHERE id = ?",
                     schema.tables.documents
                 ))?
-                .execute(params![seq.0 as i64, encode_json(&record)?, id.0 as i64])?;
+                .execute(params![
+                    seq.0 as i64,
+                    encode_json(&record)?,
+                    id.0 as i64
+                ])?;
             }
             if record.is_current_only() {
                 conn.prepare_cached(&format!("DELETE FROM {revisions} WHERE document_id = ?"))?

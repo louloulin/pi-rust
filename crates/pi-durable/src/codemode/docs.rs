@@ -160,7 +160,14 @@ pub struct StoreState {
 }
 
 static RUN_DOC: LazyLock<DocToken> = LazyLock::new(|| {
-    define_doc("pi.codemode.run", 1, DocumentSemantics::Task, JsonObject::new).build().expect("pi.codemode.run is valid")
+    define_doc(
+        "pi.codemode.run",
+        1,
+        DocumentSemantics::Task,
+        JsonObject::new,
+    )
+    .build()
+    .expect("pi.codemode.run is valid")
 });
 
 static JOURNAL_DOC: LazyLock<DocToken> = LazyLock::new(|| {
@@ -177,7 +184,10 @@ static STORE_DOC: LazyLock<DocToken> = LazyLock::new(|| {
     define_doc(
         "pi.codemode.store",
         1,
-        DocumentSemantics::Conversation { history: HistoryPolicy::Rewindable, fork: ForkPolicy::AsOf },
+        DocumentSemantics::Conversation {
+            history: HistoryPolicy::Rewindable,
+            fork: ForkPolicy::AsOf,
+        },
         || {
             let mut object = JsonObject::new();
             object.insert("values".into(), Value::Object(JsonObject::new()));

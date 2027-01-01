@@ -38,7 +38,7 @@
 use super::protocol::{HostToVm, VmStartData, VmToHost};
 use crate::types::{CallTarget, CodemodeDuring, CodemodeOutputItem};
 use rquickjs_core::context::intrinsic::{
-    Date, DOMException, Eval, Json, MapSet, Performance, Promise, Proxy, RegExp, RegExpCompiler,
+    DOMException, Date, Eval, Json, MapSet, Performance, Promise, Proxy, RegExp, RegExpCompiler,
     TypedArrays,
 };
 use rquickjs_core::context::EvalOptions;
@@ -377,16 +377,20 @@ pub fn start_vm(options: StartVmOptions) -> Result<VmSession, String> {
                     is_deterministic,
                 );
             })?;
-            let adapter: Function = ctx.eval_with_options(BRIDGE_ADAPTER, eval_options("codemode-bridge.js"))?;
+            let adapter: Function =
+                ctx.eval_with_options(BRIDGE_ADAPTER, eval_options("codemode-bridge.js"))?;
             let bridge: Function = adapter.call((raw,))?;
             if let (Some(clock), Some(det)) = (&clock, deterministic) {
-                let shim: Function =
-                    ctx.eval_with_options(DETERMINISTIC_SOURCE, eval_options("codemode-deterministic.js"))?;
+                let shim: Function = ctx.eval_with_options(
+                    DETERMINISTIC_SOURCE,
+                    eval_options("codemode-deterministic.js"),
+                )?;
                 let reader = clock.clone();
                 let read = Function::new(ctx.clone(), move || reader.now())?;
                 shim.call::<_, ()>((read, det.started_at, det.seed))?;
             }
-            let prelude: Function = ctx.eval_with_options(PRELUDE_SOURCE, eval_options("codemode-prelude.js"))?;
+            let prelude: Function =
+                ctx.eval_with_options(PRELUDE_SOURCE, eval_options("codemode-prelude.js"))?;
             let api: Object = prelude.call((
                 bridge,
                 serde_json::to_string(&data.tools).unwrap_or_else(|_| "[]".into()),

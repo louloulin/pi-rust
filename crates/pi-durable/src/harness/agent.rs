@@ -16,17 +16,30 @@ use crate::types::{ConversationRecord, DocumentSemantics, ForkPolicy, HistoryPol
 
 /// Default retry policy.
 pub fn default_retry_policy() -> ConversationRetryPolicy {
-    ConversationRetryPolicy { enabled: true, max_retries: 3, base_delay_ms: 2000, max_agent_delay_ms: Some(60000) }
+    ConversationRetryPolicy {
+        enabled: true,
+        max_retries: 3,
+        base_delay_ms: 2000,
+        max_agent_delay_ms: Some(60000),
+    }
 }
 
 /// Default compaction policy.
 pub fn default_compaction_policy() -> CompactionPolicy {
-    CompactionPolicy { enabled: true, reserve_tokens: 16384, keep_recent_tokens: 20000, background_tokens: 32768 }
+    CompactionPolicy {
+        enabled: true,
+        reserve_tokens: 16384,
+        keep_recent_tokens: 20000,
+        background_tokens: 32768,
+    }
 }
 
 /// Default progress policy.
 pub fn default_progress_policy() -> ProgressPolicy {
-    ProgressPolicy { partial_interval_ms: 100, output_interval_ms: 100 }
+    ProgressPolicy {
+        partial_interval_ms: 100,
+        output_interval_ms: 100,
+    }
 }
 
 /// The reserved section key of the agent's `instructions`.
@@ -36,7 +49,10 @@ static AGENT_DOC: LazyLock<DocToken> = LazyLock::new(|| {
     define_doc(
         "pi.agent",
         1,
-        DocumentSemantics::Conversation { history: HistoryPolicy::Rewindable, fork: ForkPolicy::AsOf },
+        DocumentSemantics::Conversation {
+            history: HistoryPolicy::Rewindable,
+            fork: ForkPolicy::AsOf,
+        },
         Default::default,
     )
     .checkpoint_when(|_, _, _| true)
@@ -64,22 +80,44 @@ pub fn resolve_settings(settings: &HarnessSettings) -> Settings {
             enabled: settings.retry.enabled.unwrap_or(retry.enabled),
             max_retries: settings.retry.max_retries.unwrap_or(retry.max_retries),
             base_delay_ms: settings.retry.base_delay_ms.unwrap_or(retry.base_delay_ms),
-            max_agent_delay_ms: settings.retry.max_agent_delay_ms.or(retry.max_agent_delay_ms),
+            max_agent_delay_ms: settings
+                .retry
+                .max_agent_delay_ms
+                .or(retry.max_agent_delay_ms),
         },
         compaction: CompactionPolicy {
             enabled: settings.compaction.enabled.unwrap_or(compaction.enabled),
-            reserve_tokens: settings.compaction.reserve_tokens.unwrap_or(compaction.reserve_tokens),
-            keep_recent_tokens: settings.compaction.keep_recent_tokens.unwrap_or(compaction.keep_recent_tokens),
-            background_tokens: settings.compaction.background_tokens.unwrap_or(compaction.background_tokens),
+            reserve_tokens: settings
+                .compaction
+                .reserve_tokens
+                .unwrap_or(compaction.reserve_tokens),
+            keep_recent_tokens: settings
+                .compaction
+                .keep_recent_tokens
+                .unwrap_or(compaction.keep_recent_tokens),
+            background_tokens: settings
+                .compaction
+                .background_tokens
+                .unwrap_or(compaction.background_tokens),
         },
         progress: ProgressPolicy {
-            partial_interval_ms: settings.progress.partial_interval_ms.unwrap_or(progress.partial_interval_ms),
-            output_interval_ms: settings.progress.output_interval_ms.unwrap_or(progress.output_interval_ms),
+            partial_interval_ms: settings
+                .progress
+                .partial_interval_ms
+                .unwrap_or(progress.partial_interval_ms),
+            output_interval_ms: settings
+                .progress
+                .output_interval_ms
+                .unwrap_or(progress.output_interval_ms),
         },
-        tool_execution: settings.tool_execution.unwrap_or(ToolExecutionMode::Parallel),
+        tool_execution: settings
+            .tool_execution
+            .unwrap_or(ToolExecutionMode::Parallel),
         steering_mode: settings.steering_mode.unwrap_or(QueueMode::OneAtATime),
         follow_up_mode: settings.follow_up_mode.unwrap_or(QueueMode::OneAtATime),
-        context_retention_ms: settings.context_retention_ms.unwrap_or(DEFAULT_CONTEXT_RETENTION_MS),
+        context_retention_ms: settings
+            .context_retention_ms
+            .unwrap_or(DEFAULT_CONTEXT_RETENTION_MS),
         document_retention_ms: document_retention(settings.document_retention_ms),
     }
 }
@@ -89,9 +127,10 @@ fn names_change(change: &Change<NamesChange>) -> Change<NameSelection> {
         Change::Keep => Change::Keep,
         Change::Clear => Change::Clear,
         Change::Set(NamesChange::List(names)) => Change::Set(NameSelection::List(names.clone())),
-        Change::Set(NamesChange::Edit { add, remove }) => {
-            Change::Set(NameSelection::Edit { add: add.clone(), remove: remove.clone() })
-        }
+        Change::Set(NamesChange::Edit { add, remove }) => Change::Set(NameSelection::Edit {
+            add: add.clone(),
+            remove: remove.clone(),
+        }),
     }
 }
 
@@ -115,8 +154,15 @@ pub fn apply_change(state: &mut AgentState, change: &AgentChange) {
 }
 
 /// Apply one change to `pi.agent`: a given field replaces the stored one, `Clear` clears it, `Keep` changes nothing.
-pub async fn configure(tx: &Tx, conversation_id: ConversationId, change: &AgentChange) -> Result<()> {
-    update_doc::<AgentState, _>(tx, agent_doc(), conversation_id, |state| apply_change(state, change)).await
+pub async fn configure(
+    tx: &Tx,
+    conversation_id: ConversationId,
+    change: &AgentChange,
+) -> Result<()> {
+    update_doc::<AgentState, _>(tx, agent_doc(), conversation_id, |state| {
+        apply_change(state, change)
+    })
+    .await
 }
 
 /// `addTools` of a tool round, applied to `tools` and `modelTools`, so the next request offers the tools.
@@ -130,9 +176,19 @@ pub async fn add_tools(tx: &Tx, conversation_id: ConversationId, added: &[String
                     }
                 }
             }
-            Some(NameSelection::Edit { remove: Some(remove), .. }) if remove.iter().any(|name| added.contains(name)) => {
-                let remaining: Vec<String> = remove.iter().filter(|name| !added.contains(name)).cloned().collect();
-                state.tools = Some(NameSelection::Edit { add: None, remove: Some(remaining) });
+            Some(NameSelection::Edit {
+                remove: Some(remove),
+                ..
+            }) if remove.iter().any(|name| added.contains(name)) => {
+                let remaining: Vec<String> = remove
+                    .iter()
+                    .filter(|name| !added.contains(name))
+                    .cloned()
+                    .collect();
+                state.tools = Some(NameSelection::Edit {
+                    add: None,
+                    remove: Some(remaining),
+                });
             }
             _ => {}
         }
@@ -149,8 +205,11 @@ pub async fn add_tools(tx: &Tx, conversation_id: ConversationId, added: &[String
                     Some(NameSelection::Edit { add, remove }) => (remove.clone(), add.clone()),
                     _ => (None, None),
                 };
-                let remove: Vec<String> =
-                    stored_remove.unwrap_or_default().into_iter().filter(|name| !added.contains(name)).collect();
+                let remove: Vec<String> = stored_remove
+                    .unwrap_or_default()
+                    .into_iter()
+                    .filter(|name| !added.contains(name))
+                    .collect();
                 let mut add = stored_add.unwrap_or_default();
                 for name in added {
                     if !add.contains(name) {
@@ -159,7 +218,11 @@ pub async fn add_tools(tx: &Tx, conversation_id: ConversationId, added: &[String
                 }
                 *other = Some(NameSelection::Edit {
                     add: Some(add),
-                    remove: if remove.is_empty() { None } else { Some(remove) },
+                    remove: if remove.is_empty() {
+                        None
+                    } else {
+                        Some(remove)
+                    },
                 });
             }
         }
@@ -211,7 +274,10 @@ pub fn resolve_agent(
     let mut composed: Vec<ToolRegistration> = Vec::new();
     for extension in &extensions {
         for tool in &extension.tools {
-            match composed.iter().position(|existing| existing.name == tool.name) {
+            match composed
+                .iter()
+                .position(|existing| existing.name == tool.name)
+            {
                 Some(index) => composed[index] = tool.clone(),
                 None => composed.push(tool.clone()),
             }
@@ -220,7 +286,10 @@ pub fn resolve_agent(
     let mut sections: Vec<PromptSection> = Vec::new();
     for extension in &extensions {
         for section in &extension.sections {
-            match sections.iter().position(|existing| existing.key == section.key) {
+            match sections
+                .iter()
+                .position(|existing| existing.key == section.key)
+            {
                 Some(index) => sections[index] = section.clone(),
                 None => sections.push(section.clone()),
             }
@@ -264,7 +333,11 @@ pub fn resolve_agent(
     }
 
     let enabled = filter_tools(composed, state.tools.as_ref());
-    let model_callable: Vec<ToolRegistration> = enabled.iter().filter(|tool| tool.callable_by(Caller::Model)).cloned().collect();
+    let model_callable: Vec<ToolRegistration> = enabled
+        .iter()
+        .filter(|tool| tool.callable_by(Caller::Model))
+        .cloned()
+        .collect();
     let tools = offered_tools(&model_callable, state.model_tools.as_ref());
     let offered: HashSet<&str> = tools.iter().map(|tool| tool.name.as_str()).collect();
     let deferred = model_callable
@@ -272,7 +345,11 @@ pub fn resolve_agent(
         .filter(|tool| tool.deferred && !offered.contains(tool.name.as_str()))
         .cloned()
         .collect();
-    let callable = enabled.iter().filter(|tool| tool.callable_by(Caller::Tools)).cloned().collect();
+    let callable = enabled
+        .iter()
+        .filter(|tool| tool.callable_by(Caller::Tools))
+        .cloned()
+        .collect();
 
     let instructions = state.instructions.clone();
     if let Some(text) = &instructions {
@@ -289,7 +366,10 @@ pub fn resolve_agent(
 
     Agent {
         model: state.model.clone(),
-        thinking_level: state.thinking_level.clone().unwrap_or_else(|| "off".to_owned()),
+        thinking_level: state
+            .thinking_level
+            .clone()
+            .unwrap_or_else(|| "off".to_owned()),
         extensions,
         tools,
         callable,
@@ -301,17 +381,26 @@ pub fn resolve_agent(
 }
 
 /// The tools offered to the model, as `AgentState::model_tools` describes.
-fn offered_tools(tools: &[ToolRegistration], filter: Option<&NameSelection>) -> Vec<ToolRegistration> {
+fn offered_tools(
+    tools: &[ToolRegistration],
+    filter: Option<&NameSelection>,
+) -> Vec<ToolRegistration> {
     if let Some(NameSelection::List(names)) = filter {
         return filter_tools(tools.to_vec(), Some(&NameSelection::List(names.clone())));
     }
     let (remove, add) = match filter {
-        Some(NameSelection::Edit { remove, add }) => (remove.clone().unwrap_or_default(), add.clone().unwrap_or_default()),
+        Some(NameSelection::Edit { remove, add }) => (
+            remove.clone().unwrap_or_default(),
+            add.clone().unwrap_or_default(),
+        ),
         _ => (Vec::new(), Vec::new()),
     };
     let removed: HashSet<&String> = remove.iter().collect();
-    let mut result: Vec<ToolRegistration> =
-        tools.iter().filter(|tool| !tool.deferred && !removed.contains(&tool.name)).cloned().collect();
+    let mut result: Vec<ToolRegistration> = tools
+        .iter()
+        .filter(|tool| !tool.deferred && !removed.contains(&tool.name))
+        .cloned()
+        .collect();
     // Loaded deferred tools follow in load order.
     let mut seen = HashSet::new();
     for name in &add {
@@ -328,7 +417,10 @@ fn offered_tools(tools: &[ToolRegistration], filter: Option<&NameSelection>) -> 
 }
 
 /// `tools` through a stored filter: an array selects exactly its names, in its order; `{ remove }` drops names.
-fn filter_tools(tools: Vec<ToolRegistration>, filter: Option<&NameSelection>) -> Vec<ToolRegistration> {
+fn filter_tools(
+    tools: Vec<ToolRegistration>,
+    filter: Option<&NameSelection>,
+) -> Vec<ToolRegistration> {
     match filter {
         None => tools,
         Some(NameSelection::List(names)) => {
@@ -341,7 +433,10 @@ fn filter_tools(tools: Vec<ToolRegistration>, filter: Option<&NameSelection>) ->
         }
         Some(NameSelection::Edit { remove, .. }) => {
             let removed: HashSet<&String> = remove.iter().flatten().collect();
-            tools.into_iter().filter(|tool| !removed.contains(&tool.name)).collect()
+            tools
+                .into_iter()
+                .filter(|tool| !removed.contains(&tool.name))
+                .collect()
         }
     }
 }
@@ -356,17 +451,28 @@ fn select_extensions(
         Some(NameSelection::List(names)) => names.clone(),
         other => {
             let base: Vec<String> = match &settings.extensions {
-                Some(extensions) => extensions.iter().map(|extension| extension.name.clone()).collect(),
-                None => snapshot.installed().iter().map(|extension| extension.name.clone()).collect(),
+                Some(extensions) => extensions
+                    .iter()
+                    .map(|extension| extension.name.clone())
+                    .collect(),
+                None => snapshot
+                    .installed()
+                    .iter()
+                    .map(|extension| extension.name.clone())
+                    .collect(),
             };
             let (add, remove) = match other {
-                Some(NameSelection::Edit { add, remove }) => {
-                    (add.clone().unwrap_or_default(), remove.clone().unwrap_or_default())
-                }
+                Some(NameSelection::Edit { add, remove }) => (
+                    add.clone().unwrap_or_default(),
+                    remove.clone().unwrap_or_default(),
+                ),
                 _ => (Vec::new(), Vec::new()),
             };
             let removed: HashSet<&String> = remove.iter().collect();
-            base.into_iter().chain(add).filter(|name| !removed.contains(name)).collect()
+            base.into_iter()
+                .chain(add)
+                .filter(|name| !removed.contains(name))
+                .collect()
         }
     };
     let mut seen = HashSet::new();

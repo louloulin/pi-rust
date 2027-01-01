@@ -4,9 +4,10 @@ use std::path::PathBuf;
 
 use pi_chord::context::background_context;
 use pi_durable::storage::sqlite::{
-    apply_sqlite_migrations, create_sqlite_migrations, create_sqlite_schema, open_sqlite_connection,
-    open_sqlite_storage, validate_sqlite_schema_prefix, NodeSqliteStorageOptions, SqliteMigration, SqliteSchema,
-    CURRENT_SQLITE_SCHEMA_VERSION, SQLITE_MIGRATIONS,
+    apply_sqlite_migrations, create_sqlite_migrations, create_sqlite_schema,
+    open_sqlite_connection, open_sqlite_storage, validate_sqlite_schema_prefix,
+    NodeSqliteStorageOptions, SqliteMigration, SqliteSchema, CURRENT_SQLITE_SCHEMA_VERSION,
+    SQLITE_MIGRATIONS,
 };
 use pi_durable::types::{Storage, StorageWrite};
 use rusqlite::Connection;
@@ -22,14 +23,21 @@ fn open_connection(path: &PathBuf) -> Connection {
 
 fn version(connection: &Connection) -> i64 {
     connection
-        .query_row("SELECT version FROM durable_schema WHERE singleton = 1", [], |row| row.get(0))
+        .query_row(
+            "SELECT version FROM durable_schema WHERE singleton = 1",
+            [],
+            |row| row.get(0),
+        )
         .unwrap()
 }
 
 fn migration(version: u32, statements: &[&str]) -> SqliteMigration {
     SqliteMigration {
         version,
-        statements: statements.iter().map(|statement| (*statement).to_owned()).collect(),
+        statements: statements
+            .iter()
+            .map(|statement| (*statement).to_owned())
+            .collect(),
     }
 }
 
@@ -42,16 +50,21 @@ fn creates_the_current_schema_and_can_be_applied_repeatedly() {
     apply_sqlite_migrations(&mut database, &SQLITE_MIGRATIONS).unwrap();
     assert_eq!(version(&database), i64::from(CURRENT_SQLITE_SCHEMA_VERSION));
     let metadata: (String, i64) = database
-        .query_row("SELECT next_id, next_seq FROM durable_metadata WHERE singleton = 1", [], |row| {
-            Ok((row.get(0)?, row.get(1)?))
-        })
+        .query_row(
+            "SELECT next_id, next_seq FROM durable_metadata WHERE singleton = 1",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
         .unwrap();
     assert_eq!(metadata, ("2".to_owned(), 1));
 }
 
 #[test]
 fn the_current_version_is_the_last_migration() {
-    assert_eq!(SQLITE_MIGRATIONS.last().map(|migration| migration.version), Some(CURRENT_SQLITE_SCHEMA_VERSION));
+    assert_eq!(
+        SQLITE_MIGRATIONS.last().map(|migration| migration.version),
+        Some(CURRENT_SQLITE_SCHEMA_VERSION)
+    );
 }
 
 // "rejects a database newer than the portable core"
@@ -81,14 +94,21 @@ async fn rejects_a_database_newer_than_the_portable_core() {
 #[test]
 fn rejects_non_contiguous_migration_versions() {
     let mut database = Connection::open_in_memory().unwrap();
-    let error = apply_sqlite_migrations(&mut database, &[migration(2, &["CREATE TABLE skipped (v TEXT) STRICT"])])
-        .expect_err("versions must start at 1");
+    let error = apply_sqlite_migrations(
+        &mut database,
+        &[migration(2, &["CREATE TABLE skipped (v TEXT) STRICT"])],
+    )
+    .expect_err("versions must start at 1");
     assert_eq!(
         error.to_string(),
         "Durable SQLite migrations must have contiguous versions starting at 1"
     );
     let tables: i64 = database
-        .query_row("SELECT count(*) FROM sqlite_schema WHERE type = 'table'", [], |row| row.get(0))
+        .query_row(
+            "SELECT count(*) FROM sqlite_schema WHERE type = 'table'",
+            [],
+            |row| row.get(0),
+        )
         .unwrap();
     assert_eq!(tables, 0);
 }
@@ -100,11 +120,20 @@ fn rolls_initial_bootstrap_and_every_pending_migration_back_together() {
     let mut database = open_connection(&database_path(&directory));
     let first = migration(
         1,
-        &["CREATE TABLE migration_first (value TEXT) STRICT", "INSERT INTO migration_first (value) VALUES ('retained')"],
+        &[
+            "CREATE TABLE migration_first (value TEXT) STRICT",
+            "INSERT INTO migration_first (value) VALUES ('retained')",
+        ],
     );
     let failed = [
         first.clone(),
-        migration(2, &["CREATE TABLE migration_second (value TEXT) STRICT", "THIS IS NOT SQL"]),
+        migration(
+            2,
+            &[
+                "CREATE TABLE migration_second (value TEXT) STRICT",
+                "THIS IS NOT SQL",
+            ],
+        ),
     ];
     apply_sqlite_migrations(&mut database, &failed).expect_err("second migration fails");
     let leftovers: i64 = database
@@ -118,11 +147,16 @@ fn rolls_initial_bootstrap_and_every_pending_migration_back_together() {
 
     apply_sqlite_migrations(
         &mut database,
-        &[first, migration(2, &["CREATE TABLE migration_second (value TEXT) STRICT"])],
+        &[
+            first,
+            migration(2, &["CREATE TABLE migration_second (value TEXT) STRICT"]),
+        ],
     )
     .unwrap();
     assert_eq!(version(&database), 2);
-    let value: String = database.query_row("SELECT value FROM migration_first", [], |row| row.get(0)).unwrap();
+    let value: String = database
+        .query_row("SELECT value FROM migration_first", [], |row| row.get(0))
+        .unwrap();
     assert_eq!(value, "retained");
 }
 
@@ -131,7 +165,9 @@ fn rolls_initial_bootstrap_and_every_pending_migration_back_together() {
 async fn rolls_a_failed_migration_back_and_preserves_stored_data_for_a_successful_retry() {
     let directory = tempfile::tempdir().unwrap();
     let path = database_path(&directory);
-    let storage = open_sqlite_storage(&path, NodeSqliteStorageOptions::default()).await.unwrap();
+    let storage = open_sqlite_storage(&path, NodeSqliteStorageOptions::default())
+        .await
+        .unwrap();
     storage
         .commit(
             &[
@@ -160,7 +196,10 @@ async fn rolls_a_failed_migration_back_and_preserves_stored_data_for_a_successfu
     };
     apply_sqlite_migrations(
         &mut database,
-        &with_next(&["CREATE TABLE migration_probe (value TEXT) STRICT", "THIS IS NOT SQL"]),
+        &with_next(&[
+            "CREATE TABLE migration_probe (value TEXT) STRICT",
+            "THIS IS NOT SQL",
+        ]),
     )
     .expect_err("probe migration fails");
     assert_eq!(version(&database), i64::from(CURRENT_SQLITE_SCHEMA_VERSION));
@@ -173,19 +212,32 @@ async fn rolls_a_failed_migration_back_and_preserves_stored_data_for_a_successfu
         .unwrap();
     assert_eq!(probes, 0);
 
-    apply_sqlite_migrations(&mut database, &with_next(&["CREATE TABLE migration_probe (value TEXT) STRICT"])).unwrap();
+    apply_sqlite_migrations(
+        &mut database,
+        &with_next(&["CREATE TABLE migration_probe (value TEXT) STRICT"]),
+    )
+    .unwrap();
     assert_eq!(version(&database), i64::from(next_version));
     let entry: (String, i64) = database
-        .query_row("SELECT record, commit_seq FROM entries WHERE id = 2", [], |row| Ok((row.get(0)?, row.get(1)?)))
+        .query_row(
+            "SELECT record, commit_seq FROM entries WHERE id = 2",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
         .unwrap();
     assert_eq!(
         entry,
-        (r#"{"id":2,"conversationId":1,"kind":"retained","data":{"retained":true}}"#.to_owned(), 1)
+        (
+            r#"{"id":2,"conversationId":1,"kind":"retained","data":{"retained":true}}"#.to_owned(),
+            1
+        )
     );
     let metadata: (String, i64) = database
-        .query_row("SELECT next_id, next_seq FROM durable_metadata WHERE singleton = 1", [], |row| {
-            Ok((row.get(0)?, row.get(1)?))
-        })
+        .query_row(
+            "SELECT next_id, next_seq FROM durable_metadata WHERE singleton = 1",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
         .unwrap();
     assert_eq!(metadata, ("3".to_owned(), 2));
 }
@@ -199,9 +251,15 @@ fn prefixed_migrations_render_prefixed_identifiers() {
     let migrations = create_sqlite_migrations(&schema);
     assert!(migrations[0].statements[0].starts_with("CREATE TABLE pi_durable_metadata ("));
     for bad in ["", "1abc", "a-b", "a b", "sqlite_x", "SQLite_x"] {
-        assert!(validate_sqlite_schema_prefix(bad).is_err(), "{bad:?} must be rejected");
+        assert!(
+            validate_sqlite_schema_prefix(bad).is_err(),
+            "{bad:?} must be rejected"
+        );
     }
     for good in ["_", "a", "pi_", "A1_b2"] {
-        assert!(validate_sqlite_schema_prefix(good).is_ok(), "{good:?} must be accepted");
+        assert!(
+            validate_sqlite_schema_prefix(good).is_ok(),
+            "{good:?} must be accepted"
+        );
     }
 }

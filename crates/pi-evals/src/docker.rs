@@ -49,7 +49,10 @@ impl ProcessRunner for SystemProcessRunner {
         let mut process = Command::new(command);
         process.args(args).current_dir(cwd);
         if capture {
-            process.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::inherit());
+            process
+                .stdin(Stdio::null())
+                .stdout(Stdio::piped())
+                .stderr(Stdio::inherit());
         }
         let output = if capture {
             let output = process
@@ -63,7 +66,10 @@ impl ProcessRunner for SystemProcessRunner {
             let status = process
                 .status()
                 .map_err(|error| RunnerError::new(format!("Cannot run {command}: {error}")))?;
-            ProcessOutput { status: status.code().unwrap_or(1), stdout: String::new() }
+            ProcessOutput {
+                status: status.code().unwrap_or(1),
+                stdout: String::new(),
+            }
         };
         Ok(output)
     }
@@ -124,7 +130,9 @@ pub struct DockerContext {
 #[cfg(unix)]
 pub fn current_owner() -> Option<(u32, u32)> {
     use std::os::unix::fs::MetadataExt;
-    fs::metadata("/proc/self").ok().map(|meta| (meta.uid(), meta.gid()))
+    fs::metadata("/proc/self")
+        .ok()
+        .map(|meta| (meta.uid(), meta.gid()))
 }
 
 /// Uid and gid of the current process (unavailable off unix).
@@ -135,7 +143,8 @@ pub fn current_owner() -> Option<(u32, u32)> {
 
 /// Create a directory (and parents) readable only by the owner.
 pub fn create_dir_all_private(path: &Path) -> Result<(), RunnerError> {
-    fs::create_dir_all(path).map_err(|error| RunnerError::new(format!("Cannot create {}: {error}", path.display())))?;
+    fs::create_dir_all(path)
+        .map_err(|error| RunnerError::new(format!("Cannot create {}: {error}", path.display())))?;
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
@@ -173,13 +182,35 @@ pub fn build_images(
     let digest = hex::encode(Sha256::digest(repository_root.to_string_lossy().as_bytes()));
     let prefix = format!("pi-evals-{}", &digest[..12]);
     let mut images = BuiltImages {
-        without_docs: BuiltImage { name: format!("{prefix}-without-docs:local"), id: String::new() },
-        with_docs: BuiltImage { name: format!("{prefix}-with-docs:local"), id: String::new() },
+        without_docs: BuiltImage {
+            name: format!("{prefix}-without-docs:local"),
+            id: String::new(),
+        },
+        with_docs: BuiltImage {
+            name: format!("{prefix}-with-docs:local"),
+            id: String::new(),
+        },
     };
-    for variant in [DocumentationVariant::WithoutDocs, DocumentationVariant::WithDocs] {
+    for variant in [
+        DocumentationVariant::WithoutDocs,
+        DocumentationVariant::WithDocs,
+    ] {
         let name = images.get(variant).name.clone();
-        let mut args = strings(&["build", "--target", variant.as_str(), "--tag", &name, "--file"]);
-        args.push(package_root.join("docker").join("Dockerfile").to_string_lossy().into_owned());
+        let mut args = strings(&[
+            "build",
+            "--target",
+            variant.as_str(),
+            "--tag",
+            &name,
+            "--file",
+        ]);
+        args.push(
+            package_root
+                .join("docker")
+                .join("Dockerfile")
+                .to_string_lossy()
+                .into_owned(),
+        );
         args.push(repository_root.to_string_lossy().into_owned());
         require_success(runner, package_root, "docker", &args)?;
         let inspect = strings(&["image", "inspect", "--format", "{{.Id}}", &name]);
@@ -216,10 +247,19 @@ pub fn require_eval_auth_file(
             path.display()
         )));
     }
-    let invalid = || RunnerError::new(format!("Eval authentication file is invalid: {}", path.display()));
+    let invalid = || {
+        RunnerError::new(format!(
+            "Eval authentication file is invalid: {}",
+            path.display()
+        ))
+    };
     let credentials: Value =
-        serde_json::from_str(&fs::read_to_string(&path).map_err(|_| invalid())?).map_err(|_| invalid())?;
-    if !credentials.as_object().is_some_and(|object| object.contains_key(provider)) {
+        serde_json::from_str(&fs::read_to_string(&path).map_err(|_| invalid())?)
+            .map_err(|_| invalid())?;
+    if !credentials
+        .as_object()
+        .is_some_and(|object| object.contains_key(provider))
+    {
         return Err(RunnerError::new(format!(
             "Eval authentication file has no credential for provider {provider}."
         )));
@@ -248,9 +288,15 @@ fn docker_args(
         "/repo/node_modules/.vite-temp:rw,exec,mode=1777",
         "--mount",
     ]);
-    args.push(format!("type=bind,source={},target=/artifacts", output_directory.display()));
+    args.push(format!(
+        "type=bind,source={},target=/artifacts",
+        output_directory.display()
+    ));
     args.extend(environment("PI_EVAL_ARTIFACT_DIR", "/artifacts"));
-    args.extend(environment("PI_EVAL_RUNS_PER_VARIANT", &context.runs_per_variant.to_string()));
+    args.extend(environment(
+        "PI_EVAL_RUNS_PER_VARIANT",
+        &context.runs_per_variant.to_string(),
+    ));
     args.extend(environment("PI_EVAL_SANDBOX_UID", "65532"));
     args.extend(environment("PI_EVAL_SANDBOX_GID", "65532"));
     args.extend(environment("PI_PROVIDER", &context.provider));
@@ -277,14 +323,20 @@ pub fn discover_cases(
     files: &[String],
     vitest_args: &[String],
 ) -> Result<PathBuf, RunnerError> {
-    let output_directory = context.artifact_directory.join("discovery").join(variant.as_str());
+    let output_directory = context
+        .artifact_directory
+        .join("discovery")
+        .join(variant.as_str());
     let mut entrypoint = strings(&["--discover", "--project", "docs"]);
     entrypoint.extend_from_slice(files);
     entrypoint.extend_from_slice(vitest_args);
     let args = docker_args(context, variant, &output_directory, &entrypoint)?;
     let output = runner.run("docker", &args, &context.package_root, false)?;
     if output.status != 0 {
-        return Err(RunnerError::new(format!("{} eval discovery failed.", variant.as_str())));
+        return Err(RunnerError::new(format!(
+            "{} eval discovery failed.",
+            variant.as_str()
+        )));
     }
     Ok(output_directory.join("discovered-tests.json"))
 }
@@ -321,8 +373,14 @@ pub fn run_task(
     context: &DockerContext,
     task: &EvalTask,
 ) -> Result<Option<PathBuf>, RunnerError> {
-    let output_directory = context.artifact_directory.join("tasks").join(task_directory_name(task));
-    let exact_name = format!("^{}$", escape_regex(&format!("{} {}", task.eval_set, task.case_id)));
+    let output_directory = context
+        .artifact_directory
+        .join("tasks")
+        .join(task_directory_name(task));
+    let exact_name = format!(
+        "^{}$",
+        escape_regex(&format!("{} {}", task.eval_set, task.case_id))
+    );
     let entrypoint = vec![
         "--project".to_string(),
         "docs".to_string(),
@@ -349,25 +407,45 @@ pub(crate) mod tests {
 
     impl MockRunner {
         pub fn new(handler: impl Fn(&str, &[String], bool) -> ProcessOutput + 'static) -> Self {
-            Self { calls: RefCell::new(Vec::new()), handler: Box::new(handler) }
+            Self {
+                calls: RefCell::new(Vec::new()),
+                handler: Box::new(handler),
+            }
         }
     }
 
     impl ProcessRunner for MockRunner {
-        fn run(&self, command: &str, args: &[String], _cwd: &Path, capture: bool) -> Result<ProcessOutput, RunnerError> {
-            self.calls.borrow_mut().push((command.to_string(), args.to_vec(), capture));
+        fn run(
+            &self,
+            command: &str,
+            args: &[String],
+            _cwd: &Path,
+            capture: bool,
+        ) -> Result<ProcessOutput, RunnerError> {
+            self.calls
+                .borrow_mut()
+                .push((command.to_string(), args.to_vec(), capture));
             Ok((self.handler)(command, args, capture))
         }
     }
 
     pub(crate) fn ok(stdout: &str) -> ProcessOutput {
-        ProcessOutput { status: 0, stdout: stdout.to_string() }
+        ProcessOutput {
+            status: 0,
+            stdout: stdout.to_string(),
+        }
     }
 
     fn images() -> BuiltImages {
         BuiltImages {
-            without_docs: BuiltImage { name: "img-without".into(), id: "sha256:a".into() },
-            with_docs: BuiltImage { name: "img-with".into(), id: "sha256:b".into() },
+            without_docs: BuiltImage {
+                name: "img-without".into(),
+                id: "sha256:a".into(),
+            },
+            with_docs: BuiltImage {
+                name: "img-with".into(),
+                id: "sha256:b".into(),
+            },
         }
     }
 
@@ -409,7 +487,10 @@ pub(crate) mod tests {
         let images = build_images(&runner, Path::new("/pkg"), Path::new("/repo")).unwrap();
         assert!(images.without_docs.name.ends_with("-without-docs:local"));
         assert!(images.with_docs.name.ends_with("-with-docs:local"));
-        assert_eq!(images.with_docs.id, format!("sha256:{}", images.with_docs.name));
+        assert_eq!(
+            images.with_docs.id,
+            format!("sha256:{}", images.with_docs.name)
+        );
         assert_ne!(images.with_docs.id, images.without_docs.id);
         let calls = runner.calls.borrow();
         assert_eq!(calls.len(), 4);
@@ -421,7 +502,10 @@ pub(crate) mod tests {
 
     #[test]
     fn fails_when_build_or_inspect_fails() {
-        let failing = MockRunner::new(|_, _, _| ProcessOutput { status: 3, stdout: String::new() });
+        let failing = MockRunner::new(|_, _, _| ProcessOutput {
+            status: 3,
+            stdout: String::new(),
+        });
         let error = build_images(&failing, Path::new("/pkg"), Path::new("/repo")).unwrap_err();
         assert_eq!(error.0, "docker exited with status 3.");
         let blank = MockRunner::new(|_, _, _| ok(""));
@@ -436,10 +520,19 @@ pub(crate) mod tests {
         let runner = MockRunner::new(|_, _, _| ok(""));
         let files = vec!["evals/a.docs.eval.ts".to_string()];
         let filter = vec!["-t".to_string(), "x".to_string()];
-        let path = discover_cases(&runner, &context, DocumentationVariant::WithDocs, &files, &filter).unwrap();
+        let path = discover_cases(
+            &runner,
+            &context,
+            DocumentationVariant::WithDocs,
+            &files,
+            &filter,
+        )
+        .unwrap();
         assert_eq!(
             path,
-            directory.path().join("artifacts/discovery/with_docs/discovered-tests.json")
+            directory
+                .path()
+                .join("artifacts/discovery/with_docs/discovered-tests.json")
         );
         let calls = runner.calls.borrow();
         let args = &calls[0].1;
@@ -456,18 +549,42 @@ pub(crate) mod tests {
         ] {
             assert!(args.contains(&expected.to_string()), "missing {expected}");
         }
-        assert!(args.iter().any(|arg| arg.ends_with("target=/run/pi-eval-secrets/auth.json,readonly")));
+        assert!(args
+            .iter()
+            .any(|arg| arg.ends_with("target=/run/pi-eval-secrets/auth.json,readonly")));
         let image = args.iter().position(|arg| arg == "img-with").unwrap();
-        assert_eq!(args[image + 1..], ["--discover", "--project", "docs", "evals/a.docs.eval.ts", "-t", "x"]);
-        assert!(context.artifact_directory.join("discovery/with_docs").is_dir());
+        assert_eq!(
+            args[image + 1..],
+            [
+                "--discover",
+                "--project",
+                "docs",
+                "evals/a.docs.eval.ts",
+                "-t",
+                "x"
+            ]
+        );
+        assert!(context
+            .artifact_directory
+            .join("discovery/with_docs")
+            .is_dir());
     }
 
     #[test]
     fn discovery_failure_names_the_variant() {
         let directory = tempfile::tempdir().unwrap();
-        let runner = MockRunner::new(|_, _, _| ProcessOutput { status: 1, stdout: String::new() });
-        let error = discover_cases(&runner, &context(directory.path()), DocumentationVariant::WithoutDocs, &[], &[])
-            .unwrap_err();
+        let runner = MockRunner::new(|_, _, _| ProcessOutput {
+            status: 1,
+            stdout: String::new(),
+        });
+        let error = discover_cases(
+            &runner,
+            &context(directory.path()),
+            DocumentationVariant::WithoutDocs,
+            &[],
+            &[],
+        )
+        .unwrap_err();
         assert_eq!(error.0, "without_docs eval discovery failed.");
     }
 
@@ -476,11 +593,17 @@ pub(crate) mod tests {
         let directory = tempfile::tempdir().unwrap();
         let context = context(directory.path());
         let task = task(DocumentationVariant::WithoutDocs);
-        let expected_dir = context.artifact_directory.join("tasks").join(task_directory_name(&task));
+        let expected_dir = context
+            .artifact_directory
+            .join("tasks")
+            .join(task_directory_name(&task));
         let writer_dir = expected_dir.clone();
         let runner = MockRunner::new(move |_, _, _| {
             fs::write(writer_dir.join("vitest.json"), "{}").unwrap();
-            ProcessOutput { status: 1, stdout: String::new() }
+            ProcessOutput {
+                status: 1,
+                stdout: String::new(),
+            }
         });
         let report = run_task(&runner, &context, &task).unwrap();
         assert_eq!(report, Some(expected_dir.join("vitest.json")));
@@ -489,7 +612,13 @@ pub(crate) mod tests {
         let image = args.iter().position(|arg| arg == "img-without").unwrap();
         assert_eq!(
             args[image + 1..],
-            ["--project", "docs", "evals/a.docs.eval.ts", "--testNamePattern", "^Set\\.x case \\(1\\)$"]
+            [
+                "--project",
+                "docs",
+                "evals/a.docs.eval.ts",
+                "--testNamePattern",
+                "^Set\\.x case \\(1\\)$"
+            ]
         );
     }
 
@@ -497,7 +626,12 @@ pub(crate) mod tests {
     fn run_task_without_a_report_returns_none() {
         let directory = tempfile::tempdir().unwrap();
         let runner = MockRunner::new(|_, _, _| ok(""));
-        let report = run_task(&runner, &context(directory.path()), &task(DocumentationVariant::WithDocs)).unwrap();
+        let report = run_task(
+            &runner,
+            &context(directory.path()),
+            &task(DocumentationVariant::WithDocs),
+        )
+        .unwrap();
         assert_eq!(report, None);
     }
 
@@ -505,8 +639,14 @@ pub(crate) mod tests {
     fn task_directory_is_a_stable_sha256_of_the_identity() {
         let name = task_directory_name(&task(DocumentationVariant::WithDocs));
         assert_eq!(name.len(), 64);
-        assert_eq!(name, task_directory_name(&task(DocumentationVariant::WithDocs)));
-        assert_ne!(name, task_directory_name(&task(DocumentationVariant::WithoutDocs)));
+        assert_eq!(
+            name,
+            task_directory_name(&task(DocumentationVariant::WithDocs))
+        );
+        assert_ne!(
+            name,
+            task_directory_name(&task(DocumentationVariant::WithoutDocs))
+        );
     }
 
     #[test]
@@ -514,15 +654,23 @@ pub(crate) mod tests {
         let directory = tempfile::tempdir().unwrap();
         let agent = directory.path();
         let error = require_eval_auth_file("openai", Some(agent), None).unwrap_err();
-        assert!(error.0.starts_with("Eval authentication file does not exist"));
+        assert!(error
+            .0
+            .starts_with("Eval authentication file does not exist"));
         fs::write(agent.join("auth.json"), "not json").unwrap();
         let error = require_eval_auth_file("openai", Some(agent), None).unwrap_err();
         assert!(error.0.starts_with("Eval authentication file is invalid"));
         fs::write(agent.join("auth.json"), r#"{"anthropic":{}}"#).unwrap();
         let error = require_eval_auth_file("openai", Some(agent), None).unwrap_err();
-        assert_eq!(error.0, "Eval authentication file has no credential for provider openai.");
+        assert_eq!(
+            error.0,
+            "Eval authentication file has no credential for provider openai."
+        );
         fs::write(agent.join("auth.json"), r#"{"openai":{"type":"api_key"}}"#).unwrap();
-        assert_eq!(require_eval_auth_file("openai", Some(agent), None).unwrap(), agent.join("auth.json"));
+        assert_eq!(
+            require_eval_auth_file("openai", Some(agent), None).unwrap(),
+            agent.join("auth.json")
+        );
         // Falls back to <home>/.pi/agent.
         fs::create_dir_all(agent.join(".pi/agent")).unwrap();
         fs::write(agent.join(".pi/agent/auth.json"), r#"{"openai":{}}"#).unwrap();
@@ -532,6 +680,9 @@ pub(crate) mod tests {
 
     #[test]
     fn escapes_regex_metacharacters() {
-        assert_eq!(escape_regex("a.b*c+d?e^f$g{h}i(j)k|l[m]n\\o"), "a\\.b\\*c\\+d\\?e\\^f\\$g\\{h\\}i\\(j\\)k\\|l\\[m\\]n\\\\o");
+        assert_eq!(
+            escape_regex("a.b*c+d?e^f$g{h}i(j)k|l[m]n\\o"),
+            "a\\.b\\*c\\+d\\?e\\^f\\$g\\{h\\}i\\(j\\)k\\|l\\[m\\]n\\\\o"
+        );
     }
 }
